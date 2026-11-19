@@ -1,0 +1,124 @@
+[
+  {
+    "id": "EIS-WEB-01",
+    "name": "Logistics Customer Portal",
+    "asset_type": "web app",
+    "criticality_tier": "critical",
+    "business_impact_usd": 6500,
+    "internet_facing": true,
+    "software_stack": [
+      {"product": "Apache Log4j", "version": "2.14.1", "cve_ids": ["CVE-2021-44228"]},
+      {"product": "NGINX", "version": "1.24.0", "cve_ids": []}
+    ]
+  },
+  {
+    "id": "EIS-MFT-01",
+    "name": "Partner File Exchange",
+    "asset_type": "managed file transfer",
+    "criticality_tier": "critical",
+    "business_impact_usd": 9000,
+    "internet_facing": true,
+    "software_stack": [
+      {"product": "Progress MOVEit Transfer", "version": "2023.0.0", "cve_ids": ["CVE-2023-34362"]}
+    ]
+  },
+  {
+    "id": "EIS-VPN-01",
+    "name": "Remote Access Gateway",
+    "asset_type": "VPN gateway",
+    "criticality_tier": "critical",
+    "business_impact_usd": 5200,
+    "internet_facing": true,
+    "software_stack": [
+      {"product": "Citrix NetScaler ADC", "version": "13.1", "cve_ids": ["CVE-2023-4966"]}
+    ]
+  },
+  {
+    "id": "EIS-MAIL-01",
+    "name": "Corporate Email",
+    "asset_type": "email server",
+    "criticality_tier": "high",
+    "business_impact_usd": 3800,
+    "internet_facing": true,
+    "software_stack": [
+      {"product": "Microsoft Exchange Server", "version": "2019 CU8", "cve_ids": ["CVE-2021-26855"]}
+    ]
+  },
+  {
+    "id": "EIS-WIKI-01",
+    "name": "Engineering Knowledge Base",
+    "asset_type": "internal wiki",
+    "criticality_tier": "high",
+    "business_impact_usd": 2600,
+    "internet_facing": false,
+    "software_stack": [
+      {"product": "Atlassian Confluence Data Center", "version": "8.4.1", "cve_ids": ["CVE-2023-22515"]}
+    ]
+  },
+  {
+    "id": "EIS-DB-01",
+    "name": "Shipment Production Database",
+    "asset_type": "database",
+    "criticality_tier": "critical",
+    "business_impact_usd": 11000,
+    "internet_facing": false,
+    "software_stack": [
+      {"product": "PostgreSQL", "version": "15.6", "cve_ids": []}
+    ]
+  },
+  {
+    "id": "EIS-PAY-01",
+    "name": "Billing Payment Gateway",
+    "asset_type": "payment gateway",
+    "criticality_tier": "critical",
+    "business_impact_usd": 780,
+    "internet_facing": true,
+    "software_stack": [
+      {"product": "Stripe API", "version": "2024-04", "cve_ids": []}
+    ]
+  },
+  {
+    "id": "EIS-END-01",
+    "name": "Employee Laptop Fleet",
+    "asset_type": "employee endpoints",
+    "criticality_tier": "high",
+    "business_impact_usd": 420,
+    "internet_facing": false,
+    "software_stack": [
+      {"product": "Microsoft Windows 11", "version": "23H2", "cve_ids": []}
+    ]
+  },
+  {
+    "id": "EIS-S3-01",
+    "name": "Customer Document Archive",
+    "asset_type": "cloud storage bucket",
+    "criticality_tier": "high",
+    "business_impact_usd": 4700,
+    "internet_facing": false,
+    "software_stack": [
+      {"product": "Amazon S3", "version": "managed", "cve_ids": []}
+    ]
+  },
+  {
+    "id": "EIS-CRM-01",
+    "name": "Sales CRM",
+    "asset_type": "CRM",
+    "criticality_tier": "medium",
+    "business_impact_usd": 140,
+    "internet_facing": true,
+    "software_stack": [
+      {"product": "Salesforce", "version": "Spring 2026", "cve_ids": []}
+    ]
+  },
+  {
+    "id": "EIS-FILE-01",
+    "name": "Legacy Finance File Server",
+    "asset_type": "legacy file server",
+    "criticality_tier": "medium",
+    "business_impact_usd": 1900,
+    "internet_facing": false,
+    "software_stack": [
+      {"product": "Windows Server", "version": "2016", "cve_ids": []}
+    ]
+  }
+]

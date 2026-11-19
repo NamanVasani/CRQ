@@ -1,0 +1,178 @@
+{
+  "scope": "Offline diagnostic probes, not production certification or live-feed verification",
+  "source_sha256": {
+    "main.py": "af063e0642a88f30c5986297ff13e63a291885e099202b0f3946ee30a09feafa",
+    "index.html": "84f4b89ccfb76a15fba71ccff0b24fc12fc1c4e394ca94fdaaa67609183161da",
+    "assets.json": "e41cb717d3c7ceb073dcdcf72fd95fc450ee27ff3c18418c7c80dfce7312aa31",
+    "run.py": "b11f1792887b1882f5913b83c948fe92dc3d10009a75ba80c9d3aed96dabfc46",
+    "requirements.txt": "f5dc5d69d5ee3598248baf2b0067d28ada28859dc309ff789bf7adb33c43c218",
+    "test_risk.py": "914dfcc9a90fe98962ba63d3adc7d900fb2e7cfa7b4a94ec4696f1be790da349",
+    "test_local_port.py": "5227bfd3117d8b790234429d368c32b9c76bb989edf8424a45b219da659e79f5"
+  },
+  "observations": [
+    {
+      "check": "runtime",
+      "status": "OBSERVED",
+      "detail": "3.9.6"
+    },
+    {
+      "check": "test_risk.py",
+      "status": "PASS",
+      "detail": "risk engine check passed"
+    },
+    {
+      "check": "test_local_port.py",
+      "status": "PASS",
+      "detail": ".\n----------------------------------------------------------------------\nRan 1 test in 0.001s\n\nOK"
+    },
+    {
+      "check": "seed inventory",
+      "status": "PASS",
+      "detail": {
+        "assets": 11,
+        "unique_cves": 5
+      }
+    },
+    {
+      "check": "first start without feeds",
+      "status": "OBSERVED",
+      "detail": {
+        "refresh_completed": true,
+        "errors": [
+          "fixture: all feeds offline"
+        ],
+        "stored_epss": [
+          0.0
+        ],
+        "stored_cvss": [
+          0.0
+        ],
+        "stored_kev": [
+          false
+        ],
+        "limitation": "missing data becomes 0/false; unknown is not preserved"
+      }
+    },
+    {
+      "check": "identical inputs repeat",
+      "status": "PASS",
+      "detail": true
+    },
+    {
+      "check": "duplicate CVE changes probability",
+      "status": "ISSUE",
+      "detail": {
+        "single": 0.2,
+        "duplicate": 0.36
+      }
+    },
+    {
+      "check": "zero business impact",
+      "status": "ISSUE",
+      "detail": "ZeroDivisionError"
+    },
+    {
+      "check": "negative business impact",
+      "status": "ISSUE",
+      "detail": {
+        "ale": -31.18
+      }
+    },
+    {
+      "check": "no known CVEs",
+      "status": "OBSERVED",
+      "detail": {
+        "vulnerability": 0.01,
+        "ale": 31.18,
+        "limitation": "implicit 1% floor; no explicit residual-risk assumption"
+      }
+    },
+    {
+      "check": "CVSS v4-only source",
+      "status": "ISSUE",
+      "detail": {
+        "source_score": 9.3,
+        "parsed_score": 0.0
+      }
+    },
+    {
+      "check": "failed refresh freshness",
+      "status": "ISSUE",
+      "detail": {
+        "old_data_retained": true,
+        "old_timestamp_overwritten": true
+      }
+    },
+    {
+      "check": "drift distribution consistency",
+      "status": "ISSUE",
+      "detail": {
+        "assets_with_changed_ale": 11,
+        "all_curves_unchanged": true
+      }
+    },
+    {
+      "check": "demo modifies source intelligence",
+      "status": "ISSUE",
+      "detail": {
+        "before": 0.2,
+        "after": 0.271
+      }
+    },
+    {
+      "check": "health during feed failure",
+      "status": "OBSERVED",
+      "detail": {
+        "ok": true,
+        "state": "degraded",
+        "last_poll": null,
+        "errors": [
+          "fixture: offline"
+        ]
+      }
+    },
+    {
+      "check": "portfolio P95 counterexample",
+      "status": "ISSUE",
+      "detail": {
+        "sum_of_asset_p95": 0.0,
+        "p95_of_portfolio_samples": 100.0,
+        "code": "main.py dashboard_payload adds individual p95 values"
+      }
+    },
+    {
+      "check": "connection joins during broadcast",
+      "status": "ISSUE",
+      "detail": "RuntimeError: Set changed size during iteration"
+    },
+    {
+      "check": "push changes feed timestamp",
+      "status": "ISSUE",
+      "detail": {
+        "last_poll": "2026-11-06T20:18:43.893524+00:00",
+        "network_requests": 0
+      }
+    },
+    {
+      "check": "failed initial socket send",
+      "status": "ISSUE",
+      "detail": {
+        "client_retained": true
+      }
+    },
+    {
+      "check": "original database preserved",
+      "status": "PASS",
+      "detail": {
+        "sha256": "b6f38ca33acf977f55bd531a60c9e69e5ec60ad446dafa40b1ee23e5171cbaa8",
+        "unchanged": true
+      }
+    }
+  ],
+  "summary": {
+    "PASS": 5,
+    "ISSUE": 11,
+    "OBSERVED": 4,
+    "FAIL": 0
+  }
+}

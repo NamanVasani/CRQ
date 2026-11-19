@@ -1,0 +1,35 @@
+# Python environments and caches
+.venv/
+.venv-*/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Databases (may contain customer data) — never commit
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# Local data, backups, exports, models
+backups/
+data/
+exports/
+ml/data/
+ml/models/*.pkl
+ml/models/*.joblib
+ml/models/*.txt
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
