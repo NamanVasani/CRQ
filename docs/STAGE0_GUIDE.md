@@ -21,7 +21,7 @@ This guide is for **you** (the CRQ owner). Follow it exactly, top to bottom. Aft
 |---|---|---|
 | S0-T1 · Back up the original | Claude | ✅ Done: see `docs/evidence/S0/S0-T1-backup.md` |
 | S0-T2 · Start Git | Claude | ✅ Done: see `docs/evidence/S0/S0-T2-git.md` |
-| S0-T3 · Private GitHub repo | **You** | ⬜ |
+| S0-T3 · Private GitHub repo | You + Claude | ✅ Done: see `docs/evidence/S0/S0-T3-github.md` |
 | S0-T4 · Upgrade to Python 3.12 | **You** | ⬜ |
 | S0-T5 · Move tests to pytest | **You** | ⬜ |
 | S0-T6 · Ownership note with your friend | **You + friend** | ⬜ |

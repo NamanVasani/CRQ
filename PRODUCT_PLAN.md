@@ -1,6 +1,6 @@
 # CRQ: product architecture and build plan (₹0, Option A)
 
-**Status:** Stage 0 in progress (S0-T1, S0-T2 done). Written 19 November 2026.
+**Status:** Stage 0 in progress (S0-T1, S0-T2, S0-T3 done). Written 19 November 2026.
 **Budget:** ₹0 cash. Every tool is free or open source. Payment fees (Razorpay) apply only when a customer pays.
 **Local address:** http://127.0.0.1:8002. **Start command:** `.venv/bin/python run.py`. Both stay fixed (see `../.cursor/rules/local-ports.mdc`).
 
@@ -222,7 +222,7 @@ Time assumes about 20 hours a week.
   *Done when:* the backup opens separately, shows 11 assets and 5 CVEs, and its hashes match.
 - [x] **S0-T2 · Start Git.** Run `git init`, write a proper `.gitignore` (databases, `.venv`, `data/`, `backups/`, `.env`, model files), and make the first commit "Original demo (by friend), unchanged".
   *Done when:* `git status` is clean and no database or secret is committed. 🛠
-- [ ] **S0-T3 · Create a private GitHub repo** and push to it.
+- [x] **S0-T3 · Create a private GitHub repo** and push to it.
   *Done when:* the code is visible on GitHub (private). 🛠
 - [ ] **S0-T4 · Upgrade Python to 3.12** in a new `.venv` (the start command stays `.venv/bin/python run.py`). Pin exact versions in `requirements-lock.txt`.
   *Done when:* the old tests pass on 3.12. 🛠
