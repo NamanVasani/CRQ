@@ -1,6 +1,6 @@
 # CRQ: product architecture and build plan (₹0, Option A)
 
-**Status:** plan only. No task below has been started. Written 19 November 2026.
+**Status:** Stage 0 in progress (S0-T1, S0-T2 done). Written 19 November 2026.
 **Budget:** ₹0 cash. Every tool is free or open source. Payment fees (Razorpay) apply only when a customer pays.
 **Local address:** http://127.0.0.1:8002. **Start command:** `.venv/bin/python run.py`. Both stay fixed (see `../.cursor/rules/local-ports.mdc`).
 
@@ -218,9 +218,9 @@ Time assumes about 20 hours a week.
 
 **Goal:** nothing can be lost, and every change is tracked.
 
-- [ ] **S0-T1 · Back up the original.** Copy `evergreen.db` with SQLite's backup command plus all source files to `backups/2026-11-original/`. Record SHA-256 hashes.
+- [x] **S0-T1 · Back up the original.** Copy `evergreen.db` with SQLite's backup command plus all source files to `backups/2026-11-original/`. Record SHA-256 hashes.
   *Done when:* the backup opens separately, shows 11 assets and 5 CVEs, and its hashes match.
-- [ ] **S0-T2 · Start Git.** Run `git init`, write a proper `.gitignore` (databases, `.venv`, `data/`, `backups/`, `.env`, model files), and make the first commit "Original demo (by friend), unchanged".
+- [x] **S0-T2 · Start Git.** Run `git init`, write a proper `.gitignore` (databases, `.venv`, `data/`, `backups/`, `.env`, model files), and make the first commit "Original demo (by friend), unchanged".
   *Done when:* `git status` is clean and no database or secret is committed. 🛠
 - [ ] **S0-T3 · Create a private GitHub repo** and push to it.
   *Done when:* the code is visible on GitHub (private). 🛠
