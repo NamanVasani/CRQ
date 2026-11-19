@@ -1,6 +1,6 @@
 # CRQ: product architecture and build plan (₹0, Option A)
 
-**Status:** Stage 0 in progress (S0-T1, S0-T2, S0-T3 done). Written 19 November 2026.
+**Status:** Stage 0 in progress (S0-T1, S0-T2, S0-T3, S0-T6 done; S0-T4, S0-T5 left). Written 19 November 2026.
 **Budget:** ₹0 cash. Every tool is free or open source. Payment fees (Razorpay) apply only when a customer pays.
 **Local address:** http://127.0.0.1:8002. **Start command:** `.venv/bin/python run.py`. Both stay fixed (see `../.cursor/rules/local-ports.mdc`).
 
@@ -228,7 +228,7 @@ Time assumes about 20 hours a week.
   *Done when:* the old tests pass on 3.12. 🛠
 - [ ] **S0-T5 · Set up pytest.** Move `test_risk.py` and `test_local_port.py` under `tests/` and run them with `pytest`.
   *Done when:* `pytest` shows all tests passing. 🛠
-- [ ] **S0-T6 · Write the ownership note.** Write `docs/ownership.md`: the original demo came from your friend, and you both agree in writing how CRQ is owned and continued.
+- [x] **S0-T6 · Write the ownership note.** Write `docs/ownership.md`: the original demo came from your friend, and you both agree in writing how CRQ is owned and continued.
   *Done when:* both of you agreed (a message or email is fine at this stage).
 
 **Gate G0:** backup restores · Git + GitHub working · tests pass on Python 3.12.
