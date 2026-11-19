@@ -1,0 +1,104 @@
+# Evergreen Cyber Risk Quantification Demo
+
+> **Product direction:** see [PRODUCT_PLAN.md](PRODUCT_PLAN.md) for the target architecture and the staged ₹0 build plan.
+>
+> This document describes the existing demo. For the proposed complete local application, ₹0 service budget, phased implementation and verification gates, see [COMPLETION_PLAN.md](COMPLETION_PLAN.md). Review evidence is in [docs/VERIFICATION.md](docs/VERIFICATION.md).
+
+## 1. Overview
+
+This project is a real-time cyber risk quantification demo for the fictional Evergreen Infotech Solutions. It demonstrates how technical exposure can be expressed as estimated annual loss in US dollars rather than only as Low, Medium, or High ratings. It is intentionally scoped as a single-day demo, not a production risk platform.
+
+## 2. Architecture
+
+- **Web application:** FastAPI serves `index.html`, JSON endpoints, a health endpoint, and the WebSocket endpoint.
+- **Browser updates:** The page loads an initial snapshot with `GET /api/dashboard`, then receives pushed updates through the `/ws` WebSocket; it reconnects two seconds after a disconnect.
+- **Persistence:** SQLAlchemy stores asset, threat-intelligence, risk, curve, and flag data in SQLite at `sqlite:///evergreen.db` by default. `DATABASE_URL` can override that connection string.
+- **Background work:** A FastAPI lifespan task fetches live intelligence once at startup, calculates the baseline, and then runs repeating synthetic drift/event sessions while broadcasting each update.
+
+```text
+assets.json ───────────────┐
+EPSS + CISA KEV + NVD ────┼─> main.py risk engine ─> SQLAlchemy/SQLite
+seeded simulation loop ───┘             │                    │
+                                        └─ dashboard payload <┘
+                                                  │
+                                      HTTP snapshot + WebSocket pushes
+                                                  │
+                                           index.html in browser
+```
+
+## 3. Risk methodology
+
+`quantify_risk(asset, intel, risk_multiplier=1.0)` implements a compact FAIR-based model:
+
+- **Threat Event Frequency (`tef`):** starts from `criticality_tier`: `critical = 1.2`, `high = 0.6`, and `medium = 0.2`. It is multiplied by `1.5` when `internet_facing` is true, by `2.5` when any associated CVE is in KEV, and by `risk_multiplier` (normally `1.0`, increased by simulated events).
+- **Vulnerability (`vulnerability`):** combines associated EPSS scores as `1 - product(1 - score)`, then clips the result to `[0.01, 0.95]`. The `0.01` floor therefore also applies to assets with no associated CVEs.
+- **Loss Event Frequency (`lef`):** `tef * vulnerability`.
+- **Loss Magnitude:** `severity_scale = 0.75 + max(CVSS, default=5.0) / 20`, and `impact = business_impact_usd * severity_scale`. Primary loss uses a PERT distribution with `(low, likely, high) = (0.25, 1.0, 2.5) * impact`; secondary loss uses `(0.1, 0.4, 1.2) * impact`. Annual loss is `Poisson(lef) * (primary + secondary)`.
+
+Each calculation runs `ITERATIONS = 10_000` Monte Carlo samples. The stored outputs are mean annual loss expectancy (`ale`), `p50`, `p95`, and an 11-point loss-exceedance curve based on loss percentiles from 0 through 100 in steps of 10.
+
+## 4. Data sources
+
+### Real live sources actually called
+
+- **FIRST EPSS:** `https://api.first.org/data/v1/epss`, queried with a comma-separated `cve` parameter; supplies EPSS probabilities.
+- **CISA Known Exploited Vulnerabilities:** `https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json`; supplies KEV membership and `dateAdded`.
+- **NVD CVE API 2.0:** `https://services.nvd.nist.gov/rest/json/cves/2.0`, queried once per CVE with `cveId`; supplies the first available CVSS v3.1, v3.0, or v2 base score.
+
+These feeds are fetched during startup risk refresh. A failed source is logged and reported through `poll_status`; existing database values are retained where available.
+
+### Synthetic/simulated data
+
+- `assets.json` supplies the fictional asset registry, business impacts, software, and CVE associations.
+- `build_session_plan` creates sessions lasting 210–270 seconds, drift updates every random 2–3 seconds, and anomaly events with exponentially distributed gaps averaging `EVENT_MEAN_SECONDS = 22.5`.
+- Events are selected from 14 fixed templates covering CVE/EPSS/KEV activity and synthetic transfer, authentication, database, payment, endpoint, storage, CRM, and file-encryption anomalies. Their risk factor is sampled from `[1.16, 1.29)`; if the first recalculation is below a 12% ALE increase, the code adjusts the multiplier toward that minimum and recalculates once.
+- The live generator uses `LIVE_SEED = 42`, and its saved initial state is restored before every session. The session plan is therefore reproducible and each cycle replays the same relative timeline and random details for the same ordered assets. Wall-clock timestamps and the baseline derived from current live intelligence can still differ. Monte Carlo results are also deterministic for the same asset, intelligence values, and risk multiplier because their seed is derived from a SHA-256 fingerprint of those inputs.
+
+## 5. File structure
+
+| File | Actual role |
+|---|---|
+| `assets.json` | Seed registry for 11 fictional assets, including business impact, exposure, software versions, and CVE IDs. |
+| `evergreen.db` | SQLite database containing the `assets` and `cve_intel` tables; currently stores 11 assets and five CVE records. |
+| `index.html` | Single-page dashboard markup, styling, Chart.js trend rendering, initial API fetch, and WebSocket client. |
+| `main.py` | FastAPI application, SQLAlchemy models, external feed clients, risk model, simulation loop, API routes, and WebSocket broadcaster. |
+| `requirements.txt` | Runtime dependency bounds for FastAPI, NumPy, SQLAlchemy, and Uvicorn with standard extras. |
+| `test_risk.py` | Assert-based checks for risk outputs and repeatability/variable spacing of the seeded session plan. |
+
+## 6. Frontend
+
+The dashboard contains:
+
+- Evergreen Infotech Solutions heading and “Continuous cyber risk” title.
+- Aggregate real-time exposure in USD with live/degraded/reconnecting status and update age.
+- A Chart.js line chart of aggregate exposure, retaining the latest 90 pushed values.
+- An asset exposure table showing asset name/type, tier, current ALE, and Active/Normal flag.
+- A reverse-chronological flagged-threat feed with asset, reason, event time, and active state.
+
+Styling uses the Tailwind CSS CDN plus small custom CSS for a dark green/slate palette, rounded neumorphic-style raised cards, inset panels, emerald normal/live states, and red threat states. Monetary values tween over 500 ms; newly flagged rows/cards glow for 6.5 seconds, with a reduced-motion override.
+
+## 7. Running the project
+
+From the project root:
+
+```bash
+pip install -r requirements.txt
+python run.py
+```
+
+Open `http://127.0.0.1:8002/`. Startup creates missing tables, seeds `assets.json` only when the asset table is empty, fetches threat intelligence, and starts the simulation loop.
+
+`test_risk.py` checks the TEF/vulnerability/LEF calculation and output shape for a known case, plus deterministic session-plan generation and non-fixed drift/event spacing. It uses plain assertions and can be run without an additional test framework:
+
+```bash
+python test_risk.py
+```
+
+## 8. Known limitations
+
+- One FastAPI process owns in-memory clients, sequence state, and simulation state; it is not designed for multiple workers or horizontal scaling.
+- There is no authentication or authorization on the page, API, health endpoint, or WebSocket.
+- SQLite, synchronous database sessions, `create_all`, and the absence of migrations are demo-scale choices, not a production persistence design.
+- External threat feeds refresh only once at startup. Later “live” movement and anomaly flags are synthetic, not newly observed telemetry.
+- Each simulation cycle resets to the startup baseline and repeats the same seeded scenario.
+- The browser depends on Tailwind CSS and Chart.js from public CDNs.
