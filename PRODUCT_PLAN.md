@@ -218,7 +218,7 @@ Time assumes about 20 hours a week.
 
 **Goal:** nothing can be lost, and every change is tracked.
 
-- [x] **S0-T1 · Back up the original.** Copy `evergreen.db` with SQLite's backup command plus all source files to `backups/2026-11-original/`. Record SHA-256 hashes.
+- [x] **S0-T1 · Back up the original.** Copy `evergreen.db` with SQLite's backup command plus all source files to `backups/2026-11-19-original/`. Record SHA-256 hashes.
   *Done when:* the backup opens separately, shows 11 assets and 5 CVEs, and its hashes match.
 - [x] **S0-T2 · Start Git.** Run `git init`, write a proper `.gitignore` (databases, `.venv`, `data/`, `backups/`, `.env`, model files), and make the first commit "Original demo (by friend), unchanged".
   *Done when:* `git status` is clean and no database or secret is committed. 🛠
