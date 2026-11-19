@@ -23,7 +23,7 @@ This guide is for **you** (the CRQ owner). Follow it exactly, top to bottom. Aft
 | S0-T2 · Start Git | Claude | ✅ Done: see `docs/evidence/S0/S0-T2-git.md` |
 | S0-T3 · Private GitHub repo | You + Claude | ✅ Done: see `docs/evidence/S0/S0-T3-github.md` |
 | S0-T4 · Upgrade to Python 3.12 | Claude | ✅ Done: see `docs/evidence/S0/S0-T4-python312.md` |
-| S0-T5 · Move tests to pytest | **You** | ⬜ |
+| S0-T5 · Move tests to pytest | Claude | ✅ Done: see `docs/evidence/S0/S0-T5-pytest.md` |
 | S0-T6 · Ownership note | You | ✅ Done: you are the sole owner (`docs/ownership.md`) |
 
 ---
@@ -281,9 +281,9 @@ git status                          # nothing to commit, working tree clean
 git log --oneline                   # shows your S0-T4, S0-T5, S0-T6 commits
 ```
 
-- [ ] Backup restores (done, see evidence)
-- [ ] Code is on GitHub (private) with no databases or secrets
-- [ ] Tests pass on Python 3.12 with pytest
-- [ ] Ownership note committed
+- [x] Backup restores (done, see evidence)
+- [x] Code is on GitHub (private) with no databases or secrets
+- [x] Tests pass on Python 3.12 with pytest
+- [x] Ownership note committed
 
 When all four are ticked, tell Claude **"Stage 0 done, please verify"**. It will re-run every check before we start Stage 1.

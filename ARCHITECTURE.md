@@ -63,7 +63,10 @@ These feeds are fetched during startup risk refresh. A failed source is logged a
 | `index.html` | Single-page dashboard markup, styling, Chart.js trend rendering, initial API fetch, and WebSocket client. |
 | `main.py` | FastAPI application, SQLAlchemy models, external feed clients, risk model, simulation loop, API routes, and WebSocket broadcaster. |
 | `requirements.txt` | Runtime dependency bounds for FastAPI, NumPy, SQLAlchemy, and Uvicorn with standard extras. |
-| `test_risk.py` | Assert-based checks for risk outputs and repeatability/variable spacing of the seeded session plan. |
+| `tests/test_risk.py` | Assert-based checks for risk outputs and repeatability/variable spacing of the seeded session plan. |
+| `tests/test_local_port.py` | Checks that the launcher always uses 127.0.0.1:8002. |
+| `pytest.ini` | Test settings: tests live in `tests/`; backups and environments are skipped. |
+| `requirements-lock.txt` / `requirements-dev.txt` | Exact runtime versions (Python 3.12) / developer tools such as pytest. |
 
 ## 6. Frontend
 
@@ -82,16 +85,17 @@ Styling uses the Tailwind CSS CDN plus small custom CSS for a dark green/slate p
 From the project root:
 
 ```bash
-pip install -r requirements.txt
-python run.py
+.venv/bin/python -m pip install -r requirements-lock.txt
+.venv/bin/python run.py
 ```
 
 Open `http://127.0.0.1:8002/`. Startup creates missing tables, seeds `assets.json` only when the asset table is empty, fetches threat intelligence, and starts the simulation loop.
 
-`test_risk.py` checks the TEF/vulnerability/LEF calculation and output shape for a known case, plus deterministic session-plan generation and non-fixed drift/event spacing. It uses plain assertions and can be run without an additional test framework:
+The tests in `tests/` check the TEF/vulnerability/LEF calculation and output shape for a known case, deterministic session-plan generation with non-fixed drift/event spacing, and the fixed launcher port. Run them with pytest:
 
 ```bash
-python test_risk.py
+.venv/bin/python -m pip install -r requirements-dev.txt
+.venv/bin/python -m pytest -v
 ```
 
 ## 8. Known limitations
