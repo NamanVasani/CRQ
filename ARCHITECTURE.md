@@ -65,7 +65,8 @@ These feeds are fetched during startup risk refresh. A failed source is logged a
 | `app/config.py` | Paths, `DATABASE_URL`, feed URLs, `ITERATIONS`, seeds and timing constants. |
 | `app/state.py` | Process-wide live state (WebSocket clients, poll status, sequence/cycle, seeded RNG). |
 | `app/clock.py` | `utcnow()` helper. |
-| `app/db/` | `models.py` (Asset, CVEIntel, `asset_cves`), `session.py` (engine), `seed.py` (create tables, load `assets.json`). |
+| `app/db/` | `models.py` (Asset, CVEIntel, `asset_cves`), `session.py` (engine), `migrate.py` (run Alembic migrations; stamp databases created by the original demo), `seed.py` (migrate, then load `assets.json` into an empty database). |
+| `alembic.ini`, `migrations/` | Alembic settings and numbered schema migrations (`versions/0001_baseline_schema.py` = the original two tables). |
 | `app/intel/feeds.py` | EPSS, CISA KEV and NVD clients and `collect_live_intel`. |
 | `app/risk/engine.py` | `pert` and `quantify_risk` (Monte Carlo FAIR model). |
 | `app/services/assessment.py` | `refresh_risk` and `dashboard_payload`. |
@@ -99,7 +100,7 @@ From the project root:
 .venv/bin/python run.py
 ```
 
-Open `http://127.0.0.1:8002/`. Startup creates missing tables, seeds `assets.json` only when the asset table is empty, fetches threat intelligence, and starts the simulation loop.
+Open `http://127.0.0.1:8002/`. Startup applies database migrations (an existing demo database is stamped at revision 0001 the first time; no data changes), seeds `assets.json` only when the asset table is empty, fetches threat intelligence, and starts the simulation loop.
 
 The tests in `tests/` check the TEF/vulnerability/LEF calculation and output shape for a known case, deterministic session-plan generation with non-fixed drift/event spacing, and the fixed launcher port. Run them with pytest:
 

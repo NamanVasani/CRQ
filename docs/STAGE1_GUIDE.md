@@ -48,7 +48,7 @@ You can see every PR on GitHub: **NamanVasani/CRQ → Pull requests → Closed**
 | Task | What | Who | Status |
 |---|---|---|---|
 | S1-T1 | Split `main.py` into an `app/` package | Claude builds · you check | ✅ PR #2 |
-| S1-T2 | Database migrations (Alembic) | Claude builds · you check | ⬜ |
+| S1-T2 | Database migrations (Alembic) | Claude builds · you check | ✅ PR #3 |
 | S1-T3 | Separate demo data from real data | Claude builds · you check | ⬜ |
 | S1-T4 | Tests that expose the maths bugs | Claude builds · you check | ⬜ |
 | S1-T5 | Safe loss distributions (zero and negative) | Claude builds · you check | ⬜ |
@@ -141,10 +141,11 @@ ls app                                  # expect: config.py db intel risk servic
 
 **Your check**
 ```sh
-.venv/bin/python -m alembic current         # shows the current migration number
-.venv/bin/python -m pytest -v               # includes a new migration test
+.venv/bin/python -m pytest -v                # 12 passed (6 new migration tests)
+.venv/bin/python run.py                      # run once: stamps your database → open the dashboard → Ctrl + C
+.venv/bin/python -m alembic current          # now shows: 0001 (head)
 ```
-Expected: the migration test shows 11 assets and 5 CVE records survive the upgrade.
+Expected: 12 tests pass, the dashboard works, and `alembic current` shows `0001 (head)`. (Before the app's first run on this version, `alembic current` shows nothing, because your database hasn't been stamped yet.)
 
 **Understand it**
 - Why must migrations be tested on a copy first?
