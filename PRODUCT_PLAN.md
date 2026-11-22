@@ -1,6 +1,6 @@
 # CRQ: product architecture and build plan (₹0, Option A)
 
-**Status:** Stage 1 in progress (S1-T1, S1-T2 done). Written 19 November 2026.
+**Status:** Stage 1 in progress (S1-T1 to S1-T3 done). Written 19 November 2026.
 **Budget:** ₹0 cash. Every tool is free or open source. Payment fees (Razorpay) apply only when a customer pays.
 **Local address:** http://127.0.0.1:8002. **Start command:** `.venv/bin/python run.py`. Both stay fixed (see `../.cursor/rules/local-ports.mdc`).
 
@@ -243,7 +243,7 @@ Time assumes about 20 hours a week.
   *Done when:* the app runs on 8002 and the old tests still pass. 🛠
 - [x] **S1-T2 · Add Alembic migrations.** The first migration matches the current tables, and the old DB upgrades cleanly.
   *Done when:* a copy of the original DB migrates with no data loss. 🛠
-- [ ] **S1-T3 · Separate demo from real data.** Add `DATA_MODE=real|demo`. The synthetic simulation runs only in demo mode, on `data/demo.db`. It never writes real intel (fixes R07).
+- [x] **S1-T3 · Separate demo from real data.** Add `DATA_MODE=real|demo`. The synthetic simulation runs only in demo mode, on `data/demo.db`. It never writes real intel (fixes R07).
   *Done when:* a test proves demo events never change real tables. 🛠
 - [ ] **S1-T4 · Write property tests for the risk maths** (using Hypothesis). Losses are never negative, and duplicate CVEs don't change results.
   *Done when:* the tests exist and **fail** on the old code (proving the bugs). 🧪

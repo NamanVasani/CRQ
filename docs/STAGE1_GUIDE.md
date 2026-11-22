@@ -49,7 +49,7 @@ You can see every PR on GitHub: **NamanVasani/CRQ → Pull requests → Closed**
 |---|---|---|---|
 | S1-T1 | Split `main.py` into an `app/` package | Claude builds · you check | ✅ PR #2 |
 | S1-T2 | Database migrations (Alembic) | Claude builds · you check | ✅ PR #3 |
-| S1-T3 | Separate demo data from real data | Claude builds · you check | ⬜ |
+| S1-T3 | Separate demo data from real data | Claude builds · you check | ✅ PR #4 |
 | S1-T4 | Tests that expose the maths bugs | Claude builds · you check | ⬜ |
 | S1-T5 | Safe loss distributions (zero and negative) | Claude builds · you check | ⬜ |
 | S1-T6 | Remove duplicate CVEs | Claude builds · you check | ⬜ |
@@ -172,10 +172,14 @@ We add **`DATA_MODE`**:
 
 **Your check**
 ```sh
-.venv/bin/python -m pytest -v -k demo      # expect: the demo-isolation test passes
-DATA_MODE=demo .venv/bin/python run.py     # dashboard shows a "DEMO DATA" label → Ctrl + C
-.venv/bin/python run.py                    # real mode: no fake events, numbers stay still → Ctrl + C
+.venv/bin/python -m pytest -v              # expect: 22 passed
+.venv/bin/python -m pytest -v -k demo      # expect: 11 passed (10 demo-isolation tests + 1 demo-database migration test)
+DATA_MODE=demo .venv/bin/python run.py     # amber "DEMO DATA" label; fake alerts appear within ~30 s → Ctrl + C
+.venv/bin/python run.py                    # real mode: no label, no alerts, numbers stay still → Ctrl + C
 ```
+Demo mode creates `data/demo.db` the first time (git-ignored). Your real `evergreen.db` is never used in demo mode.
+
+**Good to know:** the `evergreen.db` handed over on 19 Nov already had 3 fake alerts saved in it (from demo cycle 1347; the old app was stopped mid-session). The first real-mode run recalculates every asset and clears them.
 
 **Understand it**
 - Why is mixing fake and real data worse than having no data?

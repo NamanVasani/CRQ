@@ -1,10 +1,12 @@
-"""Synthetic "live" demo events and drift.
+"""Synthetic "live" demo events and drift (DATA_MODE=demo only).
 
-Behaviour is unchanged from the original demo. Known issues: R07 (demo events change
-real intel records) is fixed in S1-T3; R06 (drift moves numbers but not curves) in S1-T7.
+Simulated values live only in memory (app.state.demo_overlay). This module reads the database
+but never writes to it, so demo events can never change stored risk or threat intel (R07, fixed
+in S1-T3). Known issue R06 (drift moves numbers but not curves) is fixed in S1-T7.
 """
 import json
 import logging
+from types import SimpleNamespace
 
 import numpy as np
 from sqlalchemy import select
@@ -15,7 +17,7 @@ from app.config import EVENT_MEAN_SECONDS, LOGGER_NAME
 from app.db.models import Asset, CVEIntel
 from app.db.session import engine
 from app.risk.engine import quantify_risk
-from app.state import live_state
+from app.state import demo_overlay, live_state
 
 log = logging.getLogger(LOGGER_NAME)
 
@@ -50,16 +52,15 @@ def baseline_snapshot():
 
 
 def reset_session(snapshot):
-    with Session(engine) as db:
-        for asset_id, values in snapshot["assets"].items():
-            row = db.get(Asset, asset_id)
-            for field, value in values.items():
-                setattr(row, field, value)
-            row.flags, row.updated_at = "[]", utcnow()
-        for cve_id, values in snapshot["intel"].items():
-            row = db.get(CVEIntel, cve_id)
-            row.epss, row.cvss, row.kev, row.kev_date_added = values
-        db.commit()
+    """Start a demo session from the stored values: a fresh in-memory copy with no alerts."""
+    now = utcnow()
+    demo_overlay["assets"] = {
+        asset_id: {**values, "flags": "[]", "updated_at": now} for asset_id, values in snapshot["assets"].items()
+    }
+    demo_overlay["intel"] = {
+        cve_id: SimpleNamespace(epss=epss, cvss=cvss, kev=kev, kev_date_added=kev_date_added)
+        for cve_id, (epss, cvss, kev, kev_date_added) in snapshot["intel"].items()
+    }
 
 
 def build_session_plan(rng, asset_ids):
@@ -84,18 +85,18 @@ def build_session_plan(rng, asset_ids):
 
 def apply_drift(item, anchors):
     with Session(engine) as db:
-        assets = db.scalars(select(Asset)).all()
-        max_impact = max(asset.business_impact_usd for asset in assets)
-        for asset in assets:
-            amplitude = asset.business_impact_usd * (0.00018 + 0.00012 * asset.business_impact_usd / max_impact)
-            delta = amplitude * (0.72 * item["common"] + 0.28 * item["shocks"][asset.id])
-            anchor = anchors[asset.id]
-            previous = max(asset.ale, 1)
-            asset.ale = round(float(np.clip(asset.ale + delta, anchor * 0.72, anchor * 1.38)), 2)
-            ratio = asset.ale / previous
-            asset.p50, asset.p95 = round(asset.p50 * ratio, 2), round(asset.p95 * ratio, 2)
-            asset.updated_at = utcnow()
-        db.commit()
+        impacts = {asset.id: asset.business_impact_usd for asset in db.scalars(select(Asset))}
+    max_impact = max(impacts.values())
+    for asset_id, impact in impacts.items():
+        values = demo_overlay["assets"][asset_id]
+        amplitude = impact * (0.00018 + 0.00012 * impact / max_impact)
+        delta = amplitude * (0.72 * item["common"] + 0.28 * item["shocks"][asset_id])
+        anchor = anchors[asset_id]
+        previous = max(values["ale"], 1)
+        values["ale"] = round(float(np.clip(values["ale"] + delta, anchor * 0.72, anchor * 1.38)), 2)
+        ratio = values["ale"] / previous
+        values["p50"], values["p95"] = round(values["p50"] * ratio, 2), round(values["p95"] * ratio, 2)
+        values["updated_at"] = utcnow()
 
 
 def event_description(template, intel, detail):
@@ -134,26 +135,30 @@ def event_description(template, intel, detail):
 def apply_event(item, multipliers, anchors, event_number):
     template = EVENT_TEMPLATES[item["template"]]
     with Session(engine) as db:
+        # Read-only: the asset's description (name, tier, impact, software). The session is closed
+        # without a commit, and every simulated value below goes to demo_overlay.
         asset = db.get(Asset, template["asset_id"])
-        intel = {row.cve_id: row for row in db.scalars(select(CVEIntel)).all()}
-        before = asset.ale
-        description = event_description(template, intel, item["detail"])
-        multipliers[asset.id] *= item["factor"]
+    values = demo_overlay["assets"][asset.id]
+    intel = demo_overlay["intel"]
+    before = values["ale"]
+    description = event_description(template, intel, item["detail"])
+    multipliers[asset.id] *= item["factor"]
+    result = quantify_risk(asset, intel, multipliers[asset.id])
+    if result["ale"] < before * 1.12:
+        multipliers[asset.id] *= before * 1.12 / max(result["ale"], 1)
         result = quantify_risk(asset, intel, multipliers[asset.id])
-        if result["ale"] < before * 1.12:
-            multipliers[asset.id] *= before * 1.12 / max(result["ale"], 1)
-            result = quantify_risk(asset, intel, multipliers[asset.id])
-        now = utcnow()
-        event = {
-            "event_id": f"cycle-{live_state['cycle']}-event-{event_number}",
-            "asset_id": asset.id, "asset_name": asset.name,
-            "cve_id": template.get("cve"), "reason": description, "timestamp": now,
-        }
-        flags = json.loads(asset.flags)
-        flags.append(event)
-        asset.ale, asset.p50, asset.p95 = result["ale"], result["p50"], result["p95"]
-        asset.tef, asset.vulnerability, asset.lef = result["tef"], result["vulnerability"], result["lef"]
-        asset.exceedance_curve, asset.flags, asset.updated_at = json.dumps(result["curve"]), json.dumps(flags), now
-        anchors[asset.id] = asset.ale
-        db.commit()
+    now = utcnow()
+    event = {
+        "event_id": f"cycle-{live_state['cycle']}-event-{event_number}",
+        "asset_id": asset.id, "asset_name": asset.name,
+        "cve_id": template.get("cve"), "reason": description, "timestamp": now,
+    }
+    flags = json.loads(values["flags"])
+    flags.append(event)
+    values.update(
+        ale=result["ale"], p50=result["p50"], p95=result["p95"],
+        tef=result["tef"], vulnerability=result["vulnerability"], lef=result["lef"],
+        exceedance_curve=json.dumps(result["curve"]), flags=json.dumps(flags), updated_at=now,
+    )
+    anchors[asset.id] = values["ale"]
     log.info("LIVE EVENT +%.1fs %s — %s", item["at"], event["asset_name"], description)

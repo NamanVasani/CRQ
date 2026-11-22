@@ -1,6 +1,7 @@
 """Running a risk refresh and building the dashboard data.
 
-Behaviour is unchanged from the original demo. Known issue R08 (portfolio P95 is a
+In demo mode the dashboard shows the in-memory demo values (app.state.demo_overlay) on top of
+the stored ones; stored data is never changed by the simulation. Known issue R08 (portfolio P95 is a
 sum of asset P95s) is fixed in S1-T7.
 """
 import json
@@ -10,12 +11,15 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.clock import utcnow
-from app.config import NEW_FLAG_SECONDS
+from app.config import DATA_MODE, NEW_FLAG_SECONDS
 from app.db.models import Asset, CVEIntel, asset_cves
 from app.db.session import engine
 from app.intel.feeds import collect_live_intel
 from app.risk.engine import quantify_risk
-from app.state import live_state, poll_status
+from app.state import demo_overlay, live_state, poll_status
+
+# Values the demo simulation may replace on screen (never in the database).
+SIMULATED_FIELDS = ("ale", "p50", "p95", "tef", "vulnerability", "lef", "exceedance_curve", "flags", "updated_at")
 
 
 def refresh_risk():
@@ -44,15 +48,24 @@ def refresh_risk():
     return errors
 
 
+def asset_view(row):
+    """An asset's risk values for the dashboard: stored values, or simulated ones during a demo session."""
+    simulated = demo_overlay["assets"].get(row.id)
+    return dict(simulated) if simulated else {field: getattr(row, field) for field in SIMULATED_FIELDS}
+
+
 def dashboard_payload():
     fresh_after = datetime.now(timezone.utc) - timedelta(seconds=NEW_FLAG_SECONDS)
     with Session(engine) as db:
         intel = {row.cve_id: row for row in db.scalars(select(CVEIntel)).all()}
+        intel.update(demo_overlay["intel"])
+        rows = [(row, asset_view(row)) for row in db.scalars(select(Asset)).all()]
+        rows.sort(key=lambda pair: pair[1]["ale"], reverse=True)
         assets = []
         threats = []
-        for row in db.scalars(select(Asset).order_by(Asset.ale.desc())).all():
+        for row, view in rows:
             stack = json.loads(row.software_stack)
-            flags = [flag for flag in json.loads(row.flags) if "event_id" in flag]
+            flags = [flag for flag in json.loads(view["flags"]) if "event_id" in flag]
             for flag in flags:
                 flag["newly_flagged"] = datetime.fromisoformat(flag["timestamp"]) >= fresh_after
             cves = [
@@ -68,15 +81,16 @@ def dashboard_payload():
                 "id": row.id, "name": row.name, "asset_type": row.asset_type,
                 "criticality_tier": row.criticality_tier, "business_impact_usd": row.business_impact_usd,
                 "internet_facing": row.internet_facing, "software_stack": stack, "cves": cves,
-                "ale": row.ale, "p50": row.p50, "p95": row.p95, "tef": row.tef,
-                "vulnerability": row.vulnerability, "lef": row.lef,
-                "loss_exceedance_curve": json.loads(row.exceedance_curve), "flags": flags,
-                "updated_at": row.updated_at, "newly_flagged": any(flag["newly_flagged"] for flag in flags),
+                "ale": view["ale"], "p50": view["p50"], "p95": view["p95"], "tef": view["tef"],
+                "vulnerability": view["vulnerability"], "lef": view["lef"],
+                "loss_exceedance_curve": json.loads(view["exceedance_curve"]), "flags": flags,
+                "updated_at": view["updated_at"], "newly_flagged": any(flag["newly_flagged"] for flag in flags),
             })
             threats.extend({"asset_id": row.id, "asset_name": row.name, **flag} for flag in flags)
     threats.sort(key=lambda threat: threat["timestamp"], reverse=True)
     return {
         "company": "Evergreen Infotech Solutions",
+        "data_mode": DATA_MODE,
         "aggregate_ale": round(sum(asset["ale"] for asset in assets), 2),
         "aggregate_p95": round(sum(asset["p95"] for asset in assets), 2),
         "assets": assets,

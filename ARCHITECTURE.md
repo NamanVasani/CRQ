@@ -12,14 +12,15 @@ This project is a real-time cyber risk quantification demo for the fictional Eve
 
 - **Web application:** FastAPI serves `index.html`, JSON endpoints, a health endpoint, and the WebSocket endpoint.
 - **Browser updates:** The page loads an initial snapshot with `GET /api/dashboard`, then receives pushed updates through the `/ws` WebSocket; it reconnects two seconds after a disconnect.
-- **Persistence:** SQLAlchemy stores asset, threat-intelligence, risk, curve, and flag data in SQLite at `sqlite:///evergreen.db` by default. `DATABASE_URL` can override that connection string.
-- **Background work:** A FastAPI lifespan task fetches live intelligence once at startup, calculates the baseline, and then runs repeating synthetic drift/event sessions while broadcasting each update.
+- **Data mode:** `DATA_MODE=real` (default) or `DATA_MODE=demo`, read from the environment at startup. Real mode never runs simulated events. Demo mode runs them on a separate database and only in memory (see Synthetic/simulated data).
+- **Persistence:** SQLAlchemy stores asset, threat-intelligence, risk and curve data in SQLite. Real mode uses `sqlite:///evergreen.db` by default (`DATABASE_URL` overrides it). Demo mode uses `data/demo.db` (`DEMO_DATABASE_URL` overrides it); the app refuses to start if the demo database is the same file as the real one.
+- **Background work:** A FastAPI lifespan task fetches live intelligence once at startup and calculates the baseline. In demo mode it then runs repeating synthetic drift/event sessions, broadcasting each update.
 
 ```text
 assets.json ───────────────┐
 EPSS + CISA KEV + NVD ────┼─> main.py risk engine ─> SQLAlchemy/SQLite
-seeded simulation loop ───┘             │                    │
-                                        └─ dashboard payload <┘
+demo mode only:                         │                    │
+seeded simulation (memory)─> overlay ───┴─ dashboard payload <┘
                                                   │
                                       HTTP snapshot + WebSocket pushes
                                                   │
@@ -47,7 +48,9 @@ Each calculation runs `ITERATIONS = 10_000` Monte Carlo samples. The stored outp
 
 These feeds are fetched during startup risk refresh. A failed source is logged and reported through `poll_status`; existing database values are retained where available.
 
-### Synthetic/simulated data
+### Synthetic/simulated data (demo mode only)
+
+- Simulated values are kept only in memory (`app.state.demo_overlay`) and shown on the dashboard on top of the stored values. The simulation reads the database but never writes to it, so a simulated EPSS jump or KEV flag can never be saved as real intelligence (bug R07, fixed in S1-T3). The dashboard payload includes `data_mode`, and the page shows a "DEMO DATA" label in demo mode.
 
 - `assets.json` supplies the fictional asset registry, business impacts, software, and CVE associations.
 - `build_session_plan` creates sessions lasting 210–270 seconds, drift updates every random 2–3 seconds, and anomaly events with exponentially distributed gaps averaging `EVENT_MEAN_SECONDS = 22.5`.
@@ -62,15 +65,15 @@ These feeds are fetched during startup risk refresh. A failed source is logged a
 | `evergreen.db` | SQLite database containing the `assets` and `cve_intel` tables; currently stores 11 assets and five CVE records. |
 | `main.py` | One-line entry point (`from app.main import app`) kept so `run.py` ("main:app") is unchanged. |
 | `app/main.py` | Builds the FastAPI app: logging, lifespan (seed + live loop), router registration. |
-| `app/config.py` | Paths, `DATABASE_URL`, feed URLs, `ITERATIONS`, seeds and timing constants. |
-| `app/state.py` | Process-wide live state (WebSocket clients, poll status, sequence/cycle, seeded RNG). |
+| `app/config.py` | Paths, `DATA_MODE` and the database it selects (`DATABASE_URL` / `DEMO_DATABASE_URL`), feed URLs, `ITERATIONS`, seeds and timing constants. |
+| `app/state.py` | Process-wide live state (WebSocket clients, poll status, sequence/cycle, seeded RNG, in-memory demo overlay). |
 | `app/clock.py` | `utcnow()` helper. |
 | `app/db/` | `models.py` (Asset, CVEIntel, `asset_cves`), `session.py` (engine), `migrate.py` (run Alembic migrations; stamp databases created by the original demo), `seed.py` (migrate, then load `assets.json` into an empty database). |
 | `alembic.ini`, `migrations/` | Alembic settings and numbered schema migrations (`versions/0001_baseline_schema.py` = the original two tables). |
 | `app/intel/feeds.py` | EPSS, CISA KEV and NVD clients and `collect_live_intel`. |
 | `app/risk/engine.py` | `pert` and `quantify_risk` (Monte Carlo FAIR model). |
-| `app/services/assessment.py` | `refresh_risk` and `dashboard_payload`. |
-| `app/demo/simulation.py` | Synthetic drift/event session plan and its application to stored values. |
+| `app/services/assessment.py` | `refresh_risk` and `dashboard_payload` (shows demo overlay values when a demo session is running; reports `data_mode`). |
+| `app/demo/simulation.py` | Synthetic drift/event session plan (demo mode only); writes simulated values to the in-memory overlay, never to the database. |
 | `app/api/routes.py` / `app/api/live.py` | HTTP routes (`/`, `/api/dashboard`, `/health`) / live loop, broadcaster and `/ws`. |
 | `app/web/index.html` | Single-page dashboard markup, styling, Chart.js trend rendering, initial API fetch, and WebSocket client. |
 | `requirements.txt` | Runtime dependency bounds for FastAPI, NumPy, SQLAlchemy, and Uvicorn with standard extras. |
@@ -97,12 +100,13 @@ From the project root:
 
 ```bash
 .venv/bin/python -m pip install -r requirements-lock.txt
-.venv/bin/python run.py
+.venv/bin/python run.py                     # real mode (default): no simulated events
+DATA_MODE=demo .venv/bin/python run.py      # demo mode: simulated events on data/demo.db
 ```
 
-Open `http://127.0.0.1:8002/`. Startup applies database migrations (an existing demo database is stamped at revision 0001 the first time; no data changes), seeds `assets.json` only when the asset table is empty, fetches threat intelligence, and starts the simulation loop.
+Open `http://127.0.0.1:8002/`. Startup applies database migrations (an existing demo database is stamped at revision 0001 the first time; no data changes), seeds `assets.json` only when the asset table is empty, and fetches threat intelligence. Demo mode then starts the simulation loop.
 
-The tests in `tests/` check the TEF/vulnerability/LEF calculation and output shape for a known case, deterministic session-plan generation with non-fixed drift/event spacing, and the fixed launcher port. Run them with pytest:
+The tests in `tests/` check the TEF/vulnerability/LEF calculation and output shape for a known case, deterministic session-plan generation with non-fixed drift/event spacing, the fixed launcher port, the package structure, database migrations, and that demo events never change stored data. Run them with pytest:
 
 ```bash
 .venv/bin/python -m pip install -r requirements-dev.txt
@@ -113,7 +117,7 @@ The tests in `tests/` check the TEF/vulnerability/LEF calculation and output sha
 
 - One FastAPI process owns in-memory clients, sequence state, and simulation state; it is not designed for multiple workers or horizontal scaling.
 - There is no authentication or authorization on the page, API, health endpoint, or WebSocket.
-- SQLite, synchronous database sessions, `create_all`, and the absence of migrations are demo-scale choices, not a production persistence design.
-- External threat feeds refresh only once at startup. Later “live” movement and anomaly flags are synthetic, not newly observed telemetry.
-- Each simulation cycle resets to the startup baseline and repeats the same seeded scenario.
+- SQLite and synchronous database sessions are demo-scale choices, not a production persistence design. (Schema changes go through Alembic migrations since S1-T2.)
+- External threat feeds refresh only once at startup (a scheduled refresh is planned in S3-T2). In demo mode, later “live” movement and anomaly flags are synthetic, not newly observed telemetry.
+- Each demo simulation cycle resets to the startup baseline and repeats the same seeded scenario.
 - The browser depends on Tailwind CSS and Chart.js from public CDNs.
