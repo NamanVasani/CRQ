@@ -31,6 +31,7 @@
     <header class="mb-8">
       <p class="text-xs font-semibold uppercase tracking-[.24em] text-slate-500">Evergreen Infotech Solutions</p>
       <h1 class="mt-2 text-2xl font-semibold tracking-tight text-slate-200">Continuous cyber risk</h1>
+      <p id="demo-badge" hidden role="status" class="mt-3 inline-block rounded-md border border-amber-400/60 bg-amber-400/10 px-3 py-1 text-xs font-semibold uppercase tracking-[.18em] text-amber-300">DEMO DATA · simulated events, not real threat activity</p>
     </header>
 
     <section class="soft-card mb-7 px-6 py-8 text-center sm:px-10 sm:py-10">
@@ -185,6 +186,7 @@
       }
       document.querySelector('#live-dot').className = `h-2.5 w-2.5 rounded-full ${data.poll_status.state === 'live' ? 'bg-emerald-400 animate-pulse' : data.poll_status.state === 'degraded' ? 'bg-red-400 animate-pulse' : 'bg-slate-600'}`;
       currentState = data.poll_status.state;
+      document.querySelector('#demo-badge').hidden = data.data_mode !== 'demo';
       updateAge();
     }
 

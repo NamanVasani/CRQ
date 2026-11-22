@@ -1,6 +1,8 @@
 """Live updates: the background loop and the WebSocket that pushes dashboard data to browsers.
 
-Behaviour is unchanged from the original demo. Known issues R09/R11 (WebSocket client
+Real mode (default): one risk refresh from the real feeds at startup, then no simulated events.
+Demo mode: after the refresh, repeating sessions of simulated events (app.demo.simulation),
+kept in memory only. Known issues R09/R11 (WebSocket client
 handling) are fixed in S1-T10, and R10 (last_poll changes without a feed fetch) in S1-T9.
 """
 import asyncio
@@ -11,7 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.clock import utcnow
-from app.config import LOGGER_NAME
+from app.config import DATA_MODE, LOGGER_NAME
 from app.db.models import Asset
 from app.db.session import engine
 from app.demo.simulation import apply_drift, apply_event, baseline_snapshot, build_session_plan, reset_session
@@ -46,9 +48,16 @@ async def live_feed_loop():
         log.exception("Risk refresh failed")
         errors = [str(exc)]
     poll_status.update(state="live" if not errors else "degraded", errors=errors)
+    if DATA_MODE != "demo":
+        await push_dashboard()
+        return
+    log.info("DATA_MODE=demo: simulated events run in memory only; stored data is never changed")
     snapshot = baseline_snapshot()
     await push_dashboard()
+    await demo_sessions(snapshot)
 
+
+async def demo_sessions(snapshot):
     while True:
         live_state["cycle"] += 1
         reset_session(snapshot)

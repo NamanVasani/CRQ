@@ -12,3 +12,8 @@ live_state = {"sequence": 0, "cycle": 0}
 
 live_rng = np.random.default_rng(seed=LIVE_SEED)
 live_rng_start = live_rng.bit_generator.state
+
+# Demo mode only: simulated values shown on the dashboard instead of the stored ones.
+# "assets" maps asset id -> simulated risk numbers and alerts; "intel" maps CVE id -> simulated
+# EPSS/CVSS/KEV. Both stay empty in real mode. Nothing in here is ever written to a database (R07).
+demo_overlay = {"assets": {}, "intel": {}}
