@@ -47,7 +47,7 @@ You can see every PR on GitHub: **NamanVasani/CRQ → Pull requests → Closed**
 
 | Task | What | Who | Status |
 |---|---|---|---|
-| S1-T1 | Split `main.py` into an `app/` package | Claude builds · you check | ⬜ |
+| S1-T1 | Split `main.py` into an `app/` package | Claude builds · you check | ✅ PR #2 |
 | S1-T2 | Database migrations (Alembic) | Claude builds · you check | ⬜ |
 | S1-T3 | Separate demo data from real data | Claude builds · you check | ⬜ |
 | S1-T4 | Tests that expose the maths bugs | Claude builds · you check | ⬜ |

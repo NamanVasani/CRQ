@@ -1,0 +1,17 @@
+"""Guards for the S1-T1 package layout: the entry point, page location and public API stay stable."""
+import main
+from app.config import ROOT, WEB_DIR
+from app.main import app
+
+
+def test_entry_point_exposes_the_package_app():
+    assert main.app is app
+
+
+def test_dashboard_page_and_seed_file_exist():
+    assert (WEB_DIR / "index.html").is_file()
+    assert (ROOT / "assets.json").is_file()
+
+
+def test_public_api_paths_unchanged():
+    assert sorted(app.openapi()["paths"]) == ["/api/dashboard", "/health"]

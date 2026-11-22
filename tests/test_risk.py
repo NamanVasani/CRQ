@@ -3,7 +3,9 @@ from types import SimpleNamespace
 
 import numpy as np
 
-from main import LIVE_SEED, build_session_plan, quantify_risk
+from app.config import LIVE_SEED
+from app.demo.simulation import build_session_plan
+from app.risk.engine import quantify_risk
 
 
 def test_quantify_risk():

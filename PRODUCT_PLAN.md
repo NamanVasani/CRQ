@@ -1,6 +1,6 @@
 # CRQ: product architecture and build plan (₹0, Option A)
 
-**Status:** Stage 0 complete (Gate G0 passed 19 Nov 2026). Next: Stage 1. Written 19 November 2026.
+**Status:** Stage 1 in progress (S1-T1 done). Written 19 November 2026.
 **Budget:** ₹0 cash. Every tool is free or open source. Payment fees (Razorpay) apply only when a customer pays.
 **Local address:** http://127.0.0.1:8002. **Start command:** `.venv/bin/python run.py`. Both stay fixed (see `../.cursor/rules/local-ports.mdc`).
 
@@ -239,7 +239,7 @@ Time assumes about 20 hours a week.
 
 **Goal:** the same app, split into clean modules, with all known bugs fixed and tested.
 
-- [ ] **S1-T1 · Create the `app/` package** and move code out of `main.py` into `config`, `db`, `intel`, `risk`, `api`, `web`. Behaviour stays the same.
+- [x] **S1-T1 · Create the `app/` package** and move code out of `main.py` into `config`, `db`, `intel`, `risk`, `api`, `web`. Behaviour stays the same.
   *Done when:* the app runs on 8002 and the old tests still pass. 🛠
 - [ ] **S1-T2 · Add Alembic migrations.** The first migration matches the current tables, and the old DB upgrades cleanly.
   *Done when:* a copy of the original DB migrates with no data loss. 🛠

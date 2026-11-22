@@ -60,8 +60,18 @@ These feeds are fetched during startup risk refresh. A failed source is logged a
 |---|---|
 | `assets.json` | Seed registry for 11 fictional assets, including business impact, exposure, software versions, and CVE IDs. |
 | `evergreen.db` | SQLite database containing the `assets` and `cve_intel` tables; currently stores 11 assets and five CVE records. |
-| `index.html` | Single-page dashboard markup, styling, Chart.js trend rendering, initial API fetch, and WebSocket client. |
-| `main.py` | FastAPI application, SQLAlchemy models, external feed clients, risk model, simulation loop, API routes, and WebSocket broadcaster. |
+| `main.py` | One-line entry point (`from app.main import app`) kept so `run.py` ("main:app") is unchanged. |
+| `app/main.py` | Builds the FastAPI app: logging, lifespan (seed + live loop), router registration. |
+| `app/config.py` | Paths, `DATABASE_URL`, feed URLs, `ITERATIONS`, seeds and timing constants. |
+| `app/state.py` | Process-wide live state (WebSocket clients, poll status, sequence/cycle, seeded RNG). |
+| `app/clock.py` | `utcnow()` helper. |
+| `app/db/` | `models.py` (Asset, CVEIntel, `asset_cves`), `session.py` (engine), `seed.py` (create tables, load `assets.json`). |
+| `app/intel/feeds.py` | EPSS, CISA KEV and NVD clients and `collect_live_intel`. |
+| `app/risk/engine.py` | `pert` and `quantify_risk` (Monte Carlo FAIR model). |
+| `app/services/assessment.py` | `refresh_risk` and `dashboard_payload`. |
+| `app/demo/simulation.py` | Synthetic drift/event session plan and its application to stored values. |
+| `app/api/routes.py` / `app/api/live.py` | HTTP routes (`/`, `/api/dashboard`, `/health`) / live loop, broadcaster and `/ws`. |
+| `app/web/index.html` | Single-page dashboard markup, styling, Chart.js trend rendering, initial API fetch, and WebSocket client. |
 | `requirements.txt` | Runtime dependency bounds for FastAPI, NumPy, SQLAlchemy, and Uvicorn with standard extras. |
 | `tests/test_risk.py` | Assert-based checks for risk outputs and repeatability/variable spacing of the seeded session plan. |
 | `tests/test_local_port.py` | Checks that the launcher always uses 127.0.0.1:8002. |

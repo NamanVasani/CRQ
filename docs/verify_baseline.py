@@ -1,6 +1,11 @@
 """Reproduce the architecture review without network access or production DB writes.
 
-Run from CRQ: .venv/bin/python docs/verify_baseline.py
+HISTORICAL (7 Nov 2026): this script targets the ORIGINAL single-file main.py.
+Since S1-T1 (22 Nov 2026) the code lives in app/, so run it against the original
+source kept in backups/2026-11-19-original/source/. The R01–R11 checks move into
+tests/ during Stage 1 (S1-T4 onwards).
+
+Original instructions — run from that source folder: .venv/bin/python docs/verify_baseline.py
 This is a diagnostic snapshot, not a release acceptance suite. ISSUE means an
 observed problem, not a passing product test. No source or dependency is changed.
 """

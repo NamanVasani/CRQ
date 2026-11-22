@@ -1,0 +1,46 @@
+"""Database tables (SQLAlchemy models) and small helpers for reading them."""
+import json
+
+from sqlalchemy import Boolean, Float, String, Text
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
+
+class Base(DeclarativeBase):
+    pass
+
+
+class Asset(Base):
+    __tablename__ = "assets"
+
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    name: Mapped[str] = mapped_column(String)
+    asset_type: Mapped[str] = mapped_column(String)
+    criticality_tier: Mapped[str] = mapped_column(String)
+    business_impact_usd: Mapped[float] = mapped_column(Float)
+    internet_facing: Mapped[bool] = mapped_column(Boolean)
+    software_stack: Mapped[str] = mapped_column(Text)
+    ale: Mapped[float] = mapped_column(Float, default=0)
+    p50: Mapped[float] = mapped_column(Float, default=0)
+    p95: Mapped[float] = mapped_column(Float, default=0)
+    tef: Mapped[float] = mapped_column(Float, default=0)
+    vulnerability: Mapped[float] = mapped_column(Float, default=0)
+    lef: Mapped[float] = mapped_column(Float, default=0)
+    exceedance_curve: Mapped[str] = mapped_column(Text, default="[]")
+    flags: Mapped[str] = mapped_column(Text, default="[]")
+    updated_at: Mapped[str] = mapped_column(String, default="")
+
+
+class CVEIntel(Base):
+    __tablename__ = "cve_intel"
+
+    cve_id: Mapped[str] = mapped_column(String, primary_key=True)
+    epss: Mapped[float] = mapped_column(Float, default=0)
+    cvss: Mapped[float] = mapped_column(Float, default=0)
+    kev: Mapped[bool] = mapped_column(Boolean, default=False)
+    kev_date_added: Mapped[str] = mapped_column(String, default="")
+    updated_at: Mapped[str] = mapped_column(String, default="")
+
+
+def asset_cves(asset):
+    """CVE IDs listed in an asset's software stack (duplicates are kept for now; fixed in S1-T6)."""
+    return [cve for software in json.loads(asset.software_stack) for cve in software["cve_ids"]]
