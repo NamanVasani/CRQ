@@ -13,13 +13,31 @@ Stage 1 is mostly coding, so the roles are:
 | **Claude (builder)** | Says in plain words what it will do, then does one step at a time, runs the checks, saves the evidence and commits. |
 | **You (owner)** | Read the "What and why" part of each task, run the **Your check** commands, and answer the **Understand it** questions. If you can't answer them, ask before moving on. |
 
-A task is done only when **your check passes**. Claude then ticks it in `PRODUCT_PLAN.md` and pushes to GitHub.
+A task is done only when **your check passes** and its **PR is merged**.
+
+### The PR flow for every task (policy from 22 Nov 2026)
+
+> **Pull Request (PR)** = "here are my changes on a separate copy (a *branch*); check them before they join the main code."
+> **Analogy:** solve on rough paper, check it, then copy it into the final answer sheet.
+
+| Step | What happens | Command (for learning) |
+|---|---|---|
+| 1. Branch | Make a separate copy of the latest `main` for this task | `git switch -c s1-t1-refactor` |
+| 2. Work | Change code, run tests, write evidence, tick the task | `.venv/bin/python -m pytest` |
+| 3. Push | Upload the branch to GitHub | `git push -u origin s1-t1-refactor` |
+| 4. Open PR | Ask to merge, with a description of what, why and the checks | `gh pr create` |
+| 5. Check PR | Read the changes, re-run tests on the branch, confirm no `.db` or secrets, confirm it's mergeable | `gh pr diff`, `gh pr view` |
+| 6. Merge | Changes join `main`, the branch is deleted | `gh pr merge --squash --delete-branch` |
+| 7. Update | Bring the local `main` up to date | `git switch main && git pull` |
+| 8. Next | Only now start the next task | — |
+
+You can see every PR on GitHub: **NamanVasani/CRQ → Pull requests → Closed**.
 
 ## Golden rules for this stage
 
 1. **Same behaviour first.** S1-T1 changes the **structure**, not the results. Bugs are fixed later, one task at a time.
 2. **Test first, then fix.** For every bug we first write a test that **fails** (proving the bug exists), then fix the code until it **passes**.
-3. **One task = one commit.** If something breaks, we can undo exactly that step.
+3. **One task = one branch + one Pull Request (PR).** The PR is checked and merged **before** the next task starts. If something breaks, we can undo exactly that PR.
 4. **Run `.venv/bin/python -m pytest` before and after every task.** The number of passing tests may only go **up**.
 5. **Never touch `backups/`.** Never commit `*.db`.
 6. **The start command never changes:** `.venv/bin/python run.py` on 127.0.0.1:8002.
