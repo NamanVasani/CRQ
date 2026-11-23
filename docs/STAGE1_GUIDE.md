@@ -55,7 +55,7 @@ You can see every PR on GitHub: **NamanVasani/CRQ → Pull requests → Closed**
 | S1-T6 | Remove duplicate CVEs | Claude builds · you check | ✅ PR #7 |
 | S1-T7 | Correct portfolio P95 and curves | Claude builds · you check | ✅ PR #8 |
 | S1-T8 | Version-aware CVSS parser | Claude builds · you check | ✅ PR #9 |
-| S1-T9 | Honest feed freshness | Claude builds · you check | ⬜ |
+| S1-T9 | Honest feed freshness | Claude builds · you check | ✅ PR #10 |
 | S1-T10 | Stable WebSocket | Claude builds · you check | ⬜ |
 | S1-T11 | Honest health check | Claude builds · you check | ⬜ |
 | S1-T12 | Works without internet (local CSS and JS) | Claude builds · you check | ⬜ |
@@ -343,9 +343,11 @@ The dashboard shows "**EPSS data from 3 days ago (last refresh failed)**" instea
 
 **Your check**
 ```sh
-.venv/bin/python -m pytest -v -k freshness
+.venv/bin/python -m pytest -v -k freshness     # expect: 5 passed
+.venv/bin/python -m pytest                     # expect: 53 passed
+.venv/bin/python run.py                        # status line shows e.g. "live · EPSS data from 1 min ago · KEV … · NVD …" → Ctrl + C
 ```
-Expected: the offline-failure test keeps the **old** success time.
+Expected: the offline-failure test keeps the **old** success time. Your database moves to revision 0003 (new `feed_status` table) on the first run.
 
 **Evidence:** `docs/evidence/S1/S1-T9-freshness.md`
 

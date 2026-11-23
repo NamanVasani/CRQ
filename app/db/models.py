@@ -43,6 +43,21 @@ class CVEIntel(Base):
     updated_at: Mapped[str] = mapped_column(String, default="")
 
 
+class FeedStatus(Base):
+    """One row per threat-data source ("epss", "kev", "nvd"), so stale data never looks fresh (S1-T9).
+
+    status: "ok", "partial" (NVD answered for some CVEs only) or "failed"; a missing row means never tried.
+    attempted_at: the last try. last_success_at: the last complete success, i.e. how old the data really is.
+    """
+    __tablename__ = "feed_status"
+
+    source: Mapped[str] = mapped_column(String, primary_key=True)
+    status: Mapped[str] = mapped_column(String)
+    attempted_at: Mapped[str | None] = mapped_column(String, nullable=True)
+    last_success_at: Mapped[str | None] = mapped_column(String, nullable=True)
+    error: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+
 def asset_cves(asset):
     """The distinct CVE IDs in an asset's software stack, sorted.
 

@@ -37,7 +37,7 @@ def test_cvss_is_read_by_version(monkeypatch, sample, expected):
 def test_cvss_unknown_score_is_stored_as_null_with_its_version(stored_db, monkeypatch):
     scores = {"CVE-2021-44228": (9.3, "4.0"), "CVE-2023-34362": (None, None)}
     monkeypatch.setattr(assessment, "collect_live_intel", lambda ids: (
-        {cve: 0.2 for cve in ids}, {}, {cve: scores.get(cve, (7.5, "3.1")) for cve in ids}, []))
+        {cve: 0.2 for cve in ids}, {}, {cve: scores.get(cve, (7.5, "3.1")) for cve in ids}, {}))
     assert assessment.refresh_risk() == []
     with Session(stored_db) as db:
         log4j, moveit = db.get(CVEIntel, "CVE-2021-44228"), db.get(CVEIntel, "CVE-2023-34362")
@@ -54,7 +54,7 @@ def test_cvss_failed_download_keeps_the_previous_score(stored_db, monkeypatch):
         previous = (before.cvss, before.cvss_version)
     # NVD failed for every CVE: no scores came back, only errors.
     monkeypatch.setattr(assessment, "collect_live_intel", lambda ids: (
-        {cve: 0.2 for cve in ids}, {}, {}, [f"NVD {cve}: timed out" for cve in ids]))
+        {cve: 0.2 for cve in ids}, {}, {}, {"nvd": [f"NVD {cve}: timed out" for cve in ids]}))
     assessment.refresh_risk()
     with Session(stored_db) as db:
         after = db.get(CVEIntel, "CVE-2021-44228")
