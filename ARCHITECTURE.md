@@ -34,7 +34,7 @@ seeded simulation (memory)─> overlay ───┴─ dashboard payload <┘
 - **Threat Event Frequency (`tef`):** starts from `criticality_tier`: `critical = 1.2`, `high = 0.6`, and `medium = 0.2`. It is multiplied by `1.5` when `internet_facing` is true, by `2.5` when any associated CVE is in KEV, and by `risk_multiplier` (normally `1.0`, increased by simulated events).
 - **Vulnerability (`vulnerability`):** combines associated EPSS scores as `1 - product(1 - score)`, then clips the result to `[0.01, 0.95]`. The `0.01` floor therefore also applies to assets with no associated CVEs.
 - **Loss Event Frequency (`lef`):** `tef * vulnerability`.
-- **Loss Magnitude:** `severity_scale = 0.75 + max(CVSS, default=5.0) / 20`, and `impact = business_impact_usd * severity_scale`. Primary loss uses a PERT distribution with `(low, likely, high) = (0.25, 1.0, 2.5) * impact`; secondary loss uses `(0.1, 0.4, 1.2) * impact`. Annual loss is `Poisson(lef) * (primary + secondary)`.
+- **Loss Magnitude:** `severity_scale = 0.75 + max(CVSS, default=5.0) / 20`, and `impact = business_impact_usd * severity_scale`. Primary loss uses a PERT distribution with `(low, likely, high) = (0.25, 1.0, 2.5) * impact`; secondary loss uses `(0.1, 0.4, 1.2) * impact`. Annual loss is `Poisson(lef) * (primary + secondary)`. PERT accepts only finite amounts of 0 or more with `low <= likely <= high` (a `ValueError` otherwise); when all three are equal it returns that exact amount, so a business impact of 0 gives zero loss. A negative or non-finite `business_impact_usd` is rejected (since S1-T5).
 
 Each calculation runs `ITERATIONS = 10_000` Monte Carlo samples. The stored outputs are mean annual loss expectancy (`ale`), `p50`, `p95`, and an 11-point loss-exceedance curve based on loss percentiles from 0 through 100 in steps of 10.
 
@@ -106,7 +106,7 @@ DATA_MODE=demo .venv/bin/python run.py      # demo mode: simulated events on dat
 
 Open `http://127.0.0.1:8002/`. Startup applies database migrations (an existing demo database is stamped at revision 0001 the first time; no data changes), seeds `assets.json` only when the asset table is empty, and fetches threat intelligence. Demo mode then starts the simulation loop.
 
-The tests in `tests/` check the TEF/vulnerability/LEF calculation and output shape for a known case, deterministic session-plan generation with non-fixed drift/event spacing, the fixed launcher port, the package structure, database migrations, and that demo events never change stored data. `tests/test_risk_properties.py` holds Hypothesis property tests for the risk maths; the rules that known bugs R01, R02, R03, R06 and R08 break are marked strict `xfail` until the task that fixes each bug. Run them with pytest:
+The tests in `tests/` check the TEF/vulnerability/LEF calculation and output shape for a known case, deterministic session-plan generation with non-fixed drift/event spacing, the fixed launcher port, the package structure, database migrations, and that demo events never change stored data. `tests/test_risk_properties.py` holds Hypothesis property tests for the risk maths; rules still broken by known bugs (R01, R06, R08) are marked strict `xfail` until the task that fixes each bug; R02 and R03 were fixed in S1-T5. Run them with pytest:
 
 ```bash
 .venv/bin/python -m pip install -r requirements-dev.txt

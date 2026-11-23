@@ -1,6 +1,6 @@
 # CRQ: product architecture and build plan (₹0, Option A)
 
-**Status:** Stage 1 in progress (S1-T1 to S1-T4 done). Written 19 November 2026.
+**Status:** Stage 1 in progress (S1-T1 to S1-T5 done). Written 19 November 2026.
 **Budget:** ₹0 cash. Every tool is free or open source. Payment fees (Razorpay) apply only when a customer pays.
 **Local address:** http://127.0.0.1:8002. **Start command:** `.venv/bin/python run.py`. Both stay fixed (see `../.cursor/rules/local-ports.mdc`).
 
@@ -247,7 +247,7 @@ Time assumes about 20 hours a week.
   *Done when:* a test proves demo events never change real tables. 🛠
 - [x] **S1-T4 · Write property tests for the risk maths** (using Hypothesis). Losses are never negative, and duplicate CVEs don't change results.
   *Done when:* the tests exist and **fail** on the old code (proving the bugs). 🧪
-- [ ] **S1-T5 · Fix the distributions.** Make PERT safe: constant when low = likely = high (including 0), reject negatives, NaN and infinity (fixes R02, R03).
+- [x] **S1-T5 · Fix the distributions.** Make PERT safe: constant when low = likely = high (including 0), reject negatives, NaN and infinity (fixes R02, R03).
   *Done when:* the zero-impact and negative-impact tests pass. 🧪
 - [ ] **S1-T6 · Deduplicate CVEs** before the probability maths (fixes R01).
   *Done when:* a duplicated CVE gives the same result as a single one. 🧪
