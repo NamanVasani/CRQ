@@ -1,47 +1,24 @@
 """S1-T3: demo events must never change stored data (bug R07).
 
-Every test uses a temporary SQLite file and fixed threat-intel values (no internet).
+Every test uses a temporary SQLite file and fixed threat-intel values (no internet);
+the stored_db fixture is in conftest.py.
 The real evergreen.db is never used.
 """
 import asyncio
 
 import numpy as np
 import pytest
-from sqlalchemy import create_engine, pool, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 import app.api.live as live
-import app.db.seed as seed_module
 import app.demo.simulation as simulation
 import app.services.assessment as assessment
 from app.config import LIVE_SEED, WEB_DIR, resolve_database_url
 from app.db.models import Asset, CVEIntel
-from app.db.seed import seed_assets
-from app.state import demo_overlay
 
 EPSS_EVENT = {"template": 0, "at": 1.0, "factor": 1.2, "detail": 100}  # EPSS jump on CVE-2023-34362
 KEV_EVENT = {"template": 1, "at": 2.0, "factor": 1.2, "detail": 100}   # KEV flag on CVE-2021-44228
-
-
-def fixed_intel(cve_ids):
-    """Stand-in for the internet feeds: every CVE gets EPSS 0.20, CVSS 7.5 and is not in KEV."""
-    return {cve: 0.2 for cve in cve_ids}, {}, {cve: 7.5 for cve in cve_ids}, []
-
-
-@pytest.fixture
-def stored_db(tmp_path, monkeypatch):
-    """A temporary database seeded from assets.json with risk calculated from fixed intel."""
-    engine = create_engine(f"sqlite:///{tmp_path / 'test.db'}", poolclass=pool.NullPool)
-    for module in (seed_module, assessment, simulation):
-        monkeypatch.setattr(module, "engine", engine)
-    monkeypatch.setattr(assessment, "collect_live_intel", fixed_intel)
-    # Start with no demo values and put the shared overlay back afterwards.
-    monkeypatch.setitem(demo_overlay, "assets", {})
-    monkeypatch.setitem(demo_overlay, "intel", {})
-    seed_assets()
-    assert assessment.refresh_risk() == []
-    yield engine
-    engine.dispose()
 
 
 def stored_rows(engine):

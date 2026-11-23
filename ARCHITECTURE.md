@@ -80,7 +80,7 @@ These feeds are fetched during startup risk refresh. A failed source is logged a
 | `tests/test_risk.py` | Assert-based checks for risk outputs and repeatability/variable spacing of the seeded session plan. |
 | `tests/test_local_port.py` | Checks that the launcher always uses 127.0.0.1:8002. |
 | `pytest.ini` | Test settings: tests live in `tests/`; backups and environments are skipped. |
-| `requirements-lock.txt` / `requirements-dev.txt` | Exact runtime versions (Python 3.12) / developer tools such as pytest. |
+| `requirements-lock.txt` / `requirements-dev.txt` | Exact runtime versions (Python 3.12) / developer tools (pytest, Hypothesis). |
 
 ## 6. Frontend
 
@@ -106,7 +106,7 @@ DATA_MODE=demo .venv/bin/python run.py      # demo mode: simulated events on dat
 
 Open `http://127.0.0.1:8002/`. Startup applies database migrations (an existing demo database is stamped at revision 0001 the first time; no data changes), seeds `assets.json` only when the asset table is empty, and fetches threat intelligence. Demo mode then starts the simulation loop.
 
-The tests in `tests/` check the TEF/vulnerability/LEF calculation and output shape for a known case, deterministic session-plan generation with non-fixed drift/event spacing, the fixed launcher port, the package structure, database migrations, and that demo events never change stored data. Run them with pytest:
+The tests in `tests/` check the TEF/vulnerability/LEF calculation and output shape for a known case, deterministic session-plan generation with non-fixed drift/event spacing, the fixed launcher port, the package structure, database migrations, and that demo events never change stored data. `tests/test_risk_properties.py` holds Hypothesis property tests for the risk maths; the rules that known bugs R01, R02, R03, R06 and R08 break are marked strict `xfail` until the task that fixes each bug. Run them with pytest:
 
 ```bash
 .venv/bin/python -m pip install -r requirements-dev.txt

@@ -1,0 +1,45 @@
+"""Shared test setup.
+
+stored_db: a temporary database seeded from assets.json, with risk calculated from fixed
+threat-intel values (no internet). The real evergreen.db is never used.
+"""
+import os
+
+import pytest
+from hypothesis import settings
+from sqlalchemy import create_engine, pool
+
+import app.db.seed as seed_module
+import app.demo.simulation as simulation
+import app.services.assessment as assessment
+from app.db.seed import seed_assets
+from app.state import demo_overlay
+
+# Monte Carlo runs take a few milliseconds each and vary with machine load, so Hypothesis's
+# per-example time limit (deadline) is switched off to avoid false failures.
+# "crq" (default) tries 100 random inputs per rule; "thorough" tries 1,000:
+#   HYPOTHESIS_PROFILE=thorough .venv/bin/python -m pytest tests/test_risk_properties.py
+settings.register_profile("crq", deadline=None)
+settings.register_profile("thorough", deadline=None, max_examples=1000)
+settings.load_profile(os.getenv("HYPOTHESIS_PROFILE", "crq"))
+
+
+def fixed_intel(cve_ids):
+    """Stand-in for the internet feeds: every CVE gets EPSS 0.20, CVSS 7.5 and is not in KEV."""
+    return {cve: 0.2 for cve in cve_ids}, {}, {cve: 7.5 for cve in cve_ids}, []
+
+
+@pytest.fixture
+def stored_db(tmp_path, monkeypatch):
+    """A temporary database seeded from assets.json with risk calculated from fixed intel."""
+    engine = create_engine(f"sqlite:///{tmp_path / 'test.db'}", poolclass=pool.NullPool)
+    for module in (seed_module, assessment, simulation):
+        monkeypatch.setattr(module, "engine", engine)
+    monkeypatch.setattr(assessment, "collect_live_intel", fixed_intel)
+    # Start with no demo values and put the shared overlay back afterwards.
+    monkeypatch.setitem(demo_overlay, "assets", {})
+    monkeypatch.setitem(demo_overlay, "intel", {})
+    seed_assets()
+    assert assessment.refresh_risk() == []
+    yield engine
+    engine.dispose()
