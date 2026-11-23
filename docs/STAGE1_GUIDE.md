@@ -53,7 +53,7 @@ You can see every PR on GitHub: **NamanVasani/CRQ → Pull requests → Closed**
 | S1-T4 | Tests that expose the maths bugs | Claude builds · you check | ✅ PR #5 |
 | S1-T5 | Safe loss distributions (zero and negative) | Claude builds · you check | ✅ PR #6 |
 | S1-T6 | Remove duplicate CVEs | Claude builds · you check | ✅ PR #7 |
-| S1-T7 | Correct portfolio P95 and curves | Claude builds · you check | ⬜ |
+| S1-T7 | Correct portfolio P95 and curves | Claude builds · you check | ✅ PR #8 |
 | S1-T8 | Version-aware CVSS parser | Claude builds · you check | ⬜ |
 | S1-T9 | Honest feed freshness | Claude builds · you check | ⬜ |
 | S1-T10 | Stable WebSocket | Claude builds · you check | ⬜ |
@@ -286,9 +286,10 @@ Expected: the duplicate test **PASSES** (the same result with 1 or 2 copies).
 
 **Your check**
 ```sh
-.venv/bin/python -m pytest -v -k "portfolio or curve"
+.venv/bin/python -m pytest -v -k "portfolio or curve"    # expect: 6 passed
+.venv/bin/python -m pytest                                # expect: 39 passed, no xfail left
 ```
-Expected: the counterexample test (individual P95s sum to 0, but the true portfolio P95 is 100) **PASSES**.
+Expected: the counterexample test (every asset's own P95 is 0, but the company has a loss in 26–45% of years, so its P95 must be above 0) **PASSES**, and so does the curve test after strong demo drift.
 
 **Understand it**
 - In your own words, why can't P95 values simply be added?

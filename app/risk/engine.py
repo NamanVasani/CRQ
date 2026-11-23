@@ -1,6 +1,7 @@
 """The FAIR-style Monte Carlo risk calculation.
 
-Duplicate or reordered CVEs (R01) cannot change results since S1-T6 (asset_cves). Zero amounts (R02) and negative or
+Duplicate or reordered CVEs (R01) cannot change results since S1-T6 (asset_cves). Company totals
+use portfolio_summary over the same simulated years (R08, S1-T7). Zero amounts (R02) and negative or
 non-finite amounts (R03) are handled since S1-T5: zero gives zero loss; invalid amounts are
 rejected with a ValueError instead of producing impossible losses.
 """
@@ -43,7 +44,13 @@ def validate_business_impact(asset):
         )
 
 
-def quantify_risk(asset, intel, risk_multiplier=1.0):
+def simulate_annual_losses(asset, intel, risk_multiplier=1.0):
+    """Simulate ITERATIONS years for one asset.
+
+    Returns (factors, annual_loss): the TEF / vulnerability / LEF used, and one total loss per
+    simulated year. The random seed comes from the asset and its inputs, so the same inputs always
+    give exactly the same years; summaries, curves and the portfolio all use these same samples.
+    """
     validate_business_impact(asset)
     cves = asset_cves(asset)
     scores = [intel[cve].epss for cve in cves if cve in intel]
@@ -66,6 +73,11 @@ def quantify_risk(asset, intel, risk_multiplier=1.0):
     primary = pert(rng, impact * 0.25, impact, impact * 2.5, ITERATIONS)
     secondary = pert(rng, impact * 0.1, impact * 0.4, impact * 1.2, ITERATIONS)
     annual_loss = rng.poisson(lef, ITERATIONS) * (primary + secondary)
+    return {"tef": tef, "vulnerability": vulnerability, "lef": lef}, annual_loss
+
+
+def summarize_losses(annual_loss):
+    """ALE (mean), P50, P95 and the loss exceedance curve, all from the same simulated years."""
     percentiles = np.percentile(annual_loss, np.arange(0, 101, 10))
     curve = [
         {"loss_usd": round(float(loss), 2), "probability": round(float(np.mean(annual_loss > loss)), 4)}
@@ -75,8 +87,25 @@ def quantify_risk(asset, intel, risk_multiplier=1.0):
         "ale": round(float(annual_loss.mean()), 2),
         "p50": round(float(np.percentile(annual_loss, 50)), 2),
         "p95": round(float(np.percentile(annual_loss, 95)), 2),
-        "tef": round(tef, 4),
-        "vulnerability": round(vulnerability, 4),
-        "lef": round(lef, 4),
         "curve": curve,
     }
+
+
+def quantify_risk(asset, intel, risk_multiplier=1.0):
+    factors, annual_loss = simulate_annual_losses(asset, intel, risk_multiplier)
+    return {
+        **summarize_losses(annual_loss),
+        "tef": round(factors["tef"], 4),
+        "vulnerability": round(factors["vulnerability"], 4),
+        "lef": round(factors["lef"], 4),
+    }
+
+
+def portfolio_summary(annual_losses):
+    """Company-wide results: add every asset's loss inside each simulated year, then summarise.
+
+    Percentiles such as P95 cannot be added across assets (R08, fixed in S1-T7); yearly losses can.
+    Assets are treated as independent: year i of one asset is paired with year i of another.
+    """
+    total = np.sum(annual_losses, axis=0) if annual_losses else np.zeros(ITERATIONS)
+    return summarize_losses(total)

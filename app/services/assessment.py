@@ -1,8 +1,12 @@
 """Running a risk refresh and building the dashboard data.
 
 In demo mode the dashboard shows the in-memory demo values (app.state.demo_overlay) on top of
-the stored ones; stored data is never changed by the simulation. Known issue R08 (portfolio P95 is a
-sum of asset P95s) is fixed in S1-T7.
+the stored ones; stored data is never changed by the simulation.
+
+Company-wide P50, P95 and curve come from adding every asset's loss inside each simulated year
+(R08, fixed in S1-T7). Each asset's years are re-simulated from its inputs; fixed seeds make them
+exactly the years its stored summary came from. The company ALE is the sum of asset ALEs (averages
+add up), so it always equals the total of the numbers shown per asset.
 """
 import json
 from datetime import datetime, timedelta, timezone
@@ -15,7 +19,7 @@ from app.config import DATA_MODE, NEW_FLAG_SECONDS
 from app.db.models import Asset, CVEIntel, asset_cves
 from app.db.session import engine
 from app.intel.feeds import collect_live_intel
-from app.risk.engine import quantify_risk
+from app.risk.engine import portfolio_summary, quantify_risk, simulate_annual_losses
 from app.state import demo_overlay, live_state, poll_status
 
 # Values the demo simulation may replace on screen (never in the database).
@@ -54,6 +58,13 @@ def asset_view(row):
     return dict(simulated) if simulated else {field: getattr(row, field) for field in SIMULATED_FIELDS}
 
 
+def asset_annual_losses(row, intel):
+    """The simulated yearly losses behind an asset's current numbers (demo drift and events included)."""
+    simulated = demo_overlay["assets"].get(row.id) or {}
+    _, annual_loss = simulate_annual_losses(row, intel, simulated.get("risk_multiplier", 1.0))
+    return annual_loss * simulated.get("scale", 1.0)
+
+
 def dashboard_payload():
     fresh_after = datetime.now(timezone.utc) - timedelta(seconds=NEW_FLAG_SECONDS)
     with Session(engine) as db:
@@ -61,6 +72,7 @@ def dashboard_payload():
         intel.update(demo_overlay["intel"])
         rows = [(row, asset_view(row)) for row in db.scalars(select(Asset)).all()]
         rows.sort(key=lambda pair: pair[1]["ale"], reverse=True)
+        portfolio = portfolio_summary([asset_annual_losses(row, intel) for row, _ in rows])
         assets = []
         threats = []
         for row, view in rows:
@@ -92,7 +104,9 @@ def dashboard_payload():
         "company": "Evergreen Infotech Solutions",
         "data_mode": DATA_MODE,
         "aggregate_ale": round(sum(asset["ale"] for asset in assets), 2),
-        "aggregate_p95": round(sum(asset["p95"] for asset in assets), 2),
+        "aggregate_p50": portfolio["p50"],
+        "aggregate_p95": portfolio["p95"],
+        "portfolio_curve": portfolio["curve"],
         "assets": assets,
         "threats": threats,
         "poll_status": poll_status,

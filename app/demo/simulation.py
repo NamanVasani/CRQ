@@ -2,7 +2,9 @@
 
 Simulated values live only in memory (app.state.demo_overlay). This module reads the database
 but never writes to it, so demo events can never change stored risk or threat intel (R07, fixed
-in S1-T3). Known issue R06 (drift moves numbers but not curves) is fixed in S1-T7.
+in S1-T3). Drift scales an asset's whole loss distribution (numbers and curve together), so they
+always agree (R06, fixed in S1-T7). Each overlay entry also records the risk multiplier and drift
+scale, so the dashboard can rebuild the asset's simulated years for the company totals.
 """
 import json
 import logging
@@ -55,7 +57,8 @@ def reset_session(snapshot):
     """Start a demo session from the stored values: a fresh in-memory copy with no alerts."""
     now = utcnow()
     demo_overlay["assets"] = {
-        asset_id: {**values, "flags": "[]", "updated_at": now} for asset_id, values in snapshot["assets"].items()
+        asset_id: {**values, "flags": "[]", "updated_at": now, "risk_multiplier": 1.0, "scale": 1.0}
+        for asset_id, values in snapshot["assets"].items()
     }
     demo_overlay["intel"] = {
         cve_id: SimpleNamespace(epss=epss, cvss=cvss, kev=kev, kev_date_added=kev_date_added)
@@ -96,6 +99,11 @@ def apply_drift(item, anchors):
         values["ale"] = round(float(np.clip(values["ale"] + delta, anchor * 0.72, anchor * 1.38)), 2)
         ratio = values["ale"] / previous
         values["p50"], values["p95"] = round(values["p50"] * ratio, 2), round(values["p95"] * ratio, 2)
+        values["exceedance_curve"] = json.dumps([
+            {"loss_usd": round(point["loss_usd"] * ratio, 2), "probability": point["probability"]}
+            for point in json.loads(values["exceedance_curve"])
+        ])
+        values["scale"] *= ratio
         values["updated_at"] = utcnow()
 
 
@@ -159,6 +167,7 @@ def apply_event(item, multipliers, anchors, event_number):
         ale=result["ale"], p50=result["p50"], p95=result["p95"],
         tef=result["tef"], vulnerability=result["vulnerability"], lef=result["lef"],
         exceedance_curve=json.dumps(result["curve"]), flags=json.dumps(flags), updated_at=now,
+        risk_multiplier=multipliers[asset.id], scale=1.0,
     )
     anchors[asset.id] = values["ale"]
     log.info("LIVE EVENT +%.1fs %s — %s", item["at"], event["asset_name"], description)
