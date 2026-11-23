@@ -62,7 +62,8 @@ def simulate_annual_losses(asset, intel, risk_multiplier=1.0):
     tef *= risk_multiplier
     lef = tef * vulnerability
 
-    cvss_scores = [intel[cve].cvss for cve in cves if cve in intel and intel[cve].cvss]
+    # Unknown CVSS (None) is left out; with no known score the neutral 5.0 is used. A real 0.0 counts.
+    cvss_scores = [intel[cve].cvss for cve in cves if cve in intel and intel[cve].cvss is not None]
     severity_scale = 0.75 + (max(cvss_scores, default=5.0) / 20)
     impact = asset.business_impact_usd * severity_scale
     fingerprint = json.dumps(

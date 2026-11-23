@@ -35,7 +35,9 @@ class CVEIntel(Base):
 
     cve_id: Mapped[str] = mapped_column(String, primary_key=True)
     epss: Mapped[float] = mapped_column(Float, default=0)
-    cvss: Mapped[float] = mapped_column(Float, default=0)
+    # CVSS base score and its version ("4.0", "3.1", "3.0" or "2.0"); None means unknown, never 0 (S1-T8).
+    cvss: Mapped[float | None] = mapped_column(Float, nullable=True)
+    cvss_version: Mapped[str | None] = mapped_column(String, nullable=True)
     kev: Mapped[bool] = mapped_column(Boolean, default=False)
     kev_date_added: Mapped[str] = mapped_column(String, default="")
     updated_at: Mapped[str] = mapped_column(String, default="")

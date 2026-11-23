@@ -1,0 +1,5 @@
+{"resultsPerPage": 1, "startIndex": 0, "totalResults": 1, "format": "NVD_CVE", "version": "2.0",
+ "vulnerabilities": [{"cve": {"id": "CVE-2025-0001", "vulnStatus": "Awaiting Analysis",
+  "metrics": {"cvssMetricV40": [{"source": "cna@example.com", "type": "Secondary",
+   "cvssData": {"version": "4.0", "vectorString": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+                "baseScore": 9.3, "baseSeverity": "CRITICAL"}}]}}}]}

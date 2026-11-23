@@ -11,8 +11,8 @@ from alembic.runtime.migration import MigrationContext
 from sqlalchemy import create_engine, inspect, pool, text
 from sqlalchemy.orm import Session
 
-from app.db.migrate import BASELINE_REVISION, alembic_config, run_migrations
-from app.db.models import Asset, Base, CVEIntel
+from app.db.migrate import alembic_config, head_revision, run_migrations
+from app.db.models import Asset, Base
 
 
 def sqlite_url(tmp_path, name="test.db"):
@@ -38,9 +38,11 @@ def schema_differences(url):
 
 
 def make_demo_database(url):
-    """Create a database exactly the way the original demo did (create_all, no migration history)."""
+    """Create a database the way the original demo did: its tables (revision 0001), no migration history."""
+    command.upgrade(alembic_config(url), "0001")
     engine = create_engine(url, poolclass=pool.NullPool)
-    Base.metadata.create_all(engine)
+    with engine.begin() as conn:
+        conn.execute(text("DROP TABLE alembic_version"))
     with Session(engine) as db:
         for i in range(11):
             db.add(Asset(
@@ -50,10 +52,13 @@ def make_demo_database(url):
                 ale=10.0 * i, p50=5.0, p95=50.0, tef=0.6, vulnerability=0.2, lef=0.12,
                 exceedance_curve="[]", flags="[]", updated_at="2026-11-01T00:00:00+00:00",
             ))
-        for i in range(5):
-            db.add(CVEIntel(cve_id=f"CVE-2024-{i}", epss=0.1 * i, cvss=7.5, kev=i == 0,
-                            kev_date_added="", updated_at="2026-11-01T00:00:00+00:00"))
         db.commit()
+    with engine.begin() as conn:  # raw SQL: the 0001 table has no cvss_version column
+        for i in range(5):
+            conn.execute(text(
+                "INSERT INTO cve_intel (cve_id, epss, cvss, kev, kev_date_added, updated_at) "
+                "VALUES (:cve, :epss, 7.5, :kev, '', '2026-11-01T00:00:00+00:00')"
+            ), {"cve": f"CVE-2024-{i}", "epss": 0.1 * i, "kev": i == 0})
     engine.dispose()
 
 
@@ -72,7 +77,7 @@ def test_empty_database_gets_all_tables(tmp_path):
     engine = create_engine(url, poolclass=pool.NullPool)
     assert {"assets", "cve_intel", "alembic_version"} <= set(inspect(engine).get_table_names())
     engine.dispose()
-    assert current_revision(url) == BASELINE_REVISION
+    assert current_revision(url) == head_revision()
 
 
 def test_migrations_match_the_models(tmp_path):
@@ -86,7 +91,7 @@ def test_demo_database_is_adopted_without_data_loss(tmp_path):
     make_demo_database(url)
     assert current_revision(url) is None
     run_migrations(url)
-    assert current_revision(url) == BASELINE_REVISION
+    assert current_revision(url) == head_revision()
     assert row_counts(url) == {"assets": 11, "cve_intel": 5}
     assert schema_differences(url) == []
 
@@ -96,7 +101,7 @@ def test_running_migrations_twice_is_safe(tmp_path):
     make_demo_database(url)
     run_migrations(url)
     run_migrations(url)
-    assert current_revision(url) == BASELINE_REVISION
+    assert current_revision(url) == head_revision()
     assert row_counts(url) == {"assets": 11, "cve_intel": 5}
 
 
@@ -118,4 +123,26 @@ def test_baseline_can_be_downgraded_and_upgraded(tmp_path):
     assert not {"assets", "cve_intel"} & set(inspect(engine).get_table_names())
     engine.dispose()
     command.upgrade(config, "head")
-    assert current_revision(url) == BASELINE_REVISION
+    assert current_revision(url) == head_revision()
+
+
+def test_cvss_zero_from_the_old_code_becomes_unknown(tmp_path):
+    """Migration 0002: the old code stored 0.0 for "no score found"; that now reads as unknown (NULL)."""
+    url = sqlite_url(tmp_path)
+    make_demo_database(url)
+    engine = create_engine(url, poolclass=pool.NullPool)
+    with engine.begin() as conn:
+        conn.execute(text("UPDATE cve_intel SET cvss = 0 WHERE cve_id = 'CVE-2024-0'"))
+    engine.dispose()
+    run_migrations(url)
+    engine = create_engine(url, poolclass=pool.NullPool)
+    with engine.connect() as conn:
+        rows = dict(conn.execute(text("SELECT cve_id, cvss FROM cve_intel")).all())
+    engine.dispose()
+    assert rows["CVE-2024-0"] is None
+    assert rows["CVE-2024-1"] == 7.5
+    command.downgrade(alembic_config(url), "0001")   # undo: unknown goes back to 0.0
+    engine = create_engine(url, poolclass=pool.NullPool)
+    with engine.connect() as conn:
+        assert conn.execute(text("SELECT cvss FROM cve_intel WHERE cve_id = 'CVE-2024-0'")).scalar() == 0
+    engine.dispose()

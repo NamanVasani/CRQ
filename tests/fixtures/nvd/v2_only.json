@@ -1,0 +1,4 @@
+{"resultsPerPage": 1, "startIndex": 0, "totalResults": 1, "format": "NVD_CVE", "version": "2.0",
+ "vulnerabilities": [{"cve": {"id": "CVE-2012-0001", "vulnStatus": "Analyzed",
+  "metrics": {"cvssMetricV2": [{"source": "nvd@nist.gov", "type": "Primary",
+   "cvssData": {"version": "2.0", "vectorString": "AV:N/AC:L/Au:N/C:P/I:P/A:P", "baseScore": 7.5}}]}}}]}

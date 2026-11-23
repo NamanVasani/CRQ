@@ -54,7 +54,7 @@ You can see every PR on GitHub: **NamanVasani/CRQ → Pull requests → Closed**
 | S1-T5 | Safe loss distributions (zero and negative) | Claude builds · you check | ✅ PR #6 |
 | S1-T6 | Remove duplicate CVEs | Claude builds · you check | ✅ PR #7 |
 | S1-T7 | Correct portfolio P95 and curves | Claude builds · you check | ✅ PR #8 |
-| S1-T8 | Version-aware CVSS parser | Claude builds · you check | ⬜ |
+| S1-T8 | Version-aware CVSS parser | Claude builds · you check | ✅ PR #9 |
 | S1-T9 | Honest feed freshness | Claude builds · you check | ⬜ |
 | S1-T10 | Stable WebSocket | Claude builds · you check | ⬜ |
 | S1-T11 | Honest health check | Claude builds · you check | ⬜ |
@@ -310,9 +310,14 @@ Expected: the counterexample test (every asset's own P95 is 0, but the company h
 
 **Your check**
 ```sh
-.venv/bin/python -m pytest -v -k cvss
+.venv/bin/python -m pytest -v -k cvss            # expect: 9 passed
+.venv/bin/python -m pytest                        # expect: 48 passed
+.venv/bin/python run.py                           # run once: database goes to revision 0002 → Ctrl + C
+.venv/bin/python -m alembic current               # expect: 0002 (head)
 ```
-Expected: the v4-only, v3.1, v2-only and no-score sample files all parse correctly.
+Expected: the v4-only, v3.1, v2-only, no-score and not-found sample files all parse correctly (files in `tests/fixtures/nvd/`).
+
+**Choice to review in T13:** when NVD lists several scores for one version, CRQ uses NVD's own ("Primary") score. Example: CVE-2023-4966 (Citrix Bleed) is 9.4 from Citrix but 7.5 from NVD, so CRQ now shows 7.5 (the old code took whichever came first). Some tools take the highest score instead, to be cautious.
 
 **Understand it**
 - Why is "unknown" safer than "0" here? (Remember the honesty rules in `PRODUCT_PLAN.md`.)

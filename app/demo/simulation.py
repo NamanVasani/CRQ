@@ -47,7 +47,7 @@ def baseline_snapshot():
         return {
             "assets": {row.id: {field: getattr(row, field) for field in fields} for row in db.scalars(select(Asset))},
             "intel": {
-                row.cve_id: (row.epss, row.cvss, row.kev, row.kev_date_added)
+                row.cve_id: (row.epss, row.cvss, row.cvss_version, row.kev, row.kev_date_added)
                 for row in db.scalars(select(CVEIntel))
             },
         }
@@ -61,8 +61,8 @@ def reset_session(snapshot):
         for asset_id, values in snapshot["assets"].items()
     }
     demo_overlay["intel"] = {
-        cve_id: SimpleNamespace(epss=epss, cvss=cvss, kev=kev, kev_date_added=kev_date_added)
-        for cve_id, (epss, cvss, kev, kev_date_added) in snapshot["intel"].items()
+        cve_id: SimpleNamespace(epss=epss, cvss=cvss, cvss_version=cvss_version, kev=kev, kev_date_added=kev_date_added)
+        for cve_id, (epss, cvss, cvss_version, kev, kev_date_added) in snapshot["intel"].items()
     }
 
 
