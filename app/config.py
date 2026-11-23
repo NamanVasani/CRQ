@@ -50,4 +50,7 @@ LIVE_SEED = 42
 EVENT_MEAN_SECONDS = 22.5
 NEW_FLAG_SECONDS = 7
 
+# A browser that takes longer than this to accept one live update is dropped (it reconnects itself).
+WEBSOCKET_SEND_TIMEOUT_SECONDS = 5.0
+
 LOGGER_NAME = "evergreen-risk"
