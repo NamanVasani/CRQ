@@ -29,6 +29,8 @@ seeded simulation (memory)─> overlay ───┴─ dashboard payload <┘
 
 ## 3. Risk methodology
 
+Plain-language explanation with a worked example: [docs/methodology.md](docs/methodology.md).
+
 `quantify_risk(asset, intel, risk_multiplier=1.0)` implements a compact FAIR-based model:
 
 - **Threat Event Frequency (`tef`):** starts from `criticality_tier`: `critical = 1.2`, `high = 0.6`, and `medium = 0.2`. It is multiplied by `1.5` when `internet_facing` is true, by `2.5` when any associated CVE is in KEV, and by `risk_multiplier` (normally `1.0`, increased by simulated events).

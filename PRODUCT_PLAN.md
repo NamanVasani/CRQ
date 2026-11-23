@@ -1,6 +1,6 @@
 # CRQ: product architecture and build plan (₹0, Option A)
 
-**Status:** Stage 1 in progress (S1-T1 to S1-T12 done). Written 19 November 2026.
+**Status:** Stage 1 in progress (S1-T1 to S1-T12 done; S1-T13 draft written, waiting for Naman's review). Written 19 November 2026.
 **Budget:** ₹0 cash. Every tool is free or open source. Payment fees (Razorpay) apply only when a customer pays.
 **Local address:** http://127.0.0.1:8002. **Start command:** `.venv/bin/python run.py`. Both stay fixed (see `../.cursor/rules/local-ports.mdc`).
 

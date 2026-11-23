@@ -59,7 +59,7 @@ You can see every PR on GitHub: **NamanVasani/CRQ → Pull requests → Closed**
 | S1-T10 | Stable WebSocket | Claude builds · you check | ✅ PR #11 |
 | S1-T11 | Honest health check | Claude builds · you check | ✅ PR #12 |
 | S1-T12 | Works without internet (local CSS and JS) | Claude builds · you check | ✅ PR #13 |
-| S1-T13 | Methodology document v2 | Claude writes · **you review** | ⬜ |
+| S1-T13 | Methodology document v2 | Claude writes · **you review** | 📝 draft in PR #14 · waiting for your review |
 
 ## The 11 known bugs and where they get fixed
 
