@@ -75,7 +75,7 @@ def dashboard_payload():
                     "cvss": intel[cve].cvss if cve in intel else None,
                     "kev": intel[cve].kev if cve in intel else False,
                 }
-                for software in stack for cve in software["cve_ids"]
+                for cve in asset_cves(row)
             ]
             assets.append({
                 "id": row.id, "name": row.name, "asset_type": row.asset_type,

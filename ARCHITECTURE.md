@@ -68,7 +68,7 @@ These feeds are fetched during startup risk refresh. A failed source is logged a
 | `app/config.py` | Paths, `DATA_MODE` and the database it selects (`DATABASE_URL` / `DEMO_DATABASE_URL`), feed URLs, `ITERATIONS`, seeds and timing constants. |
 | `app/state.py` | Process-wide live state (WebSocket clients, poll status, sequence/cycle, seeded RNG, in-memory demo overlay). |
 | `app/clock.py` | `utcnow()` helper. |
-| `app/db/` | `models.py` (Asset, CVEIntel, `asset_cves`), `session.py` (engine), `migrate.py` (run Alembic migrations; stamp databases created by the original demo), `seed.py` (migrate, then load `assets.json` into an empty database). |
+| `app/db/` | `models.py` (Asset, CVEIntel, `asset_cves`: distinct CVE IDs, sorted), `session.py` (engine), `migrate.py` (run Alembic migrations; stamp databases created by the original demo), `seed.py` (migrate, then load `assets.json` into an empty database). |
 | `alembic.ini`, `migrations/` | Alembic settings and numbered schema migrations (`versions/0001_baseline_schema.py` = the original two tables). |
 | `app/intel/feeds.py` | EPSS, CISA KEV and NVD clients and `collect_live_intel`. |
 | `app/risk/engine.py` | `pert` and `quantify_risk` (Monte Carlo FAIR model). |
@@ -106,7 +106,7 @@ DATA_MODE=demo .venv/bin/python run.py      # demo mode: simulated events on dat
 
 Open `http://127.0.0.1:8002/`. Startup applies database migrations (an existing demo database is stamped at revision 0001 the first time; no data changes), seeds `assets.json` only when the asset table is empty, and fetches threat intelligence. Demo mode then starts the simulation loop.
 
-The tests in `tests/` check the TEF/vulnerability/LEF calculation and output shape for a known case, deterministic session-plan generation with non-fixed drift/event spacing, the fixed launcher port, the package structure, database migrations, and that demo events never change stored data. `tests/test_risk_properties.py` holds Hypothesis property tests for the risk maths; rules still broken by known bugs (R01, R06, R08) are marked strict `xfail` until the task that fixes each bug; R02 and R03 were fixed in S1-T5. Run them with pytest:
+The tests in `tests/` check the TEF/vulnerability/LEF calculation and output shape for a known case, deterministic session-plan generation with non-fixed drift/event spacing, the fixed launcher port, the package structure, database migrations, and that demo events never change stored data. `tests/test_risk_properties.py` holds Hypothesis property tests for the risk maths; rules still broken by known bugs (R06, R08) are marked strict `xfail` until the task that fixes each bug; R02 and R03 were fixed in S1-T5, R01 in S1-T6. Run them with pytest:
 
 ```bash
 .venv/bin/python -m pip install -r requirements-dev.txt

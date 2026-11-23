@@ -52,7 +52,7 @@ You can see every PR on GitHub: **NamanVasani/CRQ → Pull requests → Closed**
 | S1-T3 | Separate demo data from real data | Claude builds · you check | ✅ PR #4 |
 | S1-T4 | Tests that expose the maths bugs | Claude builds · you check | ✅ PR #5 |
 | S1-T5 | Safe loss distributions (zero and negative) | Claude builds · you check | ✅ PR #6 |
-| S1-T6 | Remove duplicate CVEs | Claude builds · you check | ⬜ |
+| S1-T6 | Remove duplicate CVEs | Claude builds · you check | ✅ PR #7 |
 | S1-T7 | Correct portfolio P95 and curves | Claude builds · you check | ⬜ |
 | S1-T8 | Version-aware CVSS parser | Claude builds · you check | ⬜ |
 | S1-T9 | Honest feed freshness | Claude builds · you check | ⬜ |
@@ -263,7 +263,7 @@ Expected: the R02 and R03 tests **PASS**, and their `xfail` marks are removed. (
 
 **Your check**
 ```sh
-.venv/bin/python -m pytest -v -k duplicate
+.venv/bin/python -m pytest -v -k r01        # expect: 2 passed (listed twice; different order)
 ```
 Expected: the duplicate test **PASSES** (the same result with 1 or 2 copies).
 

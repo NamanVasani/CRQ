@@ -42,5 +42,9 @@ class CVEIntel(Base):
 
 
 def asset_cves(asset):
-    """CVE IDs listed in an asset's software stack (duplicates are kept for now; fixed in S1-T6)."""
-    return [cve for software in json.loads(asset.software_stack) for cve in software["cve_ids"]]
+    """The distinct CVE IDs in an asset's software stack, sorted.
+
+    A CVE listed under two software entries is one weakness, not two, and the order of the list
+    must not change any result (R01, fixed in S1-T6).
+    """
+    return sorted({cve for software in json.loads(asset.software_stack) for cve in software["cve_ids"]})
