@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 
 from app.clock import utcnow
 from app.config import DATA_MODE, NEW_FLAG_SECONDS
-from app.db.models import Asset, CVEIntel, asset_cves
+from app.db.models import Asset, CVEIntel, FeedStatus, asset_cves
 from app.db.session import engine
 from app.intel.feeds import collect_live_intel
 from app.risk.engine import portfolio_summary, quantify_risk, simulate_annual_losses
@@ -26,20 +26,47 @@ from app.state import demo_overlay, live_state, poll_status
 SIMULATED_FIELDS = ("ale", "p50", "p95", "tef", "vulnerability", "lef", "exceedance_curve", "flags", "updated_at")
 
 
+FEED_SOURCES = ("epss", "kev", "nvd")
+
+
+def record_feed_status(db, errors, now, nvd_requests):
+    """Save, per source, when we tried, whether it worked, and (only on success) the new data date."""
+    for source in FEED_SOURCES:
+        row = db.get(FeedStatus, source) or FeedStatus(source=source)
+        problems = errors.get(source, [])
+        row.attempted_at = now
+        if not problems:
+            row.status, row.last_success_at, row.error = "ok", now, None
+        else:
+            row.status = "partial" if source == "nvd" and len(problems) < nvd_requests else "failed"
+            row.error = "; ".join(problems)[:2000]
+        db.add(row)
+
+
 def refresh_risk():
+    """Download threat data, store what arrived, recalculate every asset. Returns the error messages.
+
+    A value is only replaced, and a CVE's updated_at only moves, when new data really arrived
+    for it; failed sources keep their old values and their old success time (R05, fixed in S1-T9).
+    """
     with Session(engine) as db:
         assets = db.scalars(select(Asset)).all()
         cve_ids = sorted({cve for asset in assets for cve in asset_cves(asset)})
         epss, kev, cvss, errors = collect_live_intel(cve_ids)
         now = utcnow()
         for cve in cve_ids:
-            record = db.get(CVEIntel, cve) or CVEIntel(cve_id=cve)
-            kev_values = (record.kev, record.kev_date_added) if kev is None else (cve in kev, kev.get(cve, ""))
-            # cvss maps CVE -> (score, version) for the CVEs NVD answered; keep the old values otherwise.
-            values = (epss.get(cve, record.epss), *cvss.get(cve, (record.cvss, record.cvss_version)), *kev_values)
-            record.epss, record.cvss, record.cvss_version, record.kev, record.kev_date_added = values
-            record.updated_at = now
+            record = db.get(CVEIntel, cve) or CVEIntel(cve_id=cve, epss=0.0, kev=False, kev_date_added="", updated_at="")
+            received = False
+            if epss is not None and cve in epss:
+                record.epss, received = epss[cve], True
+            if kev is not None:
+                record.kev, record.kev_date_added, received = cve in kev, kev.get(cve, ""), True
+            if cve in cvss:
+                (record.cvss, record.cvss_version), received = cvss[cve], True
+            if received:
+                record.updated_at = now
             db.add(record)
+        record_feed_status(db, errors, now, len(cve_ids))
         db.commit()
         intel = {row.cve_id: row for row in db.scalars(select(CVEIntel)).all()}
 
@@ -50,7 +77,21 @@ def refresh_risk():
             asset.exceedance_curve = json.dumps(result["curve"])
             asset.flags, asset.updated_at = "[]", now
         db.commit()
-    return errors
+    return [message for source in FEED_SOURCES for message in errors.get(source, [])]
+
+
+def feed_freshness(db):
+    """Per source: status, last try, last success (the real age of the data) and the last error."""
+    rows = {row.source: row for row in db.scalars(select(FeedStatus))}
+    return {
+        source: {
+            "status": rows[source].status if source in rows else "never",
+            "attempted_at": rows[source].attempted_at if source in rows else None,
+            "last_success_at": rows[source].last_success_at if source in rows else None,
+            "error": rows[source].error if source in rows else None,
+        }
+        for source in FEED_SOURCES
+    }
 
 
 def asset_view(row):
@@ -74,6 +115,7 @@ def dashboard_payload():
         rows = [(row, asset_view(row)) for row in db.scalars(select(Asset)).all()]
         rows.sort(key=lambda pair: pair[1]["ale"], reverse=True)
         portfolio = portfolio_summary([asset_annual_losses(row, intel) for row, _ in rows])
+        feeds = feed_freshness(db)
         assets = []
         threats = []
         for row, view in rows:
@@ -112,6 +154,7 @@ def dashboard_payload():
         "assets": assets,
         "threats": threats,
         "poll_status": poll_status,
+        "feeds": feeds,
         "sequence": live_state["sequence"],
         "generated_at": utcnow(),
     }

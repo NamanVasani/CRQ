@@ -51,7 +51,7 @@ Each calculation runs `ITERATIONS = 10_000` Monte Carlo samples. The stored outp
 - **CISA Known Exploited Vulnerabilities:** `https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json`; supplies KEV membership and `dateAdded`.
 - **NVD CVE API 2.0:** `https://services.nvd.nist.gov/rest/json/cves/2.0`, queried once per CVE with `cveId`; supplies the first available CVSS v3.1, v3.0, or v2 base score.
 
-These feeds are fetched during startup risk refresh. A failed source is logged and reported through `poll_status`; existing database values are retained where available.
+These feeds are fetched during startup risk refresh. A failed source is logged and reported through `poll_status`; existing database values are retained where available. Since S1-T9 the `feed_status` table (migration 0003) stores, per source, `status` (`ok`, `partial`, `failed`; no row = never tried), `attempted_at`, `last_success_at` and `error`; a CVE's `updated_at` only moves when new data arrived for it, and `poll_status.last_poll` is the time of the last refresh attempt (pushing the dashboard no longer changes it). The dashboard payload has `feeds`, and the page shows the real age of each source's data.
 
 ### Synthetic/simulated data (demo mode only)
 
@@ -74,7 +74,7 @@ These feeds are fetched during startup risk refresh. A failed source is logged a
 | `app/state.py` | Process-wide live state (WebSocket clients, poll status, sequence/cycle, seeded RNG, in-memory demo overlay). |
 | `app/clock.py` | `utcnow()` helper. |
 | `app/db/` | `models.py` (Asset, CVEIntel, `asset_cves`: distinct CVE IDs, sorted), `session.py` (engine), `migrate.py` (run Alembic migrations; stamp databases created by the original demo), `seed.py` (migrate, then load `assets.json` into an empty database). |
-| `alembic.ini`, `migrations/` | Alembic settings and numbered schema migrations (`0001_baseline_schema.py` = the original two tables; `0002` adds `cvss_version` and turns stored CVSS 0.0, which meant "not found", into NULL). |
+| `alembic.ini`, `migrations/` | Alembic settings and numbered schema migrations (`0001_baseline_schema.py` = the original two tables; `0002` adds `cvss_version` and turns stored CVSS 0.0, which meant "not found", into NULL; `0003` adds `feed_status`). |
 | `app/intel/feeds.py` | EPSS, CISA KEV and NVD clients and `collect_live_intel`. |
 | `app/risk/engine.py` | `pert`, `simulate_annual_losses` (10,000 simulated years per asset), `summarize_losses` (ALE, P50, P95, curve), `quantify_risk`, and `portfolio_summary` (adds the losses inside each simulated year). |
 | `app/services/assessment.py` | `refresh_risk` and `dashboard_payload` (shows demo overlay values when a demo session is running; reports `data_mode`). |

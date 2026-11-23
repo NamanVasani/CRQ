@@ -3,7 +3,7 @@
 Real mode (default): one risk refresh from the real feeds at startup, then no simulated events.
 Demo mode: after the refresh, repeating sessions of simulated events (app.demo.simulation),
 kept in memory only. Known issues R09/R11 (WebSocket client
-handling) are fixed in S1-T10, and R10 (last_poll changes without a feed fetch) in S1-T9.
+handling) are fixed in S1-T10. last_poll is the time of the last refresh attempt (S1-T9).
 """
 import asyncio
 import logging
@@ -35,8 +35,8 @@ async def broadcast(payload):
 
 
 async def push_dashboard():
+    # last_poll is only set after a real refresh attempt, not on every push (R10, fixed in S1-T9).
     live_state["sequence"] += 1
-    poll_status["last_poll"] = utcnow()
     await broadcast(dashboard_payload())
 
 
@@ -47,7 +47,7 @@ async def live_feed_loop():
     except Exception as exc:
         log.exception("Risk refresh failed")
         errors = [str(exc)]
-    poll_status.update(state="live" if not errors else "degraded", errors=errors)
+    poll_status.update(state="live" if not errors else "degraded", errors=errors, last_poll=utcnow())
     if DATA_MODE != "demo":
         await push_dashboard()
         return

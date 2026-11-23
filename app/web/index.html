@@ -80,6 +80,23 @@
     const seenThreats = new Set();
     let lastUpdate;
     let currentState = 'starting';
+    let feeds = null;
+    const FEED_NAMES = { epss: 'EPSS', kev: 'KEV', nvd: 'NVD' };
+
+    // How old the threat data really is (last successful download), not when this message was sent.
+    function ago(iso) {
+      const s = Math.max(0, Math.floor((Date.now() - new Date(iso)) / 1000));
+      if (s < 60) return `${s}s ago`;
+      if (s < 3600) return `${Math.floor(s / 60)} min ago`;
+      if (s < 86400) return `${Math.floor(s / 3600)} h ago`;
+      return `${Math.floor(s / 86400)} d ago`;
+    }
+
+    function feedText(source, feed) {
+      const age = feed.last_success_at ? `data from ${ago(feed.last_success_at)}` : 'no data yet';
+      const note = feed.status === 'failed' ? ' (last refresh failed)' : feed.status === 'partial' ? ' (last refresh partly failed)' : '';
+      return `${FEED_NAMES[source]} ${age}${note}`;
+    }
     let lastChartSequence = -1;
 
     const chart = window.Chart ? new Chart(document.querySelector('#trend'), {
@@ -186,13 +203,14 @@
       }
       document.querySelector('#live-dot').className = `h-2.5 w-2.5 rounded-full ${data.poll_status.state === 'live' ? 'bg-emerald-400 animate-pulse' : data.poll_status.state === 'degraded' ? 'bg-red-400 animate-pulse' : 'bg-slate-600'}`;
       currentState = data.poll_status.state;
+      feeds = data.feeds;
       document.querySelector('#demo-badge').hidden = data.data_mode !== 'demo';
       updateAge();
     }
 
     function updateAge() {
-      const age = lastUpdate ? Math.max(0, Math.floor((Date.now() - lastUpdate) / 1000)) : 0;
-      document.querySelector('#live-status').textContent = lastUpdate ? `${currentState} · updated ${age}s ago` : 'Connecting…';
+      const freshness = feeds ? Object.entries(feeds).map(([source, feed]) => feedText(source, feed)).join(' · ') : '';
+      document.querySelector('#live-status').textContent = lastUpdate ? `${currentState} · ${freshness}` : 'Connecting…';
     }
 
     setInterval(() => updateAge(), 1000);

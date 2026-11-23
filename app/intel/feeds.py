@@ -58,22 +58,30 @@ def fetch_cvss(cve_id):
 
 
 def collect_live_intel(cve_ids):
-    errors = []
+    """Download all three sources. Returns (epss, kev, cvss, errors).
+
+    epss: CVE -> score, or None when the EPSS download failed. kev: CVE -> date added, or None when
+    the KEV download failed. cvss: CVE -> (score, version) for the CVEs NVD answered.
+    errors: source ("epss", "kev", "nvd") -> list of error messages (empty lists when all worked).
+    """
+    errors = {"epss": [], "kev": [], "nvd": []}
     try:
         epss = fetch_epss(cve_ids)
     except Exception as exc:
         log.warning("EPSS fetch failed: %s", exc)
-        epss, errors = {}, [f"EPSS: {exc}"]
+        epss = None
+        errors["epss"].append(f"EPSS: {exc}")
     try:
         kev = fetch_kev()
     except Exception as exc:
         log.warning("KEV fetch failed: %s", exc)
-        kev, errors = None, errors + [f"KEV: {exc}"]
+        kev = None
+        errors["kev"].append(f"KEV: {exc}")
     cvss = {}
     for cve in cve_ids:
         try:
             cvss[cve] = fetch_cvss(cve)
         except Exception as exc:
             log.warning("NVD fetch failed for %s: %s", cve, exc)
-            errors.append(f"NVD {cve}: {exc}")
+            errors["nvd"].append(f"NVD {cve}: {exc}")
     return epss, kev, cvss, errors
