@@ -57,7 +57,7 @@ You can see every PR on GitHub: **NamanVasani/CRQ → Pull requests → Closed**
 | S1-T8 | Version-aware CVSS parser | Claude builds · you check | ✅ PR #9 |
 | S1-T9 | Honest feed freshness | Claude builds · you check | ✅ PR #10 |
 | S1-T10 | Stable WebSocket | Claude builds · you check | ✅ PR #11 |
-| S1-T11 | Honest health check | Claude builds · you check | ⬜ |
+| S1-T11 | Honest health check | Claude builds · you check | ✅ PR #12 |
 | S1-T12 | Works without internet (local CSS and JS) | Claude builds · you check | ⬜ |
 | S1-T13 | Methodology document v2 | Claude writes · **you review** | ⬜ |
 
@@ -399,7 +399,9 @@ curl -s http://127.0.0.1:8002/health/live
 curl -s http://127.0.0.1:8002/health/ready
 curl -s http://127.0.0.1:8002/health/feeds
 ```
-Expected: three sensible JSON answers. With Wi-Fi off at startup, `/health/feeds` shows failed or stale, **not ok**.
+Expected: three sensible JSON answers. With Wi-Fi off at startup, `/health/feeds` shows failed or stale, **not ok**, and `/health` shows `"ok": false`. (Tests: `.venv/bin/python -m pytest -v -k health` → 9 passed; full suite 68 passed.)
+
+What each status means: `ok` = last download worked and is under 48 h old · `stale` = worked, but more than 48 h ago · `partial` = NVD answered for only some CVEs · `failed` = the last try failed · `never` = never tried. `/health/ready` answers **HTTP 503** when the database is missing or not fully migrated.
 
 **Evidence:** `docs/evidence/S1/S1-T11-health.md`
 

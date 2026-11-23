@@ -1,6 +1,6 @@
 # CRQ: product architecture and build plan (₹0, Option A)
 
-**Status:** Stage 1 in progress (S1-T1 to S1-T10 done). Written 19 November 2026.
+**Status:** Stage 1 in progress (S1-T1 to S1-T11 done). Written 19 November 2026.
 **Budget:** ₹0 cash. Every tool is free or open source. Payment fees (Razorpay) apply only when a customer pays.
 **Local address:** http://127.0.0.1:8002. **Start command:** `.venv/bin/python run.py`. Both stay fixed (see `../.cursor/rules/local-ports.mdc`).
 
@@ -259,7 +259,7 @@ Time assumes about 20 hours a week.
   *Done when:* the offline-failure test shows the old success time. 🛠
 - [x] **S1-T10 · Fix the WebSocket.** Iterate over a snapshot of clients, clean up after every failure, and set send timeouts (fixes R09, R11).
   *Done when:* the connect-during-broadcast test passes. 🛠
-- [ ] **S1-T11 · Make health honest.** `/health/live`, `/health/ready`, and feed status reported separately.
+- [x] **S1-T11 · Make health honest.** `/health/live`, `/health/ready`, and feed status reported separately.
   *Done when:* degraded feeds show as degraded, not `ok: true`. 🛠
 - [ ] **S1-T12 · Bundle frontend libraries locally.** Copy Chart.js locally (with its license), replace the Tailwind CDN with local CSS, and make the UI calm (no flashing animations).
   *Done when:* the page loads with Wi-Fi off. 🛠
