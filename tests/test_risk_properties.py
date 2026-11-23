@@ -27,7 +27,6 @@ from app.risk.engine import pert, quantify_risk
 from app.state import demo_overlay
 
 # Known bugs: each mark is removed by the task that fixes the bug.
-xfail_r01 = pytest.mark.xfail(strict=True, reason="R01: duplicate or reordered CVEs change the result; fixed in S1-T6")
 xfail_r06 = pytest.mark.xfail(strict=True, reason="R06: demo drift moves P50/P95 but not the curve; fixed in S1-T7")
 xfail_r08 = pytest.mark.xfail(strict=True, reason="R08: portfolio P95 is a sum of asset P95s; fixed in S1-T7")
 
@@ -100,7 +99,6 @@ def test_pert_samples_stay_inside_their_range(low, extra, position):
 # ---------------------------------------------------------------- R01: duplicate CVEs (fixed in S1-T6)
 
 
-@xfail_r01
 @given(case=risk_inputs(), data=st.data())
 @example(case=ONE_CVE, data=None)
 def test_r01_listing_a_cve_twice_gives_the_same_result(case, data):
@@ -109,7 +107,6 @@ def test_r01_listing_a_cve_twice_gives_the_same_result(case, data):
     assert run(case, [case["cves"], [repeated]]) == run(case)
 
 
-@xfail_r01
 @given(case=risk_inputs(cves=cve_ids.filter(lambda ids: len(ids) >= 2)))
 @example(case=TWO_CVES)
 def test_r01_cve_order_does_not_change_the_result(case):

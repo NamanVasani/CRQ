@@ -1,6 +1,6 @@
 """The FAIR-style Monte Carlo risk calculation.
 
-Known issue R01 (duplicate CVEs) is fixed in S1-T6. Zero amounts (R02) and negative or
+Duplicate or reordered CVEs (R01) cannot change results since S1-T6 (asset_cves). Zero amounts (R02) and negative or
 non-finite amounts (R03) are handled since S1-T5: zero gives zero loss; invalid amounts are
 rejected with a ValueError instead of producing impossible losses.
 """
