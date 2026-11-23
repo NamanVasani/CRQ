@@ -4,8 +4,10 @@ import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
 
 from app.api import live, routes
+from app.config import WEB_DIR
 from app.db.seed import seed_assets
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -26,3 +28,5 @@ async def lifespan(app):
 app = FastAPI(title="Evergreen Cyber Risk Quantification", lifespan=lifespan)
 app.include_router(routes.router)
 app.include_router(live.router)
+# CSS, JavaScript and Chart.js served by CRQ itself, so the dashboard works offline (S1-T12).
+app.mount("/static", StaticFiles(directory=WEB_DIR / "static"), name="static")

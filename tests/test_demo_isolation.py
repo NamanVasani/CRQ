@@ -139,6 +139,7 @@ def test_unknown_data_mode_is_refused():
 
 def test_dashboard_page_has_a_demo_label():
     page = (WEB_DIR / "index.html").read_text()
+    script = (WEB_DIR / "static" / "js" / "dashboard.js").read_text()
     assert 'id="demo-badge" hidden' in page
     assert "DEMO DATA" in page
-    assert "data.data_mode !== 'demo'" in page
+    assert "data.data_mode !== 'demo'" in script

@@ -58,7 +58,7 @@ You can see every PR on GitHub: **NamanVasani/CRQ → Pull requests → Closed**
 | S1-T9 | Honest feed freshness | Claude builds · you check | ✅ PR #10 |
 | S1-T10 | Stable WebSocket | Claude builds · you check | ✅ PR #11 |
 | S1-T11 | Honest health check | Claude builds · you check | ✅ PR #12 |
-| S1-T12 | Works without internet (local CSS and JS) | Claude builds · you check | ⬜ |
+| S1-T12 | Works without internet (local CSS and JS) | Claude builds · you check | ✅ PR #13 |
 | S1-T13 | Methodology document v2 | Claude writes · **you review** | ⬜ |
 
 ## The 11 known bugs and where they get fixed
@@ -415,11 +415,12 @@ What each status means: `ok` = last download worked and is under 48 h old · `st
 - Copy **Chart.js** into `app/web/vendor/`, with its **MIT license** file (free to use if the license is kept).
 - Replace the Tailwind CDN with a small **hand-written CSS** file.
 - Remove the flashing "live" animations. A risk tool should look calm and trustworthy.
+- **Added at Naman's request:** a proper layout and theme (top bar, threat-data strip, 4 key figures, 2 charts including the company loss curve, a clearer asset table, an alerts panel). Light theme that switches to dark automatically with the Mac's dark mode.
 
 **Your check**
 1. Turn **Wi-Fi off**.
 2. `.venv/bin/python run.py`, then open http://127.0.0.1:8002
-3. Expected: the page and chart load fully and look clean.
+3. Expected: the page and charts load fully and look clean. (The threat-data strip will say the downloads failed, which is honest: there is no internet.)
 4. Turn Wi-Fi back on.
 
 **Evidence:** `docs/evidence/S1/S1-T12-offline-ui.md`, with a screenshot.
