@@ -1,10 +1,12 @@
 """The FAIR-style Monte Carlo risk calculation.
 
-Behaviour is unchanged from the original demo. Known issues are fixed in later tasks:
-R01 duplicate CVEs (S1-T6), R02/R03 zero or negative impact (S1-T5).
+Known issue R01 (duplicate CVEs) is fixed in S1-T6. Zero amounts (R02) and negative or
+non-finite amounts (R03) are handled since S1-T5: zero gives zero loss; invalid amounts are
+rejected with a ValueError instead of producing impossible losses.
 """
 import hashlib
 import json
+import math
 
 import numpy as np
 
@@ -13,13 +15,36 @@ from app.db.models import asset_cves
 
 
 def pert(rng, low, likely, high, size):
+    """Random loss amounts from a PERT distribution over (low, likely, high).
+
+    The amounts must be finite, not negative, and ordered low <= likely <= high.
+    When all three are equal (including 0) every sample is exactly that amount.
+    """
+    values = (low, likely, high)
+    if not all(isinstance(v, (int, float)) and math.isfinite(v) for v in values):
+        raise ValueError(f"PERT amounts must be finite numbers, got {values}")
+    if low < 0:
+        raise ValueError(f"PERT amounts must not be negative, got {values}")
+    if not low <= likely <= high:
+        raise ValueError(f"PERT amounts must satisfy low <= likely <= high, got {values}")
     span = high - low
+    if span == 0:
+        return np.full(size, float(low))
     alpha = 1 + 4 * (likely - low) / span
     beta = 1 + 4 * (high - likely) / span
     return low + rng.beta(alpha, beta, size) * span
 
 
+def validate_business_impact(asset):
+    impact = asset.business_impact_usd
+    if isinstance(impact, bool) or not isinstance(impact, (int, float)) or not math.isfinite(impact) or impact < 0:
+        raise ValueError(
+            f"Asset {asset.id}: business_impact_usd must be a finite amount of 0 or more, got {impact!r}"
+        )
+
+
 def quantify_risk(asset, intel, risk_multiplier=1.0):
+    validate_business_impact(asset)
     cves = asset_cves(asset)
     scores = [intel[cve].epss for cve in cves if cve in intel]
     vulnerability = float(np.clip(1 - np.prod([1 - score for score in scores]), 0.01, 0.95))

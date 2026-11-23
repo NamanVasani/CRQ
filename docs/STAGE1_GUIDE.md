@@ -51,7 +51,7 @@ You can see every PR on GitHub: **NamanVasani/CRQ → Pull requests → Closed**
 | S1-T2 | Database migrations (Alembic) | Claude builds · you check | ✅ PR #3 |
 | S1-T3 | Separate demo data from real data | Claude builds · you check | ✅ PR #4 |
 | S1-T4 | Tests that expose the maths bugs | Claude builds · you check | ✅ PR #5 |
-| S1-T5 | Safe loss distributions (zero and negative) | Claude builds · you check | ⬜ |
+| S1-T5 | Safe loss distributions (zero and negative) | Claude builds · you check | ✅ PR #6 |
 | S1-T6 | Remove duplicate CVEs | Claude builds · you check | ⬜ |
 | S1-T7 | Correct portfolio P95 and curves | Claude builds · you check | ⬜ |
 | S1-T8 | Version-aware CVSS parser | Claude builds · you check | ⬜ |
@@ -243,9 +243,10 @@ The marks are **strict**: when a later task fixes a bug, its test shows `XPASS(s
 
 **Your check**
 ```sh
-.venv/bin/python -m pytest -v -k "pert or zero or negative"
+.venv/bin/python -m pytest -v -k "r02 or r03"     # expect: 7 passed
+.venv/bin/python -m pytest                        # expect: 34 passed, 5 xfailed
 ```
-Expected: the R02 and R03 tests **PASS**, and their `xfail` marks are removed.
+Expected: the R02 and R03 tests **PASS**, and their `xfail` marks are removed. (Don't use `-k pert`: it also matches "pro**pert**ies" and selects the whole file.)
 
 **Understand it**
 - Why is rejecting bad input better than quietly "fixing" it?

@@ -28,8 +28,6 @@ from app.state import demo_overlay
 
 # Known bugs: each mark is removed by the task that fixes the bug.
 xfail_r01 = pytest.mark.xfail(strict=True, reason="R01: duplicate or reordered CVEs change the result; fixed in S1-T6")
-xfail_r02 = pytest.mark.xfail(strict=True, reason="R02: zero impact divides by zero in PERT; fixed in S1-T5")
-xfail_r03 = pytest.mark.xfail(strict=True, reason="R03: negative, NaN and infinite amounts are accepted; fixed in S1-T5")
 xfail_r06 = pytest.mark.xfail(strict=True, reason="R06: demo drift moves P50/P95 but not the curve; fixed in S1-T7")
 xfail_r08 = pytest.mark.xfail(strict=True, reason="R08: portfolio P95 is a sum of asset P95s; fixed in S1-T7")
 
@@ -120,7 +118,6 @@ def test_r01_cve_order_does_not_change_the_result(case):
 # ---------------------------------------------------------------- R02: zero impact (fixed in S1-T5)
 
 
-@xfail_r02
 @given(case=risk_inputs())
 @example(case=ONE_CVE)
 def test_r02_zero_business_impact_gives_zero_loss(case):
@@ -128,7 +125,6 @@ def test_r02_zero_business_impact_gives_zero_loss(case):
     assert losses(result) == [0.0] * len(losses(result))
 
 
-@xfail_r02
 @given(value=st.floats(0, 1e9))
 @example(value=0.0)
 def test_r02_pert_with_one_value_always_returns_that_value(value):
@@ -137,7 +133,6 @@ def test_r02_pert_with_one_value_always_returns_that_value(value):
 # ---------------------------------------------------------------- R03: negative or broken amounts (fixed in S1-T5)
 
 
-@xfail_r03
 @given(case=risk_inputs(), impact=st.floats(-1e9, -0.01))
 @example(case=ONE_CVE, impact=-100_000.0)
 def test_r03_negative_business_impact_is_rejected(case, impact):
@@ -145,14 +140,12 @@ def test_r03_negative_business_impact_is_rejected(case, impact):
         run(case, impact=impact)
 
 
-@xfail_r03
 @pytest.mark.parametrize("impact", [math.nan, math.inf, -math.inf])
 def test_r03_missing_or_infinite_business_impact_is_rejected(impact):
     with pytest.raises(ValueError):
         run(ONE_CVE, impact=impact)
 
 
-@xfail_r03
 @given(low=st.floats(-1e7, 1e7), likely=st.floats(-1e7, 1e7), high=st.floats(-1e7, 1e7))
 @example(low=-10.0, likely=5.0, high=20.0)    # negative amount
 @example(low=5.0, likely=1.0, high=10.0)      # likely below low
