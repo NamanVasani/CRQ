@@ -3,229 +3,94 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Evergreen Cyber Risk</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
-  <style>
-    :root { color-scheme: dark; --base: #0d1b18; --surface: #10211d; }
-    body { background: var(--base); }
-    .soft-card {
-      background: var(--surface);
-      border-radius: 18px;
-      box-shadow: -9px -9px 22px rgba(35, 67, 58, .22), 9px 9px 22px rgba(3, 10, 8, .55);
-    }
-    .inset-panel { box-shadow: inset 4px 4px 10px rgba(3, 10, 8, .45), inset -4px -4px 10px rgba(35, 67, 58, .12); }
-    .arrival-glow { animation: arrival 6.5s ease-out; }
-    @keyframes arrival {
-      0%, 18%, 36% { background-color: rgba(239, 68, 68, .22); box-shadow: inset 0 0 0 1px rgba(248, 113, 113, .7), 0 0 24px rgba(239, 68, 68, .5); }
-      9%, 27%, 50% { background-color: rgba(239, 68, 68, .1); box-shadow: inset 0 0 0 1px rgba(248, 113, 113, .35), 0 0 9px rgba(239, 68, 68, .2); }
-      100% { background-color: transparent; box-shadow: none; }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
-    }
-  </style>
+  <title>CRQ · Cyber Risk</title>
+  <link rel="icon" href="data:,">
+  <!-- Everything is served by CRQ itself (S1-T12): no CDN, works offline. -->
+  <link rel="stylesheet" href="/static/css/crq.css">
+  <script src="/static/vendor/chart.umd.js" defer></script>
+  <script src="/static/js/dashboard.js" defer></script>
 </head>
-<body class="min-h-screen text-slate-100 antialiased">
-  <main class="mx-auto max-w-7xl px-5 py-8 sm:px-8 sm:py-10">
-    <header class="mb-8">
-      <p class="text-xs font-semibold uppercase tracking-[.24em] text-slate-500">Evergreen Infotech Solutions</p>
-      <h1 class="mt-2 text-2xl font-semibold tracking-tight text-slate-200">Continuous cyber risk</h1>
-      <p id="demo-badge" hidden role="status" class="mt-3 inline-block rounded-md border border-amber-400/60 bg-amber-400/10 px-3 py-1 text-xs font-semibold uppercase tracking-[.18em] text-amber-300">DEMO DATA · simulated events, not real threat activity</p>
-    </header>
-
-    <section class="soft-card mb-7 px-6 py-8 text-center sm:px-10 sm:py-10">
-      <p class="text-xs font-semibold uppercase tracking-[.2em] text-slate-500">Aggregate real-time exposure</p>
-      <p id="aggregate" class="mt-3 text-5xl font-bold tracking-tight text-slate-50 sm:text-7xl">$0</p>
-      <div class="mt-5 flex items-center justify-center gap-2 text-sm text-slate-400">
-        <span id="live-dot" class="h-2.5 w-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
-        <span id="live-status" aria-live="polite">Connecting…</span>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">CRQ</span>
+      <div>
+        <p class="eyebrow">Cyber risk quantification</p>
+        <h1 id="company">Evergreen Infotech Solutions</h1>
       </div>
+    </div>
+    <div class="topbar-status">
+      <span id="demo-badge" hidden role="status" class="badge badge-demo">DEMO DATA · simulated events, not real threat activity</span>
+      <span id="status-chip" class="chip" role="status" aria-live="polite"><span class="dot"></span><span id="status-text">Connecting…</span></span>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="card freshness" aria-label="Threat data freshness">
+      <span class="label">Threat data</span>
+      <ul id="feeds"></ul>
     </section>
 
-    <section class="soft-card mb-7 p-5 sm:p-6">
-      <div class="mb-3 flex items-center justify-between">
-        <h2 class="text-sm font-semibold text-slate-300">Exposure trend</h2>
-        <span class="text-xs text-slate-500">Last few minutes</span>
-      </div>
-      <div class="h-28"><canvas id="trend" aria-label="Aggregate exposure trend" role="img"></canvas></div>
+    <section class="kpis" aria-label="Key figures">
+      <article class="card kpi is-primary">
+        <h2 class="kpi-label">Expected loss per year</h2>
+        <p id="kpi-ale" class="kpi-value">–</p>
+        <p class="hint">Average over 10,000 simulated years (ALE)</p>
+      </article>
+      <article class="card kpi">
+        <h2 class="kpi-label">Bad year (P95)</h2>
+        <p id="kpi-p95" class="kpi-value">–</p>
+        <p class="hint">1 year in 20 is worse than this</p>
+      </article>
+      <article class="card kpi">
+        <h2 class="kpi-label">Typical year (P50)</h2>
+        <p id="kpi-p50" class="kpi-value">–</p>
+        <p class="hint">Half of all years lose less than this</p>
+      </article>
+      <article class="card kpi">
+        <h2 class="kpi-label">Highest-risk asset</h2>
+        <p id="kpi-top" class="kpi-sub">–</p>
+        <p id="kpi-top-ale" class="hint">–</p>
+      </article>
     </section>
 
-    <section class="grid gap-7 lg:grid-cols-[1.6fr_1fr]">
-      <div class="soft-card overflow-hidden">
-        <div class="px-6 pb-3 pt-6"><h2 class="text-lg font-semibold text-slate-200">Asset exposure</h2></div>
-        <div class="overflow-x-auto px-3 pb-4 sm:px-5">
-          <table class="w-full min-w-[34rem] text-left text-sm">
-            <thead class="text-xs uppercase tracking-wider text-slate-500">
-              <tr><th class="px-3 py-3 font-medium">Asset</th><th class="px-3 py-3 font-medium">Tier</th><th class="px-3 py-3 text-right font-medium">Current exposure</th><th class="px-3 py-3 text-center font-medium">Flag</th></tr>
+    <section class="charts">
+      <article class="card">
+        <div class="card-head"><h2>Expected loss over time</h2><p>Each point is one update</p></div>
+        <div class="card-body"><div class="chart-box"><canvas id="trend" role="img" aria-label="Expected annual loss over time"></canvas></div></div>
+      </article>
+      <article class="card">
+        <div class="card-head"><h2>Chance of a yearly loss above an amount</h2><p>Whole company</p></div>
+        <div class="card-body"><div class="chart-box"><canvas id="curve" role="img" aria-label="Company loss exceedance curve"></canvas></div></div>
+      </article>
+    </section>
+
+    <section class="main-grid">
+      <article class="card">
+        <div class="card-head"><h2>Assets by expected loss</h2><p id="asset-count"></p></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Asset</th><th>Known weaknesses (CVE)</th>
+                <th class="num">Expected / year</th><th class="num">Bad year</th><th>Alerts</th>
+              </tr>
             </thead>
-            <tbody id="assets" class="text-slate-300"></tbody>
+            <tbody id="assets"></tbody>
           </table>
         </div>
-      </div>
+      </article>
 
-      <aside class="soft-card overflow-hidden">
-        <div class="px-6 pb-3 pt-6"><h2 class="text-lg font-semibold text-slate-200">Flagged threats</h2></div>
-        <div id="threats" aria-live="polite" class="max-h-[38rem] space-y-3 overflow-y-auto px-4 pb-5"></div>
+      <aside class="card" aria-label="Alerts">
+        <div class="card-head"><h2>Alerts</h2><p id="alert-count"></p></div>
+        <div id="alerts" class="alerts" aria-live="polite"></div>
       </aside>
     </section>
+
+    <footer>
+      Figures are estimates in US dollars from a Monte Carlo risk model, not predictions.
+      Data status: <a href="/health/feeds">/health/feeds</a>
+    </footer>
   </main>
-
-  <script>
-    const formatMoney = value => new Intl.NumberFormat('en-US', {
-      style: 'currency', currency: 'USD', maximumFractionDigits: 0
-    }).format(value || 0);
-    const rows = new Map();
-    const threatCards = new Map();
-    const seenThreats = new Set();
-    let lastUpdate;
-    let currentState = 'starting';
-    let feeds = null;
-    const FEED_NAMES = { epss: 'EPSS', kev: 'KEV', nvd: 'NVD' };
-
-    // How old the threat data really is (last successful download), not when this message was sent.
-    function ago(iso) {
-      const s = Math.max(0, Math.floor((Date.now() - new Date(iso)) / 1000));
-      if (s < 60) return `${s}s ago`;
-      if (s < 3600) return `${Math.floor(s / 60)} min ago`;
-      if (s < 86400) return `${Math.floor(s / 3600)} h ago`;
-      return `${Math.floor(s / 86400)} d ago`;
-    }
-
-    function feedText(source, feed) {
-      const age = feed.last_success_at ? `data from ${ago(feed.last_success_at)}` : 'no data yet';
-      const note = feed.status === 'failed' ? ' (last refresh failed)' : feed.status === 'partial' ? ' (last refresh partly failed)' : '';
-      return `${FEED_NAMES[source]} ${age}${note}`;
-    }
-    let lastChartSequence = -1;
-
-    const chart = window.Chart ? new Chart(document.querySelector('#trend'), {
-      type: 'line',
-      data: { labels: [], datasets: [{ data: [], borderColor: '#829b92', borderWidth: 2, pointRadius: 0, tension: .35, fill: true, backgroundColor: 'rgba(130,155,146,.08)' }] },
-      options: {
-        responsive: true, maintainAspectRatio: false, animation: { duration: 450 },
-        plugins: { legend: { display: false }, tooltip: { enabled: false } },
-        scales: { x: { display: false }, y: { display: false } }
-      }
-    }) : null;
-
-    function animateMoney(element, target) {
-      cancelAnimationFrame(element._frame);
-      const startValue = element._value ?? 0;
-      const started = performance.now();
-      const draw = now => {
-        const progress = Math.min((now - started) / 500, 1);
-        const eased = 1 - Math.pow(1 - progress, 3);
-        element._value = startValue + (target - startValue) * eased;
-        element.textContent = formatMoney(element._value);
-        if (progress < 1) element._frame = requestAnimationFrame(draw);
-      };
-      element._frame = requestAnimationFrame(draw);
-    }
-
-    function pulseArrival(element) {
-      element.classList.remove('arrival-glow');
-      void element.offsetWidth;
-      element.classList.add('arrival-glow');
-      setTimeout(() => element.classList.remove('arrival-glow'), 6500);
-    }
-
-    function renderAssets(assets, newAssetIds) {
-      const body = document.querySelector('#assets');
-      for (const asset of assets) {
-        let row = rows.get(asset.id);
-        if (!row) {
-          row = document.createElement('tr');
-          row.className = 'rounded-2xl transition-colors';
-          row.innerHTML = `
-            <td class="rounded-l-2xl px-3 py-4"><div data-name class="font-medium text-slate-200"></div><div data-type class="mt-1 text-xs text-slate-500"></div></td>
-            <td class="px-3 py-4"><span data-tier class="rounded-full bg-slate-700/60 px-2.5 py-1 text-xs font-medium text-slate-300"></span></td>
-            <td class="px-3 py-4 text-right font-mono font-semibold text-slate-200" data-exposure></td>
-            <td class="rounded-r-2xl px-3 py-4 text-center"><span data-flag class="inline-flex items-center gap-2 rounded-full px-2.5 py-1 text-xs font-semibold"></span></td>`;
-          rows.set(asset.id, row);
-        }
-        row.querySelector('[data-name]').textContent = asset.name;
-        row.querySelector('[data-type]').textContent = asset.asset_type;
-        row.querySelector('[data-tier]').textContent = asset.criticality_tier;
-        animateMoney(row.querySelector('[data-exposure]'), asset.ale);
-        const flag = row.querySelector('[data-flag]');
-        flag.className = asset.flags.length
-          ? 'inline-flex items-center gap-2 rounded-full bg-red-500/15 px-2.5 py-1 text-xs font-semibold text-red-400'
-          : 'inline-flex items-center gap-2 rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-400';
-        flag.innerHTML = `<span class="h-1.5 w-1.5 rounded-full ${asset.flags.length ? 'bg-red-400' : 'bg-emerald-400'}"></span>${asset.flags.length ? 'Active' : 'Normal'}`;
-        if (newAssetIds.has(asset.id)) pulseArrival(row);
-        body.appendChild(row);
-      }
-    }
-
-    function renderThreats(threats, newIds) {
-      const feed = document.querySelector('#threats');
-      const activeIds = new Set(threats.map(threat => threat.event_id));
-      for (const [id, card] of threatCards) {
-        if (!activeIds.has(id)) { card.remove(); threatCards.delete(id); }
-      }
-      if (!threats.length) {
-        feed.innerHTML = '<p id="empty-feed" class="inset-panel rounded-2xl p-5 text-sm text-slate-500">No active risk events.</p>';
-        return;
-      }
-      document.querySelector('#empty-feed')?.remove();
-      for (const threat of threats) {
-        let card = threatCards.get(threat.event_id);
-        if (!card) {
-          card = document.createElement('article');
-          card.className = 'inset-panel rounded-2xl bg-red-500/[.04] p-4';
-          card.innerHTML = '<div class="flex items-start justify-between gap-3"><p data-asset class="font-semibold text-slate-200"></p><span class="rounded-full bg-red-500/15 px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-red-400">Active</span></div><p data-reason class="mt-2 text-sm leading-5 text-slate-400"></p><time data-time class="mt-2 block text-xs text-slate-600"></time>';
-          threatCards.set(threat.event_id, card);
-        }
-        card.querySelector('[data-asset]').textContent = threat.asset_name;
-        card.querySelector('[data-reason]').textContent = threat.reason;
-        card.querySelector('[data-time]').textContent = new Date(threat.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-        if (newIds.has(threat.event_id)) pulseArrival(card);
-        feed.appendChild(card);
-      }
-    }
-
-    function render(data) {
-      animateMoney(document.querySelector('#aggregate'), data.aggregate_ale);
-      lastUpdate = new Date(data.generated_at);
-      const newThreats = data.threats.filter(threat => threat.newly_flagged && !seenThreats.has(threat.event_id));
-      const newIds = new Set(newThreats.map(threat => threat.event_id));
-      renderAssets(data.assets, new Set(newThreats.map(threat => threat.asset_id)));
-      renderThreats(data.threats, newIds);
-      data.threats.forEach(threat => seenThreats.add(threat.event_id));
-
-      if (chart && data.sequence !== lastChartSequence) {
-        lastChartSequence = data.sequence;
-        chart.data.labels.push(new Date(data.generated_at).toLocaleTimeString());
-        chart.data.datasets[0].data.push(data.aggregate_ale);
-        if (chart.data.labels.length > 90) { chart.data.labels.shift(); chart.data.datasets[0].data.shift(); }
-        chart.update();
-      }
-      document.querySelector('#live-dot').className = `h-2.5 w-2.5 rounded-full ${data.poll_status.state === 'live' ? 'bg-emerald-400 animate-pulse' : data.poll_status.state === 'degraded' ? 'bg-red-400 animate-pulse' : 'bg-slate-600'}`;
-      currentState = data.poll_status.state;
-      feeds = data.feeds;
-      document.querySelector('#demo-badge').hidden = data.data_mode !== 'demo';
-      updateAge();
-    }
-
-    function updateAge() {
-      const freshness = feeds ? Object.entries(feeds).map(([source, feed]) => feedText(source, feed)).join(' · ') : '';
-      document.querySelector('#live-status').textContent = lastUpdate ? `${currentState} · ${freshness}` : 'Connecting…';
-    }
-
-    setInterval(() => updateAge(), 1000);
-    fetch('/api/dashboard').then(response => response.json()).then(render);
-    function connect() {
-      const socket = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
-      socket.onmessage = event => render(JSON.parse(event.data));
-      socket.onclose = () => {
-        currentState = 'reconnecting';
-        document.querySelector('#live-dot').className = 'h-2.5 w-2.5 rounded-full bg-red-400';
-        document.querySelector('#live-status').textContent = 'Reconnecting…';
-        setTimeout(connect, 2000);
-      };
-    }
-    connect();
-  </script>
 </body>
 </html>

@@ -1,0 +1,237 @@
+// CRQ dashboard (S1-T12). Plain JavaScript; Chart.js is served locally from /static/vendor.
+// All text from the server is inserted with textContent (never as HTML).
+'use strict';
+
+const FEED_NAMES = { epss: 'EPSS', kev: 'KEV', nvd: 'NVD' };
+const STALE_AFTER_HOURS = 48;
+const TREND_POINTS = 90;
+
+const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
+const moneyShort = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', notation: 'compact', maximumFractionDigits: 1 });
+const percent = new Intl.NumberFormat('en-US', { style: 'percent', maximumFractionDigits: 1 });
+
+const $ = selector => document.querySelector(selector);
+let latest = null;
+let connection = 'connecting';
+let lastChartSequence = null;
+let trendChart = null;
+let curveChart = null;
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+// How old the threat data really is (its last successful download), not when this page was updated.
+function ago(iso) {
+  const seconds = Math.max(0, Math.floor((Date.now() - new Date(iso)) / 1000));
+  if (seconds < 60) return `${seconds}s ago`;
+  if (seconds < 3600) return `${Math.floor(seconds / 60)} min ago`;
+  if (seconds < 86400) return `${Math.floor(seconds / 3600)} h ago`;
+  return `${Math.floor(seconds / 86400)} d ago`;
+}
+
+function feedState(feed) {
+  if (feed.status === 'ok' && feed.last_success_at
+      && (Date.now() - new Date(feed.last_success_at)) / 3600000 > STALE_AFTER_HOURS) return 'stale';
+  return feed.status;
+}
+
+function renderFeeds() {
+  const list = $('#feeds');
+  list.replaceChildren();
+  for (const [source, feed] of Object.entries(latest?.feeds || {})) {
+    const state = feedState(feed);
+    const item = el('li', `chip feed is-${state}`);
+    item.title = feed.error || '';
+    item.append(el('span', 'dot'), el('strong', '', FEED_NAMES[source] || source));
+    const age = feed.last_success_at ? `data from ${ago(feed.last_success_at)}` : 'no complete refresh yet';
+    const note = { failed: ' · last refresh failed', partial: ' · last refresh partly failed', stale: ' · out of date' }[state] || '';
+    item.append(document.createTextNode(` ${age}${note}`));
+    list.append(item);
+  }
+}
+
+function renderStatus() {
+  const chip = $('#status-chip');
+  const state = connection === 'open' ? (latest?.poll_status?.state || 'starting') : connection;
+  const label = { live: 'Live', degraded: 'Degraded: some data failed to refresh', refreshing: 'Refreshing data…',
+                  starting: 'Starting…', connecting: 'Connecting…', reconnecting: 'Reconnecting…' }[state] || state;
+  chip.className = `chip ${state === 'live' ? 'is-live' : state === 'degraded' ? 'is-degraded' : state === 'reconnecting' ? 'is-offline' : ''}`;
+  $('#status-text').textContent = label;
+}
+
+function renderKpis(data) {
+  $('#kpi-ale').textContent = money.format(data.aggregate_ale || 0);
+  $('#kpi-p95').textContent = money.format(data.aggregate_p95 || 0);
+  $('#kpi-p50').textContent = money.format(data.aggregate_p50 || 0);
+  const top = data.assets[0];
+  $('#kpi-top').textContent = top ? top.name : '–';
+  $('#kpi-top-ale').textContent = top ? `${money.format(top.ale)} expected per year` : '–';
+}
+
+function cveChip(cve) {
+  const chip = el('span', 'cve');
+  chip.append(el('code', '', cve.cve_id));
+  if (cve.kev) chip.append(el('span', 'kev', 'KEV'));
+  const epss = cve.epss === null || cve.epss === undefined ? 'EPSS ?' : `EPSS ${percent.format(cve.epss)}`;
+  const cvss = cve.cvss === null || cve.cvss === undefined ? 'CVSS unknown'
+    : `CVSS ${cve.cvss.toFixed(1)}${cve.cvss_version ? ` (v${cve.cvss_version})` : ''}`;
+  chip.append(el('span', 'meta', `${epss} · ${cvss}`));
+  return chip;
+}
+
+function renderAssets(data) {
+  const body = $('#assets');
+  body.replaceChildren();
+  for (const asset of data.assets) {
+    const row = el('tr', asset.newly_flagged ? 'is-new' : '');
+    const name = el('td');
+    const exposure = `${asset.criticality_tier} tier · ${asset.internet_facing ? 'internet-facing' : 'internal'}`;
+    name.append(el('div', 'asset-name', asset.name), el('div', 'asset-type', asset.asset_type), el('div', 'asset-meta', exposure));
+    const cves = el('td');
+    const list = el('div', 'cves');
+    if (asset.cves.length) asset.cves.forEach(cve => list.append(cveChip(cve)));
+    else list.append(el('span', 'none', 'None listed'));
+    cves.append(list);
+    const alerts = asset.flags.length;
+    row.append(
+      name,
+      cves,
+      el('td', 'num', money.format(asset.ale)),
+      el('td', 'num', money.format(asset.p95)),
+      el('td', `flag ${alerts ? 'is-active' : 'is-normal'}`, alerts ? `${alerts} active` : 'None'),
+    );
+    body.append(row);
+  }
+  $('#asset-count').textContent = `${data.assets.length} assets`;
+}
+
+function renderAlerts(data) {
+  const box = $('#alerts');
+  box.replaceChildren();
+  $('#alert-count').textContent = data.threats.length ? `${data.threats.length} active` : '';
+  if (!data.threats.length) {
+    box.append(el('p', 'empty', data.data_mode === 'demo'
+      ? 'No alerts yet in this demo session.'
+      : 'No alerts. Real mode never shows simulated events.'));
+    return;
+  }
+  for (const threat of data.threats) {
+    const card = el('article', `alert${threat.newly_flagged ? ' is-new' : ''}`);
+    const head = el('div', 'alert-head');
+    const time = el('time', '', new Date(threat.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
+    time.dateTime = threat.timestamp;
+    head.append(el('span', '', threat.asset_name), time);
+    card.append(head, el('p', '', threat.reason));
+    box.append(card);
+  }
+}
+
+// ---------- charts ----------
+function themeColors() {
+  const css = getComputedStyle(document.documentElement);
+  const value = name => css.getPropertyValue(name).trim();
+  return { line: value('--chart-line'), fill: value('--chart-fill'), grid: value('--chart-grid'), text: value('--muted') };
+}
+
+function axis(colors, extra) {
+  return { grid: { color: colors.grid }, border: { display: false }, ticks: { color: colors.text, maxTicksLimit: 6 }, ...extra };
+}
+
+function makeCharts() {
+  if (typeof Chart === 'undefined') return;   // the page still works without charts
+  const colors = themeColors();
+  Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+  const common = { responsive: true, maintainAspectRatio: false, animation: false,
+                   plugins: { legend: { display: false } }, interaction: { intersect: false, mode: 'index' } };
+  trendChart = new Chart($('#trend'), {
+    type: 'line',
+    data: { labels: [], datasets: [{ data: [], borderColor: colors.line, backgroundColor: colors.fill, fill: true,
+                                     borderWidth: 2, tension: 0.25,
+                                     // dots only while there are few points (real mode often has just one)
+                                     pointRadius: context => (context.chart.data.labels.length < 3 ? 4 : 0) }] },
+    options: { ...common,
+      plugins: { ...common.plugins, tooltip: { callbacks: { label: item => money.format(item.parsed.y) } } },
+      scales: { x: axis(colors), y: axis(colors, { ticks: { color: colors.text, maxTicksLimit: 5, callback: v => moneyShort.format(v) } }) } },
+  });
+  curveChart = new Chart($('#curve'), {
+    type: 'line',
+    data: { datasets: [{ data: [], borderColor: colors.line, backgroundColor: colors.fill, fill: true,
+                         borderWidth: 2, pointRadius: 2, tension: 0 }] },
+    options: { ...common,
+      plugins: { ...common.plugins, tooltip: { callbacks: {
+        title: items => `Yearly loss above ${money.format(items[0].parsed.x)}`,
+        label: item => `Chance: ${percent.format(item.parsed.y)}` } } },
+      scales: {
+        x: axis(colors, { type: 'linear', min: 0, ticks: { color: colors.text, maxTicksLimit: 6, callback: v => moneyShort.format(v) } }),
+        y: axis(colors, { min: 0, max: 1, ticks: { color: colors.text, maxTicksLimit: 5, callback: v => percent.format(v) } }),
+      } },
+  });
+}
+
+function recolorCharts() {
+  const colors = themeColors();
+  for (const chart of [trendChart, curveChart]) {
+    if (!chart) continue;
+    const dataset = chart.data.datasets[0];
+    dataset.borderColor = colors.line;
+    dataset.backgroundColor = colors.fill;
+    for (const scale of Object.values(chart.options.scales)) {
+      scale.grid.color = colors.grid;
+      scale.ticks.color = colors.text;
+    }
+    chart.update();
+  }
+}
+
+function renderCharts(data) {
+  if (trendChart && data.sequence !== lastChartSequence) {
+    lastChartSequence = data.sequence;
+    trendChart.data.labels.push(new Date(data.generated_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
+    trendChart.data.datasets[0].data.push(data.aggregate_ale);
+    if (trendChart.data.labels.length > TREND_POINTS) {
+      trendChart.data.labels.shift();
+      trendChart.data.datasets[0].data.shift();
+    }
+    trendChart.update();
+  }
+  if (curveChart && data.portfolio_curve) {
+    curveChart.data.datasets[0].data = data.portfolio_curve.map(point => ({ x: point.loss_usd, y: point.probability }));
+    curveChart.update();
+  }
+}
+
+// ---------- updates ----------
+function render(data) {
+  latest = data;
+  $('#company').textContent = data.company;
+  $('#demo-badge').hidden = data.data_mode !== 'demo';
+  renderStatus();
+  renderFeeds();
+  renderKpis(data);
+  renderCharts(data);
+  renderAssets(data);
+  renderAlerts(data);
+}
+
+function connect() {
+  const socket = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
+  socket.onopen = () => { connection = 'open'; renderStatus(); };
+  socket.onmessage = event => render(JSON.parse(event.data));
+  socket.onclose = () => {
+    connection = 'reconnecting';
+    renderStatus();
+    setTimeout(connect, 2000);
+  };
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  makeCharts();
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', recolorCharts);
+  fetch('/api/dashboard').then(response => response.json()).then(render).catch(() => {});
+  connect();
+  setInterval(renderFeeds, 30000);   // keep "data from … ago" current
+});

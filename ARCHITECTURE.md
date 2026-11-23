@@ -90,15 +90,17 @@ These feeds are fetched during startup risk refresh. A failed source is logged a
 
 ## 6. Frontend
 
-The dashboard contains:
+Redesigned in S1-T12. Plain HTML, CSS and JavaScript; every file is served by CRQ itself from `app/web/static/` (no CDN), so the page works offline and no outside service learns when it is opened.
 
-- Evergreen Infotech Solutions heading and “Continuous cyber risk” title.
-- Aggregate real-time exposure in USD with live/degraded/reconnecting status and update age.
-- A Chart.js line chart of aggregate exposure, retaining the latest 90 pushed values.
-- An asset exposure table showing asset name/type, tier, current ALE, and Active/Normal flag.
-- A reverse-chronological flagged-threat feed with asset, reason, event time, and active state.
+- **Files:** `app/web/index.html` (layout), `static/css/crq.css` (hand-written theme: light by default, dark automatically when the computer is in dark mode; no flashing animations; motion off under "reduce motion"), `static/js/dashboard.js` (rendering, charts, WebSocket), `static/vendor/chart.umd.js` (Chart.js 4.4.7 from the npm registry, integrity checked) with `chart.js-LICENSE.md` (MIT).
+- **Top bar:** company, "DEMO DATA" badge in demo mode, connection/refresh status (Live, Degraded, Reconnecting).
+- **Threat data strip:** EPSS, KEV and NVD with the real age of their last successful download, marked when failed, partly failed or older than 48 h.
+- **Key figures:** expected loss per year (company ALE), bad year (company P95), typical year (company P50), highest-risk asset.
+- **Charts:** expected loss over time (latest 90 updates) and the company loss exceedance curve ("chance of a yearly loss above an amount").
+- **Assets table:** name, type, tier and internet exposure; each CVE with KEV mark, EPSS and CVSS (with version); expected loss per year; bad year; active alerts.
+- **Alerts panel:** demo events, newest first, new ones highlighted without flashing; in real mode it says that simulated events never appear.
 
-Styling uses the Tailwind CSS CDN plus small custom CSS for a dark green/slate palette, rounded neumorphic-style raised cards, inset panels, emerald normal/live states, and red threat states. Monetary values tween over 500 ms; newly flagged rows/cards glow for 6.5 seconds, with a reduced-motion override.
+Text from the server is inserted with `textContent`, never as HTML.
 
 ## 7. Running the project
 
@@ -127,4 +129,3 @@ The tests in `tests/` check the TEF/vulnerability/LEF calculation and output sha
 - SQLite and synchronous database sessions are demo-scale choices, not a production persistence design. (Schema changes go through Alembic migrations since S1-T2.)
 - External threat feeds refresh only once at startup (a scheduled refresh is planned in S3-T2). In demo mode, later “live” movement and anomaly flags are synthetic, not newly observed telemetry.
 - Each demo simulation cycle resets to the startup baseline and repeats the same seeded scenario.
-- The browser depends on Tailwind CSS and Chart.js from public CDNs.
