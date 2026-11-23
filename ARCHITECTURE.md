@@ -10,7 +10,7 @@ This project is a real-time cyber risk quantification demo for the fictional Eve
 
 ## 2. Architecture
 
-- **Web application:** FastAPI serves `index.html`, JSON endpoints, a health endpoint, and the WebSocket endpoint.
+- **Web application:** FastAPI serves `index.html`, JSON endpoints, health endpoints, and the WebSocket endpoint. Health (since S1-T11): `/health/live` (running), `/health/ready` (HTTP 503 unless the database answers and is fully migrated), `/health/feeds` (per-source freshness), and the old `/health`, whose `ok` is true only when the database is ready and every feed is `ok`.
 - **Browser updates:** The page loads an initial snapshot with `GET /api/dashboard`, then receives pushed updates through the `/ws` WebSocket; it reconnects two seconds after a disconnect. The server sends to a copy of the browser list, to all browsers at once, with a `WEBSOCKET_SEND_TIMEOUT_SECONDS` (5 s) limit each; a browser that fails or is too slow is dropped and its connection closed, and every connection is removed from the list however it ends (since S1-T10).
 - **Data mode:** `DATA_MODE=real` (default) or `DATA_MODE=demo`, read from the environment at startup. Real mode never runs simulated events. Demo mode runs them on a separate database and only in memory (see Synthetic/simulated data).
 - **Persistence:** SQLAlchemy stores asset, threat-intelligence, risk and curve data in SQLite. Real mode uses `sqlite:///evergreen.db` by default (`DATABASE_URL` overrides it). Demo mode uses `data/demo.db` (`DEMO_DATABASE_URL` overrides it); the app refuses to start if the demo database is the same file as the real one.
@@ -77,6 +77,7 @@ These feeds are fetched during startup risk refresh. A failed source is logged a
 | `alembic.ini`, `migrations/` | Alembic settings and numbered schema migrations (`0001_baseline_schema.py` = the original two tables; `0002` adds `cvss_version` and turns stored CVSS 0.0, which meant "not found", into NULL; `0003` adds `feed_status`). |
 | `app/intel/feeds.py` | EPSS, CISA KEV and NVD clients and `collect_live_intel`. |
 | `app/risk/engine.py` | `pert`, `simulate_annual_losses` (10,000 simulated years per asset), `summarize_losses` (ALE, P50, P95, curve), `quantify_risk`, and `portfolio_summary` (adds the losses inside each simulated year). |
+| `app/services/health.py` | `liveness`, `readiness` (database answers and is at the newest migration) and `feed_health` (per source ok / stale after `FEED_STALE_AFTER_HOURS` = 48 / partial / failed / never). |
 | `app/services/assessment.py` | `refresh_risk` and `dashboard_payload` (shows demo overlay values when a demo session is running; reports `data_mode`). |
 | `app/demo/simulation.py` | Synthetic drift/event session plan (demo mode only); writes simulated values to the in-memory overlay, never to the database. |
 | `app/api/routes.py` / `app/api/live.py` | HTTP routes (`/`, `/api/dashboard`, `/health`) / live loop, broadcaster and `/ws`. |
@@ -122,7 +123,7 @@ The tests in `tests/` check the TEF/vulnerability/LEF calculation and output sha
 
 - Company P50/P95 and curve re-simulate every asset on each dashboard update (about 6 ms for 11 assets); storing the simulated years is planned for the Stage 4 risk engine so that this scales to many assets.
 - One FastAPI process owns in-memory clients, sequence state, and simulation state; it is not designed for multiple workers or horizontal scaling.
-- There is no authentication or authorization on the page, API, health endpoint, or WebSocket.
+- There is no authentication or authorization on the page, API, health endpoints, or WebSocket.
 - SQLite and synchronous database sessions are demo-scale choices, not a production persistence design. (Schema changes go through Alembic migrations since S1-T2.)
 - External threat feeds refresh only once at startup (a scheduled refresh is planned in S3-T2). In demo mode, later “live” movement and anomaly flags are synthetic, not newly observed telemetry.
 - Each demo simulation cycle resets to the startup baseline and repeats the same seeded scenario.

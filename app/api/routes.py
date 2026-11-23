@@ -1,12 +1,15 @@
 """HTTP routes: the dashboard page, the dashboard JSON API and the health check.
 
-Known issue: /health always reports ok=true (made honest in S1-T11).
+Health (S1-T11): /health/live, /health/ready (503 when the database is not ready) and
+/health/feeds. The old /health is kept; its "ok" is true only when the database is ready and
+every threat-data source is fresh.
 """
 from fastapi import APIRouter
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 
 from app.config import WEB_DIR
 from app.services.assessment import dashboard_payload
+from app.services.health import feed_health, liveness, readiness
 from app.state import poll_status
 
 router = APIRouter()
@@ -24,4 +27,22 @@ def dashboard_api():
 
 @router.get("/health")
 def health():
-    return {"ok": True, **poll_status}
+    ready, database = readiness()
+    feeds = feed_health()
+    return {"ok": ready and feeds["status"] == "ok", **poll_status, "database": database, "feeds": feeds["status"]}
+
+
+@router.get("/health/live")
+def health_live():
+    return liveness()
+
+
+@router.get("/health/ready")
+def health_ready():
+    ready, details = readiness()
+    return JSONResponse({"status": "ready" if ready else "not ready", **details}, status_code=200 if ready else 503)
+
+
+@router.get("/health/feeds")
+def health_feeds():
+    return feed_health()

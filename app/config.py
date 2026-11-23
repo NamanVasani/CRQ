@@ -50,6 +50,9 @@ LIVE_SEED = 42
 EVENT_MEAN_SECONDS = 22.5
 NEW_FLAG_SECONDS = 7
 
+# A threat-data source with no successful download for this long is reported as "stale".
+FEED_STALE_AFTER_HOURS = 48
+
 # A browser that takes longer than this to accept one live update is dropped (it reconnects itself).
 WEBSOCKET_SEND_TIMEOUT_SECONDS = 5.0
 

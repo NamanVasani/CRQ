@@ -13,5 +13,5 @@ def test_dashboard_page_and_seed_file_exist():
     assert (ROOT / "assets.json").is_file()
 
 
-def test_public_api_paths_unchanged():
-    assert sorted(app.openapi()["paths"]) == ["/api/dashboard", "/health"]
+def test_public_api_paths():
+    assert sorted(app.openapi()["paths"]) == ["/api/dashboard", "/health", "/health/feeds", "/health/live", "/health/ready"]
