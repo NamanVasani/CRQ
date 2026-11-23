@@ -1,6 +1,6 @@
 # CRQ: product architecture and build plan (₹0, Option A)
 
-**Status:** Stage 1 in progress (S1-T1 to S1-T7 done). Written 19 November 2026.
+**Status:** Stage 1 in progress (S1-T1 to S1-T8 done). Written 19 November 2026.
 **Budget:** ₹0 cash. Every tool is free or open source. Payment fees (Razorpay) apply only when a customer pays.
 **Local address:** http://127.0.0.1:8002. **Start command:** `.venv/bin/python run.py`. Both stay fixed (see `../.cursor/rules/local-ports.mdc`).
 
@@ -253,7 +253,7 @@ Time assumes about 20 hours a week.
   *Done when:* a duplicated CVE gives the same result as a single one. 🧪
 - [x] **S1-T7 · Fix portfolio aggregation.** Sum the losses per simulated year, then take percentiles (fixes R08). Asset curves and summaries come from the same samples (fixes R06).
   *Done when:* the deterministic counterexample test passes. 🧪
-- [ ] **S1-T8 · Fix the CVSS parser** so it is version-aware (v4.0 / v3.1 / v3.0 / v2). Missing means `null`, not 0 (fixes R04).
+- [x] **S1-T8 · Fix the CVSS parser** so it is version-aware (v4.0 / v3.1 / v3.0 / v2). Missing means `null`, not 0 (fixes R04).
   *Done when:* a v4-only fixture parses correctly. 🛠
 - [ ] **S1-T9 · Fix feed freshness.** Store `attempted_at` separately from `last_success_at`. A failed refresh never looks fresh (fixes R05, R10).
   *Done when:* the offline-failure test shows the old success time. 🛠

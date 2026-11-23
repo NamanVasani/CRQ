@@ -34,7 +34,8 @@ seeded simulation (memory)─> overlay ───┴─ dashboard payload <┘
 - **Threat Event Frequency (`tef`):** starts from `criticality_tier`: `critical = 1.2`, `high = 0.6`, and `medium = 0.2`. It is multiplied by `1.5` when `internet_facing` is true, by `2.5` when any associated CVE is in KEV, and by `risk_multiplier` (normally `1.0`, increased by simulated events).
 - **Vulnerability (`vulnerability`):** combines associated EPSS scores as `1 - product(1 - score)`, then clips the result to `[0.01, 0.95]`. The `0.01` floor therefore also applies to assets with no associated CVEs.
 - **Loss Event Frequency (`lef`):** `tef * vulnerability`.
-- **Loss Magnitude:** `severity_scale = 0.75 + max(CVSS, default=5.0) / 20`, and `impact = business_impact_usd * severity_scale`. Primary loss uses a PERT distribution with `(low, likely, high) = (0.25, 1.0, 2.5) * impact`; secondary loss uses `(0.1, 0.4, 1.2) * impact`. Annual loss is `Poisson(lef) * (primary + secondary)`. PERT accepts only finite amounts of 0 or more with `low <= likely <= high` (a `ValueError` otherwise); when all three are equal it returns that exact amount, so a business impact of 0 gives zero loss. A negative or non-finite `business_impact_usd` is rejected (since S1-T5).
+- **CVSS:** read from NVD by version, newest first (4.0, 3.1, 3.0, 2.0), preferring NVD's own ("Primary") score; stored with `cvss_version`. A missing score is `NULL` (unknown), never 0 (since S1-T8, migration 0002).
+- **Loss Magnitude:** `severity_scale = 0.75 + max(known CVSS, default=5.0) / 20`, and `impact = business_impact_usd * severity_scale`. Primary loss uses a PERT distribution with `(low, likely, high) = (0.25, 1.0, 2.5) * impact`; secondary loss uses `(0.1, 0.4, 1.2) * impact`. Annual loss is `Poisson(lef) * (primary + secondary)`. PERT accepts only finite amounts of 0 or more with `low <= likely <= high` (a `ValueError` otherwise); when all three are equal it returns that exact amount, so a business impact of 0 gives zero loss. A negative or non-finite `business_impact_usd` is rejected (since S1-T5).
 
 Each calculation runs `ITERATIONS = 10_000` Monte Carlo samples. The stored outputs are mean annual loss expectancy (`ale`), `p50`, `p95`, and an 11-point loss-exceedance curve based on loss percentiles from 0 through 100 in steps of 10.
 
@@ -73,7 +74,7 @@ These feeds are fetched during startup risk refresh. A failed source is logged a
 | `app/state.py` | Process-wide live state (WebSocket clients, poll status, sequence/cycle, seeded RNG, in-memory demo overlay). |
 | `app/clock.py` | `utcnow()` helper. |
 | `app/db/` | `models.py` (Asset, CVEIntel, `asset_cves`: distinct CVE IDs, sorted), `session.py` (engine), `migrate.py` (run Alembic migrations; stamp databases created by the original demo), `seed.py` (migrate, then load `assets.json` into an empty database). |
-| `alembic.ini`, `migrations/` | Alembic settings and numbered schema migrations (`versions/0001_baseline_schema.py` = the original two tables). |
+| `alembic.ini`, `migrations/` | Alembic settings and numbered schema migrations (`0001_baseline_schema.py` = the original two tables; `0002` adds `cvss_version` and turns stored CVSS 0.0, which meant "not found", into NULL). |
 | `app/intel/feeds.py` | EPSS, CISA KEV and NVD clients and `collect_live_intel`. |
 | `app/risk/engine.py` | `pert`, `simulate_annual_losses` (10,000 simulated years per asset), `summarize_losses` (ALE, P50, P95, curve), `quantify_risk`, and `portfolio_summary` (adds the losses inside each simulated year). |
 | `app/services/assessment.py` | `refresh_risk` and `dashboard_payload` (shows demo overlay values when a demo session is running; reports `data_mode`). |
@@ -108,7 +109,7 @@ From the project root:
 DATA_MODE=demo .venv/bin/python run.py      # demo mode: simulated events on data/demo.db
 ```
 
-Open `http://127.0.0.1:8002/`. Startup applies database migrations (an existing demo database is stamped at revision 0001 the first time; no data changes), seeds `assets.json` only when the asset table is empty, and fetches threat intelligence. Demo mode then starts the simulation loop.
+Open `http://127.0.0.1:8002/`. Startup applies database migrations (an existing demo database is stamped at revision 0001 the first time, then upgraded to the newest revision), seeds `assets.json` only when the asset table is empty, and fetches threat intelligence. Demo mode then starts the simulation loop.
 
 The tests in `tests/` check the TEF/vulnerability/LEF calculation and output shape for a known case, deterministic session-plan generation with non-fixed drift/event spacing, the fixed launcher port, the package structure, database migrations, and that demo events never change stored data. `tests/test_risk_properties.py` holds Hypothesis property tests for the risk maths; they were written before the fixes for R01, R02, R03, R06 and R08 (S1-T4) and all pass since S1-T7. Run them with pytest:
 

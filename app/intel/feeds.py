@@ -29,16 +29,32 @@ def fetch_kev():
     }
 
 
-def fetch_cvss(cve_id):
-    # Known issue R04: CVSS v4-only records are read as 0.0 (fixed in S1-T8).
-    vulnerabilities = http_json(NVD_URL, {"cveId": cve_id}).get("vulnerabilities", [])
+# NVD metric lists, newest CVSS version first.
+CVSS_METRIC_KEYS = (("cvssMetricV40", "4.0"), ("cvssMetricV31", "3.1"), ("cvssMetricV30", "3.0"), ("cvssMetricV2", "2.0"))
+
+
+def parse_nvd_cvss(answer):
+    """(base score, CVSS version) from an NVD API 2.0 answer, or (None, None) when there is no score.
+
+    Uses the newest version present (4.0, then 3.1, 3.0, 2.0). Within a version, NVD's own
+    ("Primary") score is preferred over other sources ("Secondary"). A missing score is unknown,
+    never 0, which would read as "harmless" (R04, fixed in S1-T8).
+    """
+    vulnerabilities = answer.get("vulnerabilities") or []
     if not vulnerabilities:
-        return 0.0
-    metrics = vulnerabilities[0]["cve"].get("metrics", {})
-    for key in ("cvssMetricV31", "cvssMetricV30", "cvssMetricV2"):
-        if metrics.get(key):
-            return float(metrics[key][0]["cvssData"]["baseScore"])
-    return 0.0
+        return None, None
+    metrics = vulnerabilities[0].get("cve", {}).get("metrics") or {}
+    for key, default_version in CVSS_METRIC_KEYS:
+        entries = metrics.get(key) or []
+        if entries:
+            entry = next((e for e in entries if e.get("type") == "Primary"), entries[0])
+            data = entry["cvssData"]
+            return float(data["baseScore"]), str(data.get("version", default_version))
+    return None, None
+
+
+def fetch_cvss(cve_id):
+    return parse_nvd_cvss(http_json(NVD_URL, {"cveId": cve_id}))
 
 
 def collect_live_intel(cve_ids):

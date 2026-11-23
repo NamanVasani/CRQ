@@ -220,7 +220,7 @@ def rare_loss_portfolio(tmp_path, monkeypatch):
             db.commit()
         monkeypatch.setattr(assessment, "engine", engine)
         monkeypatch.setattr(assessment, "collect_live_intel",
-                            lambda ids: ({cve: 0.15 for cve in ids}, {}, {cve: 5.0 for cve in ids}, []))
+                            lambda ids: ({cve: 0.15 for cve in ids}, {}, {cve: (5.0, "3.1") for cve in ids}, []))
         monkeypatch.setitem(demo_overlay, "assets", {})
         monkeypatch.setitem(demo_overlay, "intel", {})
         assert assessment.refresh_risk() == []

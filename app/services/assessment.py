@@ -35,8 +35,9 @@ def refresh_risk():
         for cve in cve_ids:
             record = db.get(CVEIntel, cve) or CVEIntel(cve_id=cve)
             kev_values = (record.kev, record.kev_date_added) if kev is None else (cve in kev, kev.get(cve, ""))
-            values = (epss.get(cve, record.epss), cvss.get(cve, record.cvss), *kev_values)
-            record.epss, record.cvss, record.kev, record.kev_date_added = values
+            # cvss maps CVE -> (score, version) for the CVEs NVD answered; keep the old values otherwise.
+            values = (epss.get(cve, record.epss), *cvss.get(cve, (record.cvss, record.cvss_version)), *kev_values)
+            record.epss, record.cvss, record.cvss_version, record.kev, record.kev_date_added = values
             record.updated_at = now
             db.add(record)
         db.commit()
@@ -85,6 +86,7 @@ def dashboard_payload():
                     "cve_id": cve,
                     "epss": intel[cve].epss if cve in intel else None,
                     "cvss": intel[cve].cvss if cve in intel else None,
+                    "cvss_version": intel[cve].cvss_version if cve in intel else None,
                     "kev": intel[cve].kev if cve in intel else False,
                 }
                 for cve in asset_cves(row)

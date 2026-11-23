@@ -25,8 +25,8 @@ settings.load_profile(os.getenv("HYPOTHESIS_PROFILE", "crq"))
 
 
 def fixed_intel(cve_ids):
-    """Stand-in for the internet feeds: every CVE gets EPSS 0.20, CVSS 7.5 and is not in KEV."""
-    return {cve: 0.2 for cve in cve_ids}, {}, {cve: 7.5 for cve in cve_ids}, []
+    """Stand-in for the internet feeds: every CVE gets EPSS 0.20, CVSS 7.5 (v3.1) and is not in KEV."""
+    return {cve: 0.2 for cve in cve_ids}, {}, {cve: (7.5, "3.1") for cve in cve_ids}, []
 
 
 @pytest.fixture

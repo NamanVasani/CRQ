@@ -9,13 +9,14 @@ import logging
 
 from alembic import command
 from alembic.config import Config
+from alembic.script import ScriptDirectory
 from sqlalchemy import create_engine, inspect, pool
 
 from app.config import DATABASE_URL, LOGGER_NAME, ROOT
 
 log = logging.getLogger(LOGGER_NAME)
 
-BASELINE_REVISION = "0001"
+BASELINE_REVISION = "0001"  # the schema the original demo created with create_all
 BASELINE_TABLES = {"assets", "cve_intel"}
 
 
@@ -26,6 +27,11 @@ def alembic_config(url):
     config.set_main_option("sqlalchemy.url", url.replace("%", "%%"))
     config.attributes["configure_logger"] = False
     return config
+
+
+def head_revision():
+    """The newest migration revision in migrations/versions."""
+    return ScriptDirectory.from_config(alembic_config("sqlite://")).get_current_head()
 
 
 def existing_tables(url):
