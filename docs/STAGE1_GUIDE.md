@@ -50,7 +50,7 @@ You can see every PR on GitHub: **NamanVasani/CRQ → Pull requests → Closed**
 | S1-T1 | Split `main.py` into an `app/` package | Claude builds · you check | ✅ PR #2 |
 | S1-T2 | Database migrations (Alembic) | Claude builds · you check | ✅ PR #3 |
 | S1-T3 | Separate demo data from real data | Claude builds · you check | ✅ PR #4 |
-| S1-T4 | Tests that expose the maths bugs | Claude builds · you check | ⬜ |
+| S1-T4 | Tests that expose the maths bugs | Claude builds · you check | ✅ PR #5 |
 | S1-T5 | Safe loss distributions (zero and negative) | Claude builds · you check | ⬜ |
 | S1-T6 | Remove duplicate CVEs | Claude builds · you check | ⬜ |
 | S1-T7 | Correct portfolio P95 and curves | Claude builds · you check | ⬜ |
@@ -214,9 +214,14 @@ We write these tests **before** fixing anything, and they must **fail** on today
 
 **Your check**
 ```sh
-.venv/bin/python -m pytest -v tests/test_risk_properties.py
+.venv/bin/python -m pytest -v tests/test_risk_properties.py   # expect: 5 passed, 12 xfailed
+.venv/bin/python -m pytest                                    # expect: 27 passed, 12 xfailed
 ```
-Expected: the new tests show as **XFAIL** (expected failure), not PASSED. That's correct at this point.
+Expected: the 12 bug tests (names starting `test_r01` … `test_r08`) show as **XFAIL** (expected failure). The 5 other rules already hold today and show **PASSED**. That's correct at this point.
+
+Optional, slower: `HYPOTHESIS_PROFILE=thorough .venv/bin/python -m pytest tests/test_risk_properties.py` tries 1,000 random inputs per rule instead of 100.
+
+The marks are **strict**: when a later task fixes a bug, its test shows `XPASS(strict)` and fails the run until the mark is removed. So a fixed bug can't stay hidden behind its mark.
 
 **Understand it**
 - Why do we want a test to fail **before** we fix the bug?
