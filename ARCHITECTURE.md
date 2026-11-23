@@ -38,6 +38,10 @@ seeded simulation (memory)─> overlay ───┴─ dashboard payload <┘
 
 Each calculation runs `ITERATIONS = 10_000` Monte Carlo samples. The stored outputs are mean annual loss expectancy (`ale`), `p50`, `p95`, and an 11-point loss-exceedance curve based on loss percentiles from 0 through 100 in steps of 10.
 
+- **Duplicates and order:** each CVE counts once, and the list is sorted before use, so repeating or reordering CVEs cannot change results (since S1-T6).
+- **Company totals:** `aggregate_ale` is the sum of asset ALEs (averages add up). `aggregate_p50`, `aggregate_p95` and `portfolio_curve` come from adding every asset's loss inside each simulated year and then taking percentiles (`portfolio_summary`, since S1-T7). P95 values are never added: the old sum gave $42.9M for the demo company instead of $31.2M. Assets are treated as independent.
+- **Demo drift** scales an asset's whole loss distribution (ALE, P50, P95 and curve together), so the curve always matches the numbers (since S1-T7).
+
 ## 4. Data sources
 
 ### Real live sources actually called
@@ -71,7 +75,7 @@ These feeds are fetched during startup risk refresh. A failed source is logged a
 | `app/db/` | `models.py` (Asset, CVEIntel, `asset_cves`: distinct CVE IDs, sorted), `session.py` (engine), `migrate.py` (run Alembic migrations; stamp databases created by the original demo), `seed.py` (migrate, then load `assets.json` into an empty database). |
 | `alembic.ini`, `migrations/` | Alembic settings and numbered schema migrations (`versions/0001_baseline_schema.py` = the original two tables). |
 | `app/intel/feeds.py` | EPSS, CISA KEV and NVD clients and `collect_live_intel`. |
-| `app/risk/engine.py` | `pert` and `quantify_risk` (Monte Carlo FAIR model). |
+| `app/risk/engine.py` | `pert`, `simulate_annual_losses` (10,000 simulated years per asset), `summarize_losses` (ALE, P50, P95, curve), `quantify_risk`, and `portfolio_summary` (adds the losses inside each simulated year). |
 | `app/services/assessment.py` | `refresh_risk` and `dashboard_payload` (shows demo overlay values when a demo session is running; reports `data_mode`). |
 | `app/demo/simulation.py` | Synthetic drift/event session plan (demo mode only); writes simulated values to the in-memory overlay, never to the database. |
 | `app/api/routes.py` / `app/api/live.py` | HTTP routes (`/`, `/api/dashboard`, `/health`) / live loop, broadcaster and `/ws`. |
@@ -106,7 +110,7 @@ DATA_MODE=demo .venv/bin/python run.py      # demo mode: simulated events on dat
 
 Open `http://127.0.0.1:8002/`. Startup applies database migrations (an existing demo database is stamped at revision 0001 the first time; no data changes), seeds `assets.json` only when the asset table is empty, and fetches threat intelligence. Demo mode then starts the simulation loop.
 
-The tests in `tests/` check the TEF/vulnerability/LEF calculation and output shape for a known case, deterministic session-plan generation with non-fixed drift/event spacing, the fixed launcher port, the package structure, database migrations, and that demo events never change stored data. `tests/test_risk_properties.py` holds Hypothesis property tests for the risk maths; rules still broken by known bugs (R06, R08) are marked strict `xfail` until the task that fixes each bug; R02 and R03 were fixed in S1-T5, R01 in S1-T6. Run them with pytest:
+The tests in `tests/` check the TEF/vulnerability/LEF calculation and output shape for a known case, deterministic session-plan generation with non-fixed drift/event spacing, the fixed launcher port, the package structure, database migrations, and that demo events never change stored data. `tests/test_risk_properties.py` holds Hypothesis property tests for the risk maths; they were written before the fixes for R01, R02, R03, R06 and R08 (S1-T4) and all pass since S1-T7. Run them with pytest:
 
 ```bash
 .venv/bin/python -m pip install -r requirements-dev.txt
@@ -115,6 +119,7 @@ The tests in `tests/` check the TEF/vulnerability/LEF calculation and output sha
 
 ## 8. Known limitations
 
+- Company P50/P95 and curve re-simulate every asset on each dashboard update (about 6 ms for 11 assets); storing the simulated years is planned for the Stage 4 risk engine so that this scales to many assets.
 - One FastAPI process owns in-memory clients, sequence state, and simulation state; it is not designed for multiple workers or horizontal scaling.
 - There is no authentication or authorization on the page, API, health endpoint, or WebSocket.
 - SQLite and synchronous database sessions are demo-scale choices, not a production persistence design. (Schema changes go through Alembic migrations since S1-T2.)
