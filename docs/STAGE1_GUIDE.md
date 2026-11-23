@@ -56,7 +56,7 @@ You can see every PR on GitHub: **NamanVasani/CRQ → Pull requests → Closed**
 | S1-T7 | Correct portfolio P95 and curves | Claude builds · you check | ✅ PR #8 |
 | S1-T8 | Version-aware CVSS parser | Claude builds · you check | ✅ PR #9 |
 | S1-T9 | Honest feed freshness | Claude builds · you check | ✅ PR #10 |
-| S1-T10 | Stable WebSocket | Claude builds · you check | ⬜ |
+| S1-T10 | Stable WebSocket | Claude builds · you check | ✅ PR #11 |
 | S1-T11 | Honest health check | Claude builds · you check | ⬜ |
 | S1-T12 | Works without internet (local CSS and JS) | Claude builds · you check | ⬜ |
 | S1-T13 | Methodology document v2 | Claude writes · **you review** | ⬜ |
@@ -368,9 +368,10 @@ Expected: the offline-failure test keeps the **old** success time. Your database
 
 **Your check**
 ```sh
-.venv/bin/python -m pytest -v -k websocket
+.venv/bin/python -m pytest -v -k websocket     # expect: 6 passed
+.venv/bin/python -m pytest                     # expect: 59 passed
 ```
-Expected: the connect-during-broadcast and failed-first-send tests **PASS**.
+Expected: the connect-during-broadcast and failed-first-send tests **PASS**, along with the slow-browser, unexpected-error, failed-send and normal-disconnect tests.
 
 **Evidence:** `docs/evidence/S1/S1-T10-websocket.md`
 

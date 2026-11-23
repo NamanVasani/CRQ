@@ -11,7 +11,7 @@ This project is a real-time cyber risk quantification demo for the fictional Eve
 ## 2. Architecture
 
 - **Web application:** FastAPI serves `index.html`, JSON endpoints, a health endpoint, and the WebSocket endpoint.
-- **Browser updates:** The page loads an initial snapshot with `GET /api/dashboard`, then receives pushed updates through the `/ws` WebSocket; it reconnects two seconds after a disconnect.
+- **Browser updates:** The page loads an initial snapshot with `GET /api/dashboard`, then receives pushed updates through the `/ws` WebSocket; it reconnects two seconds after a disconnect. The server sends to a copy of the browser list, to all browsers at once, with a `WEBSOCKET_SEND_TIMEOUT_SECONDS` (5 s) limit each; a browser that fails or is too slow is dropped and its connection closed, and every connection is removed from the list however it ends (since S1-T10).
 - **Data mode:** `DATA_MODE=real` (default) or `DATA_MODE=demo`, read from the environment at startup. Real mode never runs simulated events. Demo mode runs them on a separate database and only in memory (see Synthetic/simulated data).
 - **Persistence:** SQLAlchemy stores asset, threat-intelligence, risk and curve data in SQLite. Real mode uses `sqlite:///evergreen.db` by default (`DATABASE_URL` overrides it). Demo mode uses `data/demo.db` (`DEMO_DATABASE_URL` overrides it); the app refuses to start if the demo database is the same file as the real one.
 - **Background work:** A FastAPI lifespan task fetches live intelligence once at startup and calculates the baseline. In demo mode it then runs repeating synthetic drift/event sessions, broadcasting each update.
