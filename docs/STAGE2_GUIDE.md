@@ -189,7 +189,7 @@ git status                           # clean
 - [ ] The app still starts with `.venv/bin/python run.py` on 127.0.0.1:8002
 - [ ] Everything is merged through PRs and pushed (private repo)
 
-When all are ticked, say **"Stage 2 done, please verify"**. Claude re-runs every check, then writes `docs/STAGE3_GUIDE.md`.
+When all are ticked, say **"Stage 2 done, please verify"**. Claude re-runs every check, updates `docs/STAGE3_GUIDE.md` with anything learned, and Stage 3 starts.
 
 ## What you can say in interviews after Stage 2
 
