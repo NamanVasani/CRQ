@@ -1,0 +1,161 @@
+# Stage 9 guide: packaging, CI and public demo
+
+**Goal:** anyone can **install CRQ with one command** or **try it online**.
+**Time:** about 2–3 weeks at 20 hours a week.
+**Starts after:** Gate G8 (alerts and AI explanations).
+
+## Why this stage matters
+
+So far CRQ runs on your Mac. A product must be easy for **other people** to get:
+- **Docker:** one command installs everything, on any computer,
+- **CI (GitHub Actions):** every change is tested automatically, with a green badge,
+- **a public demo:** recruiters and customers click a link and play (fake data only),
+- **a landing page and good docs:** people understand CRQ in 2 minutes.
+
+> **Analogy:** a recipe only you can cook vs. a packaged meal with instructions on the box.
+> Stage 9 puts CRQ in the box.
+
+## Before this stage: a decision for you
+
+The repo is **private** today. A public demo and a public Docker image are fine with a private repo, but
+you'll decide whether to make the **code** public (good for your CV) and which **license** to use. Claude will explain the options in S9-T6.
+
+## How we work in this stage
+
+Same as before. Some steps need **your** accounts (Oracle Cloud, Sentry). Claude guides; you click and sign up.
+**One task = one branch → one PR → check → merge → next task.** Short report after every task.
+
+## Golden rules for this stage
+
+1. **The public demo uses demo data only.** Never real customer data.
+2. **Still ₹0:** free plans only (GitHub Actions, Oracle Always Free, Sentry free, GitHub Pages).
+3. **No secrets in images or logs.** Sentry gets no personal data.
+4. **Port 8002 stays** inside Docker too.
+5. **Docs are tested by a real person:** a friend installs CRQ from the docs alone.
+
+## Progress
+
+| Task | What | Who | Status |
+|---|---|---|---|
+| S9-T1 | Dockerfile and docker-compose | Claude builds · you check | ⬜ |
+| S9-T2 | GitHub Actions CI + image publish | Claude builds · you check | ⬜ |
+| S9-T3 | Public demo on Oracle Always Free | Claude guides · **you sign up** | ⬜ |
+| S9-T4 | Sentry error reporting | Claude builds · **you sign up** | ⬜ |
+| S9-T5 | Landing page (GitHub Pages) + video | Together | ⬜ |
+| S9-T6 | Docs polish + license | Claude writes · **you decide license** | ⬜ |
+
+## New words in this stage
+
+| Word | Meaning |
+|---|---|
+| **Docker / container** | A sealed box with the app and everything it needs, which runs the same everywhere |
+| **Image** | The packed box file; **docker-compose** starts it with settings |
+| **Volume** | A folder outside the box where the database is kept safe |
+| **Non-root user** | The app runs without admin power, so a bug can't take over the machine |
+| **CI** | Continuous Integration: tests run automatically on every push |
+| **GitHub Actions** | GitHub's free CI service |
+| **Registry (GHCR)** | Where images are stored for others to download |
+| **Oracle Always Free** | A free-forever small cloud server |
+| **HTTPS** | The secure padlock in the browser |
+| **Sentry** | A service that reports crashes so you can fix them |
+| **GitHub Pages** | Free website hosting from a GitHub repo |
+| **License** | The legal rules for how others may use your code |
+
+---
+
+## S9-T1 · Dockerfile and docker-compose
+
+**What and why.** Package CRQ: port 8002, a data volume, a health check (`/health/ready` from Stage 1) and a non-root user.
+
+**Your check**
+```sh
+docker compose up        # open http://127.0.0.1:8002
+```
+
+**Understand it**
+- Why keep the database in a volume, outside the container?
+
+**Evidence:** `docs/evidence/S9/S9-T1-docker.md`
+
+---
+
+## S9-T2 · GitHub Actions CI
+
+**What and why.** On every push: lint, run all tests, build the Docker image, and publish it to GitHub Container Registry. A green badge goes in the README.
+
+**Your check:** open the PR's "Checks" tab and see everything green.
+
+**Understand it**
+- Why let a robot run tests instead of trusting "it worked on my Mac"?
+
+**Evidence:** `docs/evidence/S9/S9-T2-ci.md`
+
+---
+
+## S9-T3 · Public demo
+
+**What and why.** A server on Oracle Always Free runs CRQ in **demo mode only**, with free HTTPS, and resets every night so visitors can't break it permanently.
+
+**Your check:** open the demo link on your phone; next morning it's reset.
+
+**Understand it**
+- Why does the demo reset every night?
+
+**Evidence:** `docs/evidence/S9/S9-T3-demo.md` (link)
+
+---
+
+## S9-T4 · Sentry error reporting
+
+**What and why.** Crashes are reported to Sentry (free plan) so you hear about bugs before users complain. No personal data is sent.
+
+**Your check:** a test error appears in your Sentry dashboard.
+
+**Understand it**
+- Why must personal data be scrubbed before sending errors?
+
+**Evidence:** `docs/evidence/S9/S9-T4-sentry.md`
+
+---
+
+## S9-T5 · Landing page
+
+**What and why.** A simple website on GitHub Pages: what CRQ does, screenshots, demo link, install command and a 2-minute video (you record it).
+
+**Your check:** the page is live and works on a phone.
+
+**Understand it**
+- What should a visitor understand in the first 10 seconds?
+
+**Evidence:** `docs/evidence/S9/S9-T5-landing.md` (link)
+
+---
+
+## S9-T6 · Docs polish and license
+
+**What and why.** README, user guide, methodology, model card and security notes, all up to date. You choose a license (Claude explains MIT vs AGPL vs "source-available" in plain words). Final test: **a friend installs and uses CRQ from the docs alone.**
+
+**Your check:** your friend succeeds without asking you anything.
+
+**Understand it**
+- What does a license protect, and what does it allow?
+
+**Evidence:** `docs/evidence/S9/S9-T6-docs.md` (friend's notes)
+
+---
+
+## Gate G9: Stage 9 is complete when ALL are true
+
+- [ ] A clean install works with `docker compose up`
+- [ ] CI is green on main
+- [ ] The public demo is live and resets nightly (demo data only)
+- [ ] Sentry receives errors, with no personal data
+- [ ] The landing page and docs are complete; a friend installed CRQ alone
+- [ ] Still ₹0 spent
+
+Say **"Stage 9 done, please verify"**.
+
+## What you can say in interviews after Stage 9
+
+- "I containerised the app with a non-root user, health checks and persistent volumes, and published images through GitHub Actions CI."
+- "I run a public, self-resetting demo on a free cloud tier, with error monitoring."
