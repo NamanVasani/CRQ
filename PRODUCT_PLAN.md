@@ -434,12 +434,12 @@ Time assumes about 20 hours a week.
 - [ ] **S9-T1 · Write a Dockerfile and docker-compose:** port 8002, a data volume, health check, and a non-root user.
   *Done when:* `docker compose up` works on a clean machine. 🛠
 - [ ] **S9-T2 · Set up GitHub Actions** for lint, tests and Docker image builds on every push, and publish to GitHub Container Registry.
-  *Done when:* the badge is green and the image can be pulled publicly. 🛠
+  *Done when:* the badge is green and the image can be pulled (publicly only once the code is made public, since the image contains the source). 🛠
 - [ ] **S9-T3 · Deploy a public demo on Oracle Always Free:** demo mode only (never real customer data), HTTPS through a free method, nightly reset.
   *Done when:* the demo URL works and resets nightly. 🛠
 - [ ] **S9-T4 · Connect Sentry** (free plan) with error reporting. No personal data is sent.
   *Done when:* a test error appears in Sentry. 🛠
-- [ ] **S9-T5 · Build the landing page on GitHub Pages:** what CRQ does, screenshots, demo link, install command, a 2-minute video.
+- [ ] **S9-T5 · Build the landing page on GitHub Pages** (in a separate small public repo, because Pages is free only for public repos): what CRQ does, screenshots, demo link, install command, a 2-minute video.
   *Done when:* it's live. 🛠
 - [ ] **S9-T6 · Polish the documentation:** README, user guide, methodology, model card, security notes and license choice.
   *Done when:* a friend installs and uses CRQ from the docs alone. 🛠

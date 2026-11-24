@@ -17,8 +17,12 @@ So far CRQ runs on your Mac. A product must be easy for **other people** to get:
 
 ## Before this stage: a decision for you
 
-The repo is **private** today. A public demo and a public Docker image are fine with a private repo, but
-you'll decide whether to make the **code** public (good for your CV) and which **license** to use. Claude will explain the options in S9-T6.
+The repo is **private** today. Two things to know:
+- A **public demo website** is fine with a private repo (visitors see the app, not the code).
+- A **public Docker image contains the Python source code**, so publishing the image = publishing the code.
+  So the image stays **private** until you decide to make the code public.
+
+You'll decide whether to make the **code** public (good for your CV) and which **license** to use. Claude will explain the options in S9-T6.
 
 ## How we work in this stage
 
@@ -81,7 +85,7 @@ docker compose up        # open http://127.0.0.1:8002
 
 ## S9-T2 · GitHub Actions CI
 
-**What and why.** On every push: lint, run all tests, build the Docker image, and publish it to GitHub Container Registry. A green badge goes in the README.
+**What and why.** On every push: lint, run all tests, build the Docker image, and publish it to GitHub Container Registry (**private** until you decide to open the code; see the decision above). A green badge goes in the README. Private repos get about 2,000 free GitHub Actions minutes a month, which is plenty for CRQ.
 
 **Your check:** open the PR's "Checks" tab and see everything green.
 
@@ -93,6 +97,8 @@ docker compose up        # open http://127.0.0.1:8002
 ---
 
 ## S9-T3 · Public demo
+
+**Note:** Oracle's sign-up asks for a card **only to verify you**; Always Free resources cost ₹0. Only create resources marked "Always Free".
 
 **What and why.** A server on Oracle Always Free runs CRQ in **demo mode only**, with free HTTPS, and resets every night so visitors can't break it permanently.
 
@@ -119,6 +125,8 @@ docker compose up        # open http://127.0.0.1:8002
 ---
 
 ## S9-T5 · Landing page
+
+**Note:** GitHub Pages is free only for **public** repos. So the landing page lives in its own small **public** repo (e.g. `NamanVasani/crq-site`), and the CRQ code stays private.
 
 **What and why.** A simple website on GitHub Pages: what CRQ does, screenshots, demo link, install command and a 2-minute video (you record it).
 
@@ -147,7 +155,7 @@ docker compose up        # open http://127.0.0.1:8002
 ## Gate G9: Stage 9 is complete when ALL are true
 
 - [ ] A clean install works with `docker compose up`
-- [ ] CI is green on main
+- [ ] CI is green on main, and the image visibility matches your public/private decision
 - [ ] The public demo is live and resets nightly (demo data only)
 - [ ] Sentry receives errors, with no personal data
 - [ ] The landing page and docs are complete; a friend installed CRQ alone

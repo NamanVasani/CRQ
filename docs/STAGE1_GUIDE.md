@@ -118,7 +118,7 @@ These were found in the 7 November review (`docs/VERIFICATION.md`).
 cd ~/Desktop/PROJECT/CRQ
 .venv/bin/python -m pytest -v          # expect: 3 passed
 wc -l main.py                           # expect: a few lines only
-ls app                                  # expect: config.py db intel risk services demo api web main.py
+ls app                                  # expect: config.py db intel risk services demo api web main.py (later tasks add clock.py and state.py)
 .venv/bin/python run.py                 # open http://127.0.0.1:8002 → dashboard works → Ctrl + C
 ```
 
@@ -213,7 +213,7 @@ We write these tests **before** fixing anything, and they must **fail** on today
 1. Add `hypothesis` to `requirements-dev.txt`.
 2. Write `tests/test_risk_properties.py`.
 3. Run it and **record the failures** (that's the evidence that the bugs exist).
-4. Mark the failing tests as "expected to fail" (`xfail`) so the suite still runs. Each fix in S1-T5 to S1-T7 removes one mark.
+4. Mark the failing tests as "expected to fail" (`xfail`) so the suite still runs. Each fix in S1-T5 to S1-T7 removes the marks of the bugs it fixes.
 
 **Your check**
 ```sh
@@ -298,7 +298,7 @@ Expected: the counterexample test (every asset's own P95 is 0, but the company h
 - In your own words, why can't P95 values simply be added?
 - (Interview question!) When **is** adding valid? Answer: for the **mean**.
 
-**Evidence:** `docs/evidence/S1/S1-T7-aggregation.md`, with before and after numbers for the 11 Evergreen assets and an explanation.
+**Evidence:** `docs/evidence/S1/S1-T7-portfolio.md`, with before and after numbers for the 11 Evergreen assets and an explanation.
 
 ---
 
