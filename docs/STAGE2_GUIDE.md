@@ -6,7 +6,7 @@
 
 ## Why this stage matters
 
-Today CRQ only knows the 10 example assets of "Evergreen Infotech", typed into `assets.json`.
+Today CRQ only knows the 11 example assets of "Evergreen Infotech", typed into `assets.json`.
 A real customer (say, a small CA firm in Ahmedabad) has their own laptops, website, Tally server and so on.
 Stage 2 gives them a way to tell CRQ **what they own**:
 
@@ -33,7 +33,7 @@ After each task you get a short report: what the task is, what was done, and whi
 
 1. **Never trust uploaded files.** Every CSV row is checked. Bad rows are reported clearly ("row 7: version missing"), never silently skipped or guessed.
 2. **Money in ₹, as a range.** Loss estimates are stored as **low / likely / high ₹**, because nobody knows an exact number. (The old `business_impact_usd` single number is replaced.)
-3. **Old data keeps working.** A migration moves the 10 Evergreen assets into the new tables. Nothing is lost; tested on a **copy** of `evergreen.db`.
+3. **Old data keeps working.** A migration moves the 11 Evergreen assets into the new tables. Nothing is lost; tested on a **copy** of `evergreen.db`.
 4. **Honest labels.** Data a customer guesses is marked **"self-reported"**, so later stages know it is less certain.
 5. **Same rules as before:** port 8002 only, no `.db`/`.env`/secrets in Git, repo stays private.
 
@@ -73,7 +73,7 @@ We add proper tables through an **Alembic migration** (revision 0004):
 | `software` | vendor, product, version (each combination stored once) |
 | `asset_software` | which software is on which asset |
 
-The migration also **copies** the existing 10 Evergreen assets and their software lists into the new tables.
+The migration also **copies** the existing 11 Evergreen assets and their software lists into the new tables.
 
 **Your check**
 ```sh
@@ -182,7 +182,7 @@ git status                           # clean
 ```
 
 - [ ] A new user can import **100 assets from CSV in under 5 minutes**, with clear errors for bad rows
-- [ ] The 10 Evergreen assets survived the migration (tested on a copy of `evergreen.db`)
+- [ ] The 11 Evergreen assets survived the migration (tested on a copy of `evergreen.db`)
 - [ ] Assets can be added, edited and deleted in the browser
 - [ ] The questionnaire creates "self-reported" rows
 - [ ] The data-quality panel shows correct numbers

@@ -9,7 +9,7 @@
 This stage is **for your career** as much as for CRQ. Recruiters for data roles want to see that you can:
 take messy real data → clean it → ask good questions → answer with charts → explain the findings simply.
 
-Here, the data is every public CVE (about 250,000), the KEV list and EPSS history. The findings also make CRQ stronger, because they show **why** CRQ uses EPSS and KEV instead of trusting CVSS alone.
+Here, the data is every public CVE (more than 250,000), the KEV list and EPSS history. The findings also make CRQ stronger, because they show **why** CRQ uses EPSS and KEV instead of trusting CVSS alone.
 
 > **Analogy:** before a cricket coach picks a team, they study years of match data.
 > This stage studies years of vulnerability data before Stage 6 builds a prediction model.
@@ -114,5 +114,5 @@ Say **"Stage 5 done, please verify"**.
 
 ## What you can say in interviews after Stage 5
 
-- "I analysed about 250,000 CVEs with KEV and EPSS and showed that CVSS alone is a weak predictor of real exploitation."
+- "I analysed more than 250,000 CVEs with KEV and EPSS and showed that CVSS alone is a weak predictor of real exploitation."
 - "I built a reproducible data pipeline and a public notebook where every claim has a chart."

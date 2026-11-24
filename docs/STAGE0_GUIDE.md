@@ -1,5 +1,8 @@
 # Stage 0 guide: your tasks, step by step
 
+> **✅ Stage 0 is finished (Gate G0 passed 19 Nov 2026).** This guide is kept as a record. The expected outputs below
+> (2 commits, 3 tests …) were correct **at that time**; today there are many more commits and tests (73 after Stage 1).
+
 This guide is for **you** (the CRQ owner). Follow it exactly, top to bottom. After each task, run its **Check** and compare with the **Expected** result. If they don't match, **stop** and ask before going further.
 
 ## Golden rules (for this stage and every later one)
@@ -60,14 +63,14 @@ git log --oneline
 1. Go to <https://github.com> and log in (or sign up for free).
 2. Click **+** (top right) → **New repository**.
 3. Fill in:
-   - Repository name: `crq`
+   - Repository name: `CRQ` (the real repo is `NamanVasani/CRQ`)
    - Visibility: **Private** ⚠️ (important: it must be private for now)
    - **Do NOT** tick "Add a README", ".gitignore" or "license". The repo must be empty.
 4. Click **Create repository**. GitHub shows a page with commands. Ignore them and use these instead:
 
 ```sh
 cd ~/Desktop/PROJECT/CRQ
-git remote add origin https://github.com/<YOUR-USERNAME>/crq.git
+git remote add origin https://github.com/<YOUR-USERNAME>/CRQ.git
 git push -u origin main
 ```
 
@@ -75,7 +78,7 @@ Replace `<YOUR-USERNAME>` with your GitHub username.
 
 5. When asked for a password, GitHub needs a **token**, not your password:
    GitHub → profile photo → **Settings** → **Developer settings** → **Personal access tokens** → **Fine-grained tokens** → **Generate new token**
-   - Repository access: *Only select repositories* → `crq`
+   - Repository access: *Only select repositories* → `CRQ`
    - Permissions: **Contents → Read and write**
    - Copy the token and paste it as the password. **Never share the token or put it in any file.**
 
@@ -88,10 +91,10 @@ git remote -v
 git status
 ```
 
-**Expected:** `origin https://github.com/<you>/crq.git` and `Your branch is up to date with 'origin/main'`. On the GitHub website you see the files but **no** `.db` files and **no** `backups/` folder.
+**Expected:** `origin https://github.com/<you>/CRQ.git` and `Your branch is up to date with 'origin/main'`. On the GitHub website you see the files but **no** `.db` files and **no** `backups/` folder.
 
 **If something goes wrong**
-- `remote origin already exists` → run `git remote set-url origin https://github.com/<YOUR-USERNAME>/crq.git`
+- `remote origin already exists` → run `git remote set-url origin https://github.com/<YOUR-USERNAME>/CRQ.git`
 - `Authentication failed` → the token is wrong or lacks *Contents: Read and write*. Make a new one.
 
 ---
@@ -167,7 +170,7 @@ git push
 rm -rf .venv && mv .venv-py39-legacy .venv
 ```
 
-Keep `.venv-py39-legacy` until Stage 1 is finished, then it can be deleted.
+Keep `.venv-py39-legacy` until Stage 1 is finished, then it can be deleted. (Done: it no longer exists.)
 
 ---
 
@@ -234,7 +237,9 @@ git push
 
 ---
 
-## S0-T6 · Ownership note with your friend
+## S0-T6 · Ownership note
+
+**What actually happened (19 Nov 2026):** your friend handed CRQ over **fully**. You are the **sole owner**, and the friend keeps no rights or role. That is recorded in `docs/ownership.md`. The steps below were the general template used to reach that decision.
 
 **Why:** your friend started CRQ. Before it becomes a product (or goes on your CV), you both need to agree, in writing, how it continues. It's free and easy now, but painful to sort out later.
 
@@ -287,3 +292,5 @@ git log --oneline                   # shows your S0-T4, S0-T5, S0-T6 commits
 - [x] Ownership note committed
 
 When all four are ticked, tell Claude **"Stage 0 done, please verify"**. It will re-run every check before we start Stage 1.
+
+**✅ Gate G0 passed on 19 Nov 2026.** Next: `docs/STAGE1_GUIDE.md`.
