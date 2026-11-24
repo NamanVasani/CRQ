@@ -55,7 +55,7 @@ Most student ML projects skip the honest parts. Doing them is what makes this st
 | **Leakage** | Accidentally giving the model information from the future (cheating) |
 | **Baseline** | A simple model to beat; if you can't beat it, the fancy model is useless |
 | **LightGBM** | A fast, strong model built from many small decision trees |
-| **Class imbalance** | Very few positives (about 1–2% of CVEs are exploited), so "always no" looks 98% accurate |
+| **Class imbalance** | Very few positives (well under 1% of CVEs ever reach KEV), so a model that always says "no" looks over 99% accurate |
 | **PR-AUC** | A score for how well the model finds the rare positives (better than accuracy here) |
 | **Recall@top-k** | Of all exploited CVEs, how many are in the model's top k picks |
 | **Calibration** | When the model says 30%, does it really happen about 30% of the time? |
@@ -130,7 +130,7 @@ Most student ML projects skip the honest parts. Doing them is what makes this st
 ```
 
 **Understand it**
-- Why is accuracy a bad metric when only 2% are positive?
+- Why is accuracy a bad metric when fewer than 1 in 100 are positive?
 
 **Evidence:** `docs/evidence/S6/S6-T5-model.md`
 
@@ -195,5 +195,5 @@ Say **"Stage 6 done, please verify"**.
 ## What you can say in interviews after Stage 6
 
 - "I built an exploit-prediction model with a strict time-based split and a leakage checklist, and benchmarked it against EPSS."
-- "I used PR-AUC, recall@k and calibration because the classes are about 98:2, so accuracy would be meaningless."
+- "I used PR-AUC, recall@k and calibration because positives are rarer than 1 in 100, so accuracy would be meaningless."
 - "I shipped it as an optional, explainable second opinion inside a real product, with a full model card."

@@ -33,6 +33,9 @@ A task is done only when **your check passes** and its **PR is merged**.
 
 You can see every PR on GitHub: **NamanVasani/CRQ → Pull requests → Closed**.
 
+> **Test counts:** the "expect: N passed" numbers in each task were correct **when that task was merged**. Later tasks
+> added tests, so today some `-k` filters match more (e.g. `-k demo` → 12), and the full suite is **73 passed**.
+
 ## Golden rules for this stage
 
 1. **Same behaviour first.** S1-T1 changes the **structure**, not the results. Bugs are fixed later, one task at a time.
@@ -68,7 +71,7 @@ These were found in the 7 November review (`docs/VERIFICATION.md`).
 | ID | Bug in simple words | Fixed in |
 |---|---|---|
 | R01 | The same CVE listed twice makes the risk look bigger | S1-T6 |
-| R02 | A business impact of ₹0 crashes the program | S1-T5 |
+| R02 | A business impact of 0 crashes the program | S1-T5 |
 | R03 | A negative impact gives a negative loss (impossible) | S1-T5 |
 | R04 | New CVSS v4 scores are read as 0 | S1-T8 |
 | R05 | A failed data download still looks "fresh" | S1-T9 |
@@ -259,7 +262,7 @@ Expected: the R02 and R03 tests **PASS**, and their `xfail` marks are removed. (
 
 **What and why.** If one asset lists `CVE-2021-44228` twice, the code counts it twice, and the probability jumps from 0.20 to 0.36. One hole is one hole.
 
-**The fix:** remove duplicates (keeping the order) before any calculation, and log a warning.
+**The fix:** each CVE is counted once, and the list is **sorted**, so neither duplicates nor the order of the list can change the result (`asset_cves` in `app/db/models.py`).
 
 **Your check**
 ```sh
@@ -295,7 +298,7 @@ Expected: the counterexample test (every asset's own P95 is 0, but the company h
 - In your own words, why can't P95 values simply be added?
 - (Interview question!) When **is** adding valid? Answer: for the **mean**.
 
-**Evidence:** `docs/evidence/S1/S1-T7-aggregation.md`, with before and after numbers for the 11 demo assets and an explanation.
+**Evidence:** `docs/evidence/S1/S1-T7-aggregation.md`, with before and after numbers for the 11 Evergreen assets and an explanation.
 
 ---
 
@@ -336,7 +339,7 @@ Expected: the v4-only, v3.1, v2-only, no-score and not-found sample files all pa
 |---|---|
 | `attempted_at` | When we last **tried** |
 | `last_success_at` | When we last **succeeded**: this is the real data date |
-| `status` | `ok` / `failed` / `never` |
+| `status` | `ok` / `partial` (NVD answered for only some CVEs) / `failed`; no row yet = `never` |
 | `error` | Why it failed |
 
 The dashboard shows "**EPSS data from 3 days ago (last refresh failed)**" instead of pretending.
@@ -345,7 +348,7 @@ The dashboard shows "**EPSS data from 3 days ago (last refresh failed)**" instea
 ```sh
 .venv/bin/python -m pytest -v -k freshness     # expect: 5 passed
 .venv/bin/python -m pytest                     # expect: 53 passed
-.venv/bin/python run.py                        # status line shows e.g. "live · EPSS data from 1 min ago · KEV … · NVD …" → Ctrl + C
+.venv/bin/python run.py                        # "Threat data" strip shows e.g. "EPSS data from 1 min ago", "KEV …", "NVD …" → Ctrl + C
 ```
 Expected: the offline-failure test keeps the **old** success time. Your database moves to revision 0003 (new `feed_status` table) on the first run.
 
@@ -412,7 +415,7 @@ What each status means: `ok` = last download worked and is under 48 h old · `st
 **What and why.** The dashboard downloads **Tailwind CSS** and **Chart.js** from the internet (CDNs) every time it opens. Without internet the page breaks, and it also tells those CDN companies every time someone opens CRQ.
 
 **The fix**
-- Copy **Chart.js** into `app/web/vendor/`, with its **MIT license** file (free to use if the license is kept).
+- Copy **Chart.js** into `app/web/static/vendor/`, with its **MIT license** file (free to use if the license is kept).
 - Replace the Tailwind CDN with a small **hand-written CSS** file.
 - Remove the flashing "live" animations. A risk tool should look calm and trustworthy.
 - **Added at Naman's request:** a proper layout and theme (top bar, threat-data strip, 4 key figures, 2 charts including the company loss curve, a clearer asset table, an alerts panel). Light theme that switches to dark automatically with the Mac's dark mode.
@@ -462,7 +465,7 @@ git status                           # clean
 - [x] The app still starts with `.venv/bin/python run.py` on 127.0.0.1:8002
 - [x] Everything is committed and pushed to GitHub (private)
 
-When all are ticked, say **"Stage 1 done, please verify"**. Claude re-runs every check, then writes `docs/STAGE2_GUIDE.md`.
+When all are ticked, say **"Stage 1 done, please verify"**. Claude re-runs every check, then updates `docs/STAGE2_GUIDE.md`.
 
 **✅ Gate G1 passed on 25 Nov 2026:** 73 tests pass, no xfail, R01–R11 each have a test. Next: `docs/STAGE2_GUIDE.md`.
 

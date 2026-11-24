@@ -24,7 +24,7 @@ Same as before. Tasks marked 🧪 are maths-heavy: read **What and why** slowly,
 ## Golden rules for this stage
 
 1. **Every number is explainable.** If CRQ can't explain a number, it doesn't show it.
-2. **Defaults are labelled.** Numbers from public reports say so ("default from Verizon DBIR 2025, change if you know better").
+2. **Defaults are labelled.** Numbers from public reports say so (e.g. "default from the Verizon DBIR report, change if you know better").
 3. **The user can override.** The customer knows their business better than any default.
 4. **No negative or NaN results, ever** (the Stage 1 property tests keep running).
 5. **Reproducible:** same inputs + same seed = same result.
@@ -61,6 +61,8 @@ Same as before. Tasks marked 🧪 are maths-heavy: read **What and why** slowly,
 ## S4-T1 · λ (yearly rate) rule v1
 
 **What and why.** Today the attack rate comes from fixed numbers (critical 1.2, high 0.6 …). v1 writes the rule down as **code plus a document** with a version number, built from KEV, EPSS and internet exposure (and later the Stage 6 ML score). Each finding shows its λ and how it was built. The user can override it.
+
+**Careful:** EPSS is the chance of exploitation in the **next 30 days**, not per year. Any conversion to a yearly rate is shown and labelled **"heuristic"** (plan section 2.6).
 
 **Your check**
 ```sh
