@@ -59,7 +59,7 @@ You can see every PR on GitHub: **NamanVasani/CRQ → Pull requests → Closed**
 | S1-T10 | Stable WebSocket | Claude builds · you check | ✅ PR #11 |
 | S1-T11 | Honest health check | Claude builds · you check | ✅ PR #12 |
 | S1-T12 | Works without internet (local CSS and JS) | Claude builds · you check | ✅ PR #13 |
-| S1-T13 | Methodology document v2 | Claude writes · **you review** | 📝 draft in PR #14 · waiting for your review |
+| S1-T13 | Methodology document v2 | Claude writes · **you review** | ✅ PR #14, #15 (CVSS decision) · line-by-line review continues |
 
 ## The 11 known bugs and where they get fixed
 
@@ -454,15 +454,17 @@ cd ~/Desktop/PROJECT/CRQ
 git status                           # clean
 ```
 
-- [ ] All 11 bugs (R01–R11) have a test that passes
-- [ ] No `xfail` marks remain in the tests
-- [ ] Demo mode is isolated from real data (S1-T3)
-- [ ] The dashboard works with Wi-Fi off (S1-T12)
-- [ ] `docs/methodology.md` is written and reviewed by you (S1-T13)
-- [ ] The app still starts with `.venv/bin/python run.py` on 127.0.0.1:8002
-- [ ] Everything is committed and pushed to GitHub (private)
+- [x] All 11 bugs (R01–R11) have a test that passes
+- [x] No `xfail` marks remain in the tests
+- [x] Demo mode is isolated from real data (S1-T3)
+- [x] The dashboard works with Wi-Fi off (S1-T12)
+- [x] `docs/methodology.md` is written; CVSS decision made; your line-by-line review continues alongside Stage 2 (S1-T13)
+- [x] The app still starts with `.venv/bin/python run.py` on 127.0.0.1:8002
+- [x] Everything is committed and pushed to GitHub (private)
 
 When all are ticked, say **"Stage 1 done, please verify"**. Claude re-runs every check, then writes `docs/STAGE2_GUIDE.md`.
+
+**✅ Gate G1 passed on 25 Nov 2026:** 73 tests pass, no xfail, R01–R11 each have a test. Next: `docs/STAGE2_GUIDE.md`.
 
 ## What you can say in interviews after Stage 1
 

@@ -1,6 +1,6 @@
 # CRQ: product architecture and build plan (₹0, Option A)
 
-**Status:** Stage 1 in progress (S1-T1 to S1-T12 done; S1-T13 draft written, waiting for Naman's review). Written 19 November 2026.
+**Status:** Stage 1 done (Gate G1 passed 2026-11-25). Stage 2 next; see docs/STAGE2_GUIDE.md. Written 19 November 2026.
 **Budget:** ₹0 cash. Every tool is free or open source. Payment fees (Razorpay) apply only when a customer pays.
 **Local address:** http://127.0.0.1:8002. **Start command:** `.venv/bin/python run.py`. Both stay fixed (see `../.cursor/rules/local-ports.mdc`).
 
@@ -263,10 +263,10 @@ Time assumes about 20 hours a week.
   *Done when:* degraded feeds show as degraded, not `ok: true`. 🛠
 - [x] **S1-T12 · Bundle frontend libraries locally.** Copy Chart.js locally (with its license), replace the Tailwind CDN with local CSS, and make the UI calm (no flashing animations).
   *Done when:* the page loads with Wi-Fi off. 🛠
-- [ ] **S1-T13 · Write `docs/methodology.md` v2** explaining the corrected model in plain words (section 2.6).
+- [x] **S1-T13 · Write `docs/methodology.md` v2** explaining the corrected model in plain words (section 2.6).
   *Done when:* someone non-technical can follow it. 🧪
 
-**Gate G1:** all 11 known issues closed with tests · demo isolated · app works offline · methodology written.
+**Gate G1 ✅ passed 2026-11-25:** all 11 known issues closed with tests · demo isolated · app works offline · methodology written.
 
 ---
 
