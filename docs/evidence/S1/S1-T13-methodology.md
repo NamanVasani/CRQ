@@ -35,3 +35,10 @@ review section with one open decision and 5 interview questions. `ARCHITECTURE.m
 | NumPy | Maths library | Checked the "no attack" share against theory |
 | Markdown | Simple text formatting that GitHub displays nicely | The document |
 | Git + GitHub CLI (`gh`) | Change tracking + GitHub from the terminal | Branch, commit, PR #14, check, merge |
+
+## Review note: CVSS decision (2026-11-25)
+
+Naman chose **option A: keep NVD's own (Primary) CVSS score**. Reason, in plain words: NVD is the official,
+neutral reviewer, so every CVE follows the same rule. The money effect is small (Citrix Bleed: multiplier
+1.22 with 9.4 vs 1.125 with 7.5, about 8% less), and actively attacked weaknesses already get the KEV ×2.5 boost.
+No code change was needed, because this is how CRQ already works (S1-T8).

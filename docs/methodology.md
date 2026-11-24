@@ -172,7 +172,7 @@ Being honest about these is part of the method.
 | 4 | **All attacks in one year cost the same amount** (N × one draw) | Real attacks vary in size | Stage 4 draws a separate cost for each attack |
 | 5 | **Assets are independent** | Real attacks can hit several assets together (e.g. one stolen admin account) | Stage 4: shared scenarios |
 | 6 | **Unknown CVSS uses the neutral 5.0** | Better than 0 ("harmless"), but still a guess | Shown as unknown on the dashboard |
-| 7 | **CVSS source choice:** NVD's own score over the vendor's | Example: CVE-2023-4966 (Citrix Bleed) is 9.4 from Citrix but **7.5 from NVD**; CRQ uses 7.5 | **Decision for Naman** (see the review section) |
+| 7 | **CVSS source choice:** NVD's own score over the vendor's | Example: CVE-2023-4966 (Citrix Bleed) is 9.4 from Citrix but **7.5 from NVD**; CRQ uses 7.5 | **Decided by Naman (2026-11-25): keep NVD's own score.** It is the official, neutral source, so the rule is the same for every CVE. The effect on money is small (about 8% here), and truly dangerous weaknesses are caught by KEV (×2.5) anyway |
 | 8 | A brand-new CVE whose EPSS download failed starts at **EPSS 0** | Could understate its risk until the next successful refresh | Stage 3 (threat-intel work) |
 | 9 | **Business impact is the company's own estimate**, and the cost ranges (0.25× to 2.5×) are fixed multiples of it | Results are only as good as this number | Risk engine v2 (Stage 4) uses the company's own lowest / most likely / highest amounts |
 | 10 | **10,000 simulated years** | Average and P95 are stable to well under 1%; extreme tails (the curve's last point) are noisier | Stage 4 reports the simulation error |
@@ -228,8 +228,9 @@ place where you would hesitate to explain it to a friend. Tell Claude the sectio
 Claude rewrites it until it is clear. Finish when you can explain the 5-minute version without reading it.
 
 **Decision to make:**
-- [ ] **CVSS source** (section 6, item 7): keep **NVD's own score** (consistent, current choice), or use the
-  **highest** score listed (more cautious, e.g. 9.4 instead of 7.5 for Citrix Bleed)?
+- [x] **CVSS source** (section 6, item 7): **decided 2026-11-25: keep NVD's own score** (not the highest
+  score listed). Reason: one neutral, official rule that customers and auditors can check. A later stage may
+  *show* the vendor's score next to it, but the maths keeps using NVD's.
 
 **Questions to practise (interview preparation):**
 1. Why use a Monte Carlo simulation instead of one formula?
