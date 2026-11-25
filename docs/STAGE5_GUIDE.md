@@ -72,7 +72,7 @@ This stage is more **you** than Claude, because it's your portfolio:
 ## S5-T2 · Answer 6 questions with charts
 
 1. How many CVEs are published each year?
-2. What % of CVEs are ever exploited (in KEV)?
+2. What % of CVEs are **known** to be exploited (listed in KEV)? (The true share is higher: KEV lists only exploitation that has been confirmed.)
 3. How many days from publication to KEV, and is it getting faster?
 4. Which vendors and weakness types (CWE) are exploited most?
 5. Is CVSS severity a good predictor of exploitation? *(Spoiler: weak. That's the point.)*
@@ -91,7 +91,7 @@ Each question gets: **a chart, a number, and a 2-line takeaway written by you.**
 
 ## S5-T3 · Publish it
 
-**What and why.** Clean the notebook, put it on **GitHub and Kaggle**, and write a **LinkedIn post** with 3 key findings. Add the link to the README.
+**What and why.** Clean the notebook and publish it on **Kaggle** and in a separate small **public** GitHub repo (e.g. `NamanVasani/cve-eda`). The CRQ repo is private, so nobody else could open it there. Write a **LinkedIn post** with 3 key findings, and add the public links to CRQ's README and (later) the landing page.
 
 **Your check:** the links open for someone who isn't logged in.
 
@@ -107,7 +107,7 @@ Each question gets: **a chart, a number, and a 2-line takeaway written by you.**
 - [ ] The notebook runs top to bottom from scratch
 - [ ] Every claim is backed by a chart and a number
 - [ ] The takeaways are in your own words, and you can explain each one
-- [ ] It's public on GitHub and Kaggle, and linked in the README
+- [ ] It's public on Kaggle and in its own public GitHub repo, and linked in the README
 - [ ] The LinkedIn post is published
 
 Say **"Stage 5 done, please verify"**.

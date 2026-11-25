@@ -31,7 +31,7 @@ After each task you get a short report: what the task is, what was done, and whi
 
 ## Golden rules for this stage
 
-1. **Never trust uploaded files.** Every CSV row is checked. Bad rows are reported clearly ("row 7: version missing"), never silently skipped or guessed.
+1. **Never trust uploaded files.** Every CSV row is checked. Problems are reported clearly by row number, never silently skipped or guessed.
 2. **Money in ₹, as a range.** Loss estimates are stored as **low / likely / high ₹**, because nobody knows an exact number. (The old `business_impact_usd` single number is replaced.)
 3. **Old data keeps working.** A migration moves the 11 Evergreen assets into the new tables. Nothing is lost; tested on a **copy** of `evergreen.db`.
 4. **Honest labels.** Data a customer guesses is marked **"self-reported"**, so later stages know it is less certain.
@@ -75,6 +75,8 @@ We add proper tables through an **Alembic migration** (revision 0004):
 
 The migration also **copies** the existing 11 Evergreen assets and their software lists into the new tables.
 
+**Decision for you in this task:** today's loss is one US-dollar number (`business_impact_usd`). The migration must turn it into a ₹ range, so we need (1) the exchange rate to use, written down with its date, and (2) the rule for low / likely / high. Claude will suggest using the same multipliers today's maths already uses (0.25× / 1× / 2.5×), so results don't jump.
+
 **Your check**
 ```sh
 .venv/bin/python -m pytest -v -k "inventory or migration"   # all pass
@@ -94,13 +96,15 @@ The migration also **copies** the existing 11 Evergreen assets and their softwar
 Every row is validated. The result is either "100 rows imported" or a clear list like:
 
 ```
-row 7: version is missing
-row 12: loss_low (5,00,000) is bigger than loss_high (2,00,000)
-row 15: duplicate of row 3
+ERROR   row 12: loss_low (5,00,000) is bigger than loss_high (2,00,000)
+ERROR   row 15: duplicate of row 3
+WARNING row 7: version is missing (imported; its CVE matches will show as "unknown")
 ```
 
-**Safety limits:** maximum file size and row count, only `.csv`, text treated as plain text (no formulas run).
-**All or nothing:** if any row is wrong, nothing is saved, so the inventory is never half-imported.
+**Errors vs warnings:** an **error** means the row is wrong (impossible numbers, duplicates, missing name). A **warning** means the row is incomplete but usable. A missing version is a warning, not an error, because many customers don't know versions (that's why S2-T4 and the coverage panel in S2-T5 exist).
+
+**Safety limits:** maximum file size and row count, only `.csv`. Cells are stored as plain text; cells starting with `=`, `+`, `-` or `@` are made harmless when CRQ exports them again (S7-T6), so Excel can never run them as formulas.
+**All or nothing:** if any row has an **error**, nothing is saved, so the inventory is never half-imported. Warnings don't block the import.
 
 **Your check**
 ```sh
@@ -110,6 +114,7 @@ Then try it yourself in the browser: download the template, add 3 rows, upload.
 
 **Understand it**
 - Why reject the whole file instead of saving the good rows?
+- Why is a missing version a warning and not an error?
 - What could go wrong if CRQ trusted uploaded text without checking it?
 
 **Evidence:** `docs/evidence/S2/S2-T2-csv-import.md`
@@ -124,6 +129,7 @@ Then try it yourself in the browser: download the template, add 3 rows, upload.
 ```sh
 .venv/bin/python -m pytest -v -k browser   # a headless browser adds an asset end to end
 ```
+This adds **Playwright** (a free tool that drives a hidden browser) to `requirements-dev.txt`. It downloads a browser of about 150 MB once.
 Then open http://127.0.0.1:8002, add one asset, edit it, delete it.
 
 **Understand it**
@@ -181,7 +187,7 @@ cd ~/Desktop/PROJECT/CRQ
 git status                           # clean
 ```
 
-- [ ] A new user can import **100 assets from CSV in under 5 minutes**, with clear errors for bad rows
+- [ ] A new user can import **100 assets from CSV in under 5 minutes**, with clear errors and warnings by row
 - [ ] The 11 Evergreen assets survived the migration (tested on a copy of `evergreen.db`)
 - [ ] Assets can be added, edited and deleted in the browser
 - [ ] The questionnaire creates "self-reported" rows

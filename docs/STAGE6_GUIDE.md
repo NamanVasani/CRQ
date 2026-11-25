@@ -30,7 +30,7 @@ Most student ML projects skip the honest parts. Doing them is what makes this st
 2. **Split by time, never randomly.** Train on older CVEs, test on the newest.
 3. **Always compare with baselines and EPSS.** "Our model scored 0.4" means nothing alone.
 4. **Report weaknesses openly** in the model card.
-5. **CRQ works without the model.** It's an optional, documented input; switching it off changes nothing.
+5. **CRQ works without the model.** It's an optional, documented input; with it switched off, results are exactly the same as before Stage 6.
 6. **Reproducible:** one command rebuilds the model and the metrics.
 
 ## Progress
@@ -98,6 +98,8 @@ Most student ML projects skip the honest parts. Doing them is what makes this st
 
 **What and why.** Train on older CVEs, test on the newest year(s). A random split would let the model "see the future" and look better than it really is.
 
+**Careful:** the test period must end **at least N days before today**. A CVE published last month hasn't had N days to reach KEV yet, so it would wrongly count as "not exploited".
+
 **Your check:** the split dates are written in the model card.
 
 **Understand it**
@@ -110,6 +112,8 @@ Most student ML projects skip the honest parts. Doing them is what makes this st
 ## S6-T4 · Baselines
 
 **What and why.** Three simple models: **CVSS only**, **logistic regression**, and **EPSS** (the industry model). Their scores go in one table.
+
+**Fair comparison:** EPSS scores are updated every day using later attack data. So we use each CVE's EPSS score **from the same date our model makes its prediction** (from the EPSS history built in Stage 5), never today's score.
 
 **Your check:** the baseline table is in the model card.
 
