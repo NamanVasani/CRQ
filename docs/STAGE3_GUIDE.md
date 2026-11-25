@@ -10,7 +10,7 @@ After Stage 2, CRQ knows what the customer owns, for example "Apache Log4j 2.14.
 Today the CVE list per asset is still typed by hand. Stage 3 makes CRQ **look it up itself**:
 
 1. download public weakness databases every day (NVD, OSV, EPSS, KEV),
-2. read which **versions** each CVE affects ("Log4j 2.0 up to, but not including, 2.15.0"),
+2. read which **versions** each CVE affects (for Log4Shell: from 2.0-beta9 up to, but not including, 2.15.0, **except** the fixed releases 2.3.1 and 2.12.2, so one CVE can have several ranges),
 3. compare the customer's version with those ranges,
 4. give every match a clear label and show **why**.
 
@@ -133,6 +133,7 @@ Tested on a table of **at least 30 known cases**, for example:
 |---|---|---|---|
 | Log4j | 2.14.1 | CVE-2021-44228 | affected |
 | Log4j | 2.17.1 | CVE-2021-44228 | not_affected |
+| Log4j | 2.12.2 | CVE-2021-44228 | not_affected (a fixed release inside the old range) |
 | Log4j | (blank) | CVE-2021-44228 | unknown |
 
 **Your check**

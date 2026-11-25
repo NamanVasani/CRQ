@@ -25,6 +25,7 @@ Same as before. For S8-T5 (languages), **you** or a native speaker review the Hi
 1. **AI never invents numbers.** Every number in AI text must exist in the input data, or the text is rejected.
 2. **The app works fully without AI.** If Ollama is off, CRQ uses fixed template sentences.
 3. **AI runs locally** (Ollama): customer data never goes to an outside AI service, and costs ₹0.
+   Alerts (S8-T2) **do** pass through Telegram or Brevo, so they carry only the minimum: CVE, asset name and a link, never full reports.
 4. **No alert spam:** each alert is sent once; repeats are suppressed.
 5. **Bot tokens and email keys live in `.env`**, never in Git.
 
@@ -100,6 +101,8 @@ Same as before. For S8-T5 (languages), **you** or a native speaker review the Hi
 ## S8-T4 · Number guard
 
 **What and why.** Code pulls every number out of the AI's text and checks that each exists in the input data. If any is invented, the text is rejected and the template is used.
+
+The guard must understand every way a number can be written: `12,40,000`, `12.4 lakh`, `₹12.4L`, `45%`, and Hindi/Gujarati digits (`१२` / `૧૨`). Otherwise it would wrongly reject correct Hindi or Gujarati text.
 
 **Your check**
 ```sh

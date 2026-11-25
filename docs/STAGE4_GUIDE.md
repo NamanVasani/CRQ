@@ -60,7 +60,7 @@ Same as before. Tasks marked 🧪 are maths-heavy: read **What and why** slowly,
 
 ## S4-T1 · λ (yearly rate) rule v1
 
-**What and why.** Today the attack rate comes from fixed numbers (critical 1.2, high 0.6 …). v1 writes the rule down as **code plus a document** with a version number, built from KEV, EPSS and internet exposure (and later the Stage 6 ML score). Each finding shows its λ and how it was built. The user can override it.
+**What and why.** Today the yearly rate starts from a fixed number per criticality tier (critical 1.2, high 0.6, medium 0.2), is multiplied for internet exposure (×1.5) and KEV (×2.5), and then by the EPSS-based chance. That rule is hidden in code. v1 writes the rule down as **code plus a document** with a version number, built from KEV, EPSS and internet exposure (and later the Stage 6 ML score). Each finding shows its λ and how it was built. The user can override it.
 
 **Careful:** EPSS is the chance of exploitation in the **next 30 days**, not per year. Any conversion to a yearly rate is shown and labelled **"heuristic"** (plan section 2.6).
 

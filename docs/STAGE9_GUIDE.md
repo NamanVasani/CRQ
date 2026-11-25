@@ -71,6 +71,8 @@ Same as before. Some steps need **your** accounts (Oracle Cloud, Sentry). Claude
 
 **What and why.** Package CRQ: port 8002, a data volume, a health check (`/health/ready` from Stage 1) and a non-root user.
 
+**Careful:** `run.py` listens on `127.0.0.1`, which inside a container means "only inside this box", so nothing could reach it. In Docker, the app listens on all addresses **inside** the container, and docker-compose publishes it on your Mac as `127.0.0.1:8002` only. Locally nothing changes: `.venv/bin/python run.py` stays exactly as it is.
+
 **Your check**
 ```sh
 docker compose up        # open http://127.0.0.1:8002
@@ -143,7 +145,7 @@ docker compose up        # open http://127.0.0.1:8002
 
 **What and why.** README, user guide, methodology, model card and security notes, all up to date. You choose a license (Claude explains MIT vs AGPL vs "source-available" in plain words). Final test: **a friend installs and uses CRQ from the docs alone.**
 
-**Your check:** your friend succeeds without asking you anything.
+**Your check:** your friend succeeds without asking you anything. (If the code is still private, first give the friend read access on GitHub.)
 
 **Understand it**
 - What does a license protect, and what does it allow?

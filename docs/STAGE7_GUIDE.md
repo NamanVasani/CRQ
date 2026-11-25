@@ -136,7 +136,7 @@ Open the dashboard in a private window: you're sent to the login page.
 
 ## S7-T6 · Exports
 
-**What and why.** Download findings and results as CSV (for Excel) and JSON (for other tools). Tests prove the files re-import cleanly.
+**What and why.** Download findings and results as CSV (for Excel) and JSON (for other tools). Tests prove the files re-import cleanly. Cells starting with `=`, `+`, `-` or `@` are made harmless (prefixed with `'`), so a booby-trapped name can't run as a formula in Excel (**CSV injection**).
 
 **Your check**
 ```sh
@@ -165,7 +165,7 @@ Open the dashboard in a private window: you're sent to the login page.
 
 ## S7-T8 · Audit log
 
-**What and why.** Every edit and import is recorded: who, what, when. Nobody can edit the log.
+**What and why.** Every edit and import is recorded: who, what, when. The app can only **add** entries; it has no way to change or delete them (append-only).
 
 **Your check:** edit an asset, then see the entry in the log.
 
@@ -190,5 +190,5 @@ Say **"Stage 7 done, please verify"**.
 ## What you can say in interviews after Stage 7
 
 - "I built multi-tenant isolation and proved with tests that one organisation can never read another's data."
-- "I built a budget optimiser that picks the fixes with the most risk reduction per rupee, verified against brute force."
+- "I built a budget optimiser that picks the set of fixes reducing the most risk within the budget (0/1 knapsack), verified against brute force."
 - "I designed reports that state what was not assessed, because honest limits build trust with auditors."

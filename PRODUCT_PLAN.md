@@ -276,7 +276,7 @@ Time assumes about 20 hours a week.
 
 - [ ] **S2-T1 · Build the new tables** (`assets`, `software`, `asset_software`) through a migration. Loss estimates are stored as low / likely / high ₹.
   *Done when:* the migration and model tests pass. 🛠
-- [ ] **S2-T2 · Add CSV import with a downloadable template.** Validate every row and return a clear error list ("row 7: version missing"). Enforce file size and row limits.
+- [ ] **S2-T2 · Add CSV import with a downloadable template.** Validate every row and return a clear list of errors (block the import) and warnings (e.g. "row 7: version missing", imported as unknown). Enforce file size and row limits.
   *Done when:* the good, empty, malformed and duplicate fixtures all behave as expected. 🛠
 - [ ] **S2-T3 · Add inventory screens** to add, edit and delete assets and software in the browser.
   *Done when:* a browser test adds an asset end to end. 🛠
@@ -349,7 +349,7 @@ Time assumes about 20 hours a week.
   5. Is CVSS severity a good predictor of exploitation? (Spoiler: weak. That's the point.)
   6. How does EPSS compare with KEV over time?
   *Done when:* each question has a chart, a number and a 2-line takeaway. 📊
-- [ ] **S5-T3 · Publish it.** Write a clean notebook `analytics/01_cve_eda.ipynb`, post it on Kaggle and GitHub, and write a LinkedIn post with 3 key findings.
+- [ ] **S5-T3 · Publish it.** Write a clean notebook `analytics/01_cve_eda.ipynb`, post it on Kaggle and in a separate public GitHub repo (CRQ itself is private), and write a LinkedIn post with 3 key findings.
   *Done when:* it's public and its link is in the README. 📊
 
 **Gate G5:** the notebook runs top to bottom from scratch, and every claim is backed by a chart.
