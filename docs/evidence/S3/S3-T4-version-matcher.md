@@ -42,6 +42,6 @@ Full list: `CASES` in `tests/test_version_matcher.py`.
 ## Checks
 
 ```
-.venv/bin/python -m pytest -v -k version   → 54 passed (41 table cases + order, zeros, self-reported, "nothing unknown is safe", labels)
+.venv/bin/python -m pytest -v -k version   → 67 passed (54 in tests/test_version_matcher.py: 41 table cases + order, zeros, self-reported, "nothing unknown is safe", labels)
 .venv/bin/python -m pytest -q              → 210 passed
 ```
