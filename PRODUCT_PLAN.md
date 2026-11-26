@@ -282,7 +282,7 @@ Time assumes about 20 hours a week.
   *Done when:* a browser test adds an asset end to end. 🛠
 - [x] **S2-T4 · Add a guided questionnaire** for customers who don't know their versions ("Do you use Tally? Which version? Is your website on WordPress?").
   *Done when:* the answers create inventory rows marked "self-reported". 🛠
-- [ ] **S2-T5 · Add a data-quality panel** showing missing versions, missing loss estimates and unconfirmed matches as a coverage %.
+- [x] **S2-T5 · Add a data-quality panel** showing missing versions, missing loss estimates and unconfirmed matches as a coverage %.
   *Done when:* the panel numbers match the fixture expectations. 📊
 
 **Gate G2:** a new user can import 100 assets from CSV in under 5 minutes, with clear errors.

@@ -32,6 +32,19 @@
       <ul id="feeds"></ul>
     </section>
 
+    <section class="card quality" id="quality" aria-label="Data quality">
+      <div class="quality-head">
+        <span class="label">Inventory completeness</span>
+        <strong id="quality-coverage" class="quality-coverage">–</strong>
+        <span id="quality-summary" class="quality-summary"></span>
+      </div>
+      <div class="quality-bar" aria-hidden="true"><span id="quality-fill"></span></div>
+      <details id="quality-todo-box" hidden>
+        <summary>What to fill in next</summary>
+        <ul id="quality-todo"></ul>
+      </details>
+    </section>
+
     <section class="kpis" aria-label="Key figures">
       <article class="card kpi is-primary">
         <h2 class="kpi-label">Expected loss per year</h2>

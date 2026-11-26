@@ -198,3 +198,15 @@ footer { color: var(--faint); font-size: 12.5px; text-align: center; padding-top
 .questions { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px 18px; margin: 10px 0 14px; }
 .question { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
 .question select { font: inherit; font-size: 13px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: inherit; }
+.quality { padding: 12px 20px; margin-bottom: 16px; }
+.quality-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; }
+.quality-coverage { font-size: 15px; }
+.quality-summary { color: var(--muted); font-size: 12.5px; }
+.quality-bar { height: 6px; border-radius: 3px; background: var(--border); margin: 8px 0 4px; overflow: hidden; }
+.quality-bar span { display: block; height: 100%; width: 0; background: var(--faint); transition: width .3s; }
+.quality-bar .is-good { background: var(--ok, #15803d); }
+.quality-bar .is-fair { background: var(--warn, #a16207); }
+.quality-bar .is-poor { background: var(--bad, #b91c1c); }
+#quality-todo-box summary { cursor: pointer; font-size: 12.5px; color: var(--muted); }
+#quality-todo { margin: 6px 0 0 18px; font-size: 12.5px; }
+.quality .label { color: var(--muted); font-size: 12.5px; font-weight: 600; }

@@ -104,6 +104,7 @@ def test_browser_questionnaire_adds_self_reported_asset(server, page):
     expect = playwright_api.expect
     page.goto(server)
     expect(page.locator("#inventory-rows tr")).to_have_count(11)
+    expect(page.locator("#quality-coverage")).to_have_text("Coverage 100%")     # S2-T5 panel
     page.locator("#questionnaire summary").click()
     page.locator("select[name=tally]").select_option("prime5")
     page.locator("#questionnaire-form button[type=submit]").click()
@@ -112,3 +113,7 @@ def test_browser_questionnaire_adds_self_reported_asset(server, page):
     expect(row).to_contain_text("self-reported")
     expect(row).to_contain_text("Tally Solutions TallyPrime 5")
     expect(row).to_contain_text("no estimate yet")
+    # S2-T5: the new asset has no loss estimate, so 11 of 12 assets are complete.
+    expect(page.locator("#quality-coverage")).to_have_text("Coverage 92%")
+    expect(page.locator("#quality-summary")).to_contain_text("1 asset(s) without a loss estimate")
+    expect(page.locator("#quality-todo")).to_contain_text("Accounts computer (Tally): add a loss estimate")
