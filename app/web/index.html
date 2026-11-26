@@ -91,6 +91,44 @@
     <section class="card" id="inventory" aria-label="Inventory">
       <div class="card-head"><h2>Inventory</h2><p>Your systems and the software on them</p></div>
       <div class="card-body">
+        <div class="inv-toolbar">
+          <h3 class="sub-head">Your assets</h3>
+          <button type="button" id="add-asset" class="button">+ Add asset</button>
+        </div>
+        <div class="table-wrap">
+          <table class="inv-table">
+            <thead><tr><th>Asset</th><th>Software</th><th class="num">Loss if hit (low · likely · high)</th><th>Source</th><th></th></tr></thead>
+            <tbody id="inventory-rows"></tbody>
+          </table>
+        </div>
+
+        <form id="asset-form" class="asset-form" hidden>
+          <h3 class="sub-head" id="asset-form-title">Add asset</h3>
+          <div class="form-grid">
+            <label>Name <input name="name" required maxlength="200"></label>
+            <label>Type <input name="asset_type" required maxlength="200" placeholder="server, website, laptops…"></label>
+            <label>Criticality
+              <select name="criticality_tier"><option value="critical">critical</option><option value="high" selected>high</option><option value="medium">medium</option></select>
+            </label>
+            <label>Owner <input name="owner" maxlength="200" placeholder="optional"></label>
+            <label class="check"><input type="checkbox" name="internet_facing"> Reachable from the internet</label>
+          </div>
+          <p class="hint">Loss if this asset is hit, in ₹ (leave all three empty if you don't know yet)</p>
+          <div class="form-grid">
+            <label>Low ₹ <input name="loss_low_inr" inputmode="numeric" placeholder="e.g. 2,00,000"></label>
+            <label>Likely ₹ <input name="loss_likely_inr" inputmode="numeric" placeholder="e.g. 5,00,000"></label>
+            <label>High ₹ <input name="loss_high_inr" inputmode="numeric" placeholder="e.g. 20,00,000"></label>
+          </div>
+          <p class="hint">Software on this asset (version is optional but makes results more accurate)</p>
+          <div id="software-rows" class="software-rows"></div>
+          <button type="button" id="add-software" class="button button-small">+ Add software</button>
+          <div id="asset-form-messages" class="import-result" aria-live="polite"></div>
+          <div class="form-actions">
+            <button type="submit" class="button button-primary">Save</button>
+            <button type="button" id="cancel-asset" class="button">Cancel</button>
+          </div>
+        </form>
+
         <h3 class="sub-head">Import from a spreadsheet (CSV)</h3>
         <p class="hint">1. <a href="/api/inventory/template.csv" download>Download the template</a> · 2. Fill it in (one row per asset + program) · 3. Upload it. If any row has an error, nothing is saved.</p>
         <form id="import-form" class="import-form">

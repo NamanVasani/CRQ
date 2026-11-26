@@ -278,7 +278,7 @@ Time assumes about 20 hours a week.
   *Done when:* the migration and model tests pass. 🛠
 - [x] **S2-T2 · Add CSV import with a downloadable template.** Validate every row and return a clear list of errors (block the import) and warnings (e.g. "row 7: version missing", imported as unknown). Enforce file size and row limits.
   *Done when:* the good, empty, malformed and duplicate fixtures all behave as expected. 🛠
-- [ ] **S2-T3 · Add inventory screens** to add, edit and delete assets and software in the browser.
+- [x] **S2-T3 · Add inventory screens** to add, edit and delete assets and software in the browser.
   *Done when:* a browser test adds an asset end to end. 🛠
 - [ ] **S2-T4 · Add a guided questionnaire** for customers who don't know their versions ("Do you use Tally? Which version? Is your website on WordPress?").
   *Done when:* the answers create inventory rows marked "self-reported". 🛠
