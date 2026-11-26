@@ -19,6 +19,7 @@ from sqlalchemy import delete, func, select
 
 from app.clock import utcnow
 from app.db.models import Asset, Finding, Software, VulnRange, asset_software
+from app.intel import distro
 from app.intel.names import match as match_name
 from app.intel.versions import AFFECTED, NOT_AFFECTED, POSSIBLY, UNKNOWN, Match, describe, match_cve
 
@@ -47,12 +48,47 @@ def ranges_by_cve(db, product):
     return grouped
 
 
-def judge(version, version_status, source, rules):
-    """The label for one software link and one CVE (rules = that CVE's ranges for the product)."""
+OS_ENTRIES = ("canonical-ubuntu", "debian-debian", "red-hat-red-hat-enterprise-linux")
+
+
+def asset_systems(db):
+    """asset id -> (OS catalogue id, OS version) for assets that list Ubuntu, Debian or Red Hat."""
+    systems = {}
+    rows = db.execute(select(asset_software.c.asset_id, Software.vendor, Software.product, Software.version)
+                      .join(Software, Software.id == asset_software.c.software_id)).all()
+    for asset_id, vendor, product, version in rows:
+        found = match_name(vendor, product)
+        if found and found.entry_id in OS_ENTRIES:
+            systems[asset_id] = (found.entry_id, version)
+    return systems
+
+
+def advisory_rules(db, system, found, cve_id):
+    """(OSV distro advisory ranges for this package and CVE, advisory name), S3-T7."""
+    ecosystem = distro.osv_ecosystem(*system) if system else None
+    if not ecosystem:
+        return [], None
+    package = distro.deb_package(found.entry_id, found.product)
+    rules = db.scalars(select(VulnRange).where(VulnRange.product == f"osv:{ecosystem}:{package}",
+                                               VulnRange.cve_id == cve_id)).all()
+    name = f"{ecosystem.replace(':', ' ')} advisory {rules[0].record_id}" if rules else None
+    return rules, name
+
+
+def judge(version, version_status, source, rules, advisory=None):
+    """The label for one software link and one CVE (rules = that CVE's ranges for the product).
+
+    advisory: a function giving (distro advisory rules, name), used for distro packages (S3-T7)."""
     if version is None or version_status in ("owner_unknown", "missing"):
         why = "the owner chose \"I don't know my version\"" if version_status == "owner_unknown" else "no version was given"
         return Match(UNKNOWN, f"{why}, so CRQ can't tell; this is not the same as safe")
-    return match_cve(version, rules, rough=source == "self-reported")
+    rough = source == "self-reported"
+    which = distro.distro_of(version)
+    if which:
+        upstream_result = match_cve(distro.upstream(version), rules, rough=rough)
+        found_rules, name = advisory() if advisory and which in ("ubuntu", "debian") else ([], None)
+        return distro.judge_package(version, upstream_result, which, found_rules, name)
+    return match_cve(version, rules, rough=rough)
 
 
 def build_findings(db):
@@ -60,6 +96,7 @@ def build_findings(db):
     db.execute(delete(Finding))
     now = utcnow()
     statuses, cache = {}, {}
+    systems = asset_systems(db)
     links = db.execute(select(asset_software.c.asset_id, asset_software.c.software_id, asset_software.c.source,
                               asset_software.c.version_status, Software.vendor, Software.product, Software.version)
                        .join(Software, Software.id == asset_software.c.software_id)).all()
@@ -74,13 +111,15 @@ def build_findings(db):
             continue
         status = version_status or ("known" if version is not None else "missing")
         for cve_id, rules in grouped.items():
-            result = judge(version, status, source, rules)
+            result = judge(version, status, source, rules,
+                           lambda: advisory_rules(db, systems.get(asset_id), found, cve_id))
             db.add(Finding(asset_id=asset_id, software_id=software_id, cve_id=cve_id, label=result.label,
                            reason=result.reason, version=version, product=found.cpe,
                            name_match=f"\"{product}\" recognised as {found.vendor} {found.product} ({found.method})",
                            ranges=json.dumps([describe(rule) + (f"; {rule.condition}" if rule.condition else "")
                                               for rule in rules]),
-                           source="NVD", data_date=max((rule.data_date or "" for rule in rules), default="") or None,
+                           source="NVD" + (" + " + result.range.record_id + " (OSV)" if getattr(result.range, "source", None) == "osv" else ""),
+                           data_date=max((rule.data_date or "" for rule in rules), default="") or None,
                            created_at=now))
     db.commit()
     return statuses
