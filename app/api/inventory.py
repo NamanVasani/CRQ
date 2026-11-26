@@ -1,5 +1,5 @@
 """Inventory API (S2): list, add, edit and delete assets (S2-T3); CSV template and import (S2-T2);
-guided questionnaire (S2-T4).
+guided questionnaire (S2-T4); data-quality panel (S2-T5).
 
 POST /api/inventory/import takes the CSV file as the raw request body (the browser sends the
 file directly), with ?filename=… so only .csv files are accepted. The body is read in pieces and
@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.db.session import engine
 from app.inventory import csv_import, editing, questionnaire
+from app.inventory.quality import inventory_quality
 from app.services.assessment import recalculate_risk
 
 router = APIRouter(prefix="/api/inventory")
@@ -93,3 +94,9 @@ def questionnaire_answers(answers: dict = Body(...)):
         if result["created"]:
             recalculate_risk(db)
     return JSONResponse(result, status_code=200 if result["ok"] else 422)
+
+
+@router.get("/quality")
+def quality():
+    with Session(engine) as db:
+        return inventory_quality(db)

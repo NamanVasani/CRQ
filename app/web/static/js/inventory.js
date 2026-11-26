@@ -234,3 +234,30 @@ document.addEventListener('DOMContentLoaded', () => {
   document.querySelector('#questionnaire-form').addEventListener('submit', sendAnswers);
   loadQuestions();
 });
+
+// ---------- data-quality panel (S2-T5) ----------
+async function loadQuality() {
+  const q = await (await fetch('/api/inventory/quality')).json();
+  document.querySelector('#quality-coverage').textContent = `Coverage ${q.coverage_percent}%`;
+  const parts = [
+    `${q.complete_assets} of ${q.assets} assets complete`,
+    `${q.software_without_version} software item(s) without a version`,
+    `${q.assets_without_loss_estimate} asset(s) without a loss estimate`,
+  ];
+  if (q.assets_without_software) parts.push(`${q.assets_without_software} asset(s) with no software listed`);
+  parts.push(`${q.self_reported_assets} self-reported`);
+  document.querySelector('#quality-summary').textContent = parts.join(' · ');
+  const fill = document.querySelector('#quality-fill');
+  fill.style.width = `${q.coverage_percent}%`;
+  fill.className = q.coverage_percent >= 90 ? 'is-good' : q.coverage_percent >= 60 ? 'is-fair' : 'is-poor';
+  const list = document.querySelector('#quality-todo');
+  list.replaceChildren();
+  for (const item of q.todo) list.append(invEl('li', '', `${item.asset_name}: add ${item.needs.join(', ')}`));
+  if (q.todo_total > q.todo.length) list.append(invEl('li', 'none', `… and ${q.todo_total - q.todo.length} more`));
+  document.querySelector('#quality-todo-box').hidden = q.todo_total === 0;
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  document.addEventListener('crq:inventory-changed', loadQuality);
+  loadQuality();
+});
