@@ -20,6 +20,7 @@ from app.db.models import Asset, CVEIntel, FeedStatus, asset_cves, software_view
 from app.db.session import engine
 from app.intel.adapters import cache_dates
 from app.intel.feeds import collect_live_intel
+from app.intel.findings import build_findings
 from app.risk.engine import portfolio_summary, quantify_risk, simulate_annual_losses
 from app.state import demo_overlay, live_state, poll_status
 
@@ -77,8 +78,10 @@ def recalculate_risk(db, now=None):
     """Recalculate every asset from the threat data already stored (no download), then commit.
 
     Used after a refresh and after inventory changes (S2), so new or edited assets get numbers at once.
+    Findings are rebuilt first (S3-T6), so an edited version changes its labels at once too.
     """
     now = now or utcnow()
+    build_findings(db)   # S3-T6: labels from the stored ranges first; the risk then counts affected/possibly
     intel = {row.cve_id: row for row in db.scalars(select(CVEIntel)).all()}
     for asset in db.scalars(select(Asset)).all():
         result = quantify_risk(asset, intel)

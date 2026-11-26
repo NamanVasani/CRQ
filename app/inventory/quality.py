@@ -3,7 +3,8 @@
 An asset is COMPLETE when it has a loss estimate, at least one software item, and a version for
 every software item. Coverage % = complete assets / all assets. Self-reported assets count as
 complete if those facts are filled in, but are shown separately because they are the owner's guess.
-(Unconfirmed CVE matches join this panel in Stage 3, when automatic matching arrives.)
+S3-T6 adds "unconfirmed matches": findings labelled possibly_affected or unknown, which a person
+should confirm (find the exact version, or check the vendor's advice), and software CRQ can't check.
 
 S2-T6 splits "without a version" into "version unknown" (the owner chose "I don't know") and
 "version missing" (left blank), and counts software typed by hand that is not in the catalogue.
@@ -11,6 +12,7 @@ S2-T6 splits "without a version" into "version unknown" (the owner chose "I don'
 from sqlalchemy import func, select
 
 from app.db.models import Asset
+from app.intel.findings import UNCONFIRMED, label_counts, software_statuses
 from app.inventory.software_rows import list_rows
 
 MAX_TODO = 8
@@ -54,6 +56,8 @@ def inventory_quality(db):
         "assets_without_loss_estimate": without_loss,
         "assets_without_software": without_software,
         "self_reported_assets": self_reported,
+        "unconfirmed_matches": sum(count for label, count in label_counts(db).items() if label in UNCONFIRMED),
+        "software_not_checked": sum(row["status"] != "checked" for row in software_statuses(db)),
         "todo": todo[:MAX_TODO],
         "todo_total": len(todo),
     }

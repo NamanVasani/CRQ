@@ -243,6 +243,8 @@ async function loadQuality() {
     `${q.complete_assets} of ${q.assets} assets complete`,
     `${q.software_without_version} software item(s) without a version (${q.software_version_unknown} "I don't know", ${q.software_version_missing} left blank)`,
     `${q.software_not_in_catalogue} not in the software list`,
+    `${q.unconfirmed_matches} unconfirmed CVE match(es) (possibly / unknown)`,
+    `${q.software_not_checked} software item(s) not checked for CVEs`,
     `${q.assets_without_loss_estimate} asset(s) without a loss estimate`,
   ];
   if (q.assets_without_software) parts.push(`${q.assets_without_software} asset(s) with no software listed`);

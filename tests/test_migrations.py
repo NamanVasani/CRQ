@@ -255,3 +255,16 @@ def test_migration_0007_creates_and_drops_vuln_ranges(tmp_path):
     assert row_counts(url) == {"assets": 11, "cve_intel": 5}
     command.upgrade(alembic_config(url), "head")
     assert not schema_differences(url)
+
+
+def test_migration_0008_creates_and_drops_findings(tmp_path):
+    """S3-T6: a new, empty findings table; the hand-typed CVEs are untouched; the downgrade removes it."""
+    url = sqlite_url(tmp_path)
+    make_demo_database(url)
+    run_migrations(url)
+    assert table_rows(url, "SELECT COUNT(*) FROM findings") == [(0,)]
+    command.downgrade(alembic_config(url), "0007")
+    assert "findings" not in inspect(create_engine(url, poolclass=pool.NullPool)).get_table_names()
+    assert len(json.loads(table_rows(url, "SELECT known_cves FROM software WHERE product = 'X'")[0][0])) == 11
+    command.upgrade(alembic_config(url), "head")
+    assert not schema_differences(url)
