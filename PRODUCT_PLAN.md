@@ -304,7 +304,7 @@ Time assumes about 20 hours a week.
   *Done when:* Log4j CVE-2021-44228 has the correct range. 🛠
 - [x] **S3-T4 · Build the version matcher.** Compare versions properly (not as text), and handle ranges with start/end, including/excluding. Output the 4 labels.
   *Done when:* a test table of at least 30 known cases (Log4j 2.14 → affected, 2.17.1 → not affected …) passes. 🛠
-- [ ] **S3-T5 · Build the name matcher** (rule-based first). Normalise vendor/product names and map common aliases.
+- [x] **S3-T5 · Build the name matcher** (rule-based first). Normalise vendor/product names and map common aliases.
   *Done when:* the matches are correct on a 50-row hand-labelled set. 🛠
 - [ ] **S3-T6 · Create findings and store the evidence:** which range, which source and date, and why the label was chosen.
   *Done when:* each finding shows its evidence in the UI. 🛠
