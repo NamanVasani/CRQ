@@ -18,6 +18,7 @@ from app.clock import utcnow
 from app.config import DATA_MODE, NEW_FLAG_SECONDS
 from app.db.models import Asset, CVEIntel, FeedStatus, asset_cves, software_view
 from app.db.session import engine
+from app.intel.adapters import cache_dates
 from app.intel.feeds import collect_live_intel
 from app.risk.engine import portfolio_summary, quantify_risk, simulate_annual_losses
 from app.state import demo_overlay, live_state, poll_status
@@ -89,14 +90,17 @@ def recalculate_risk(db, now=None):
 
 
 def feed_freshness(db):
-    """Per source: status, last try, last success (the real age of the data) and the last error."""
+    """Per source: status, last try, last success (the real age of the data), the last error and
+    the saved (cached) copy: when it was downloaded and the date of its data (S3-T1)."""
     rows = {row.source: row for row in db.scalars(select(FeedStatus))}
+    saved = cache_dates()
     return {
         source: {
             "status": rows[source].status if source in rows else "never",
             "attempted_at": rows[source].attempted_at if source in rows else None,
             "last_success_at": rows[source].last_success_at if source in rows else None,
             "error": rows[source].error if source in rows else None,
+            "cache": saved.get(source),
         }
         for source in FEED_SOURCES
     }

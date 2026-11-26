@@ -13,6 +13,7 @@ import app.api.inventory as inventory_api
 import app.db.seed as seed_module
 import app.demo.simulation as simulation
 import app.services.assessment as assessment
+import app.intel.adapters as adapters
 import app.services.health as health
 from app.db.seed import seed_assets
 from app.state import demo_overlay
@@ -24,6 +25,17 @@ from app.state import demo_overlay
 settings.register_profile("crq", deadline=None)
 settings.register_profile("thorough", deadline=None, max_examples=1000)
 settings.load_profile(os.getenv("HYPOTHESIS_PROFILE", "crq"))
+
+
+@pytest.fixture(autouse=True)
+def no_internet_and_temp_feed_cache(tmp_path, monkeypatch):
+    """Every test: feed downloads fail at once (no internet, S3-T1), waits are skipped, and the
+    feed cache lives in a temporary folder, never in data/."""
+    def offline(*args, **kwargs):
+        raise adapters.urllib.error.URLError("no internet in tests")
+    monkeypatch.setattr(adapters, "urlopen", offline)
+    monkeypatch.setattr(adapters, "sleep", lambda seconds: None)
+    monkeypatch.setattr(adapters, "CACHE_DIR", tmp_path / "feed-cache")
 
 
 def fixed_intel(cve_ids):

@@ -49,7 +49,8 @@ function renderFeeds() {
     item.append(el('span', 'dot'), el('strong', '', FEED_NAMES[source] || source));
     const age = feed.last_success_at ? `data from ${ago(feed.last_success_at)}` : 'no complete refresh yet';
     const note = { failed: ' · last refresh failed', partial: ' · last refresh partly failed', stale: ' · out of date' }[state] || '';
-    item.append(document.createTextNode(` ${age}${note}`));
+    const saved = feed.cache?.source_date ? ` · saved copy dated ${feed.cache.source_date.slice(0, 10)}` : '';
+    item.append(document.createTextNode(` ${age}${note}${saved}`));
     list.append(item);
   }
 }
