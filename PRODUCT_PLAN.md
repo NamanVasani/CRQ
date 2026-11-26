@@ -308,7 +308,7 @@ Time assumes about 20 hours a week.
   *Done when:* the matches are correct on a 50-row hand-labelled set. 🛠
 - [x] **S3-T6 · Create findings and store the evidence:** which range, which source and date, and why the label was chosen.
   *Done when:* each finding shows its evidence in the UI. 🛠
-- [ ] **S3-T7 · Add OS-package handling.** Ubuntu, Debian and Red Hat style versions become `possibly_affected` unless a distro advisory confirms them.
+- [x] **S3-T7 · Add OS-package handling.** Ubuntu, Debian and Red Hat style versions become `possibly_affected` unless a distro advisory confirms them.
   *Done when:* the backport fixture is labelled "possibly". 🛠
 
 **Gate G3:** at least 30 version test cases pass · nothing unknown is labelled safe · works offline from cache.

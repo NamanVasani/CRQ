@@ -64,13 +64,46 @@ def step_ranges():
     return errors
 
 
+def step_advisories():
+    """Download Ubuntu / Debian advisories (OSV.dev) for distro packages on assets that say which
+    Ubuntu or Debian release they run, and load their package ranges (S3-T7). Returns error messages."""
+    from app.db.models import Software, asset_software
+    from app.intel import adapters, distro
+    from app.intel.findings import asset_systems
+    from app.intel.names import match
+    from app.intel.ranges import load_osv
+    errors = []
+    with Session(_engine()) as db:
+        systems = asset_systems(db)
+        wanted = set()
+        for asset_id, vendor, product, version in db.execute(
+                select(asset_software.c.asset_id, Software.vendor, Software.product, Software.version)
+                .join(Software, Software.id == asset_software.c.software_id)):
+            found = match(vendor, product)
+            ecosystem = distro.osv_ecosystem(*systems[asset_id]) if asset_id in systems else None
+            if found and ecosystem and distro.distro_of(version) in ("ubuntu", "debian"):
+                wanted.add((ecosystem, distro.deb_package(found.entry_id, found.product)))
+        for ecosystem, package in sorted(wanted):
+            try:
+                result = adapters.osv_query(ecosystem, package)
+            except adapters.FeedError as exc:
+                errors.append(f"OSV {ecosystem} {package}: {exc}")
+                continue
+            if result.from_cache:
+                errors.append(f"OSV {ecosystem} {package}: {result.error} (used the copy saved at {result.fetched_at})")
+            for record in result.data.get("vulns") or []:
+                load_osv(db, record)
+            db.commit()
+    return errors
+
+
 def step_scores():
     """EPSS, KEV and CVSS for the CVEs in use, then the risk maths. Returns error messages."""
     return assessment.refresh_risk()
 
 
-# (name, function) in order. S3-T6 adds "findings" between "ranges" and "scores".
-STEPS = [("ranges", step_ranges), ("scores", step_scores)]
+# (name, function) in order. Findings (S3-T6) are rebuilt inside "scores", before the risk maths.
+STEPS = [("ranges", step_ranges), ("advisories", step_advisories), ("scores", step_scores)]
 
 
 def _engine():
