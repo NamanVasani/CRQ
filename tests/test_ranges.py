@@ -94,6 +94,8 @@ def test_ranges_refresh_step_loads_inventory_products(stored_db, monkeypatch):
     monkeypatch.setattr(adapters, "nvd_product", fake_product)
     assert refresh.step_ranges() == []
     assert "cpe:2.3:a:apache:log4j" in asked and "cpe:2.3:a:postgresql:postgresql" in asked
+    # S3-T5: products outside the catalogue are found by the name matcher too
+    assert {"cpe:2.3:a:progress:moveit_transfer", "cpe:2.3:a:citrix:netscaler_application_delivery_controller"} <= set(asked)
     with Session(stored_db) as db:
         assert any(r.product == LOG4J for r in log4j_rows(db))
 

@@ -1,0 +1,52 @@
+vendor,product,expected
+,MS Excel,microsoft-excel
+,Microsoft Excel 2019,microsoft-excel
+,excel,microsoft-excel
+Microsoft,Excel,microsoft-excel
+,Apache Log4j,apache-log4j
+,log4j,apache-log4j
+,log4j-core,apache-log4j
+Apache Software Foundation,Log4j 2.14.1,apache-log4j
+,NGINX,f5-nginx
+,nginx,f5-nginx
+,Progress MOVEit Transfer,progress-moveit-transfer
+,MOVEit,progress-moveit-transfer
+,Citrix NetScaler ADC,citrix-netscaler-adc
+,Microsoft Exchange Server,microsoft-exchange-server
+,Exchange,microsoft-exchange-server
+,Atlassian Confluence Data Center,atlassian-confluence-data-center
+,PostgreSQL,postgresql-postgresql
+,Postgres,postgresql-postgresql
+,Windows Server,microsoft-windows-server
+,Windows Server 2016,microsoft-windows-server-2016
+,Microsoft Windows 11,microsoft-windows-11
+,Win10,microsoft-windows-10
+,Stripe API,stripe-api
+,Amazon S3,amazon-s3
+,Salesforce,salesforce
+,Tally,tally-solutions-tallyprime
+,TallyPrime,tally-solutions-tallyprime
+,Tally ERP 9,tally-solutions-tally-erp-9
+Tally Solutions,Tally Prime,tally-solutions-tallyprime
+,MS Office,microsoft-office
+,Microsoft Office,microsoft-office
+,Office 365,microsoft-365
+,Google Chrome,google-chrome
+,chrome,google-chrome
+,Mozilla Firefox,mozilla-firefox
+,OpenSSL,openssl-openssl
+,Apache HTTP Server,apache-apache-http-server
+,httpd,apache-apache-http-server
+,Java,oracle-java-jre
+,MySQL,oracle-mysql
+,MS SQL,microsoft-sql-server
+,Quick Heal,quick-heal-quick-heal-total-security
+,AnyDesk,anydesk-anydesk
+,WordPress,wordpress-wordpress
+,Payment Gateway,
+Razorpay,Payment Gateway,razorpay-payment-gateway
+Oracle,Microsoft Excel,
+,Billing Pro,
+,Excelsior Accounting,
+,My custom app,
+,,

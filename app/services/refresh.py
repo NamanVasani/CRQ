@@ -33,14 +33,14 @@ MAX_ERROR_LENGTH = 2000
 
 
 def inventory_cpes(db):
-    """NVD product names (CPE prefixes) of the software in the inventory, via the local catalogue."""
+    """NVD product names (CPE prefixes) of the software in the inventory, via the name matcher (S3-T5)."""
     from app.db.models import Software
-    from app.inventory.catalogue import find
+    from app.intel.names import match
     cpes = set()
     for software in db.scalars(select(Software)):
-        entry = find(software.vendor, software.product)
-        if entry and entry.get("cpe"):
-            cpes.add(entry["cpe"])
+        found = match(software.vendor, software.product)
+        if found and found.cpe and not found.cloud:
+            cpes.add(found.cpe)
     return sorted(cpes)
 
 

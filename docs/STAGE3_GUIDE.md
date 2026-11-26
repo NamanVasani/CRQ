@@ -64,7 +64,7 @@ Same as before: Claude explains each step and builds; you run **Your check** and
 | S3-T2 | Daily refresh job | Claude builds · you check | ✅ |
 | S3-T3 | Load affected version ranges | Claude builds · you check | ✅ |
 | S3-T4 | Version matcher (30+ test cases) | Claude builds · you check | ✅ |
-| S3-T5 | Name matcher (vendor/product aliases) | Claude builds · you check | ⬜ |
+| S3-T5 | Name matcher (vendor/product aliases) | Claude builds · you check | ✅ |
 | S3-T6 | Findings with evidence | Claude builds · you check | ⬜ |
 | S3-T7 | OS-package handling ("possibly") | Claude builds · you check | ⬜ |
 
