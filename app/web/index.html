@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="/static/css/crq.css">
   <script src="/static/vendor/chart.umd.js" defer></script>
   <script src="/static/js/dashboard.js" defer></script>
+  <script src="/static/js/inventory.js" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -85,6 +86,19 @@
         <div class="card-head"><h2>Alerts</h2><p id="alert-count"></p></div>
         <div id="alerts" class="alerts" aria-live="polite"></div>
       </aside>
+    </section>
+
+    <section class="card" id="inventory" aria-label="Inventory">
+      <div class="card-head"><h2>Inventory</h2><p>Your systems and the software on them</p></div>
+      <div class="card-body">
+        <h3 class="sub-head">Import from a spreadsheet (CSV)</h3>
+        <p class="hint">1. <a href="/api/inventory/template.csv" download>Download the template</a> · 2. Fill it in (one row per asset + program) · 3. Upload it. If any row has an error, nothing is saved.</p>
+        <form id="import-form" class="import-form">
+          <input id="import-file" type="file" accept=".csv,text/csv" required aria-label="CSV file">
+          <button type="submit" class="button">Upload</button>
+        </form>
+        <div id="import-result" class="import-result" aria-live="polite"></div>
+      </div>
     </section>
 
     <footer>

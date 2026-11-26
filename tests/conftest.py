@@ -9,6 +9,7 @@ import pytest
 from hypothesis import settings
 from sqlalchemy import create_engine, pool
 
+import app.api.inventory as inventory_api
 import app.db.seed as seed_module
 import app.demo.simulation as simulation
 import app.services.assessment as assessment
@@ -34,7 +35,7 @@ def fixed_intel(cve_ids):
 def stored_db(tmp_path, monkeypatch):
     """A temporary database seeded from assets.json with risk calculated from fixed intel."""
     engine = create_engine(f"sqlite:///{tmp_path / 'test.db'}", poolclass=pool.NullPool)
-    for module in (seed_module, assessment, simulation, health):
+    for module in (seed_module, assessment, simulation, health, inventory_api):
         monkeypatch.setattr(module, "engine", engine)
     monkeypatch.setattr(assessment, "collect_live_intel", fixed_intel)
     # Start with no demo values and put the shared overlay back afterwards.
