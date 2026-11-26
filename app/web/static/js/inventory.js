@@ -241,7 +241,8 @@ async function loadQuality() {
   document.querySelector('#quality-coverage').textContent = `Coverage ${q.coverage_percent}%`;
   const parts = [
     `${q.complete_assets} of ${q.assets} assets complete`,
-    `${q.software_without_version} software item(s) without a version`,
+    `${q.software_without_version} software item(s) without a version (${q.software_version_unknown} "I don't know", ${q.software_version_missing} left blank)`,
+    `${q.software_not_in_catalogue} not in the software list`,
     `${q.assets_without_loss_estimate} asset(s) without a loss estimate`,
   ];
   if (q.assets_without_software) parts.push(`${q.assets_without_software} asset(s) with no software listed`);
@@ -260,4 +261,239 @@ async function loadQuality() {
 document.addEventListener('DOMContentLoaded', () => {
   document.addEventListener('crq:inventory-changed', loadQuality);
   loadQuality();
+});
+
+// ---------- software table (S2-T6) ----------
+// One row per program on one asset. Versions are only ever suggested, never filled in.
+let swAssets = [];
+let swNewCount = 0;
+const swCatalogue = new Map();   // product name (lower case) -> catalogue suggestions with that name
+
+function swButton(text, className, onClick) {
+  const button = invEl('button', `button button-small ${className || ''}`.trim(), text);
+  button.type = 'button';
+  button.addEventListener('click', onClick);
+  return button;
+}
+
+function swInput(name, label, value, list) {
+  const input = invEl('input');
+  input.name = name;
+  input.placeholder = label;
+  input.setAttribute('aria-label', label);
+  input.maxLength = 200;
+  input.value = value || '';
+  if (list) input.setAttribute('list', list);
+  return input;
+}
+
+async function swSuggest(text) {
+  const list = document.querySelector('#catalogue-list');
+  if (!text.trim()) return;
+  const data = await (await fetch(`/api/inventory/catalogue?q=${encodeURIComponent(text)}`)).json();
+  list.replaceChildren();
+  for (const item of data.products) {
+    const key = item.product.toLowerCase();
+    const same = (swCatalogue.get(key) || []).filter(other => other.vendor !== item.vendor);
+    swCatalogue.set(key, [...same, item]);
+    const option = invEl('option');
+    option.value = item.product;
+    option.label = `${item.vendor || 'unknown company'}${item.in_catalogue ? '' : ' · from your inventory'}`;
+    list.append(option);
+  }
+}
+
+// An editable row (a new row, or an existing row being edited). Returns the <tr>.
+function swEditRow(row = null) {
+  swNewCount += 1;
+  const tr = invEl('tr', 'sw-edit');
+  const listId = `sw-versions-${swNewCount}`;
+  const assetCell = invEl('td');
+  if (row) {
+    assetCell.textContent = row.asset_name;
+  } else {
+    const select = invEl('select');
+    select.name = 'asset_id';
+    select.setAttribute('aria-label', 'Installed on asset');
+    select.append(invEl('option', '', 'Choose asset…'));
+    select.firstChild.value = '';
+    for (const asset of swAssets) {
+      const option = invEl('option', '', asset.name);
+      option.value = asset.id;
+      select.append(option);
+    }
+    const filter = document.querySelector('#sw-asset-filter').value;
+    if (filter) select.value = filter;
+    assetCell.append(select);
+  }
+  const vendor = swInput('vendor', 'Company', row && row.vendor);
+  const product = swInput('product', 'Program', row && row.product, 'catalogue-list');
+  const versions = invEl('datalist');
+  versions.id = listId;
+  const version = swInput('version', 'Version', row && row.version, listId);
+  const unknownLabel = invEl('label', 'sw-unknown-box');
+  const unknown = invEl('input');
+  unknown.type = 'checkbox';
+  unknown.name = 'version_unknown';
+  unknown.checked = Boolean(row && row.version_status === 'owner_unknown');
+  unknownLabel.append(unknown, document.createTextNode("I don't know my version"));
+  const syncUnknown = () => {
+    version.disabled = unknown.checked;
+    if (unknown.checked) version.value = '';
+  };
+  unknown.addEventListener('change', syncUnknown);
+  syncUnknown();
+
+  const showVersions = () => {
+    const matches = swCatalogue.get(product.value.trim().toLowerCase()) || [];
+    const match = matches.find(item => item.vendor.toLowerCase() === vendor.value.trim().toLowerCase()) || matches[0];
+    versions.replaceChildren();
+    if (!match) return;
+    if (!vendor.value.trim() && match.vendor) vendor.value = match.vendor;
+    for (const value of match.versions) {
+      const option = invEl('option');
+      option.value = value;
+      versions.append(option);
+    }
+  };
+  product.addEventListener('input', async () => { await swSuggest(product.value); showVersions(); });
+  product.addEventListener('change', showVersions);
+  version.addEventListener('focus', showVersions);
+
+  const versionCell = invEl('td');
+  versionCell.append(version, versions, unknownLabel);
+  const vendorCell = invEl('td');
+  vendorCell.append(vendor);
+  const productCell = invEl('td');
+  productCell.append(product);
+  const actions = invEl('td', 'inv-actions');
+  if (row) {
+    actions.append(swButton('Save', 'button-primary', () => swSaveEdit(row, tr)), swButton('Cancel', '', loadSoftware));
+  } else {
+    actions.append(swButton('×', '', () => { tr.remove(); swToggleNewActions(); }));
+    actions.lastChild.setAttribute('aria-label', 'Remove this row');
+  }
+  tr.append(assetCell, vendorCell, productCell, versionCell, invEl('td', 'source', row ? row.source : 'manual'), actions);
+  return tr;
+}
+
+function swRowData(tr) {
+  const value = name => { const input = tr.querySelector(`[name=${name}]`); return input ? input.value : undefined; };
+  return {
+    asset_id: value('asset_id'), vendor: value('vendor'), product: value('product'), version: value('version'),
+    version_unknown: tr.querySelector('[name=version_unknown]').checked,
+  };
+}
+
+function swShowMessages(okText, errors, warnings) {
+  const box = document.querySelector('#sw-messages');
+  box.replaceChildren();
+  if (okText) box.append(invEl('p', 'import-ok', okText));
+  else if (errors.length) box.append(invEl('p', 'import-bad', `Nothing was saved: ${errors.length} problem(s).`));
+  const list = invEl('ul', 'import-messages');
+  errors.forEach(message => list.append(invEl('li', 'is-error', `ERROR  ${message}`)));
+  warnings.forEach(message => list.append(invEl('li', 'is-warning', `WARNING  ${message}`)));
+  if (list.childElementCount) box.append(list);
+}
+
+function swToggleNewActions() {
+  document.querySelector('#sw-new-actions').hidden = !document.querySelector('#sw-new-rows').childElementCount;
+}
+
+function swAddRow() {
+  const tr = swEditRow();
+  document.querySelector('#sw-new-rows').append(tr);
+  swToggleNewActions();
+  (tr.querySelector('[name=asset_id]').value ? tr.querySelector('[name=product]') : tr.querySelector('[name=asset_id]')).focus();
+}
+
+async function swSaveAll() {
+  const rows = [...document.querySelectorAll('#sw-new-rows tr')].map(swRowData);
+  const response = await fetch('/api/inventory/software', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(rows),
+  });
+  const result = await response.json();
+  if (!result.ok) { swShowMessages('', result.errors || [], result.warnings || []); return; }
+  document.querySelector('#sw-new-rows').replaceChildren();
+  swToggleNewActions();
+  swShowMessages(`Saved ${result.added} software row(s).`, [], result.warnings);
+  inventoryChanged();
+}
+
+async function swSaveEdit(row, tr) {
+  const response = await fetch(`/api/inventory/software/${encodeURIComponent(row.asset_id)}/${row.software_id}`, {
+    method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(swRowData(tr)),
+  });
+  const result = await response.json();
+  if (!result.ok) { swShowMessages('', result.errors || [], result.warnings || []); return; }
+  swShowMessages(`Saved ${result.row.product} on ${result.row.asset_name}.`, [], result.warnings);
+  inventoryChanged();
+}
+
+async function swDelete(row) {
+  if (!confirm(`Remove ${row.product} from "${row.asset_name}"? (Other assets keep it.)`)) return;
+  const response = await fetch(`/api/inventory/software/${encodeURIComponent(row.asset_id)}/${row.software_id}`, { method: 'DELETE' });
+  if (response.ok) {
+    swShowMessages(`Removed ${row.product} from ${row.asset_name}.`, [], []);
+    inventoryChanged();
+  }
+}
+
+function swVersionCell(row) {
+  const cell = invEl('td');
+  if (row.version) cell.textContent = row.version;
+  else cell.append(invEl('span', 'version-warning', row.version_status === 'owner_unknown' ? "I don't know" : 'missing'));
+  return cell;
+}
+
+async function loadSoftware() {
+  const assets = await (await fetch('/api/inventory')).json();
+  swAssets = assets.assets;
+  const filter = document.querySelector('#sw-asset-filter');
+  const chosen = filter.value;
+  filter.replaceChildren(invEl('option', '', 'All assets'));
+  filter.firstChild.value = '';
+  for (const asset of swAssets) {
+    const option = invEl('option', '', asset.name);
+    option.value = asset.id;
+    filter.append(option);
+  }
+  filter.value = swAssets.some(asset => asset.id === chosen) ? chosen : '';
+  const query = new URLSearchParams({ q: document.querySelector('#sw-search').value, asset_id: filter.value });
+  const data = await (await fetch(`/api/inventory/software?${query}`)).json();
+  const body = document.querySelector('#sw-rows');
+  body.replaceChildren();
+  for (const row of data.rows) {
+    const tr = invEl('tr');
+    const product = invEl('td', '', row.product);
+    if (!row.in_catalogue) product.append(invEl('span', 'tag', 'not in list'));
+    const actions = invEl('td', 'inv-actions');
+    actions.append(swButton('Edit', '', () => tr.replaceWith(swEditRow(row))),
+      swButton('Delete', 'button-danger', () => swDelete(row)));
+    tr.append(invEl('td', '', row.asset_name), invEl('td', '', row.vendor || '–'), product, swVersionCell(row),
+      invEl('td', `source is-${row.source}`, row.source || ''), actions);
+    body.append(tr);
+  }
+  if (!data.rows.length) {
+    const tr = invEl('tr');
+    const cell = invEl('td', 'none', 'No software rows to show. Use "+ Add software".');
+    cell.colSpan = 6;
+    tr.append(cell);
+    body.append(tr);
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  document.querySelector('#sw-add').addEventListener('click', swAddRow);
+  document.querySelector('#sw-add-another').addEventListener('click', swAddRow);
+  document.querySelector('#sw-save-all').addEventListener('click', swSaveAll);
+  document.querySelector('#sw-cancel').addEventListener('click', () => {
+    document.querySelector('#sw-new-rows').replaceChildren();
+    swToggleNewActions();
+  });
+  let timer = null;
+  document.querySelector('#sw-search').addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(loadSoftware, 200); });
+  document.querySelector('#sw-asset-filter').addEventListener('change', loadSoftware);
+  document.addEventListener('crq:inventory-changed', loadSoftware);
+  loadSoftware();
 });

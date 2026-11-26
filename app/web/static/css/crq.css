@@ -210,3 +210,17 @@ footer { color: var(--faint); font-size: 12.5px; text-align: center; padding-top
 #quality-todo-box summary { cursor: pointer; font-size: 12.5px; color: var(--muted); }
 #quality-todo { margin: 6px 0 0 18px; font-size: 12.5px; }
 .quality .label { color: var(--muted); font-size: 12.5px; font-weight: 600; }
+
+/* ---------- software table (S2-T6) ---------- */
+.sw-toolbar { margin-top: 14px; border-top: 1px solid var(--border); padding-top: 10px; }
+.sw-filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.sw-filters input, .sw-filters select, .sw-table input, .sw-table select {
+  font: inherit; font-size: 13px; padding: 5px 8px; border: 1px solid var(--border); border-radius: 8px;
+  background: var(--surface); color: inherit; min-width: 0; width: 100%; box-sizing: border-box;
+}
+.sw-filters input { flex: 1 1 220px; width: auto; }
+.sw-filters select { flex: 0 1 220px; width: auto; }
+.sw-table .sw-unknown-box { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); margin-top: 4px; white-space: nowrap; }
+.sw-table .sw-unknown-box input { width: auto; }
+.version-warning { color: var(--warn); font-size: 12.5px; }
+.tag { display: inline-block; font-size: 11px; color: var(--warn); background: var(--warn-bg); border-radius: 6px; padding: 0 6px; margin-left: 6px; }

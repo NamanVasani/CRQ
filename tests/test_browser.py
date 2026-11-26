@@ -117,3 +117,78 @@ def test_browser_questionnaire_adds_self_reported_asset(server, page):
     expect(page.locator("#quality-coverage")).to_have_text("Coverage 92%")
     expect(page.locator("#quality-summary")).to_contain_text("1 asset(s) without a loss estimate")
     expect(page.locator("#quality-todo")).to_contain_text("Accounts computer (Tally): add a loss estimate")
+
+
+def test_browser_software_table_flow(server, page):
+    """S2-T6: add rows from the catalogue, with "I don't know" and by hand; edit one, delete one."""
+    expect = playwright_api.expect
+    page.goto(server)
+    rows = page.locator("#sw-rows tr")
+    expect(rows).to_have_count(12)
+    expect(page.locator("#quality-summary")).to_contain_text('(0 "I don\'t know", 0 left blank)')
+
+    # 1. A catalogue product: typing shows suggestions, picking one fills the company and suggests versions.
+    page.click("#sw-add")
+    new = page.locator("#sw-new-rows tr")
+    first = new.nth(0)
+    first.locator("[name=asset_id]").select_option(label="Logistics Customer Portal")
+    first.locator("[name=product]").press_sequentially("tal")
+    expect(page.locator("#catalogue-list option[value=TallyPrime]")).to_have_count(1)
+    first.locator("[name=product]").fill("TallyPrime")
+    expect(first.locator("[name=vendor]")).to_have_value("Tally Solutions")
+    expect(first.locator("[name=version]")).to_have_value("")               # never pre-filled
+    expect(first.locator("datalist option[value='4.1']")).to_have_count(1)  # a suggestion only
+    first.locator("[name=version]").fill("4.1")
+
+    # 2. "I don't know my version"
+    page.click("#sw-add-another")
+    second = new.nth(1)
+    second.locator("[name=asset_id]").select_option(label="Logistics Customer Portal")
+    second.locator("[name=product]").fill("Windows")
+    expect(second.locator("[name=vendor]")).to_have_value("Microsoft")
+    second.locator("[name=version_unknown]").check()
+    expect(second.locator("[name=version]")).to_be_disabled()
+
+    # 3. A program that isn't in the list, typed by hand
+    page.click("#sw-add-another")
+    third = new.nth(2)
+    third.locator("[name=asset_id]").select_option(label="Logistics Customer Portal")
+    third.locator("[name=vendor]").fill("Ravi Infotech")
+    third.locator("[name=product]").fill("Billing Pro")
+    third.locator("[name=version]").fill("2.3")
+
+    page.click("#sw-save-all")
+    expect(page.locator("#sw-messages")).to_contain_text("Saved 3 software row(s).")
+    expect(rows).to_have_count(15)
+    expect(new).to_have_count(0)
+    windows = page.locator("#sw-rows tr", has_text="Windows").filter(has_text="Logistics Customer Portal")
+    expect(windows).to_contain_text("I don't know")
+    expect(page.locator("#sw-rows tr", has_text="Billing Pro")).to_contain_text("not in list")
+    expect(page.locator("#sw-rows tr", has_text="TallyPrime")).to_contain_text("manual")
+    expect(page.locator("#quality-summary")).to_contain_text('(1 "I don\'t know", 0 left blank)')
+    expect(page.locator("#inventory-rows")).to_contain_text("Tally Solutions TallyPrime 4.1")   # asset table updated
+
+    # 4. Edit one row
+    page.locator("#sw-rows tr", has_text="TallyPrime").get_by_role("button", name="Edit").click()
+    editing = page.locator("#sw-rows tr.sw-edit")
+    editing.locator("[name=version]").fill("5.0")
+    editing.get_by_role("button", name="Save").click()
+    expect(page.locator("#sw-rows tr", has_text="TallyPrime")).to_contain_text("5.0")
+    expect(page.locator("#inventory-rows")).to_contain_text("Tally Solutions TallyPrime 5.0")
+
+    # 5. Delete one row
+    page.locator("#sw-rows tr", has_text="Billing Pro").get_by_role("button", name="Delete").click()
+    expect(rows).to_have_count(14)
+    expect(page.locator("#sw-rows")).not_to_contain_text("Billing Pro")
+
+
+def test_browser_software_table_needs_a_version_choice(server, page):
+    expect = playwright_api.expect
+    page.goto(server)
+    page.click("#sw-add")
+    row = page.locator("#sw-new-rows tr").first
+    row.locator("[name=asset_id]").select_option(label="Logistics Customer Portal")
+    row.locator("[name=product]").fill("WordPress")
+    page.click("#sw-save-all")
+    expect(page.locator("#sw-messages")).to_contain_text("WordPress: pick a version, type one, or choose")
+    expect(page.locator("#sw-rows tr")).to_have_count(12)

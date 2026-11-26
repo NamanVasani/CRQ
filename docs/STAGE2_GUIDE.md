@@ -46,7 +46,7 @@ After each task you get a short report: what the task is, what was done, and whi
 | S2-T3 | Inventory screens (add / edit / delete) | Claude builds · you check | ✅ |
 | S2-T4 | Guided questionnaire ("self-reported") | Claude builds · you check | ✅ |
 | S2-T5 | Data-quality panel (coverage %) | Claude builds · you check | ✅ |
-| S2-T6 | Software table with catalogue (S2-T3 v2, added after Gate G2) | Claude builds · you check | ⬜ |
+| S2-T6 | Software table with catalogue (S2-T3 v2, added after Gate G2) | Claude builds · you check | ✅ |
 
 ## New words in this stage
 

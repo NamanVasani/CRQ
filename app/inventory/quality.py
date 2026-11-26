@@ -4,10 +4,14 @@ An asset is COMPLETE when it has a loss estimate, at least one software item, an
 every software item. Coverage % = complete assets / all assets. Self-reported assets count as
 complete if those facts are filled in, but are shown separately because they are the owner's guess.
 (Unconfirmed CVE matches join this panel in Stage 3, when automatic matching arrives.)
+
+S2-T6 splits "without a version" into "version unknown" (the owner chose "I don't know") and
+"version missing" (left blank), and counts software typed by hand that is not in the catalogue.
 """
 from sqlalchemy import func, select
 
 from app.db.models import Asset
+from app.inventory.software_rows import list_rows
 
 MAX_TODO = 8
 
@@ -35,12 +39,18 @@ def inventory_quality(db):
         if missing_versions:
             needs.append("the version of " + ", ".join(missing_versions))
         todo.append({"asset_id": asset.id, "asset_name": asset.name, "needs": needs})
+    rows = list_rows(db)
+    unchecked = [row for row in rows if not row["in_catalogue"]]
     return {
         "coverage_percent": round(100 * complete / len(assets)) if assets else 0,
         "assets": len(assets),
         "complete_assets": complete,
         "software_items": software_items,
         "software_without_version": without_version,
+        "software_version_unknown": sum(row["version_status"] == "owner_unknown" for row in rows),
+        "software_version_missing": sum(row["version_status"] == "missing" for row in rows),
+        "software_not_in_catalogue": len(unchecked),
+        "not_in_catalogue": [f"{row['product']} on {row['asset_name']}" for row in unchecked[:MAX_TODO]],
         "assets_without_loss_estimate": without_loss,
         "assets_without_software": without_software,
         "self_reported_assets": self_reported,

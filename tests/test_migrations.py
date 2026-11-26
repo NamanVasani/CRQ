@@ -192,3 +192,38 @@ def test_migration_0004_downgrade_restores_the_old_columns(tmp_path):
     assert [item["product"] for item in stack] == ["X", "Y"]
     command.upgrade(alembic_config(url), "head")
     assert len(table_rows(url, "SELECT * FROM asset_software")) == 12
+
+
+def test_migration_0005_backfills_software_link_details(tmp_path):
+    """S2-T6: every existing link gets its asset's source, a version status and a catalogue flag."""
+    url = sqlite_url(tmp_path)
+    make_demo_database(url)
+    run_migrations(url)
+    command.downgrade(alembic_config(url), "0004")
+    engine = create_engine(url, poolclass=pool.NullPool)
+    with engine.begin() as conn:   # one asset made by hand, one known product
+        conn.execute(text("UPDATE assets SET source = 'manual' WHERE id = 'A-1'"))
+        conn.execute(text("INSERT INTO software (vendor, product, version, known_cves) VALUES ('', 'WordPress', '6.4', '[]')"))
+        conn.execute(text("INSERT INTO asset_software (asset_id, software_id) VALUES ('A-1', (SELECT max(id) FROM software))"))
+    engine.dispose()
+    run_migrations(url)
+    links = {(a, p): (src, status, listed) for a, p, src, status, listed in table_rows(url,
+             "SELECT l.asset_id, s.product, l.source, l.version_status, l.in_catalogue FROM asset_software l "
+             "JOIN software s ON s.id = l.software_id")}
+    assert len(links) == 13
+    assert links[("A-0", "X")] == ("imported", "known", 0)
+    assert links[("A-0", "Y")] == ("imported", "missing", 0)    # blank version: missing, never guessed
+    assert links[("A-1", "WordPress")] == ("manual", "known", 1)
+    assert not schema_differences(url)
+
+
+def test_migration_0005_downgrade_drops_the_columns(tmp_path):
+    url = sqlite_url(tmp_path)
+    make_demo_database(url)
+    run_migrations(url)
+    command.downgrade(alembic_config(url), "0004")
+    columns = {c["name"] for c in inspect(create_engine(url, poolclass=pool.NullPool)).get_columns("asset_software")}
+    assert columns == {"asset_id", "software_id"}
+    assert len(table_rows(url, "SELECT * FROM asset_software")) == 12
+    command.upgrade(alembic_config(url), "head")
+    assert table_rows(url, "SELECT DISTINCT source, version_status FROM asset_software ORDER BY 2") == [("imported", "known"), ("imported", "missing")]
