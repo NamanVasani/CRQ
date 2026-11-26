@@ -241,3 +241,17 @@ def test_migration_0006_creates_and_drops_the_jobs_table(tmp_path):
     assert row_counts(url) == {"assets": 11, "cve_intel": 5}
     command.upgrade(alembic_config(url), "head")
     assert not schema_differences(url)
+
+
+def test_migration_0007_creates_and_drops_vuln_ranges(tmp_path):
+    """S3-T3: a new, empty vuln_ranges table with its indexes; the downgrade removes it."""
+    url = sqlite_url(tmp_path)
+    make_demo_database(url)
+    run_migrations(url)
+    inspector = inspect(create_engine(url, poolclass=pool.NullPool))
+    assert {i["name"] for i in inspector.get_indexes("vuln_ranges")} == {"ix_vuln_ranges_cve_id", "ix_vuln_ranges_product"}
+    command.downgrade(alembic_config(url), "0006")
+    assert "vuln_ranges" not in inspect(create_engine(url, poolclass=pool.NullPool)).get_table_names()
+    assert row_counts(url) == {"assets": 11, "cve_intel": 5}
+    command.upgrade(alembic_config(url), "head")
+    assert not schema_differences(url)

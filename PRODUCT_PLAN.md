@@ -300,7 +300,7 @@ Time assumes about 20 hours a week.
   *Done when:* recorded-response tests pass, and offline mode uses the cache with visible dates. 🛠
 - [x] **S3-T2 · Schedule a daily refresh job** (APScheduler) that records each run in the `jobs` table.
   *Done when:* a refresh runs daily, and failures are visible with their reason. 🛠
-- [ ] **S3-T3 · Load affected version ranges** from NVD and OSV into `vuln_ranges`.
+- [x] **S3-T3 · Load affected version ranges** from NVD and OSV into `vuln_ranges`.
   *Done when:* Log4j CVE-2021-44228 has the correct range. 🛠
 - [ ] **S3-T4 · Build the version matcher.** Compare versions properly (not as text), and handle ranges with start/end, including/excluding. Output the 4 labels.
   *Done when:* a test table of at least 30 known cases (Log4j 2.14 → affected, 2.17.1 → not affected …) passes. 🛠

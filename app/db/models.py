@@ -124,6 +124,34 @@ class Job(Base):
     detail: Mapped[str | None] = mapped_column(Text, nullable=True)
 
 
+class VulnRange(Base):
+    """Which versions of one product one CVE affects (S3-T3). One CVE can have several rows.
+
+    product: "cpe:2.3:a:apache:log4j" for NVD rows, "osv:<ecosystem>:<package>" for OSV rows.
+    Either version_exact is set (one listed version, e.g. "2.0-beta9"), or a range:
+    version_start / version_end (None = open), each including or excluding its end point.
+    all_versions: the source says every version is affected (no bounds at all).
+    condition: only affected together with something else (NVD "running on" rules), so a match can
+    only be "possibly affected". data_date: when the source last changed the record.
+    """
+    __tablename__ = "vuln_ranges"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    cve_id: Mapped[str] = mapped_column(String, index=True)
+    source: Mapped[str] = mapped_column(String)
+    record_id: Mapped[str] = mapped_column(String)
+    product: Mapped[str] = mapped_column(String, index=True)
+    version_exact: Mapped[str | None] = mapped_column(String, nullable=True)
+    version_start: Mapped[str | None] = mapped_column(String, nullable=True)
+    start_including: Mapped[bool] = mapped_column(Boolean, default=True)
+    version_end: Mapped[str | None] = mapped_column(String, nullable=True)
+    end_including: Mapped[bool] = mapped_column(Boolean, default=False)
+    all_versions: Mapped[bool] = mapped_column(Boolean, default=False)
+    condition: Mapped[str | None] = mapped_column(Text, nullable=True)
+    data_date: Mapped[str | None] = mapped_column(String, nullable=True)
+    loaded_at: Mapped[str] = mapped_column(String)
+
+
 def asset_cves(asset):
     """The distinct CVE IDs across an asset's software, sorted.
 

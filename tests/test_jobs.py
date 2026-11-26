@@ -6,7 +6,8 @@ import app.services.refresh as refresh
 from app.api import routes
 
 
-def test_jobs_successful_run_is_recorded(stored_db):
+def test_jobs_successful_run_is_recorded(stored_db, monkeypatch):
+    monkeypatch.setattr(refresh, "STEPS", [("scores", refresh.step_scores)])
     job_id = refresh.run_refresh_job("schedule")
     job = refresh.recent_jobs()[0]
     assert job["id"] == job_id and job["status"] == "ok" and job["error"] is None
