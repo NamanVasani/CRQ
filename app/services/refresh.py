@@ -32,13 +32,45 @@ GRACE_SECONDS = 6 * 3600
 MAX_ERROR_LENGTH = 2000
 
 
+def inventory_cpes(db):
+    """NVD product names (CPE prefixes) of the software in the inventory, via the local catalogue."""
+    from app.db.models import Software
+    from app.inventory.catalogue import find
+    cpes = set()
+    for software in db.scalars(select(Software)):
+        entry = find(software.vendor, software.product)
+        if entry and entry.get("cpe"):
+            cpes.add(entry["cpe"])
+    return sorted(cpes)
+
+
+def step_ranges():
+    """Download (or reuse the cached copy of) every CVE NVD lists for each product in the
+    inventory, and load the affected version ranges (S3-T3). Returns error messages."""
+    from app.intel import adapters
+    from app.intel.ranges import load_nvd
+    errors = []
+    with Session(_engine()) as db:
+        for cpe in inventory_cpes(db):
+            try:
+                result = adapters.nvd_product(cpe)
+            except adapters.FeedError as exc:
+                errors.append(f"NVD {cpe}: {exc}")
+                continue
+            if result.from_cache:
+                errors.append(f"NVD {cpe}: {result.error} (used the copy saved at {result.fetched_at})")
+            load_nvd(db, result.data)
+            db.commit()
+    return errors
+
+
 def step_scores():
     """EPSS, KEV and CVSS for the CVEs in use, then the risk maths. Returns error messages."""
     return assessment.refresh_risk()
 
 
-# (name, function) in order. Later tasks add steps (S3-T3 ranges, S3-T6 findings) before "scores".
-STEPS = [("scores", step_scores)]
+# (name, function) in order. S3-T6 adds "findings" between "ranges" and "scores".
+STEPS = [("ranges", step_ranges), ("scores", step_scores)]
 
 
 def _engine():
