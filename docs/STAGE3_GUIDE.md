@@ -2,12 +2,12 @@
 
 **Goal:** CRQ answers **"which known weaknesses (CVEs) affect my software?"** automatically and honestly.
 **Time:** about 3–4 weeks at 20 hours a week.
-**Starts after:** Gate G2 (inventory and data import).
+**Starts after:** Gate G2 (inventory and data import), passed on 26 Nov 2026.
 
 ## Why this stage matters
 
 After Stage 2, CRQ knows what the customer owns, for example "Apache Log4j 2.14.1 on the billing server".
-Today the CVE list per asset is still typed by hand. Stage 3 makes CRQ **look it up itself**:
+Today the CVE list per software item is still typed by hand (`software.known_cves`). Stage 3 makes CRQ **look it up itself**:
 
 1. download public weakness databases every day (NVD, OSV, EPSS, KEV),
 2. read which **versions** each CVE affects (for Log4Shell: from 2.0-beta9 up to, but not including, 2.15.0, **except** the fixed releases 2.3.1 and 2.12.2, so one CVE can have several ranges),
@@ -27,6 +27,20 @@ Today the CVE list per asset is still typed by hand. Stage 3 makes CRQ **look it
 | `unknown` | Not enough information (no version, or no range data) |
 
 **The key rule:** "unknown" is **never** shown as "safe". Being honest about doubt is better than false comfort.
+
+## What Stage 2 left you (the starting point)
+
+| Stage 2 gave us | What it means for Stage 3 |
+|---|---|
+| `software` table: vendor, product, version, stored once and shared | Matching runs **once per software row**, and every asset that uses it gets the result |
+| `version` can be empty (None = "not known") | Always labelled `unknown`, never `not_affected` |
+| `known_cves`: CVE lists typed in by hand, as in the original demo | S3-T6 replaces them with real findings. Until then the risk maths keeps using them |
+| The 11 old Evergreen assets have **no vendor** (blank) | The name matcher (S3-T5) must work from the product name alone |
+| Self-reported rows have rough versions ("TallyPrime 5", "Windows 10") | A rough version that falls inside a range is labelled `possibly_affected`, not `affected` |
+| Cloud services use the version `cloud` (Microsoft 365, Razorpay …) | The provider patches these. They are not version-matched: label them `unknown`, with that reason |
+| Data-quality panel (S2-T5) | S3-T6 adds "unconfirmed matches" (`possibly_affected` + `unknown`) to it |
+| Money is in ₹ (₹93.35 per US$ for the old data) | No change; matching doesn't touch money |
+| Tests call route functions directly; Playwright drives a hidden browser | Use the same patterns. Feed tests use recorded answers (S3-T1) |
 
 ## How we work in this stage
 
@@ -93,7 +107,7 @@ Then turn Wi-Fi off and refresh the dashboard: the data still shows, with its da
 
 ## S3-T2 · Daily refresh job
 
-**What and why.** A built-in timer (APScheduler) refreshes every feed once a day. Each run is written to a `jobs` table: start time, end time, result and **reason for failure**.
+**What and why.** A built-in timer (APScheduler, a new free dependency) refreshes every feed once a day. Each run is written to a `jobs` table: start time, end time, result and **reason for failure**.
 
 **Your check**
 ```sh
@@ -167,6 +181,7 @@ Tested on a table of **at least 30 known cases**, for example:
 ## S3-T6 · Findings with evidence
 
 **What and why.** Join everything: asset → software → CVE → label. Store a `findings` row with the evidence (range, source, data date, reason). The dashboard shows it when you click a finding.
+The risk maths switches from the hand-typed `known_cves` to findings labelled `affected` or `possibly_affected`. The data-quality panel gains an "unconfirmed matches" count.
 
 **Your check**
 ```sh

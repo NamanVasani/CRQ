@@ -1,6 +1,6 @@
 # CRQ: product architecture and build plan (₹0, Option A)
 
-**Status:** Stage 1 done (Gate G1 passed 2026-11-25). Stage 2 next; see docs/STAGE2_GUIDE.md. Written 19 November 2026.
+**Status:** Stage 2 done (Gate G2 passed 2026-11-26). Stage 3 next; see docs/STAGE3_GUIDE.md. Written 19 November 2026.
 **Budget:** ₹0 cash. Every tool is free or open source. Payment fees (Razorpay) apply only when a customer pays.
 **Local address:** http://127.0.0.1:8002. **Start command:** `.venv/bin/python run.py`. Both stay fixed (see `../.cursor/rules/local-ports.mdc`).
 
@@ -285,7 +285,7 @@ Time assumes about 20 hours a week.
 - [x] **S2-T5 · Add a data-quality panel** showing missing versions, missing loss estimates and unconfirmed matches as a coverage %.
   *Done when:* the panel numbers match the fixture expectations. 📊
 
-**Gate G2:** a new user can import 100 assets from CSV in under 5 minutes, with clear errors.
+**Gate G2 ✅ passed 2026-11-26:** a new user can import 100 assets from CSV in under 5 minutes, with clear errors.
 
 ---
 
