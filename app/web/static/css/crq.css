@@ -228,3 +228,22 @@ footer { color: var(--faint); font-size: 12.5px; text-align: center; padding-top
 /* S3-T2: last daily refresh line under the feed chips */
 .last-refresh { margin: .4rem 0 0; font-size: .85rem; color: var(--muted); }
 .last-refresh.is-failed, .last-refresh.is-partial { color: var(--warn); }
+
+/* S3-T6: findings and their evidence */
+.findings-hint { padding: 0 20px 8px; }
+.finding-row { cursor: pointer; }
+.finding-row:hover, .finding-row:focus { background: var(--surface-2); outline: none; }
+.label { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+.label.is-affected { color: var(--bad); background: var(--bad-bg); }
+.label.is-possibly_affected { color: var(--warn); background: var(--warn-bg); }
+.label.is-unknown { color: var(--muted); background: var(--surface-2); border: 1px dashed var(--border); }
+.label.is-not_affected { color: var(--good); background: var(--good-bg); }
+.evidence { margin: 12px 20px; padding: 12px 16px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2); }
+.evidence-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 8px; }
+.evidence-head .link { margin-left: auto; }
+.evidence-list { display: grid; grid-template-columns: minmax(110px, max-content) 1fr; gap: 6px 16px; font-size: 13.5px; }
+.evidence-list dt { color: var(--muted); }
+.evidence-list dd { margin: 0; overflow-wrap: anywhere; }
+.not-checked { margin: 8px 20px 16px; font-size: 13.5px; color: var(--muted); }
+@media (max-width: 560px) { .evidence-list { grid-template-columns: 1fr; } .evidence-list dd { margin-bottom: 6px; } }
+.evidence .link { background: none; border: 0; padding: 0; color: var(--accent); font: inherit; cursor: pointer; }

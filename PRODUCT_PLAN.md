@@ -306,7 +306,7 @@ Time assumes about 20 hours a week.
   *Done when:* a test table of at least 30 known cases (Log4j 2.14 → affected, 2.17.1 → not affected …) passes. 🛠
 - [x] **S3-T5 · Build the name matcher** (rule-based first). Normalise vendor/product names and map common aliases.
   *Done when:* the matches are correct on a 50-row hand-labelled set. 🛠
-- [ ] **S3-T6 · Create findings and store the evidence:** which range, which source and date, and why the label was chosen.
+- [x] **S3-T6 · Create findings and store the evidence:** which range, which source and date, and why the label was chosen.
   *Done when:* each finding shows its evidence in the UI. 🛠
 - [ ] **S3-T7 · Add OS-package handling.** Ubuntu, Debian and Red Hat style versions become `possibly_affected` unless a distro advisory confirms them.
   *Done when:* the backport fixture is labelled "possibly". 🛠

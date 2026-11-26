@@ -192,3 +192,35 @@ def test_browser_software_table_needs_a_version_choice(server, page):
     page.click("#sw-save-all")
     expect(page.locator("#sw-messages")).to_contain_text("WordPress: pick a version, type one, or choose")
     expect(page.locator("#sw-rows tr")).to_have_count(12)
+
+
+
+def test_browser_click_a_finding_shows_its_evidence(server, stored_db, page):
+    """S3-T6: the findings card lists Log4Shell on the portal; clicking it shows the evidence."""
+    import json
+    import os
+    from pathlib import Path
+
+    from sqlalchemy.orm import Session
+
+    import app.services.assessment as assessment
+    from app.intel.ranges import load_nvd
+    with Session(stored_db) as db:
+        load_nvd(db, json.loads((Path(__file__).parent / "fixtures" / "feeds" / "nvd_log4shell.json").read_text()))
+        db.commit()
+        assessment.recalculate_risk(db)
+    expect = playwright_api.expect
+    page.goto(server)
+    row = page.locator("#finding-rows tr", has_text="CVE-2021-44228")
+    expect(row).to_contain_text("Affected")
+    expect(page.locator("#finding-counts")).to_contain_text("1 affected")
+    row.click()
+    evidence = page.locator("#finding-evidence")
+    expect(evidence).to_be_visible()
+    expect(evidence).to_contain_text("2.14.1 is inside from 2.13.0 (including) up to 2.15.0 (excluding)")
+    expect(evidence).to_contain_text("cpe:2.3:a:apache:log4j")
+    expect(evidence).to_contain_text("exactly 2.0-beta9")
+    expect(page.locator("#not-checked-title")).to_contain_text("11 software item(s)")
+    expect(page.locator("#quality-summary")).to_contain_text("0 unconfirmed CVE match(es)")
+    if os.getenv("CRQ_EVIDENCE_SHOTS"):   # optional screenshot for docs/evidence
+        page.locator("#findings").screenshot(path=os.path.join(os.environ["CRQ_EVIDENCE_SHOTS"], "S3-T6-findings.png"))

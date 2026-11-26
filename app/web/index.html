@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="/static/css/crq.css">
   <script src="/static/vendor/chart.umd.js" defer></script>
   <script src="/static/js/dashboard.js" defer></script>
+  <script src="/static/js/findings.js" defer></script>
   <script src="/static/js/inventory.js" defer></script>
 </head>
 <body>
@@ -100,6 +101,22 @@
         <div class="card-head"><h2>Alerts</h2><p id="alert-count"></p></div>
         <div id="alerts" class="alerts" aria-live="polite"></div>
       </aside>
+    </section>
+
+    <section class="card" id="findings" aria-label="Findings">
+      <div class="card-head"><h2>Findings: which CVEs affect your software</h2><p id="finding-counts"></p></div>
+      <p class="hint findings-hint">Click a finding to see its evidence. "Unknown" is never the same as safe.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Asset</th><th>Software</th><th>CVE</th><th>Label</th></tr></thead>
+          <tbody id="finding-rows"></tbody>
+        </table>
+      </div>
+      <div id="finding-evidence" class="evidence" hidden aria-live="polite"></div>
+      <details class="not-checked" id="not-checked-box" hidden>
+        <summary id="not-checked-title">Software CRQ can't check automatically</summary>
+        <ul id="not-checked"></ul>
+      </details>
     </section>
 
     <section class="card" id="inventory" aria-label="Inventory">

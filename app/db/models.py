@@ -51,6 +51,32 @@ class Software(Base):
         return json.loads(self.known_cves or "[]")
 
 
+class Finding(Base):
+    """One link: this software on this asset x this CVE -> a label, with its evidence (S3-T6).
+
+    label: affected / not_affected / possibly_affected / unknown (app.intel.versions).
+    Evidence: reason (why this label), version (as compared), product (the NVD name, CPE), name_match
+    (how the typed name was recognised), ranges (every affected range in words), source and data_date.
+    Rebuilt from the stored ranges after every refresh and inventory change.
+    """
+    __tablename__ = "findings"
+    __table_args__ = (UniqueConstraint("asset_id", "software_id", "cve_id", name="uq_findings_asset_software_cve"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    asset_id: Mapped[str] = mapped_column(String, ForeignKey("assets.id", ondelete="CASCADE"), index=True)
+    software_id: Mapped[int] = mapped_column(Integer, ForeignKey("software.id", ondelete="CASCADE"))
+    cve_id: Mapped[str] = mapped_column(String)
+    label: Mapped[str] = mapped_column(String)
+    reason: Mapped[str] = mapped_column(Text)
+    version: Mapped[str | None] = mapped_column(String, nullable=True)
+    product: Mapped[str] = mapped_column(String)
+    name_match: Mapped[str] = mapped_column(String)
+    ranges: Mapped[str] = mapped_column(Text)
+    source: Mapped[str] = mapped_column(String)
+    data_date: Mapped[str | None] = mapped_column(String, nullable=True)
+    created_at: Mapped[str] = mapped_column(String)
+
+
 class Asset(Base):
     """A thing worth protecting. Loss is a ₹ range (low / likely / high); all None = no estimate yet."""
     __tablename__ = "assets"
@@ -67,6 +93,8 @@ class Asset(Base):
     source: Mapped[str] = mapped_column(String, default="imported", server_default="imported")
     # selectin: the software list is loaded with the asset, so it stays readable after the session closes.
     software: Mapped[list[Software]] = relationship(secondary=asset_software, lazy="selectin", order_by=Software.id)
+    # Read-only here; app.intel.findings writes them (S3-T6).
+    findings: Mapped[list[Finding]] = relationship(lazy="selectin", viewonly=True, order_by=Finding.id)
     ale: Mapped[float] = mapped_column(Float, default=0)
     p50: Mapped[float] = mapped_column(Float, default=0)
     p95: Mapped[float] = mapped_column(Float, default=0)
@@ -152,13 +180,23 @@ class VulnRange(Base):
     loaded_at: Mapped[str] = mapped_column(String)
 
 
-def asset_cves(asset):
-    """The distinct CVE IDs across an asset's software, sorted.
+# Finding labels the risk maths counts (S3-T6). "unknown" is listed as "not assessed", never as zero risk.
+COUNTED_LABELS = ("affected", "possibly_affected")
 
-    A CVE listed under two software entries is one weakness, not two, and the order of the list
+
+def asset_cves(asset):
+    """The distinct CVE IDs that drive an asset's risk, sorted.
+
+    Since S3-T6: for software CRQ has checked automatically (it has findings), the CVEs labelled
+    affected or possibly_affected. Software not checked yet (no range data, or not recognised) keeps
+    its hand-typed known_cves, as before. A CVE listed twice is one weakness, not two, and the order
     must not change any result (R01, fixed in S1-T6).
     """
-    return sorted({cve for software in asset.software for cve in software.cve_list})
+    findings = getattr(asset, "findings", None) or []
+    checked = {finding.software_id for finding in findings}
+    cves = {finding.cve_id for finding in findings if finding.label in COUNTED_LABELS}
+    cves |= {cve for software in asset.software if getattr(software, "id", None) not in checked for cve in software.cve_list}
+    return sorted(cves)
 
 
 def software_view(software):

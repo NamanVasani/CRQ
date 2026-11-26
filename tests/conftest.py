@@ -9,6 +9,7 @@ import pytest
 from hypothesis import settings
 from sqlalchemy import create_engine, pool
 
+import app.api.findings as findings_api
 import app.api.inventory as inventory_api
 import app.db.seed as seed_module
 import app.demo.simulation as simulation
@@ -36,6 +37,7 @@ def no_internet_and_temp_feed_cache(tmp_path, monkeypatch):
     monkeypatch.setattr(adapters, "urlopen", offline)
     monkeypatch.setattr(adapters, "sleep", lambda seconds: None)
     monkeypatch.setattr(adapters, "CACHE_DIR", tmp_path / "feed-cache")
+    monkeypatch.setenv("CRQ_SCHEDULER", "off")   # no daily timer inside tests (S3-T2)
 
 
 def fixed_intel(cve_ids):
@@ -47,7 +49,7 @@ def fixed_intel(cve_ids):
 def stored_db(tmp_path, monkeypatch):
     """A temporary database seeded from assets.json with risk calculated from fixed intel."""
     engine = create_engine(f"sqlite:///{tmp_path / 'test.db'}", poolclass=pool.NullPool)
-    for module in (seed_module, assessment, simulation, health, inventory_api):
+    for module in (seed_module, assessment, simulation, health, inventory_api, findings_api):
         monkeypatch.setattr(module, "engine", engine)
     monkeypatch.setattr(assessment, "collect_live_intel", fixed_intel)
     # Start with no demo values and put the shared overlay back afterwards.
