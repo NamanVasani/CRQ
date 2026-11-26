@@ -97,3 +97,18 @@ def test_browser_add_edit_delete_asset(server, page):
     page.locator("#inventory-rows tr", has_text="Reception PC").get_by_role("button", name="Delete").click()
     expect(rows).to_have_count(11)
     expect(page.locator("#inventory-rows")).not_to_contain_text("Reception PC")
+
+
+def test_browser_questionnaire_adds_self_reported_asset(server, page):
+    """S2-T4: answering one question in the browser adds a self-reported asset."""
+    expect = playwright_api.expect
+    page.goto(server)
+    expect(page.locator("#inventory-rows tr")).to_have_count(11)
+    page.locator("#questionnaire summary").click()
+    page.locator("select[name=tally]").select_option("prime5")
+    page.locator("#questionnaire-form button[type=submit]").click()
+    expect(page.locator("#questionnaire-result")).to_contain_text("Added 1 self-reported asset(s): Accounts computer (Tally)")
+    row = page.locator("#inventory-rows tr", has_text="Accounts computer (Tally)")
+    expect(row).to_contain_text("self-reported")
+    expect(row).to_contain_text("Tally Solutions TallyPrime 5")
+    expect(row).to_contain_text("no estimate yet")

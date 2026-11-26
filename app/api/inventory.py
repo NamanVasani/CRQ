@@ -1,4 +1,5 @@
-"""Inventory API (S2): list, add, edit and delete assets (S2-T3); CSV template and import (S2-T2).
+"""Inventory API (S2): list, add, edit and delete assets (S2-T3); CSV template and import (S2-T2);
+guided questionnaire (S2-T4).
 
 POST /api/inventory/import takes the CSV file as the raw request body (the browser sends the
 file directly), with ?filename=… so only .csv files are accepted. The body is read in pieces and
@@ -9,7 +10,7 @@ from fastapi.responses import JSONResponse, Response
 from sqlalchemy.orm import Session
 
 from app.db.session import engine
-from app.inventory import csv_import, editing
+from app.inventory import csv_import, editing, questionnaire
 from app.services.assessment import recalculate_risk
 
 router = APIRouter(prefix="/api/inventory")
@@ -78,3 +79,17 @@ def remove_asset(asset_id: str):
             return JSONResponse({"ok": False, "errors": ["asset not found"]}, status_code=404)
         recalculate_risk(db)
     return {"ok": True}
+
+
+@router.get("/questionnaire")
+def questionnaire_questions():
+    return {"questions": questionnaire.public_questions()}
+
+
+@router.post("/questionnaire")
+def questionnaire_answers(answers: dict = Body(...)):
+    with Session(engine) as db:
+        result = questionnaire.answer_question(db, answers)
+        if result["created"]:
+            recalculate_risk(db)
+    return JSONResponse(result, status_code=200 if result["ok"] else 422)
