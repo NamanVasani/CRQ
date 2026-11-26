@@ -26,7 +26,8 @@
 ## Checks
 
 ```
-.venv/bin/python -m pytest -v -k findings   → 9 passed (7 in tests/test_findings.py, migration 0008, browser click test)
+.venv/bin/python -m pytest -v -k findings   → 8 passed (7 in tests/test_findings.py + migration 0008)
+.venv/bin/python -m pytest -v -k browser    → 5 passed (incl. clicking a finding to see its evidence)
 .venv/bin/python -m pytest -q               → 226 passed
 ```
 
