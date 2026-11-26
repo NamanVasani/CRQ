@@ -1,24 +1,63 @@
 """Database tables (SQLAlchemy models) and small helpers for reading them."""
 import json
 
-from sqlalchemy import Boolean, Float, String, Text
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+from sqlalchemy import Boolean, Column, Float, ForeignKey, Integer, String, Table, Text, UniqueConstraint
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+
+# Where an asset's details came from (S2): a CSV file, the inventory screen, or the guided
+# questionnaire. "self-reported" means the customer guessed, so later stages treat it as less certain.
+ASSET_SOURCES = ("imported", "manual", "self-reported")
 
 
 class Base(DeclarativeBase):
     pass
 
 
+# Which software is on which asset (many-to-many, S2-T1). Deleting an asset removes its links.
+asset_software = Table(
+    "asset_software",
+    Base.metadata,
+    Column("asset_id", String, ForeignKey("assets.id", ondelete="CASCADE"), primary_key=True),
+    Column("software_id", Integer, ForeignKey("software.id", ondelete="CASCADE"), primary_key=True),
+)
+
+
+class Software(Base):
+    """One vendor + product + version, stored once and shared by every asset that runs it (S2-T1).
+
+    version None means "not known" (a warning, not an error). known_cves is a JSON list of CVE IDs
+    typed in by hand, as the original demo did; Stage 3 replaces it with automatic matching.
+    """
+    __tablename__ = "software"
+    __table_args__ = (UniqueConstraint("vendor", "product", "version", name="uq_software_vendor_product_version"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    vendor: Mapped[str] = mapped_column(String, default="")
+    product: Mapped[str] = mapped_column(String)
+    version: Mapped[str | None] = mapped_column(String, nullable=True)
+    known_cves: Mapped[str] = mapped_column(Text, default="[]")
+
+    @property
+    def cve_list(self):
+        return json.loads(self.known_cves or "[]")
+
+
 class Asset(Base):
+    """A thing worth protecting. Loss is a ₹ range (low / likely / high); all None = no estimate yet."""
     __tablename__ = "assets"
 
     id: Mapped[str] = mapped_column(String, primary_key=True)
     name: Mapped[str] = mapped_column(String)
     asset_type: Mapped[str] = mapped_column(String)
     criticality_tier: Mapped[str] = mapped_column(String)
-    business_impact_usd: Mapped[float] = mapped_column(Float)
     internet_facing: Mapped[bool] = mapped_column(Boolean)
-    software_stack: Mapped[str] = mapped_column(Text)
+    owner: Mapped[str | None] = mapped_column(String, nullable=True)
+    loss_low_inr: Mapped[float | None] = mapped_column(Float, nullable=True)
+    loss_likely_inr: Mapped[float | None] = mapped_column(Float, nullable=True)
+    loss_high_inr: Mapped[float | None] = mapped_column(Float, nullable=True)
+    source: Mapped[str] = mapped_column(String, default="imported", server_default="imported")
+    # selectin: the software list is loaded with the asset, so it stays readable after the session closes.
+    software: Mapped[list[Software]] = relationship(secondary=asset_software, lazy="selectin", order_by=Software.id)
     ale: Mapped[float] = mapped_column(Float, default=0)
     p50: Mapped[float] = mapped_column(Float, default=0)
     p95: Mapped[float] = mapped_column(Float, default=0)
@@ -59,9 +98,15 @@ class FeedStatus(Base):
 
 
 def asset_cves(asset):
-    """The distinct CVE IDs in an asset's software stack, sorted.
+    """The distinct CVE IDs across an asset's software, sorted.
 
     A CVE listed under two software entries is one weakness, not two, and the order of the list
     must not change any result (R01, fixed in S1-T6).
     """
-    return sorted({cve for software in json.loads(asset.software_stack) for cve in software["cve_ids"]})
+    return sorted({cve for software in asset.software for cve in software.cve_list})
+
+
+def software_view(software):
+    """A software row as plain data for the API and dashboard."""
+    return {"id": software.id, "vendor": software.vendor, "product": software.product,
+            "version": software.version, "cve_ids": software.cve_list}

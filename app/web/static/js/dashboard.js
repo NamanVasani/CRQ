@@ -6,8 +6,8 @@ const FEED_NAMES = { epss: 'EPSS', kev: 'KEV', nvd: 'NVD' };
 const STALE_AFTER_HOURS = 48;
 const TREND_POINTS = 90;
 
-const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
-const moneyShort = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', notation: 'compact', maximumFractionDigits: 1 });
+const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 });
+const moneyShort = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', notation: 'compact', maximumFractionDigits: 1 });
 const percent = new Intl.NumberFormat('en-US', { style: 'percent', maximumFractionDigits: 1 });
 
 const $ = selector => document.querySelector(selector);
@@ -199,7 +199,7 @@ function renderCharts(data) {
     trendChart.update();
   }
   if (curveChart && data.portfolio_curve) {
-    curveChart.data.datasets[0].data = data.portfolio_curve.map(point => ({ x: point.loss_usd, y: point.probability }));
+    curveChart.data.datasets[0].data = data.portfolio_curve.map(point => ({ x: point.loss_inr, y: point.probability }));
     curveChart.update();
   }
 }

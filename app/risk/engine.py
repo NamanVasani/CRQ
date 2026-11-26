@@ -4,6 +4,10 @@ Duplicate or reordered CVEs (R01) cannot change results since S1-T6 (asset_cves)
 use portfolio_summary over the same simulated years (R08, S1-T7). Zero amounts (R02) and negative or
 non-finite amounts (R03) are handled since S1-T5: zero gives zero loss; invalid amounts are
 rejected with a ValueError instead of producing impossible losses.
+
+Since S2-T1 the loss is the asset's own ₹ range (low / likely / high) instead of one US-dollar
+number with fixed 0.25x / 2.5x multipliers. An asset with no estimate yet (all three None) has zero
+loss; the data-quality panel (S2-T5) shows it as missing.
 """
 import hashlib
 import json
@@ -36,12 +40,17 @@ def pert(rng, low, likely, high, size):
     return low + rng.beta(alpha, beta, size) * span
 
 
-def validate_business_impact(asset):
-    impact = asset.business_impact_usd
-    if isinstance(impact, bool) or not isinstance(impact, (int, float)) or not math.isfinite(impact) or impact < 0:
-        raise ValueError(
-            f"Asset {asset.id}: business_impact_usd must be a finite amount of 0 or more, got {impact!r}"
-        )
+def loss_range(asset):
+    """The asset's (low, likely, high) ₹ loss, checked. No estimate at all gives (0, 0, 0)."""
+    values = (asset.loss_low_inr, asset.loss_likely_inr, asset.loss_high_inr)
+    if all(value is None for value in values):
+        return 0.0, 0.0, 0.0
+    for value in values:
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or value < 0:
+            raise ValueError(f"Asset {asset.id}: loss amounts must be finite ₹ amounts of 0 or more, got {values!r}")
+    if not values[0] <= values[1] <= values[2]:
+        raise ValueError(f"Asset {asset.id}: loss amounts must satisfy low <= likely <= high, got {values!r}")
+    return tuple(float(value) for value in values)
 
 
 def simulate_annual_losses(asset, intel, risk_multiplier=1.0):
@@ -51,7 +60,7 @@ def simulate_annual_losses(asset, intel, risk_multiplier=1.0):
     simulated year. The random seed comes from the asset and its inputs, so the same inputs always
     give exactly the same years; summaries, curves and the portfolio all use these same samples.
     """
-    validate_business_impact(asset)
+    low, likely, high = loss_range(asset)
     cves = asset_cves(asset)
     scores = [intel[cve].epss for cve in cves if cve in intel]
     vulnerability = float(np.clip(1 - np.prod([1 - score for score in scores]), 0.01, 0.95))
@@ -65,13 +74,13 @@ def simulate_annual_losses(asset, intel, risk_multiplier=1.0):
     # Unknown CVSS (None) is left out; with no known score the neutral 5.0 is used. A real 0.0 counts.
     cvss_scores = [intel[cve].cvss for cve in cves if cve in intel and intel[cve].cvss is not None]
     severity_scale = 0.75 + (max(cvss_scores, default=5.0) / 20)
-    impact = asset.business_impact_usd * severity_scale
     fingerprint = json.dumps(
         (risk_multiplier, [(cve, intel[cve].epss, intel[cve].cvss, intel[cve].kev) for cve in cves if cve in intel])
     )
     seed = int(hashlib.sha256((asset.id + fingerprint).encode()).hexdigest()[:16], 16)
     rng = np.random.default_rng(seed)
-    primary = pert(rng, impact * 0.25, impact, impact * 2.5, ITERATIONS)
+    primary = pert(rng, low * severity_scale, likely * severity_scale, high * severity_scale, ITERATIONS)
+    impact = likely * severity_scale
     secondary = pert(rng, impact * 0.1, impact * 0.4, impact * 1.2, ITERATIONS)
     annual_loss = rng.poisson(lef, ITERATIONS) * (primary + secondary)
     return {"tef": tef, "vulnerability": vulnerability, "lef": lef}, annual_loss
@@ -81,7 +90,7 @@ def summarize_losses(annual_loss):
     """ALE (mean), P50, P95 and the loss exceedance curve, all from the same simulated years."""
     percentiles = np.percentile(annual_loss, np.arange(0, 101, 10))
     curve = [
-        {"loss_usd": round(float(loss), 2), "probability": round(float(np.mean(annual_loss > loss)), 4)}
+        {"loss_inr": round(float(loss), 2), "probability": round(float(np.mean(annual_loss > loss)), 4)}
         for loss in percentiles
     ]
     return {

@@ -22,7 +22,7 @@ from sqlalchemy.orm import Session
 import app.demo.simulation as simulation
 import app.services.assessment as assessment
 from app.db.migrate import run_migrations
-from app.db.models import Asset
+from app.db.models import Asset, Software
 from app.risk.engine import pert, quantify_risk
 from app.state import demo_overlay
 
@@ -30,11 +30,14 @@ from app.state import demo_overlay
 
 
 def make_asset(cve_groups, tier="critical", impact=500_000.0, internet_facing=True, asset_id="ASSET-1"):
-    """An asset whose software stack has one software entry per list of CVE IDs in cve_groups."""
-    stack = [{"product": f"Product {i}", "version": "1.0", "cve_ids": list(group)} for i, group in enumerate(cve_groups)]
+    """An asset with one software entry per list of CVE IDs in cve_groups.
+
+    Its ₹ loss range is (0.25, 1, 2.5) x impact, the range migration 0004 gives existing assets.
+    """
+    software = [SimpleNamespace(cve_list=list(group)) for group in cve_groups]
     return SimpleNamespace(
-        id=asset_id, criticality_tier=tier, business_impact_usd=impact,
-        internet_facing=internet_facing, software_stack=json.dumps(stack),
+        id=asset_id, criticality_tier=tier, loss_low_inr=impact * 0.25, loss_likely_inr=impact,
+        loss_high_inr=impact * 2.5, internet_facing=internet_facing, software=software,
     )
 
 
@@ -67,7 +70,7 @@ def run(case, cve_groups=None, impact=None):
 
 
 def losses(result):
-    return [result["ale"], result["p50"], result["p95"], *(point["loss_usd"] for point in result["curve"])]
+    return [result["ale"], result["p50"], result["p95"], *(point["loss_inr"] for point in result["curve"])]
 
 
 ONE_CVE = {"cves": ["CVE-2021-44228"], "intel": {"CVE-2021-44228": {"epss": 0.5, "cvss": 10.0, "kev": False}},
@@ -158,9 +161,9 @@ def curve_agrees_with(curve, value, level, tolerance=0.002):
     above it at most that often. P50 uses level 0.5, P95 uses level 0.05.
     """
     for point in curve:
-        if point["loss_usd"] < value and point["probability"] < level - tolerance:
+        if point["loss_inr"] < value and point["probability"] < level - tolerance:
             return False
-        if point["loss_usd"] > value and point["probability"] > level + tolerance:
+        if point["loss_inr"] > value and point["probability"] > level + tolerance:
             return False
     return True
 
@@ -173,7 +176,7 @@ def curve_problems(payload):
             problems.append(f"{asset['id']}: P50 {asset['p50']} does not match its curve")
         if not curve_agrees_with(curve, asset["p95"], 0.05):
             problems.append(f"{asset['id']}: P95 {asset['p95']} does not match its curve")
-        if not curve[0]["loss_usd"] <= asset["ale"] <= curve[-1]["loss_usd"]:
+        if not curve[0]["loss_inr"] <= asset["ale"] <= curve[-1]["loss_inr"]:
             problems.append(f"{asset['id']}: ALE {asset['ale']} is outside its curve")
     return problems
 
@@ -212,11 +215,12 @@ def rare_loss_portfolio(tmp_path, monkeypatch):
         engine = create_engine(url, poolclass=pool.NullPool)
         with Session(engine) as db:
             for i in range(count):
-                db.add(Asset(
+                asset = Asset(
                     id=f"P-{i:02d}", name=f"Asset {i}", asset_type="server", criticality_tier="medium",
-                    business_impact_usd=100_000.0, internet_facing=False,
-                    software_stack=json.dumps([{"product": "X", "version": "1", "cve_ids": [f"CVE-2099-{1000 + i}"]}]),
-                ))
+                    loss_low_inr=25_000.0, loss_likely_inr=100_000.0, loss_high_inr=250_000.0, internet_facing=False,
+                )
+                asset.software = [Software(vendor="", product=f"X{i}", version="1", known_cves=json.dumps([f"CVE-2099-{1000 + i}"]))]
+                db.add(asset)
             db.commit()
         monkeypatch.setattr(assessment, "engine", engine)
         monkeypatch.setattr(assessment, "collect_live_intel",

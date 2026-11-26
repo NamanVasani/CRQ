@@ -1,4 +1,3 @@
-import json
 from types import SimpleNamespace
 
 import numpy as np
@@ -10,9 +9,9 @@ from app.risk.engine import quantify_risk
 
 def test_quantify_risk():
     asset = SimpleNamespace(
-        id="test", criticality_tier="critical", business_impact_usd=500_000,
-        internet_facing=True,
-        software_stack=json.dumps([{"product": "Log4j", "version": "2.14.1", "cve_ids": ["CVE-2021-44228"]}]),
+        id="test", criticality_tier="critical",
+        loss_low_inr=125_000, loss_likely_inr=500_000, loss_high_inr=1_250_000, internet_facing=True,
+        software=[SimpleNamespace(cve_list=["CVE-2021-44228"])],
     )
     intel = {"CVE-2021-44228": SimpleNamespace(epss=0.8, cvss=10.0, kev=True)}
     result = quantify_risk(asset, intel)

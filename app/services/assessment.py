@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 
 from app.clock import utcnow
 from app.config import DATA_MODE, NEW_FLAG_SECONDS
-from app.db.models import Asset, CVEIntel, FeedStatus, asset_cves
+from app.db.models import Asset, CVEIntel, FeedStatus, asset_cves, software_view
 from app.db.session import engine
 from app.intel.feeds import collect_live_intel
 from app.risk.engine import portfolio_summary, quantify_risk, simulate_annual_losses
@@ -119,7 +119,6 @@ def dashboard_payload():
         assets = []
         threats = []
         for row, view in rows:
-            stack = json.loads(row.software_stack)
             flags = [flag for flag in json.loads(view["flags"]) if "event_id" in flag]
             for flag in flags:
                 flag["newly_flagged"] = datetime.fromisoformat(flag["timestamp"]) >= fresh_after
@@ -135,8 +134,10 @@ def dashboard_payload():
             ]
             assets.append({
                 "id": row.id, "name": row.name, "asset_type": row.asset_type,
-                "criticality_tier": row.criticality_tier, "business_impact_usd": row.business_impact_usd,
-                "internet_facing": row.internet_facing, "software_stack": stack, "cves": cves,
+                "criticality_tier": row.criticality_tier, "internet_facing": row.internet_facing,
+                "owner": row.owner, "source": row.source, "loss_low_inr": row.loss_low_inr,
+                "loss_likely_inr": row.loss_likely_inr, "loss_high_inr": row.loss_high_inr,
+                "software": [software_view(software) for software in row.software], "cves": cves,
                 "ale": view["ale"], "p50": view["p50"], "p95": view["p95"], "tef": view["tef"],
                 "vulnerability": view["vulnerability"], "lef": view["lef"],
                 "loss_exceedance_curve": json.loads(view["exceedance_curve"]), "flags": flags,

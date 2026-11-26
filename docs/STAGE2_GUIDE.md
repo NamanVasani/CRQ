@@ -41,7 +41,7 @@ After each task you get a short report: what the task is, what was done, and whi
 
 | Task | What | Who | Status |
 |---|---|---|---|
-| S2-T1 | New inventory tables (migration) | Claude builds · you check | ⬜ |
+| S2-T1 | New inventory tables (migration) | Claude builds · you check | ✅ |
 | S2-T2 | CSV import with template and clear errors | Claude builds · you check | ⬜ |
 | S2-T3 | Inventory screens (add / edit / delete) | Claude builds · you check | ⬜ |
 | S2-T4 | Guided questionnaire ("self-reported") | Claude builds · you check | ⬜ |

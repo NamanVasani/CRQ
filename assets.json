@@ -4,11 +4,27 @@
     "name": "Logistics Customer Portal",
     "asset_type": "web app",
     "criticality_tier": "critical",
-    "business_impact_usd": 6500,
     "internet_facing": true,
-    "software_stack": [
-      {"product": "Apache Log4j", "version": "2.14.1", "cve_ids": ["CVE-2021-44228"]},
-      {"product": "NGINX", "version": "1.24.0", "cve_ids": []}
+    "owner": null,
+    "loss_low_inr": 151693.75,
+    "loss_likely_inr": 606775.0,
+    "loss_high_inr": 1516937.5,
+    "source": "imported",
+    "software": [
+      {
+        "vendor": "",
+        "product": "Apache Log4j",
+        "version": "2.14.1",
+        "cve_ids": [
+          "CVE-2021-44228"
+        ]
+      },
+      {
+        "vendor": "",
+        "product": "NGINX",
+        "version": "1.24.0",
+        "cve_ids": []
+      }
     ]
   },
   {
@@ -16,10 +32,21 @@
     "name": "Partner File Exchange",
     "asset_type": "managed file transfer",
     "criticality_tier": "critical",
-    "business_impact_usd": 9000,
     "internet_facing": true,
-    "software_stack": [
-      {"product": "Progress MOVEit Transfer", "version": "2023.0.0", "cve_ids": ["CVE-2023-34362"]}
+    "owner": null,
+    "loss_low_inr": 210037.5,
+    "loss_likely_inr": 840150.0,
+    "loss_high_inr": 2100375.0,
+    "source": "imported",
+    "software": [
+      {
+        "vendor": "",
+        "product": "Progress MOVEit Transfer",
+        "version": "2023.0.0",
+        "cve_ids": [
+          "CVE-2023-34362"
+        ]
+      }
     ]
   },
   {
@@ -27,10 +54,21 @@
     "name": "Remote Access Gateway",
     "asset_type": "VPN gateway",
     "criticality_tier": "critical",
-    "business_impact_usd": 5200,
     "internet_facing": true,
-    "software_stack": [
-      {"product": "Citrix NetScaler ADC", "version": "13.1", "cve_ids": ["CVE-2023-4966"]}
+    "owner": null,
+    "loss_low_inr": 121355.0,
+    "loss_likely_inr": 485420.0,
+    "loss_high_inr": 1213550.0,
+    "source": "imported",
+    "software": [
+      {
+        "vendor": "",
+        "product": "Citrix NetScaler ADC",
+        "version": "13.1",
+        "cve_ids": [
+          "CVE-2023-4966"
+        ]
+      }
     ]
   },
   {
@@ -38,10 +76,21 @@
     "name": "Corporate Email",
     "asset_type": "email server",
     "criticality_tier": "high",
-    "business_impact_usd": 3800,
     "internet_facing": true,
-    "software_stack": [
-      {"product": "Microsoft Exchange Server", "version": "2019 CU8", "cve_ids": ["CVE-2021-26855"]}
+    "owner": null,
+    "loss_low_inr": 88682.5,
+    "loss_likely_inr": 354730.0,
+    "loss_high_inr": 886825.0,
+    "source": "imported",
+    "software": [
+      {
+        "vendor": "",
+        "product": "Microsoft Exchange Server",
+        "version": "2019 CU8",
+        "cve_ids": [
+          "CVE-2021-26855"
+        ]
+      }
     ]
   },
   {
@@ -49,10 +98,21 @@
     "name": "Engineering Knowledge Base",
     "asset_type": "internal wiki",
     "criticality_tier": "high",
-    "business_impact_usd": 2600,
     "internet_facing": false,
-    "software_stack": [
-      {"product": "Atlassian Confluence Data Center", "version": "8.4.1", "cve_ids": ["CVE-2023-22515"]}
+    "owner": null,
+    "loss_low_inr": 60677.5,
+    "loss_likely_inr": 242710.0,
+    "loss_high_inr": 606775.0,
+    "source": "imported",
+    "software": [
+      {
+        "vendor": "",
+        "product": "Atlassian Confluence Data Center",
+        "version": "8.4.1",
+        "cve_ids": [
+          "CVE-2023-22515"
+        ]
+      }
     ]
   },
   {
@@ -60,10 +120,19 @@
     "name": "Shipment Production Database",
     "asset_type": "database",
     "criticality_tier": "critical",
-    "business_impact_usd": 11000,
     "internet_facing": false,
-    "software_stack": [
-      {"product": "PostgreSQL", "version": "15.6", "cve_ids": []}
+    "owner": null,
+    "loss_low_inr": 256712.5,
+    "loss_likely_inr": 1026850.0,
+    "loss_high_inr": 2567125.0,
+    "source": "imported",
+    "software": [
+      {
+        "vendor": "",
+        "product": "PostgreSQL",
+        "version": "15.6",
+        "cve_ids": []
+      }
     ]
   },
   {
@@ -71,10 +140,19 @@
     "name": "Billing Payment Gateway",
     "asset_type": "payment gateway",
     "criticality_tier": "critical",
-    "business_impact_usd": 780,
     "internet_facing": true,
-    "software_stack": [
-      {"product": "Stripe API", "version": "2024-04", "cve_ids": []}
+    "owner": null,
+    "loss_low_inr": 18203.25,
+    "loss_likely_inr": 72813.0,
+    "loss_high_inr": 182032.5,
+    "source": "imported",
+    "software": [
+      {
+        "vendor": "",
+        "product": "Stripe API",
+        "version": "2024-04",
+        "cve_ids": []
+      }
     ]
   },
   {
@@ -82,10 +160,19 @@
     "name": "Employee Laptop Fleet",
     "asset_type": "employee endpoints",
     "criticality_tier": "high",
-    "business_impact_usd": 420,
     "internet_facing": false,
-    "software_stack": [
-      {"product": "Microsoft Windows 11", "version": "23H2", "cve_ids": []}
+    "owner": null,
+    "loss_low_inr": 9801.75,
+    "loss_likely_inr": 39207.0,
+    "loss_high_inr": 98017.5,
+    "source": "imported",
+    "software": [
+      {
+        "vendor": "",
+        "product": "Microsoft Windows 11",
+        "version": "23H2",
+        "cve_ids": []
+      }
     ]
   },
   {
@@ -93,10 +180,19 @@
     "name": "Customer Document Archive",
     "asset_type": "cloud storage bucket",
     "criticality_tier": "high",
-    "business_impact_usd": 4700,
     "internet_facing": false,
-    "software_stack": [
-      {"product": "Amazon S3", "version": "managed", "cve_ids": []}
+    "owner": null,
+    "loss_low_inr": 109686.25,
+    "loss_likely_inr": 438745.0,
+    "loss_high_inr": 1096862.5,
+    "source": "imported",
+    "software": [
+      {
+        "vendor": "",
+        "product": "Amazon S3",
+        "version": "managed",
+        "cve_ids": []
+      }
     ]
   },
   {
@@ -104,10 +200,19 @@
     "name": "Sales CRM",
     "asset_type": "CRM",
     "criticality_tier": "medium",
-    "business_impact_usd": 140,
     "internet_facing": true,
-    "software_stack": [
-      {"product": "Salesforce", "version": "Spring 2026", "cve_ids": []}
+    "owner": null,
+    "loss_low_inr": 3267.25,
+    "loss_likely_inr": 13069.0,
+    "loss_high_inr": 32672.5,
+    "source": "imported",
+    "software": [
+      {
+        "vendor": "",
+        "product": "Salesforce",
+        "version": "Spring 2026",
+        "cve_ids": []
+      }
     ]
   },
   {
@@ -115,10 +220,19 @@
     "name": "Legacy Finance File Server",
     "asset_type": "legacy file server",
     "criticality_tier": "medium",
-    "business_impact_usd": 1900,
     "internet_facing": false,
-    "software_stack": [
-      {"product": "Windows Server", "version": "2016", "cve_ids": []}
+    "owner": null,
+    "loss_low_inr": 44341.25,
+    "loss_likely_inr": 177365.0,
+    "loss_high_inr": 443412.5,
+    "source": "imported",
+    "software": [
+      {
+        "vendor": "",
+        "product": "Windows Server",
+        "version": "2016",
+        "cve_ids": []
+      }
     ]
   }
 ]
