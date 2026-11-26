@@ -16,6 +16,18 @@ After Stage 3, CRQ knows **which** weaknesses affect the customer. Stage 4 makes
 > **Analogy:** a good CA doesn't just say "your tax is ₹1.2 lakh". They show each line of the calculation,
 > and last year's return stays exactly as filed. Stage 4 brings CRQ to that standard.
 
+## What Stage 3 left you (the starting point)
+
+| Stage 3 gave us | What it means for Stage 4 |
+|---|---|
+| `findings` table: asset → software → CVE → label (`affected`, `possibly_affected`, `not_affected`, `unknown`), with its reason, ranges, source and data date | λ (S4-T1) is built from findings, not from the old hand-typed `known_cves` |
+| The risk maths already counts `affected` and `possibly_affected` | S4-T1 decides how much weight a "possibly" finding gets, and labels that choice |
+| EPSS (chance of exploitation) and KEV (exploited in the wild) are cached per CVE | Natural inputs for the attack rate λ; every number shows its source and date |
+| Software that CRQ can't check (no NVD name, e.g. Tally, Windows 10/11) still uses its hand-typed CVE list | Keep this fallback visible; never let it drop to ₹0 silently |
+| Red Hat packages always stay "possibly affected" (no Red Hat advisories yet) | Treat them like other "possibly" findings |
+| A daily refresh at 03:15 and a `jobs` table | Results change when the data changes, so S4-T4's frozen snapshots must store the data date they used |
+| Tests use recorded feed answers; Playwright drives a hidden browser | Use the same patterns; there is one known slow browser test (S2 dropdown) that may need a retry when the Mac is busy |
+
 ## How we work in this stage
 
 Same as before. Tasks marked 🧪 are maths-heavy: read **What and why** slowly, and ask about anything unclear.
