@@ -9,6 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from app.api import inventory, live, routes
 from app.config import WEB_DIR
 from app.db.seed import seed_assets
+from app.services.refresh import start_scheduler
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 
@@ -17,7 +18,10 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(mess
 async def lifespan(app):
     seed_assets()
     task = asyncio.create_task(live.live_feed_loop())
+    scheduler = start_scheduler()   # daily threat-data refresh (S3-T2)
     yield
+    if scheduler:
+        scheduler.shutdown(wait=False)
     task.cancel()
     try:
         await task

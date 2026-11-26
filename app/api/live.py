@@ -17,7 +17,8 @@ from app.config import DATA_MODE, LOGGER_NAME, WEBSOCKET_SEND_TIMEOUT_SECONDS
 from app.db.models import Asset
 from app.db.session import engine
 from app.demo.simulation import apply_drift, apply_event, baseline_snapshot, build_session_plan, reset_session
-from app.services.assessment import dashboard_payload, refresh_risk
+from app.services.assessment import dashboard_payload
+from app.services.refresh import refresh_now
 from app.state import clients, live_rng, live_rng_start, live_state, poll_status
 
 log = logging.getLogger(LOGGER_NAME)
@@ -59,7 +60,7 @@ async def push_dashboard():
 async def live_feed_loop():
     poll_status["state"] = "refreshing"
     try:
-        errors = await asyncio.to_thread(refresh_risk)
+        errors = await asyncio.to_thread(refresh_now, "startup")   # recorded in the jobs table (S3-T2)
     except Exception as exc:
         log.exception("Risk refresh failed")
         errors = [str(exc)]

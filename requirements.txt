@@ -3,3 +3,4 @@ numpy>=2,<3
 sqlalchemy>=2,<3
 uvicorn[standard]>=0.30,<1
 alembic>=1.13,<2
+apscheduler>=3.10,<4
