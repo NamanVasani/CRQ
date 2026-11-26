@@ -224,3 +224,7 @@ footer { color: var(--faint); font-size: 12.5px; text-align: center; padding-top
 .sw-table .sw-unknown-box input { width: auto; }
 .version-warning { color: var(--warn); font-size: 12.5px; }
 .tag { display: inline-block; font-size: 11px; color: var(--warn); background: var(--warn-bg); border-radius: 6px; padding: 0 6px; margin-left: 6px; }
+
+/* S3-T2: last daily refresh line under the feed chips */
+.last-refresh { margin: .4rem 0 0; font-size: .85rem; color: var(--muted); }
+.last-refresh.is-failed, .last-refresh.is-partial { color: var(--warn); }

@@ -298,7 +298,7 @@ Time assumes about 20 hours a week.
 
 - [x] **S3-T1 · Write feed adapters** for NVD (free API key), OSV.dev, FIRST EPSS and CISA KEV. Each has a cache, back-off and a source date.
   *Done when:* recorded-response tests pass, and offline mode uses the cache with visible dates. 🛠
-- [ ] **S3-T2 · Schedule a daily refresh job** (APScheduler) that records each run in the `jobs` table.
+- [x] **S3-T2 · Schedule a daily refresh job** (APScheduler) that records each run in the `jobs` table.
   *Done when:* a refresh runs daily, and failures are visible with their reason. 🛠
 - [ ] **S3-T3 · Load affected version ranges** from NVD and OSV into `vuln_ranges`.
   *Done when:* Log4j CVE-2021-44228 has the correct range. 🛠

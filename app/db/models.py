@@ -106,6 +106,24 @@ class FeedStatus(Base):
     error: Mapped[str | None] = mapped_column(Text, nullable=True)
 
 
+class Job(Base):
+    """One run of a background job, e.g. the daily threat-data refresh (S3-T2).
+
+    status: "running", "ok", "partial" (some sources failed) or "failed". error: the reason, kept
+    for failed and partial runs so a problem is never silent. trigger: "schedule" or "startup".
+    """
+    __tablename__ = "jobs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    name: Mapped[str] = mapped_column(String)
+    trigger: Mapped[str] = mapped_column(String, default="schedule")
+    started_at: Mapped[str] = mapped_column(String)
+    finished_at: Mapped[str | None] = mapped_column(String, nullable=True)
+    status: Mapped[str] = mapped_column(String, default="running")
+    error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    detail: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+
 def asset_cves(asset):
     """The distinct CVE IDs across an asset's software, sorted.
 

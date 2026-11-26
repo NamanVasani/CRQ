@@ -55,6 +55,16 @@ function renderFeeds() {
   }
 }
 
+function renderLastRefresh() {
+  const job = latest?.last_refresh;
+  const box = $('#last-refresh');
+  if (!job) { box.textContent = 'Last refresh: not yet'; return; }
+  const when = job.finished_at || job.started_at;
+  const reason = job.status === 'ok' ? '' : job.status === 'running' ? ' (running now)' : `: ${job.error || 'no reason recorded'}`;
+  box.textContent = `Last refresh: ${ago(when)} · ${job.status}${reason}`;
+  box.className = `last-refresh is-${job.status}`;
+}
+
 function renderStatus() {
   const chip = $('#status-chip');
   const state = connection === 'open' ? (latest?.poll_status?.state || 'starting') : connection;
@@ -212,6 +222,7 @@ function render(data) {
   $('#demo-badge').hidden = data.data_mode !== 'demo';
   renderStatus();
   renderFeeds();
+  renderLastRefresh();
   renderKpis(data);
   renderCharts(data);
   renderAssets(data);

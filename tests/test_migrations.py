@@ -227,3 +227,17 @@ def test_migration_0005_downgrade_drops_the_columns(tmp_path):
     assert len(table_rows(url, "SELECT * FROM asset_software")) == 12
     command.upgrade(alembic_config(url), "head")
     assert table_rows(url, "SELECT DISTINCT source, version_status FROM asset_software ORDER BY 2") == [("imported", "known"), ("imported", "missing")]
+
+
+def test_migration_0006_creates_and_drops_the_jobs_table(tmp_path):
+    """S3-T2: a new, empty jobs table; existing data is untouched and the downgrade removes it."""
+    url = sqlite_url(tmp_path)
+    make_demo_database(url)
+    run_migrations(url)
+    assert "jobs" in inspect(create_engine(url, poolclass=pool.NullPool)).get_table_names()
+    assert table_rows(url, "SELECT COUNT(*) FROM jobs") == [(0,)]
+    command.downgrade(alembic_config(url), "0005")
+    assert "jobs" not in inspect(create_engine(url, poolclass=pool.NullPool)).get_table_names()
+    assert row_counts(url) == {"assets": 11, "cve_intel": 5}
+    command.upgrade(alembic_config(url), "head")
+    assert not schema_differences(url)

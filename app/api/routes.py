@@ -10,6 +10,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from app.config import WEB_DIR
 from app.services.assessment import dashboard_payload
 from app.services.health import feed_health, liveness, readiness
+from app.services.refresh import recent_jobs
 from app.state import poll_status
 
 router = APIRouter()
@@ -46,3 +47,9 @@ def health_ready():
 @router.get("/health/feeds")
 def health_feeds():
     return feed_health()
+
+
+@router.get("/api/jobs")
+def jobs():
+    """The last 20 background job runs (S3-T2): start, end, result and reason for failure."""
+    return {"jobs": recent_jobs()}

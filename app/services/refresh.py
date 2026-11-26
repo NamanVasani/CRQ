@@ -1,0 +1,120 @@
+"""The daily threat-data refresh job and its timer (S3-T2).
+
+run_refresh_job() runs every refresh step in order and writes one row to the `jobs` table:
+start, end, result and, when something went wrong, the reason. A step that raises does not stop
+the others; the run is then "partial" (some steps worked) or "failed" (none did).
+
+The timer is APScheduler's BackgroundScheduler (free, runs inside CRQ, no extra service). It fires
+once a day at REFRESH_HOUR:REFRESH_MINUTE India time. If CRQ was asleep at that moment, the run
+happens when it wakes (within the grace time), and missed runs are merged into one (coalesce).
+Set CRQ_SCHEDULER=off to switch the timer off (tests never start it).
+"""
+import json
+import logging
+import os
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.clock import utcnow
+from app.config import LOGGER_NAME
+from app.db.models import Job
+from app.db.session import engine
+from app.services import assessment
+
+log = logging.getLogger(LOGGER_NAME)
+
+JOB_NAME = "threat-data-refresh"
+REFRESH_HOUR = int(os.getenv("CRQ_REFRESH_HOUR", "3"))
+REFRESH_MINUTE = int(os.getenv("CRQ_REFRESH_MINUTE", "15"))
+TIMEZONE = "Asia/Kolkata"
+GRACE_SECONDS = 6 * 3600
+MAX_ERROR_LENGTH = 2000
+
+
+def step_scores():
+    """EPSS, KEV and CVSS for the CVEs in use, then the risk maths. Returns error messages."""
+    return assessment.refresh_risk()
+
+
+# (name, function) in order. Later tasks add steps (S3-T3 ranges, S3-T6 findings) before "scores".
+STEPS = [("scores", step_scores)]
+
+
+def _engine():
+    return assessment.engine
+
+
+def run_refresh_job(trigger="schedule"):
+    """Run every step once and record the run. Returns the finished Job's id."""
+    with Session(_engine()) as db:
+        job = Job(name=JOB_NAME, trigger=trigger, started_at=utcnow(), status="running")
+        db.add(job)
+        db.commit()
+        job_id = job.id
+    problems, worked, detail = [], 0, {}
+    for name, step in STEPS:
+        try:
+            errors = step() or []
+        except Exception as exc:   # one broken step must not hide the others
+            log.exception("Refresh step %s failed", name)
+            errors = [f"{name} crashed: {exc}"]
+            detail[name] = "crashed"
+        else:
+            detail[name] = "ok" if not errors else f"{len(errors)} problem(s)"
+            worked += 1
+        problems += [f"{name}: {message}" for message in errors]
+    status = "ok" if not problems else ("failed" if worked == 0 else "partial")
+    with Session(_engine()) as db:
+        job = db.get(Job, job_id)
+        job.finished_at, job.status = utcnow(), status
+        job.error = "; ".join(problems)[:MAX_ERROR_LENGTH] or None
+        job.detail = json.dumps(detail)
+        db.commit()
+    log.info("Threat-data refresh (%s) finished: %s", trigger, status)
+    return job_id
+
+
+def refresh_now(trigger="startup"):
+    """Run the refresh job now and return its problems as a list (empty when everything worked)."""
+    job_id = run_refresh_job(trigger)
+    with Session(_engine()) as db:
+        error = db.get(Job, job_id).error
+    return error.split("; ") if error else []
+
+
+def job_view(job):
+    return {"id": job.id, "name": job.name, "trigger": job.trigger, "started_at": job.started_at,
+            "finished_at": job.finished_at, "status": job.status, "error": job.error,
+            "detail": json.loads(job.detail) if job.detail else {}}
+
+
+def recent_jobs(limit=20):
+    with Session(_engine()) as db:
+        return [job_view(job) for job in db.scalars(select(Job).order_by(Job.id.desc()).limit(limit))]
+
+
+def last_refresh(db):
+    job = db.scalars(select(Job).where(Job.name == JOB_NAME).order_by(Job.id.desc()).limit(1)).first()
+    return job_view(job) if job else None
+
+
+def scheduler_enabled():
+    return os.getenv("CRQ_SCHEDULER", "on").strip().lower() not in ("off", "0", "false", "no")
+
+
+def start_scheduler():
+    """Start the daily timer (or return None when switched off)."""
+    if not scheduler_enabled():
+        log.info("CRQ_SCHEDULER=off: the daily refresh timer is not started")
+        return None
+    from apscheduler.schedulers.background import BackgroundScheduler
+    from apscheduler.triggers.cron import CronTrigger
+
+    scheduler = BackgroundScheduler(timezone=TIMEZONE)
+    scheduler.add_job(run_refresh_job, CronTrigger(hour=REFRESH_HOUR, minute=REFRESH_MINUTE, timezone=TIMEZONE),
+                      id=JOB_NAME, kwargs={"trigger": "schedule"}, coalesce=True, max_instances=1,
+                      misfire_grace_time=GRACE_SECONDS, replace_existing=True)
+    scheduler.start()
+    log.info("Daily threat-data refresh scheduled at %02d:%02d %s", REFRESH_HOUR, REFRESH_MINUTE, TIMEZONE)
+    return scheduler

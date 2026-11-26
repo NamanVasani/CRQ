@@ -128,6 +128,8 @@ def dashboard_payload():
         rows.sort(key=lambda pair: pair[1]["ale"], reverse=True)
         portfolio = portfolio_summary([asset_annual_losses(row, intel) for row, _ in rows])
         feeds = feed_freshness(db)
+        from app.services.refresh import last_refresh   # imported here: refresh imports this module
+        latest_job = last_refresh(db)
         assets = []
         threats = []
         for row, view in rows:
@@ -168,6 +170,7 @@ def dashboard_payload():
         "threats": threats,
         "poll_status": poll_status,
         "feeds": feeds,
+        "last_refresh": latest_job,
         "sequence": live_state["sequence"],
         "generated_at": utcnow(),
     }
