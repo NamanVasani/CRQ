@@ -9,10 +9,9 @@ from alembic import command
 from alembic.autogenerate import compare_metadata
 from alembic.runtime.migration import MigrationContext
 from sqlalchemy import create_engine, inspect, pool, text
-from sqlalchemy.orm import Session
 
 from app.db.migrate import alembic_config, head_revision, run_migrations
-from app.db.models import Asset, Base
+from app.db.models import Base
 
 
 def sqlite_url(tmp_path, name="test.db"):
@@ -43,17 +42,20 @@ def make_demo_database(url):
     engine = create_engine(url, poolclass=pool.NullPool)
     with engine.begin() as conn:
         conn.execute(text("DROP TABLE alembic_version"))
-    with Session(engine) as db:
+    with engine.begin() as conn:  # raw SQL: the 0001 tables differ from today's models
         for i in range(11):
-            db.add(Asset(
-                id=f"A-{i}", name=f"Asset {i}", asset_type="web app", criticality_tier="high",
-                business_impact_usd=1000.0 + i, internet_facing=bool(i % 2),
-                software_stack=json.dumps([{"product": "X", "version": "1", "cve_ids": [f"CVE-2024-{i}"]}]),
-                ale=10.0 * i, p50=5.0, p95=50.0, tef=0.6, vulnerability=0.2, lef=0.12,
-                exceedance_curve="[]", flags="[]", updated_at="2026-11-01T00:00:00+00:00",
-            ))
-        db.commit()
-    with engine.begin() as conn:  # raw SQL: the 0001 table has no cvss_version column
+            # Asset 0 runs two programs; every asset shares product "X" 1, so it must be stored once.
+            stack = [{"product": "X", "version": "1", "cve_ids": [f"CVE-2024-{i}"]}]
+            if i == 0:
+                stack.append({"product": "Y", "version": "", "cve_ids": []})
+            conn.execute(text(
+                "INSERT INTO assets (id, name, asset_type, criticality_tier, business_impact_usd, internet_facing, "
+                "software_stack, ale, p50, p95, tef, vulnerability, lef, exceedance_curve, flags, updated_at) "
+                "VALUES (:id, :name, 'web app', 'high', :usd, :internet, :stack, :ale, 5, 50, 0.6, 0.2, 0.12, "
+                "'[]', '[]', '2026-11-01T00:00:00+00:00')"
+            ), {"id": f"A-{i}", "name": f"Asset {i}", "usd": 1000.0 + i, "internet": i % 2,
+                "stack": json.dumps(stack), "ale": 10.0 * i})
+    with engine.begin() as conn:
         for i in range(5):
             conn.execute(text(
                 "INSERT INTO cve_intel (cve_id, epss, cvss, kev, kev_date_added, updated_at) "
@@ -146,3 +148,47 @@ def test_cvss_zero_from_the_old_code_becomes_unknown(tmp_path):
     with engine.connect() as conn:
         assert conn.execute(text("SELECT cvss FROM cve_intel WHERE cve_id = 'CVE-2024-0'")).scalar() == 0
     engine.dispose()
+
+
+def table_rows(url, sql):
+    engine = create_engine(url, poolclass=pool.NullPool)
+    try:
+        with engine.connect() as conn:
+            return conn.execute(text(sql)).all()
+    finally:
+        engine.dispose()
+
+
+def test_migration_0004_moves_assets_into_inventory_tables(tmp_path):
+    """S2-T1: every old asset, its ₹ loss range and its software survive the move."""
+    url = sqlite_url(tmp_path)
+    make_demo_database(url)
+    run_migrations(url)
+    assets = {row[0]: row[1:] for row in table_rows(
+        url, "SELECT id, loss_low_inr, loss_likely_inr, loss_high_inr, source, owner FROM assets")}
+    assert len(assets) == 11
+    # $1,000 x 93.35 = ₹93,350 likely; low 0.25x, high 2.5x (the old maths' multipliers).
+    assert assets["A-0"] == (23_337.5, 93_350.0, 233_375.0, "imported", None)
+    assert assets["A-10"][1] == pytest.approx(1010 * 93.35)
+    software = table_rows(url, "SELECT vendor, product, version, known_cves FROM software ORDER BY id")
+    assert len(software) == 2                     # "X 1" stored once although 11 assets run it
+    assert software[0][:3] == ("", "X", "1")
+    assert json.loads(software[0][3]) == sorted(f"CVE-2024-{i}" for i in range(11))
+    assert software[1][:3] == ("", "Y", None)     # an empty version becomes "not known"
+    links = table_rows(url, "SELECT asset_id, software_id FROM asset_software")
+    assert len(links) == 12
+    columns = {c["name"] for c in inspect(create_engine(url, poolclass=pool.NullPool)).get_columns("assets")}
+    assert not {"business_impact_usd", "software_stack"} & columns
+
+
+def test_migration_0004_downgrade_restores_the_old_columns(tmp_path):
+    url = sqlite_url(tmp_path)
+    make_demo_database(url)
+    run_migrations(url)
+    command.downgrade(alembic_config(url), "0003")
+    rows = dict(table_rows(url, "SELECT id, business_impact_usd FROM assets"))
+    assert rows["A-0"] == 1000.0
+    stack = json.loads(table_rows(url, "SELECT software_stack FROM assets WHERE id = 'A-0'")[0][0])
+    assert [item["product"] for item in stack] == ["X", "Y"]
+    command.upgrade(alembic_config(url), "head")
+    assert len(table_rows(url, "SELECT * FROM asset_software")) == 12

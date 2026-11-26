@@ -63,10 +63,11 @@ def test_cvss_failed_download_keeps_the_previous_score(stored_db, monkeypatch):
 
 def test_cvss_unknown_score_uses_the_neutral_default_in_the_maths():
     asset = SimpleNamespace(
-        id="A", criticality_tier="high", business_impact_usd=100_000.0, internet_facing=True,
-        software_stack=json.dumps([{"product": "X", "version": "1", "cve_ids": ["CVE-1"]}]),
+        id="A", criticality_tier="high", internet_facing=True,
+        loss_low_inr=25_000.0, loss_likely_inr=100_000.0, loss_high_inr=250_000.0,
+        software=[SimpleNamespace(cve_list=["CVE-1"])],
     )
     unknown = quantify_risk(asset, {"CVE-1": SimpleNamespace(epss=0.3, cvss=None, kev=False)})
     neutral = quantify_risk(asset, {"CVE-1": SimpleNamespace(epss=0.3, cvss=5.0, kev=False)})
     assert unknown["ale"] > 0
-    assert unknown["curve"][-1]["loss_usd"] == pytest.approx(neutral["curve"][-1]["loss_usd"], rel=0.25)
+    assert unknown["curve"][-1]["loss_inr"] == pytest.approx(neutral["curve"][-1]["loss_inr"], rel=0.25)

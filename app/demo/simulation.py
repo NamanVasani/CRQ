@@ -88,8 +88,8 @@ def build_session_plan(rng, asset_ids):
 
 def apply_drift(item, anchors):
     with Session(engine) as db:
-        impacts = {asset.id: asset.business_impact_usd for asset in db.scalars(select(Asset))}
-    max_impact = max(impacts.values())
+        impacts = {asset.id: asset.loss_likely_inr or 0.0 for asset in db.scalars(select(Asset))}
+    max_impact = max(impacts.values(), default=0.0) or 1.0
     for asset_id, impact in impacts.items():
         values = demo_overlay["assets"][asset_id]
         amplitude = impact * (0.00018 + 0.00012 * impact / max_impact)
@@ -100,7 +100,7 @@ def apply_drift(item, anchors):
         ratio = values["ale"] / previous
         values["p50"], values["p95"] = round(values["p50"] * ratio, 2), round(values["p95"] * ratio, 2)
         values["exceedance_curve"] = json.dumps([
-            {"loss_usd": round(point["loss_usd"] * ratio, 2), "probability": point["probability"]}
+            {"loss_inr": round(point["loss_inr"] * ratio, 2), "probability": point["probability"]}
             for point in json.loads(values["exceedance_curve"])
         ])
         values["scale"] *= ratio

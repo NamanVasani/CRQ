@@ -9,6 +9,7 @@ from app.config import LOGGER_NAME, ROOT
 from app.db.migrate import run_migrations
 from app.db.models import Asset
 from app.db.session import engine
+from app.inventory.store import get_or_create_software
 
 log = logging.getLogger(LOGGER_NAME)
 
@@ -19,7 +20,12 @@ def seed_assets():
         if db.scalar(select(Asset.id).limit(1)):
             return
         for item in json.loads((ROOT / "assets.json").read_text()):
-            stack = item.pop("software_stack")
-            db.add(Asset(**item, software_stack=json.dumps(stack)))
+            software = item.pop("software")
+            asset = Asset(**item)
+            asset.software = [
+                get_or_create_software(db, s["vendor"], s["product"], s["version"], s["cve_ids"]) for s in software
+            ]
+            db.add(asset)
+            db.flush()   # so the next asset finds software rows created by this one
         db.commit()
         log.info("Seeded Evergreen Infotech Solutions asset registry")
