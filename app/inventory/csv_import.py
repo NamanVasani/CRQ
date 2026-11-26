@@ -14,7 +14,7 @@ import io
 from sqlalchemy import func, select
 
 from app.db.models import Asset
-from app.inventory.store import get_or_create_software, new_asset_id
+from app.inventory.store import get_or_create_software, new_asset_id, tag_links
 from app.inventory.validation import software_key, validate_asset, validate_software
 
 MAX_BYTES = 1_000_000
@@ -154,6 +154,7 @@ def import_csv(db, raw):
         asset.software = [get_or_create_software(db, s["vendor"], s["product"], s["version"]) for s in entry["software"]]
         db.add(asset)
         db.flush()
+        tag_links(db, asset.id, "imported")
         result.assets += 1
         result.software_rows += len(entry["software"])
     db.commit()

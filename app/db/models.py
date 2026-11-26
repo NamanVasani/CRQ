@@ -7,6 +7,9 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 # Where an asset's details came from (S2): a CSV file, the inventory screen, or the guided
 # questionnaire. "self-reported" means the customer guessed, so later stages treat it as less certain.
 ASSET_SOURCES = ("imported", "manual", "self-reported")
+# How sure we are of a software item's version on one asset (S2-T6): "known" (a version is given),
+# "owner_unknown" (the owner chose "I don't know") or "missing" (left blank, e.g. in a CSV).
+VERSION_STATUSES = ("known", "owner_unknown", "missing")
 
 
 class Base(DeclarativeBase):
@@ -14,11 +17,17 @@ class Base(DeclarativeBase):
 
 
 # Which software is on which asset (many-to-many, S2-T1). Deleting an asset removes its links.
+# Per link (S2-T6): where it came from (one of ASSET_SOURCES), its version status (VERSION_STATUSES)
+# and whether the product is in the local catalogue. A new link starts with these empty (NULL);
+# app.inventory.store.tag_links fills them in straight after saving.
 asset_software = Table(
     "asset_software",
     Base.metadata,
     Column("asset_id", String, ForeignKey("assets.id", ondelete="CASCADE"), primary_key=True),
     Column("software_id", Integer, ForeignKey("software.id", ondelete="CASCADE"), primary_key=True),
+    Column("source", String, nullable=True),
+    Column("version_status", String, nullable=True),
+    Column("in_catalogue", Boolean, nullable=True),
 )
 
 

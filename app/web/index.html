@@ -115,6 +115,30 @@
           </table>
         </div>
 
+        <div class="inv-toolbar sw-toolbar">
+          <h3 class="sub-head">Software on your assets</h3>
+          <button type="button" id="sw-add" class="button">+ Add software</button>
+        </div>
+        <p class="hint">One row per program on one asset. Start typing a name to see suggestions; not in the list? Just type it. CRQ never fills in a version for you: pick one, type one, or tick "I don't know my version".</p>
+        <div class="sw-filters">
+          <input id="sw-search" type="search" placeholder="Search programs, companies, assets…" aria-label="Search software">
+          <select id="sw-asset-filter" aria-label="Show software on"><option value="">All assets</option></select>
+        </div>
+        <datalist id="catalogue-list"></datalist>
+        <div class="table-wrap">
+          <table class="inv-table sw-table">
+            <thead><tr><th>Asset</th><th>Vendor</th><th>Software</th><th>Version</th><th>Data source</th><th></th></tr></thead>
+            <tbody id="sw-rows"></tbody>
+            <tbody id="sw-new-rows"></tbody>
+          </table>
+        </div>
+        <div id="sw-new-actions" class="form-actions" hidden>
+          <button type="button" id="sw-add-another" class="button button-small">+ Add another</button>
+          <button type="button" id="sw-save-all" class="button button-primary">Save all</button>
+          <button type="button" id="sw-cancel" class="button">Cancel</button>
+        </div>
+        <div id="sw-messages" class="import-result" aria-live="polite"></div>
+
         <form id="asset-form" class="asset-form" hidden>
           <h3 class="sub-head" id="asset-form-title">Add asset</h3>
           <div class="form-grid">

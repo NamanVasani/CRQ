@@ -3,7 +3,8 @@
 Each question has fixed answers in plain words. An answer other than "no" creates one asset with
 its software, labelled "self-reported": the customer's own description, less certain than an
 imported list (later stages use the label). "I don't know" for a version is fine: the software is
-saved with an unknown version and a warning. No loss estimate is asked here; the data-quality
+saved with an unknown version and a warning. A version is saved only when the owner chose one; CRQ
+never assumes one (S2-T6: Tally.ERP 9 used to be saved as "6.6"). No loss estimate is asked here; the data-quality
 panel (S2-T5) shows what is still missing.
 
 Answers are checked by the same rules as the CSV import and the inventory screens, and saved all
@@ -22,7 +23,7 @@ QUESTIONS = (
             ("no", "No, we don't use Tally", None),
             ("prime5", "TallyPrime 5.x", ("Tally Solutions", "TallyPrime", "5")),
             ("prime4", "TallyPrime 4.x", ("Tally Solutions", "TallyPrime", "4")),
-            ("erp9", "Tally.ERP 9 (older)", ("Tally Solutions", "Tally.ERP 9", "6.6")),
+            ("erp9", "Tally.ERP 9 (older)", ("Tally Solutions", "Tally.ERP 9", None)),
             (UNKNOWN, "Yes, but I don't know the version", ("Tally Solutions", "TallyPrime", None)),
         ),
     },
@@ -128,14 +129,14 @@ def answer_question(db, answers):
         if problems:
             errors += [f"{question['asset']['name']}: {problem}" for problem in problems]
             continue
-        planned.append(data)
+        planned.append((data, {(vendor.lower(), product.lower())} if value == UNKNOWN else set()))
         warnings += [f"{question['asset']['name']}: {note}" for note in notes]
     if not errors and not planned:
         return {"ok": True, "created": [], "errors": [], "warnings": ["nothing to add: every answer was \"no\""]}
     if errors:
         return {"ok": False, "created": [], "errors": errors, "warnings": warnings}
     created = []
-    for data in planned:
-        asset, problems, _ = editing.save_asset(db, data, source="self-reported")
+    for data, owner_unknown in planned:
+        asset, problems, _ = editing.save_asset(db, data, source="self-reported", owner_unknown=owner_unknown)
         created.append(asset["name"])
     return {"ok": True, "created": created, "errors": [], "warnings": warnings}

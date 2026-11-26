@@ -5,7 +5,7 @@ Uses the same checks as the CSV import (app.inventory.validation), so both alway
 from sqlalchemy import func, select
 
 from app.db.models import Asset, software_view
-from app.inventory.store import get_or_create_software, new_asset_id
+from app.inventory.store import get_or_create_software, new_asset_id, tag_links
 from app.inventory.validation import software_key, validate_asset, validate_software
 
 MAX_SOFTWARE_PER_ASSET = 200
@@ -52,10 +52,11 @@ def check(db, data, asset_id=None):
     return details, software, errors, warnings
 
 
-def save_asset(db, data, asset_id=None, source="manual"):
+def save_asset(db, data, asset_id=None, source="manual", owner_unknown=()):
     """Create (asset_id None) or update an asset. Returns (asset details or None, errors, warnings).
 
     Editing keeps the asset's original source label: a self-reported asset stays self-reported.
+    owner_unknown: (vendor, product) pairs, lower case, the owner said "I don't know" the version of.
     """
     asset = None
     if asset_id:
@@ -71,6 +72,7 @@ def save_asset(db, data, asset_id=None, source="manual"):
     for field, value in details.items():
         setattr(asset, field, value)
     asset.software = [get_or_create_software(db, s["vendor"], s["product"], s["version"]) for s in software]
+    tag_links(db, asset.id, asset.source, owner_unknown)
     db.commit()
     return asset_details(asset), [], warnings
 

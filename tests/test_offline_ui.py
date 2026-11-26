@@ -5,7 +5,8 @@ import re
 from app.config import WEB_DIR
 from app.main import app
 
-PAGE_FILES = [WEB_DIR / "index.html", WEB_DIR / "static" / "css" / "crq.css", WEB_DIR / "static" / "js" / "dashboard.js"]
+PAGE_FILES = [WEB_DIR / "index.html", WEB_DIR / "static" / "css" / "crq.css", WEB_DIR / "static" / "js" / "dashboard.js",
+              WEB_DIR / "static" / "js" / "inventory.js"]
 
 
 def test_offline_page_files_load_nothing_from_the_internet():

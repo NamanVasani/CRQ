@@ -9,7 +9,7 @@ from app.config import LOGGER_NAME, ROOT
 from app.db.migrate import run_migrations
 from app.db.models import Asset
 from app.db.session import engine
-from app.inventory.store import get_or_create_software
+from app.inventory.store import get_or_create_software, tag_links
 
 log = logging.getLogger(LOGGER_NAME)
 
@@ -27,5 +27,6 @@ def seed_assets():
             ]
             db.add(asset)
             db.flush()   # so the next asset finds software rows created by this one
+            tag_links(db, asset.id, asset.source or "imported")
         db.commit()
         log.info("Seeded Evergreen Infotech Solutions asset registry")
