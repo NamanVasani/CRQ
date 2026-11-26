@@ -175,3 +175,21 @@ footer { color: var(--faint); font-size: 12.5px; text-align: center; padding-top
 .import-messages { list-style: none; padding: 0; margin: 6px 0 0; font-family: ui-monospace, monospace; font-size: 12.5px; }
 .import-messages .is-error { color: var(--bad, #b91c1c); }
 .import-messages .is-warning { color: var(--warn, #a16207); }
+.inv-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.inv-table td { vertical-align: top; }
+.inv-actions { white-space: nowrap; text-align: right; }
+.inv-actions .button { margin-left: 6px; }
+.source { font-size: 12px; color: var(--faint); }
+.source.is-self-reported { color: var(--warn, #a16207); }
+.button-small { padding: 3px 10px; font-size: 12px; }
+.button-primary { background: var(--chart-line, #2563eb); border-color: transparent; color: #fff; }
+.button-danger:hover { border-color: var(--bad, #b91c1c); color: var(--bad, #b91c1c); }
+.asset-form { border-top: 1px solid var(--border); margin-top: 14px; padding-top: 10px; }
+.form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px 14px; margin: 8px 0; }
+.form-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--muted); }
+.form-grid label.check { flex-direction: row; align-items: center; gap: 8px; }
+.asset-form input, .asset-form select { font: inherit; font-size: 13px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: inherit; min-width: 0; }
+.software-rows { display: flex; flex-direction: column; gap: 6px; margin: 6px 0; }
+.software-row { display: grid; grid-template-columns: 1fr 1.4fr 0.8fr auto; gap: 6px; }
+.form-actions { display: flex; gap: 8px; margin-top: 12px; }
+@media (max-width: 600px) { .software-row { grid-template-columns: 1fr 1fr; } }

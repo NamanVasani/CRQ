@@ -1,0 +1,84 @@
+"""Adding, editing and deleting assets from the inventory screens (S2-T3).
+
+Uses the same checks as the CSV import (app.inventory.validation), so both always agree.
+"""
+from sqlalchemy import func, select
+
+from app.db.models import Asset, software_view
+from app.inventory.store import get_or_create_software, new_asset_id
+from app.inventory.validation import software_key, validate_asset, validate_software
+
+MAX_SOFTWARE_PER_ASSET = 200
+
+
+def asset_details(asset):
+    return {
+        "id": asset.id, "name": asset.name, "asset_type": asset.asset_type,
+        "criticality_tier": asset.criticality_tier, "internet_facing": asset.internet_facing,
+        "owner": asset.owner, "loss_low_inr": asset.loss_low_inr, "loss_likely_inr": asset.loss_likely_inr,
+        "loss_high_inr": asset.loss_high_inr, "source": asset.source,
+        "software": [software_view(software) for software in asset.software],
+    }
+
+
+def list_inventory(db):
+    return [asset_details(asset) for asset in db.scalars(select(Asset).order_by(func.lower(Asset.name)))]
+
+
+def check(db, data, asset_id=None):
+    """Validate one asset and its software list. Returns (details, software, errors, warnings)."""
+    details, errors, warnings = validate_asset(data)
+    software, seen = [], set()
+    items = data.get("software") or []
+    if not isinstance(items, list) or len(items) > MAX_SOFTWARE_PER_ASSET:
+        return details, [], errors + [f"software must be a list of at most {MAX_SOFTWARE_PER_ASSET} items"], warnings
+    for number, item in enumerate(items, start=1):
+        clean, item_errors, item_warnings = validate_software(item if isinstance(item, dict) else {})
+        errors += [f"software {number}: {message}" for message in item_errors]
+        warnings += item_warnings
+        if clean is None:
+            continue
+        if software_key(clean) in seen:
+            errors.append(f"software {number}: {clean['product']} is listed twice")
+            continue
+        seen.add(software_key(clean))
+        software.append(clean)
+    if details["name"]:
+        query = select(Asset.id).where(func.lower(Asset.name) == details["name"].lower())
+        if asset_id:
+            query = query.where(Asset.id != asset_id)
+        if db.scalar(query):
+            errors.append(f"an asset named \"{details['name']}\" already exists")
+    return details, software, errors, warnings
+
+
+def save_asset(db, data, asset_id=None, source="manual"):
+    """Create (asset_id None) or update an asset. Returns (asset details or None, errors, warnings).
+
+    Editing keeps the asset's original source label: a self-reported asset stays self-reported.
+    """
+    asset = None
+    if asset_id:
+        asset = db.get(Asset, asset_id)
+        if asset is None:
+            return None, ["asset not found"], []
+    details, software, errors, warnings = check(db, data, asset_id)
+    if errors:
+        return None, errors, warnings
+    if asset is None:
+        asset = Asset(id=new_asset_id(), source=source)
+        db.add(asset)
+    for field, value in details.items():
+        setattr(asset, field, value)
+    asset.software = [get_or_create_software(db, s["vendor"], s["product"], s["version"]) for s in software]
+    db.commit()
+    return asset_details(asset), [], warnings
+
+
+def delete_asset(db, asset_id):
+    asset = db.get(Asset, asset_id)
+    if asset is None:
+        return False
+    db.delete(asset)
+    db.commit()
+    return True

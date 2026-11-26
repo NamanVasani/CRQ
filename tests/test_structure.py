@@ -15,6 +15,7 @@ def test_dashboard_page_and_seed_file_exist():
 
 def test_public_api_paths():
     assert sorted(app.openapi()["paths"]) == [
-        "/api/dashboard", "/api/inventory/import", "/api/inventory/template.csv",
+        "/api/dashboard", "/api/inventory", "/api/inventory/assets", "/api/inventory/assets/{asset_id}",
+        "/api/inventory/import", "/api/inventory/template.csv",
         "/health", "/health/feeds", "/health/live", "/health/ready",
     ]
