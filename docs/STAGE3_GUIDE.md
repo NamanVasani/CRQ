@@ -38,6 +38,7 @@ Today the CVE list per software item is still typed by hand (`software.known_cve
 | The 11 old Evergreen assets have **no vendor** (blank) | The name matcher (S3-T5) must work from the product name alone |
 | Self-reported rows have rough versions ("TallyPrime 5", "Windows 10") | A rough version that falls inside a range is labelled `possibly_affected`, not `affected` |
 | Cloud services use the version `cloud` (Microsoft 365, Razorpay …) | The provider patches these. They are not version-matched: label them `unknown`, with that reason |
+| Local software catalogue (S2-T6) with aliases; rows marked `in_catalogue` | S3-T5 links catalogue entries to NVD product names (CPE); rows typed by hand go through the name matcher |
 | Data-quality panel (S2-T5) | S3-T6 adds "unconfirmed matches" (`possibly_affected` + `unknown`) to it |
 | Money is in ₹ (₹93.35 per US$ for the old data) | No change; matching doesn't touch money |
 | Tests call route functions directly; Playwright drives a hidden browser | Use the same patterns. Feed tests use recorded answers (S3-T1) |
