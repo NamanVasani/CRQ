@@ -215,15 +215,24 @@ Click a finding in the browser and read its evidence.
 
 ## Gate G3: Stage 3 is complete when ALL are true
 
-- [ ] At least **30 version test cases** pass
-- [ ] Nothing unknown is labelled safe (a test proves it)
-- [ ] Works **offline from cache**, with data dates visible
-- [ ] Every finding shows its evidence
-- [ ] The daily refresh runs and failures show their reason
-- [ ] The app still starts with `.venv/bin/python run.py` on 127.0.0.1:8002
-- [ ] Everything is merged through PRs (private repo, no API key in Git)
+- [x] At least **30 version test cases** pass
+- [x] Nothing unknown is labelled safe (a test proves it)
+- [x] Works **offline from cache**, with data dates visible
+- [x] Every finding shows its evidence
+- [x] The daily refresh runs and failures show their reason
+- [x] The app still starts with `.venv/bin/python run.py` on 127.0.0.1:8002
+- [x] Everything is merged through PRs (private repo, no API key in Git)
 
 When all are ticked, say **"Stage 3 done, please verify"**.
+
+**✅ Gate G3 passed on 27 Nov 2026:**
+- **Tests:** 248 pass, including 42 version cases and the test that nothing unknown is ever labelled safe.
+- **Real data:** `evergreen.db` was backed up to `backups/2026-11-27-before-stage3/`, then migrated from 0003 to 0008 on start.
+- **First refresh:** the refresh that runs on start worked. It loaded 9,302 version ranges and 644 checked matches; 288 of those are findings (138 affected, 148 possibly affected, 2 unknown). Every finding shows its evidence (reason, source, data date).
+- **App:** reports "ready" on 127.0.0.1:8002.
+- **Repo:** private, with no API key, `.env` or database file in Git.
+
+Next: `docs/STAGE4_GUIDE.md`.
 
 ## What you can say in interviews after Stage 3
 

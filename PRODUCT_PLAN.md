@@ -1,6 +1,6 @@
 # CRQ: product architecture and build plan (₹0, Option A)
 
-**Status:** Stage 2 done (Gate G2 passed 2026-11-26). Stage 3 next; see docs/STAGE3_GUIDE.md. Written 19 November 2026.
+**Status:** Stage 3 done (Gate G3 passed 2026-11-27). Stage 4 next; see docs/STAGE4_GUIDE.md. Written 19 November 2026.
 **Budget:** ₹0 cash. Every tool is free or open source. Payment fees (Razorpay) apply only when a customer pays.
 **Local address:** http://127.0.0.1:8002. **Start command:** `.venv/bin/python run.py`. Both stay fixed (see `../.cursor/rules/local-ports.mdc`).
 
@@ -311,7 +311,7 @@ Time assumes about 20 hours a week.
 - [x] **S3-T7 · Add OS-package handling.** Ubuntu, Debian and Red Hat style versions become `possibly_affected` unless a distro advisory confirms them.
   *Done when:* the backport fixture is labelled "possibly". 🛠
 
-**Gate G3:** at least 30 version test cases pass · nothing unknown is labelled safe · works offline from cache.
+**Gate G3 ✅ passed 2026-11-27:** at least 30 version test cases pass · nothing unknown is labelled safe · works offline from cache.
 
 ---
 
