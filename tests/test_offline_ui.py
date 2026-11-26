@@ -16,7 +16,8 @@ def test_offline_page_files_load_nothing_from_the_internet():
 def test_offline_every_local_file_the_page_uses_exists():
     page = (WEB_DIR / "index.html").read_text()
     used = re.findall(r'(?:src|href)="(/static/[^"]+)"', page)
-    assert sorted(used) == ["/static/css/crq.css", "/static/js/dashboard.js", "/static/vendor/chart.umd.js"]
+    assert sorted(used) == ["/static/css/crq.css", "/static/js/dashboard.js", "/static/js/inventory.js",
+                            "/static/vendor/chart.umd.js"]
     for url in used:
         assert (WEB_DIR / url.removeprefix("/")).is_file()
 

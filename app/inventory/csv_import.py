@@ -1,0 +1,160 @@
+"""CSV import with a downloadable template (S2-T2).
+
+One CSV row = one asset + one program on it. An asset with three programs takes three rows with
+the same asset details; an asset with no software takes one row with the software columns empty.
+Row numbers in messages are spreadsheet row numbers (the header is row 1).
+
+All or nothing: if any row has an ERROR, nothing is saved. WARNINGS never block the import.
+Cells are stored as plain text; they are never run as formulas here, and S7-T6 makes them
+harmless when CRQ exports them again.
+"""
+import csv
+import io
+
+from sqlalchemy import func, select
+
+from app.db.models import Asset
+from app.inventory.store import get_or_create_software, new_asset_id
+from app.inventory.validation import software_key, validate_asset, validate_software
+
+MAX_BYTES = 1_000_000
+MAX_ROWS = 5_000
+
+ASSET_COLUMNS = ("asset_name", "asset_type", "criticality", "internet_facing", "owner",
+                 "loss_low_inr", "loss_likely_inr", "loss_high_inr")
+SOFTWARE_COLUMNS = ("vendor", "product", "version")
+COLUMNS = ASSET_COLUMNS + SOFTWARE_COLUMNS
+REQUIRED_COLUMNS = ("asset_name", "asset_type", "criticality", "internet_facing", "product")
+
+TEMPLATE_ROWS = (
+    ("Office website", "web app", "high", "yes", "Priya", "200000", "500000", "2000000", "WordPress", "WordPress", "6.4.2"),
+    ("Office website", "web app", "high", "yes", "Priya", "200000", "500000", "2000000", "Apache", "HTTP Server", "2.4.58"),
+    ("Accounts PC", "desktop", "critical", "no", "Ramesh", "100000", "300000", "1500000", "Tally Solutions", "TallyPrime", ""),
+)
+
+
+def template_csv():
+    out = io.StringIO()
+    writer = csv.writer(out, lineterminator="\r\n")
+    writer.writerow(COLUMNS)
+    writer.writerows(TEMPLATE_ROWS)
+    return out.getvalue()
+
+
+class ImportResult:
+    def __init__(self):
+        self.errors, self.warnings = [], []
+        self.assets, self.software_rows = 0, 0
+
+    def error(self, row, message):
+        self.errors.append({"row": row, "message": message})
+
+    def warning(self, row, message):
+        self.warnings.append({"row": row, "message": message})
+
+    def as_dict(self):
+        return {"ok": not self.errors, "imported_assets": self.assets if not self.errors else 0,
+                "imported_software": self.software_rows if not self.errors else 0,
+                "errors": self.errors, "warnings": self.warnings}
+
+
+def read_rows(raw, result):
+    """Decode and split the file. Returns a list of (row number, dict), or None on a file-level error."""
+    if len(raw) > MAX_BYTES:
+        result.error(None, f"file is bigger than {MAX_BYTES // 1_000_000} MB")
+        return None
+    try:
+        content = raw.decode("utf-8-sig")   # utf-8-sig: Excel's "CSV UTF-8" adds an invisible marker
+    except UnicodeDecodeError:
+        result.error(None, "file is not UTF-8 text; in Excel use Save As → \"CSV UTF-8\"")
+        return None
+    if "\x00" in content:
+        result.error(None, "file is not a CSV text file")
+        return None
+    try:
+        lines = list(csv.reader(io.StringIO(content, newline="")))
+    except csv.Error as problem:
+        result.error(None, f"file is not valid CSV ({problem})")
+        return None
+    if not lines or not any(cell.strip() for cell in lines[0]):
+        result.error(None, "file is empty; download the template and fill it in")
+        return None
+    header = [cell.strip().lower() for cell in lines[0]]
+    missing = [column for column in REQUIRED_COLUMNS if column not in header]
+    if missing:
+        result.error(1, f"missing column(s): {', '.join(missing)}; use the template's header row")
+        return None
+    unknown = [column for column in header if column and column not in COLUMNS]
+    if unknown:
+        result.warning(1, f"unknown column(s) ignored: {', '.join(unknown)}")
+    rows = []
+    for number, cells in enumerate(lines[1:], start=2):
+        if not any(cell.strip() for cell in cells):
+            continue   # blank line
+        if len(cells) > len(header):
+            result.error(number, f"has {len(cells)} cells but the header has {len(header)} columns")
+            continue
+        rows.append((number, {column: cells[i] if i < len(cells) else "" for i, column in enumerate(header)}))
+    if len(rows) > MAX_ROWS:
+        result.error(None, f"file has {len(rows)} rows; the limit is {MAX_ROWS:,}")
+        return None
+    if not rows and not result.errors:
+        result.error(None, "file has a header but no data rows")
+    return rows
+
+
+def import_csv(db, raw):
+    """Validate the whole file; save everything only if there are no errors. Returns the result dict."""
+    result = ImportResult()
+    rows = read_rows(raw, result)
+    if rows is None:
+        return result.as_dict()
+
+    existing = {name.lower() for name in db.scalars(select(func.lower(Asset.name)))}
+    assets = {}        # lower-case name -> {"row", "details", "software": [...]}
+    seen_software = {}  # (asset, vendor, product, version) -> first row
+    for number, row in rows:
+        details, errors, warnings = validate_asset({
+            "name": row.get("asset_name"), "asset_type": row.get("asset_type"),
+            "criticality_tier": row.get("criticality"), "internet_facing": row.get("internet_facing"),
+            "owner": row.get("owner"), "loss_low_inr": row.get("loss_low_inr"),
+            "loss_likely_inr": row.get("loss_likely_inr"), "loss_high_inr": row.get("loss_high_inr"),
+        })
+        software, software_errors, software_warnings = validate_software(row)
+        for message in errors + software_errors:
+            result.error(number, message)
+        if errors or software_errors:
+            continue
+        key = details["name"].lower()
+        if key in existing:
+            result.error(number, f"asset \"{details['name']}\" is already in the inventory")
+            continue
+        if key not in assets:
+            assets[key] = {"row": number, "details": details, "software": []}
+            for message in warnings:
+                result.warning(number, message)
+        elif assets[key]["details"] != details:
+            result.error(number, f"details of \"{details['name']}\" differ from row {assets[key]['row']} "
+                                 "(type, criticality, internet_facing, owner and losses must be the same on every row of one asset)")
+            continue
+        for message in software_warnings:
+            result.warning(number, message)
+        if software is not None:
+            duplicate = (key, *software_key(software))
+            if duplicate in seen_software:
+                result.error(number, f"duplicate of row {seen_software[duplicate]}")
+                continue
+            seen_software[duplicate] = number
+            assets[key]["software"].append(software)
+
+    if result.errors:
+        return result.as_dict()
+    for entry in assets.values():
+        asset = Asset(id=new_asset_id(), source="imported", **entry["details"])
+        asset.software = [get_or_create_software(db, s["vendor"], s["product"], s["version"]) for s in entry["software"]]
+        db.add(asset)
+        db.flush()
+        result.assets += 1
+        result.software_rows += len(entry["software"])
+    db.commit()
+    return result.as_dict()

@@ -232,6 +232,10 @@ document.addEventListener('DOMContentLoaded', () => {
   makeCharts();
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', recolorCharts);
   fetch('/api/dashboard').then(response => response.json()).then(render).catch(() => {});
+  // inventory.js: after an import or edit, show the new numbers at once.
+  document.addEventListener('crq:inventory-changed', () => {
+    fetch('/api/dashboard').then(response => response.json()).then(render).catch(() => {});
+  });
   connect();
   setInterval(renderFeeds, 30000);   // keep "data from … ago" current
 });

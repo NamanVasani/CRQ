@@ -276,7 +276,7 @@ Time assumes about 20 hours a week.
 
 - [x] **S2-T1 · Build the new tables** (`assets`, `software`, `asset_software`) through a migration. Loss estimates are stored as low / likely / high ₹.
   *Done when:* the migration and model tests pass. 🛠
-- [ ] **S2-T2 · Add CSV import with a downloadable template.** Validate every row and return a clear list of errors (block the import) and warnings (e.g. "row 7: version missing", imported as unknown). Enforce file size and row limits.
+- [x] **S2-T2 · Add CSV import with a downloadable template.** Validate every row and return a clear list of errors (block the import) and warnings (e.g. "row 7: version missing", imported as unknown). Enforce file size and row limits.
   *Done when:* the good, empty, malformed and duplicate fixtures all behave as expected. 🛠
 - [ ] **S2-T3 · Add inventory screens** to add, edit and delete assets and software in the browser.
   *Done when:* a browser test adds an asset end to end. 🛠

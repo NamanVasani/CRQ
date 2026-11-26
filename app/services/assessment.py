@@ -68,16 +68,24 @@ def refresh_risk():
             db.add(record)
         record_feed_status(db, errors, now, len(cve_ids))
         db.commit()
-        intel = {row.cve_id: row for row in db.scalars(select(CVEIntel)).all()}
-
-        for asset in assets:
-            result = quantify_risk(asset, intel)
-            asset.ale, asset.p50, asset.p95 = result["ale"], result["p50"], result["p95"]
-            asset.tef, asset.vulnerability, asset.lef = result["tef"], result["vulnerability"], result["lef"]
-            asset.exceedance_curve = json.dumps(result["curve"])
-            asset.flags, asset.updated_at = "[]", now
-        db.commit()
+        recalculate_risk(db, now)
     return [message for source in FEED_SOURCES for message in errors.get(source, [])]
+
+
+def recalculate_risk(db, now=None):
+    """Recalculate every asset from the threat data already stored (no download), then commit.
+
+    Used after a refresh and after inventory changes (S2), so new or edited assets get numbers at once.
+    """
+    now = now or utcnow()
+    intel = {row.cve_id: row for row in db.scalars(select(CVEIntel)).all()}
+    for asset in db.scalars(select(Asset)).all():
+        result = quantify_risk(asset, intel)
+        asset.ale, asset.p50, asset.p95 = result["ale"], result["p50"], result["p95"]
+        asset.tef, asset.vulnerability, asset.lef = result["tef"], result["vulnerability"], result["lef"]
+        asset.exceedance_curve = json.dumps(result["curve"])
+        asset.flags, asset.updated_at = "[]", now
+    db.commit()
 
 
 def feed_freshness(db):

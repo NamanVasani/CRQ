@@ -1,0 +1,42 @@
+"""Inventory API (S2): CSV template and import.
+
+POST /api/inventory/import takes the CSV file as the raw request body (the browser sends the
+file directly), with ?filename=… so only .csv files are accepted. The body is read in pieces and
+refused as soon as it passes the size limit.
+"""
+from fastapi import APIRouter, Request
+from fastapi.responses import JSONResponse, Response
+from sqlalchemy.orm import Session
+
+from app.db.session import engine
+from app.inventory import csv_import
+from app.services.assessment import recalculate_risk
+
+router = APIRouter(prefix="/api/inventory")
+
+
+@router.get("/template.csv")
+def csv_template():
+    return Response(csv_import.template_csv(), media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": 'attachment; filename="crq-inventory-template.csv"'})
+
+
+def refused(message, status):
+    return JSONResponse({"ok": False, "imported_assets": 0, "imported_software": 0,
+                         "errors": [{"row": None, "message": message}], "warnings": []}, status_code=status)
+
+
+@router.post("/import")
+async def import_inventory(request: Request, filename: str = ""):
+    if not filename.lower().endswith(".csv"):
+        return refused("only .csv files can be imported", 415)
+    raw = bytearray()
+    async for chunk in request.stream():
+        raw.extend(chunk)
+        if len(raw) > csv_import.MAX_BYTES:
+            return refused(f"file is bigger than {csv_import.MAX_BYTES // 1_000_000} MB", 413)
+    with Session(engine) as db:
+        result = csv_import.import_csv(db, bytes(raw))
+        if result["ok"]:
+            recalculate_risk(db)
+    return JSONResponse(result, status_code=200 if result["ok"] else 422)

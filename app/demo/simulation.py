@@ -91,6 +91,8 @@ def apply_drift(item, anchors):
         impacts = {asset.id: asset.loss_likely_inr or 0.0 for asset in db.scalars(select(Asset))}
     max_impact = max(impacts.values(), default=0.0) or 1.0
     for asset_id, impact in impacts.items():
+        if asset_id not in demo_overlay["assets"] or asset_id not in item["shocks"]:
+            continue   # added to the inventory during this demo session; it joins the next session
         values = demo_overlay["assets"][asset_id]
         amplitude = impact * (0.00018 + 0.00012 * impact / max_impact)
         delta = amplitude * (0.72 * item["common"] + 0.28 * item["shocks"][asset_id])
@@ -146,6 +148,8 @@ def apply_event(item, multipliers, anchors, event_number):
         # Read-only: the asset's description (name, tier, impact, software). The session is closed
         # without a commit, and every simulated value below goes to demo_overlay.
         asset = db.get(Asset, template["asset_id"])
+    if asset is None or asset.id not in demo_overlay["assets"]:
+        return   # the asset was removed from the inventory; skip its event
     values = demo_overlay["assets"][asset.id]
     intel = demo_overlay["intel"]
     before = values["ale"]
