@@ -46,6 +46,7 @@ After each task you get a short report: what the task is, what was done, and whi
 | S2-T3 | Inventory screens (add / edit / delete) | Claude builds · you check | ✅ |
 | S2-T4 | Guided questionnaire ("self-reported") | Claude builds · you check | ✅ |
 | S2-T5 | Data-quality panel (coverage %) | Claude builds · you check | ✅ |
+| S2-T6 | Software table with catalogue (S2-T3 v2, added after Gate G2) | Claude builds · you check | ⬜ |
 
 ## New words in this stage
 
@@ -176,6 +177,88 @@ This tells the customer **what to fill in next** and stops CRQ from looking more
 - Why is showing "78% complete" more honest than showing only the risk number?
 
 **Evidence:** `docs/evidence/S2/S2-T5-quality.md`
+
+---
+
+## S2-T6 · Software table with catalogue (S2-T3 v2)
+
+**Why this task was added.** S2-T3 shows software as small text lines under each asset, and the owner must type vendor, product and version from memory. Owners think in terms of "the programs we use", so this task gives software its own table, with help to fill it in. It was added on 26 Nov 2026, after Gate G2. G2 stays passed; S2-T6 must be done before Stage 3 starts.
+
+### What the customer sees
+
+| Asset (installed on) | Vendor | Software | Version | Data source | Actions |
+|---|---|---|---|---|---|
+| Accounts PC | Tally Solutions | TallyPrime | 4.1 | manual | Edit · Delete |
+| Accounts PC | Microsoft | Windows | **I don't know** | self-reported | Edit · Delete |
+| Office website | WordPress | WordPress | 6.4.2 | imported | Edit · Delete |
+
+- **Rows:** one row per software item on one asset, so the table reads top to bottom. The "Asset" column is needed because the same program can sit on several assets.
+- **Filters:** a search box and an asset filter keep the table usable with 100+ rows.
+- **Adding:** "+ Add software" adds a new empty row in place, and **"+ Add another"** keeps adding rows. "Save all" saves them together, all or nothing, like the CSV import.
+- **Software box:** type "tal" and see "TallyPrime (Tally Solutions)" and "Tally.ERP 9 (Tally Solutions)". Picking one fills in the vendor.
+- **Version box:** after a product is picked, it shows that product's known versions as **suggestions** (e.g. TallyPrime: 5.1, 5.0, 4.1, 4.0 …), plus "Other (type it)" and "**I don't know my version**".
+- **Starting empty:** the version box is **always empty at the start**. The customer must pick a version, type one, or choose "I don't know". Nothing is pre-selected.
+- **Products not in the list:** "Use '<what I typed>' (not in the list)" lets the owner type any vendor, name or version. The row is saved and marked *not in catalogue*.
+- **Editing and deleting:** Edit opens the row in place. Delete asks first, and removes the software from **that asset only**.
+
+### Rules
+
+1. **Never assume a version.**
+   - CRQ never fills in, guesses or "upgrades" a version.
+   - Suggestions are only suggestions.
+   - "I don't know" is saved as *unknown* (no version). It shows as a warning, never as an error.
+   - This also fixes the questionnaire, which saves version `6.6` for "Tally.ERP 9" although the owner never said that. From now on the questionnaire saves the version only when the owner chose one.
+2. **One rulebook:** rows are checked by the same `validate_software` as the CSV and the asset form. The same duplicate rule applies: the same vendor + product + version twice on one asset is an error.
+3. **Shared software is never edited in place.** A `software` row is shared by every asset that runs it (S2-T1). "Edit" on one asset **moves that asset's link** to the right software row, creating that row if it's new. Other assets are untouched.
+4. **Data source per row:** a source on each link (`imported` / `manual` / `self-reported`), because one asset can mix rows from the CSV, the questionnaire and this screen.
+5. **Gaps are visible:** the S2-T5 panel counts:
+   - "version unknown" (owner chose "I don't know"),
+   - "version missing" (left blank in a CSV),
+   - "not in catalogue" (typed by hand),
+   - and the to-do list names each row.
+6. **Simple words:** no "CPE", "vendor string" or "semver" on screen. Labels are "Company", "Program" and "Version".
+7. **No CVE matching here.** The catalogue only helps people type names correctly. Matching names and versions to CVEs stays in Stage 3 (S3-T4, S3-T5).
+
+### Backend changes this needs (found in the review)
+
+| # | Change | Why |
+|---|---|---|
+| B1 | **Migration 0005:** add to `asset_software`: `source`, plus `version_status` (`known` / `owner_unknown` / `missing`) and `in_catalogue` (yes/no) | Today the source lives only on the asset, and a blank version can't be told apart from "the owner said they don't know" |
+| B2 | Software-row API: `GET /api/inventory/software` (one row per link, with search and asset filter), `POST` (many rows, all or nothing), `PUT /…/{asset_id}/{software_id}` (re-link), `DELETE /…/{asset_id}/{software_id}` | The current API works per asset only |
+| B3 | Catalogue API: `GET /api/inventory/catalogue?q=tal` (up to 10 matches) and `GET /api/inventory/catalogue/{id}/versions` | For the autocomplete and version suggestions |
+| B4 | Questionnaire: drop the assumed `6.6` (Tally.ERP 9 has no version unless the owner says). Cloud services keep the marker `cloud` with `version_status = known`; the provider patches them | Rule 1 |
+| B5 | Quality panel: the three counts in rule 5 | Rule 5 |
+| B6 | Browser test (Playwright) for the whole flow, plus API tests | Your check |
+
+### The catalogue (a dependency): decision for you
+
+The catalogue is a list of products and their versions. It is **not** a list of CVEs. Options, all ₹0:
+
+| Option | What | Good | Bad |
+|---|---|---|---|
+| **A. Small local list (suggested)** | `app/inventory/catalogue.json`, about 80–120 products common in Indian small businesses (Tally, Busy, Marg, Windows, Office, WordPress, AnyDesk, Quick Heal …), each with vendor, aliases and a short version list. Kept in Git, with a date and a source note per product | Works offline, fast, easy to check, no outside service | Must be updated by hand (a few minutes a month) |
+| B. endoflife.date | Free public API with release versions for about 400 products | Versions stay fresh | Internet needed, mostly IT products (little Indian business software) |
+| C. NVD CPE dictionary | NVD's official product names (over 1 million) | Directly usable for CVE matching | Huge and technical, and it is Stage 3 work (S3-T5) |
+
+Suggestion: **A now**. Previously entered software in the customer's own inventory also appears in the suggestions. Option B can refresh the version lists later. Option C belongs to Stage 3, which will link catalogue entries to CPE names through the alias list (S3-T5).
+
+**Your check (when built)**
+```sh
+.venv/bin/python -m pytest -v -k "software_table or catalogue"
+.venv/bin/python -m pytest -v -k browser
+```
+Then in the browser, at http://127.0.0.1:8002:
+1. Add TallyPrime from the list.
+2. Add a program that isn't listed.
+3. Add a row with "I don't know my version".
+4. Edit one row and delete one.
+5. Watch the quality panel count the unknown version.
+
+**Understand it**
+- Why is a pre-filled "latest version" dangerous in a risk tool?
+- Why does editing one asset's software create or re-link a row instead of changing the shared one?
+
+**Evidence:** `docs/evidence/S2/S2-T6-software-table.md` (with screenshots)
 
 ---
 

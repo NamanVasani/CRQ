@@ -285,6 +285,9 @@ Time assumes about 20 hours a week.
 - [x] **S2-T5 · Add a data-quality panel** showing missing versions, missing loss estimates and unconfirmed matches as a coverage %.
   *Done when:* the panel numbers match the fixture expectations. 📊
 
+- [ ] **S2-T6 · Software table with catalogue (S2-T3 v2).** One row per installed software item (asset, vendor, software, version, data source, actions). Searchable software autocomplete from a small local catalogue, version suggestions for the chosen product, manual entry when not listed, an explicit "I don't know my version" choice, and add / edit / delete of many rows. Same validation as S2-T2; gaps show in the S2-T5 panel. CRQ never fills in a version by itself. No CVE matching (Stage 3).
+  *Done when:* a browser test adds a catalogue product, a manual product and an "I don't know" row, edits one and deletes one, and the quality panel counts the unknown version. 🛠
+
 **Gate G2 ✅ passed 2026-11-26:** a new user can import 100 assets from CSV in under 5 minutes, with clear errors.
 
 ---
