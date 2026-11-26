@@ -280,7 +280,7 @@ Time assumes about 20 hours a week.
   *Done when:* the good, empty, malformed and duplicate fixtures all behave as expected. 🛠
 - [x] **S2-T3 · Add inventory screens** to add, edit and delete assets and software in the browser.
   *Done when:* a browser test adds an asset end to end. 🛠
-- [ ] **S2-T4 · Add a guided questionnaire** for customers who don't know their versions ("Do you use Tally? Which version? Is your website on WordPress?").
+- [x] **S2-T4 · Add a guided questionnaire** for customers who don't know their versions ("Do you use Tally? Which version? Is your website on WordPress?").
   *Done when:* the answers create inventory rows marked "self-reported". 🛠
 - [ ] **S2-T5 · Add a data-quality panel** showing missing versions, missing loss estimates and unconfirmed matches as a coverage %.
   *Done when:* the panel numbers match the fixture expectations. 📊

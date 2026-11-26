@@ -129,6 +129,16 @@
           </div>
         </form>
 
+        <details class="questionnaire" id="questionnaire">
+          <summary class="sub-head">Don't know your software versions? Answer a few simple questions</summary>
+          <p class="hint">Each "yes" adds an asset marked <strong>self-reported</strong>, so CRQ knows it is your best guess. You can edit it later.</p>
+          <form id="questionnaire-form">
+            <div id="questions" class="questions"></div>
+            <button type="submit" class="button button-primary">Add to inventory</button>
+          </form>
+          <div id="questionnaire-result" class="import-result" aria-live="polite"></div>
+        </details>
+
         <h3 class="sub-head">Import from a spreadsheet (CSV)</h3>
         <p class="hint">1. <a href="/api/inventory/template.csv" download>Download the template</a> · 2. Fill it in (one row per asset + program) · 3. Upload it. If any row has an error, nothing is saved.</p>
         <form id="import-form" class="import-form">

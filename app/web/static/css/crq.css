@@ -193,3 +193,8 @@ footer { color: var(--faint); font-size: 12.5px; text-align: center; padding-top
 .software-row { display: grid; grid-template-columns: 1fr 1.4fr 0.8fr auto; gap: 6px; }
 .form-actions { display: flex; gap: 8px; margin-top: 12px; }
 @media (max-width: 600px) { .software-row { grid-template-columns: 1fr 1fr; } }
+.questionnaire { margin: 14px 0; border-top: 1px solid var(--border); padding-top: 8px; }
+.questionnaire summary { cursor: pointer; }
+.questions { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px 18px; margin: 10px 0 14px; }
+.question { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.question select { font: inherit; font-size: 13px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: inherit; }

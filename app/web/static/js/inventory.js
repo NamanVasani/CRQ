@@ -190,3 +190,47 @@ document.addEventListener('DOMContentLoaded', () => {
   document.addEventListener('crq:inventory-changed', loadInventory);
   loadInventory();
 });
+
+// ---------- guided questionnaire (S2-T4) ----------
+async function loadQuestions() {
+  const data = await (await fetch('/api/inventory/questionnaire')).json();
+  const box = document.querySelector('#questions');
+  box.replaceChildren();
+  for (const question of data.questions) {
+    const label = invEl('label', 'question');
+    label.append(invEl('span', 'question-text', question.question));
+    const select = invEl('select');
+    select.name = question.id;
+    for (const answer of question.answers) {
+      const option = invEl('option', '', answer.label);
+      option.value = answer.value;
+      select.append(option);
+    }
+    label.append(select);
+    box.append(label);
+  }
+}
+
+async function sendAnswers(event) {
+  event.preventDefault();
+  const answers = {};
+  document.querySelectorAll('#questions select').forEach(select => { answers[select.name] = select.value; });
+  const response = await fetch('/api/inventory/questionnaire', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(answers),
+  });
+  const result = await response.json();
+  const box = document.querySelector('#questionnaire-result');
+  box.replaceChildren(invEl('p', result.ok ? 'import-ok' : 'import-bad', result.ok
+    ? (result.created.length ? `Added ${result.created.length} self-reported asset(s): ${result.created.join(', ')}.` : 'Nothing to add.')
+    : `Nothing was saved: ${result.errors.length} problem(s).`));
+  const list = invEl('ul', 'import-messages');
+  (result.errors || []).forEach(message => list.append(invEl('li', 'is-error', `ERROR  ${message}`)));
+  (result.warnings || []).forEach(message => list.append(invEl('li', 'is-warning', `WARNING  ${message}`)));
+  if (list.childElementCount) box.append(list);
+  if (result.created && result.created.length) inventoryChanged();
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  document.querySelector('#questionnaire-form').addEventListener('submit', sendAnswers);
+  loadQuestions();
+});
