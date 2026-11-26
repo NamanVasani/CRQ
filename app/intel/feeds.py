@@ -1,32 +1,34 @@
-"""Downloading public threat intelligence: FIRST EPSS, CISA KEV and NVD CVSS."""
-import json
-import logging
-import urllib.parse
-import urllib.request
+"""Downloading public threat intelligence: FIRST EPSS, CISA KEV and NVD CVSS.
 
-from app.config import EPSS_URL, KEV_URL, LOGGER_NAME, NVD_URL
+Since S3-T1 every download goes through app.intel.adapters: it is cached with its data date and
+retried politely (back-off). A source that only answered from the cache counts as failed here, so
+the stored values and their "last updated" time stay honest (R05); the cache date is shown instead.
+"""
+import logging
+
+from app.config import LOGGER_NAME, NVD_URL
+from app.intel import adapters
 
 log = logging.getLogger(LOGGER_NAME)
 
 
 def http_json(url, params=None):
-    if params:
-        url += "?" + urllib.parse.urlencode(params, safe=",")
-    request = urllib.request.Request(url, headers={"User-Agent": "Evergreen-CRQ-Demo/1.0"})
-    with urllib.request.urlopen(request, timeout=25) as response:
-        return json.load(response)
+    return adapters.request_json(url, params)
+
+
+def fresh(result):
+    """The data of a live download; a cached copy is reported as a failure with its date."""
+    if result.from_cache:
+        raise adapters.FeedError(f"{result.error} (using the copy saved at {result.fetched_at})")
+    return result.data
 
 
 def fetch_epss(cve_ids):
-    data = http_json(EPSS_URL, {"cve": ",".join(cve_ids)})["data"] if cve_ids else []
-    return {row["cve"]: float(row["epss"]) for row in data}
+    return fresh(adapters.epss(cve_ids))
 
 
 def fetch_kev():
-    return {
-        row["cveID"]: row.get("dateAdded", "")
-        for row in http_json(KEV_URL)["vulnerabilities"]
-    }
+    return fresh(adapters.kev())
 
 
 # NVD metric lists, newest CVSS version first.
@@ -54,7 +56,8 @@ def parse_nvd_cvss(answer):
 
 
 def fetch_cvss(cve_id):
-    return parse_nvd_cvss(http_json(NVD_URL, {"cveId": cve_id}))
+    result = adapters.cached_fetch("nvd", f"cve-{cve_id}", lambda: http_json(NVD_URL, {"cveId": cve_id}), adapters._nvd_date)
+    return parse_nvd_cvss(fresh(result))
 
 
 def collect_live_intel(cve_ids):

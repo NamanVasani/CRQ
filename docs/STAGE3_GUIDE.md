@@ -60,7 +60,7 @@ Same as before: Claude explains each step and builds; you run **Your check** and
 
 | Task | What | Who | Status |
 |---|---|---|---|
-| S3-T1 | Feed adapters (NVD, OSV, EPSS, KEV) with cache | Claude builds · you check | ⬜ |
+| S3-T1 | Feed adapters (NVD, OSV, EPSS, KEV) with cache | Claude builds · you check | ✅ |
 | S3-T2 | Daily refresh job | Claude builds · you check | ⬜ |
 | S3-T3 | Load affected version ranges | Claude builds · you check | ⬜ |
 | S3-T4 | Version matcher (30+ test cases) | Claude builds · you check | ⬜ |
