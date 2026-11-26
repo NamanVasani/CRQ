@@ -1,0 +1,206 @@
+"""Version matcher (S3-T4): is this version inside a CVE's affected ranges?
+
+Versions are compared part by part, never as text: as text "2.9" > "2.10", but 2.9 < 2.10.
+
+Each version is split into parts. Numbers compare as numbers. Pre-release words come BEFORE the
+release (2.0-beta9 < 2.0-rc1 < 2.0). Other letters come AFTER it, as in OpenSSL (1.1.1 < 1.1.1n
+< 1.1.2). Trailing zeros don't matter (2.4 = 2.4.0).
+
+The four labels:
+- affected:          the version is clearly inside a bad range,
+- not_affected:      the version is clearly outside every bad range,
+- possibly_affected: it may be inside (a rough version such as "5" or "2019 CU8", or a rule that
+                     only applies together with another product),
+- unknown:           not enough information: no version, a cloud service, a version we can't
+                     read, or no range data. Unknown is NEVER reported as safe.
+"""
+import re
+from dataclasses import dataclass
+
+AFFECTED, NOT_AFFECTED, POSSIBLY, UNKNOWN = "affected", "not_affected", "possibly_affected", "unknown"
+LABELS = (AFFECTED, NOT_AFFECTED, POSSIBLY, UNKNOWN)
+
+# Pre-release words and their order (all before the final release).
+PRE_RELEASE = {"dev": 0, "snapshot": 0, "alpha": 1, "a": 1, "beta": 2, "b": 2, "m": 2, "milestone": 2,
+               "pre": 3, "preview": 3, "rc": 4, "cr": 4}
+# Versions that mean "a service the provider runs and patches": not version-matched.
+CLOUD_VERSIONS = {"cloud", "managed", "saas", "online", "hosted", "latest", "web"}
+END = (1,)   # what a shorter version is padded with: after pre-releases, before numbers and letters
+
+CLEAN = re.compile(r"^\d+(\.\d+)*[a-z]{0,2}([.\-_+]?(dev|snapshot|alpha|a|beta|b|m|milestone|pre|preview|rc|cr)[.\-_]?\d*)?$")
+
+
+@dataclass
+class Match:
+    label: str
+    reason: str
+    range: object = None
+
+
+def parse(text):
+    """Comparable key for a version string, or None when it can't be read (no digit at the start)."""
+    text = (text or "").strip().lower()
+    if not text or not text[0].isdigit():
+        return None
+    key = []
+    tokens = list(re.finditer(r"\d+|[a-z]+", text))
+    for number, found in enumerate(tokens):
+        token = found.group()
+        # A last single letter stuck to a number is a patch letter (OpenSSL 1.1.1a), not "alpha".
+        patch_letter = (number == len(tokens) - 1 and len(token) == 1 and found.start() > 0
+                        and text[found.start() - 1].isdigit())
+        if token.isdigit():
+            key.append((2, int(token)))
+        elif token in PRE_RELEASE and not patch_letter:
+            key.append((0, PRE_RELEASE[token]))
+        else:
+            key.append((1, token))
+    run = 0   # the leading numbers (the release part); its trailing zeros don't matter: 2.4.0 = 2.4
+    while run < len(key) and key[run][0] == 2:
+        run += 1
+    release = key[:run]
+    while len(release) > 1 and release[-1] == (2, 0):
+        release.pop()
+    return tuple(release + key[run:])
+
+
+def compare(a, b):
+    """-1, 0 or 1 for two version keys (from parse)."""
+    length = max(len(a), len(b))
+    a, b = a + (END,) * (length - len(a)), b + (END,) * (length - len(b))
+    return (a > b) - (a < b)
+
+
+def is_rough(text):
+    """A version too vague to place exactly: one number only ("5"), or extra words ("2019 CU8", "23H2")."""
+    text = (text or "").strip().lower()
+    return not CLEAN.match(text) or "." not in text.split("-")[0]
+
+
+def rough_interval(text):
+    """The versions a rough version may stand for: "5" -> [5, 6); "2019 CU8" -> [2019, 2020); None if unreadable."""
+    prefix = re.match(r"^\d+(\.\d+)*", (text or "").strip())
+    if not prefix:
+        return None
+    numbers = [int(n) for n in prefix.group().split(".")]
+    low = parse(prefix.group())
+    high = parse(".".join(map(str, numbers[:-1] + [numbers[-1] + 1])))
+    return low, high
+
+
+def _get(rule, name):
+    return rule.get(name) if isinstance(rule, dict) else getattr(rule, name, None)
+
+
+def describe(rule):
+    if _get(rule, "all_versions"):
+        return "every version"
+    if _get(rule, "version_exact"):
+        return f"exactly {_get(rule, 'version_exact')}"
+    parts = []
+    if _get(rule, "version_start"):
+        parts.append(f"from {_get(rule, 'version_start')} ({'including' if _get(rule, 'start_including') is not False else 'excluding'})")
+    if _get(rule, "version_end"):
+        parts.append(f"up to {_get(rule, 'version_end')} ({'including' if _get(rule, 'end_including') else 'excluding'})")
+    return " ".join(parts) or "no bounds"
+
+
+def _inside(key, rule):
+    """True / False, or None when a bound can't be read."""
+    if _get(rule, "all_versions"):
+        return True
+    exact = _get(rule, "version_exact")
+    if exact:
+        bound = parse(exact)
+        return None if bound is None else compare(key, bound) == 0
+    start, end = _get(rule, "version_start"), _get(rule, "version_end")
+    if not start and not end:
+        return None
+    if start:
+        bound = parse(start)
+        if bound is None:
+            return None
+        c = compare(key, bound)
+        if c < 0 or (c == 0 and _get(rule, "start_including") is False):
+            return False
+    if end:
+        bound = parse(end)
+        if bound is None:
+            return None
+        c = compare(key, bound)
+        if c > 0 or (c == 0 and not _get(rule, "end_including")):
+            return False
+    return True
+
+
+def _overlaps(low, high, rule):
+    """Can any version in [low, high) be inside the rule? True / False / None (unreadable bound)."""
+    if _get(rule, "all_versions"):
+        return True
+    exact = _get(rule, "version_exact")
+    if exact:
+        bound = parse(exact)
+        return None if bound is None else compare(bound, low) >= 0 and compare(bound, high) < 0
+    start, end = _get(rule, "version_start"), _get(rule, "version_end")
+    if not start and not end:
+        return None
+    start_key = parse(start) if start else None
+    end_key = parse(end) if end else None
+    if (start and start_key is None) or (end and end_key is None):
+        return None
+    if end_key is not None:   # the interval starts after the range ends
+        c = compare(low, end_key)
+        if c > 0 or (c == 0 and not _get(rule, "end_including")):
+            return False
+    if start_key is not None and compare(high, start_key) <= 0:   # the interval ends before the range starts
+        return False
+    return True
+
+
+def match_range(version, rule, rough=False):
+    """The label for one version against one range rule."""
+    text = (version or "").strip()
+    if not text:
+        return Match(UNKNOWN, "no version given, so CRQ can't tell", rule)
+    if text.lower() in CLOUD_VERSIONS:
+        return Match(UNKNOWN, "a cloud service patched by its provider; not matched by version", rule)
+    key = parse(text)
+    if key is None:
+        return Match(UNKNOWN, f"the version \"{text}\" can't be compared", rule)
+    rough = rough or is_rough(text)
+    where = describe(rule)
+    if rough:
+        interval = rough_interval(text)
+        overlap = None if interval is None else _overlaps(*interval, rule)
+        if overlap is None:
+            return Match(UNKNOWN, f"the range ({where}) or the version \"{text}\" can't be compared", rule)
+        if not overlap:
+            return Match(NOT_AFFECTED, f"every release \"{text}\" can stand for is outside {where}", rule)
+        return Match(POSSIBLY, f"\"{text}\" is a rough version that may fall inside {where}", rule)
+    inside = _inside(key, rule)
+    if inside is None:
+        return Match(UNKNOWN, f"the range ({where}) can't be compared", rule)
+    if not inside:
+        return Match(NOT_AFFECTED, f"{text} is outside {where}", rule)
+    condition = _get(rule, "condition")
+    if condition:
+        return Match(POSSIBLY, f"{text} is inside {where}, but {condition}", rule)
+    return Match(AFFECTED, f"{text} is inside {where}", rule)
+
+
+def match_cve(version, rules, rough=False):
+    """The label for one version against every range rule of one CVE (for one product).
+
+    Any affected -> affected; else any possibly -> possibly; else any unknown -> unknown;
+    else (every rule clearly outside) -> not_affected. No rules at all -> unknown.
+    """
+    rules = list(rules)
+    if not rules:
+        return Match(UNKNOWN, "no affected-version data for this product")
+    results = [match_range(version, rule, rough) for rule in rules]
+    for label in (AFFECTED, POSSIBLY, UNKNOWN):
+        found = [r for r in results if r.label == label]
+        if found:
+            return found[0]
+    return Match(NOT_AFFECTED, f"{(version or '').strip()} is outside every affected range ("
+                 + "; ".join(describe(rule) for rule in rules) + ")")

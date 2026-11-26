@@ -302,7 +302,7 @@ Time assumes about 20 hours a week.
   *Done when:* a refresh runs daily, and failures are visible with their reason. 🛠
 - [x] **S3-T3 · Load affected version ranges** from NVD and OSV into `vuln_ranges`.
   *Done when:* Log4j CVE-2021-44228 has the correct range. 🛠
-- [ ] **S3-T4 · Build the version matcher.** Compare versions properly (not as text), and handle ranges with start/end, including/excluding. Output the 4 labels.
+- [x] **S3-T4 · Build the version matcher.** Compare versions properly (not as text), and handle ranges with start/end, including/excluding. Output the 4 labels.
   *Done when:* a test table of at least 30 known cases (Log4j 2.14 → affected, 2.17.1 → not affected …) passes. 🛠
 - [ ] **S3-T5 · Build the name matcher** (rule-based first). Normalise vendor/product names and map common aliases.
   *Done when:* the matches are correct on a 50-row hand-labelled set. 🛠
