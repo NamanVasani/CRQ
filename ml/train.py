@@ -1,6 +1,12 @@
-"""Train the Stage 6 exploit-prediction model and save it (S6-T5).
+"""Train the Stage 6 exploit-prediction model and save it (S6-T5, S6-T8).
 
-Run:  .venv/bin/python -m ml.train --evaluate     train + print metrics next to the baselines
+Run:  .venv/bin/python -m ml.train                  ONE command: raw files -> dataset -> model -> metrics,
+                                                    then compares the metrics with ml/models/metrics.json
+      .venv/bin/python -m ml.train --evaluate       same, and prints the table next to the baselines
+      .venv/bin/python -m ml.train --reuse-dataset  skip rebuilding cves.parquet from the raw files
+
+The raw files come from `python -m ml.download` (Stage 5). Exit code 1 when a metric moved more
+than TOLERANCE from the saved reference (the run's metrics are still saved, so Git shows the change).
 
 Outputs in ml/models/ (the model file and score list are ignored by Git; metrics.json is kept):
 - crq_model.txt     the LightGBM model trained on the training period (for evaluation)
@@ -18,7 +24,7 @@ import sys
 import time
 from pathlib import Path
 
-from ml import evaluate, labels, metrics, model, pipeline, split
+from ml import build_dataset, evaluate, labels, metrics, model, pipeline, split
 from ml.features import FeatureBuilder
 
 MODELS = Path(__file__).resolve().parent / "models"
@@ -110,10 +116,34 @@ def save_report(report, out=MODELS):
     (Path(out) / "metrics.json").write_text(json.dumps(clean, indent=1, sort_keys=True, default=str) + "\n")
 
 
+TOLERANCE = 0.005
+CHECKED = ("pr_auc", "roc_auc", "recall@100", "recall@1000", "recall@top1pct", "brier")
+
+
+def compare(reference, report, tolerance=TOLERANCE):
+    """[(model, metric, saved, new, ok)] for every checked metric of every model in both reports."""
+    rows = []
+    for name, saved in (reference or {}).get("results", {}).items():
+        new = report["results"].get(name, {})
+        for key in CHECKED:
+            a, b = saved.get(key), new.get(key)
+            if a is None and b is None:
+                continue
+            ok = a is not None and b is not None and abs(a - b) <= tolerance
+            rows.append((name, key, a, b, ok))
+    return rows
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--evaluate", action="store_true", help="print the metrics table next to the baselines")
+    parser.add_argument("--reuse-dataset", action="store_true", help="use the existing cves.parquet")
     args = parser.parse_args(argv)
+    if not args.reuse_dataset:
+        print("Rebuilding the dataset from the raw files (ml/data/raw) …")
+        print(build_dataset.report(build_dataset.build(pipeline.RAW, pipeline.PROCESSED)))
+    saved = MODELS / "metrics.json"
+    reference = json.loads(saved.read_text()) if saved.is_file() else None
     report, _, _ = run()
     save_report(report)
     print(f"Model {report['model_version']}: trained on CVEs published {report['dates']['train_start']} → "
@@ -123,6 +153,16 @@ def main(argv=None):
           f"no n_references): {report['deployed']['scored_cves']:,} CVEs scored → ml/models/{SCORES_FILE}")
     if args.evaluate:
         print(metrics.table(report["results"]))
+    if reference is None:
+        print("No saved metrics to compare with; saved this run as the reference.")
+        return 0
+    rows = compare(reference, report)
+    bad = [row for row in rows if not row[4]]
+    if bad:
+        for name, key, a, b, _ in bad:
+            print(f"MOVED: {name} {key}: saved {a} → now {b} (tolerance ±{TOLERANCE})")
+        return 1
+    print(f"Reproduced: all {len(rows)} saved metrics match within ±{TOLERANCE}.")
     return 0
 
 

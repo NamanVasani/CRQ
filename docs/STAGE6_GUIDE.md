@@ -44,7 +44,7 @@ Most student ML projects skip the honest parts. Doing them is what makes this st
 | S6-T5 | Main model (LightGBM) | Claude builds · you check | ✅ built (⏳ your check) |
 | S6-T6 | Honest evaluation + model card | Together | ✅ built (⏳ you write the 3-line summary) |
 | S6-T7 | Use inside CRQ ("CRQ model: X%") | Claude builds · you check | ✅ built (⏳ your check in the browser) |
-| S6-T8 | One-command retraining | Claude builds · you check | ⬜ |
+| S6-T8 | One-command retraining | Claude builds · you check | ✅ built (⏳ your check) |
 
 ## New words in this stage
 
@@ -187,6 +187,8 @@ See both scores in the browser.
 ---
 
 ## Gate G6: Stage 6 is complete when ALL are true
+
+> **Status (28 Nov 2026):** all 8 tasks are built and merged (PRs #47–#54). The gate is **not passed yet**: it needs your checks (marked ⏳ above), your N decision, your 3-line model-card summary, and your own explanation of leakage, PR-AUC and calibration.
 
 - [ ] The model card is complete (label, features, split, metrics, limits)
 - [ ] Evaluation is time-split and compared with baselines **and EPSS**
