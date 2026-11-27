@@ -220,6 +220,7 @@ def test_browser_click_a_finding_shows_its_evidence(server, stored_db, page):
     expect(evidence).to_contain_text("2.14.1 is inside from 2.13.0 (including) up to 2.15.0 (excluding)")
     expect(evidence).to_contain_text("cpe:2.3:a:apache:log4j")
     expect(evidence).to_contain_text("exactly 2.0-beta9")
+    expect(evidence).to_contain_text("λ = ")   # S4-T1: the finding's yearly rate and how it was built
     expect(page.locator("#not-checked-title")).to_contain_text("11 software item(s)")
     expect(page.locator("#quality-summary")).to_contain_text("0 unconfirmed CVE match(es)")
     if os.getenv("CRQ_EVIDENCE_SHOTS"):   # optional screenshot for docs/evidence

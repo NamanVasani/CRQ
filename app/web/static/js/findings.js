@@ -32,6 +32,7 @@
     add('NVD product', e.product);
     add('Affected versions', e.ranges.join(' · '));
     add('Source', `${e.source}, data last changed ${e.data_date ? e.data_date.slice(0, 10) : 'unknown'}`);
+    if (e.lambda) add(`Yearly rate λ${e.lambda.version ? ` (rule ${e.lambda.version})` : ''}`, e.lambda.text);
     add('Checked', e.checked_at ? new Date(e.checked_at).toLocaleString() : '');
     box.append(head, list);
     box.hidden = false;

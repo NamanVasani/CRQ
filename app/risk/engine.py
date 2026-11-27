@@ -16,7 +16,8 @@ import math
 import numpy as np
 
 from app.config import ITERATIONS
-from app.db.models import asset_cves
+from app.db.models import asset_cve_labels, asset_cves
+from app.risk.lambda_rule import LABEL_WEIGHT, asset_lambda
 
 
 def pert(rng, low, likely, high, size):
@@ -62,28 +63,26 @@ def simulate_annual_losses(asset, intel, risk_multiplier=1.0):
     """
     low, likely, high = loss_range(asset)
     cves = asset_cves(asset)
-    scores = [intel[cve].epss for cve in cves if cve in intel]
-    vulnerability = float(np.clip(1 - np.prod([1 - score for score in scores]), 0.01, 0.95))
-    kev = any(intel[cve].kev for cve in cves if cve in intel)
-    tef = {"critical": 1.2, "high": 0.6, "medium": 0.2}[asset.criticality_tier]
-    tef *= 1.5 if asset.internet_facing else 1.0
-    tef *= 2.5 if kev else 1.0
-    tef *= risk_multiplier
-    lef = tef * vulnerability
+    labels = asset_cve_labels(asset)
+    rate = asset_lambda(asset, labels, intel, risk_multiplier)   # S4-T1: the written-down λ rule
+    tef, vulnerability, lef = rate["tef"], rate["vulnerability"], rate["lef"]
 
     # Unknown CVSS (None) is left out; with no known score the neutral 5.0 is used. A real 0.0 counts.
     cvss_scores = [intel[cve].cvss for cve in cves if cve in intel and intel[cve].cvss is not None]
     severity_scale = 0.75 + (max(cvss_scores, default=5.0) / 20)
-    fingerprint = json.dumps(
-        (risk_multiplier, [(cve, intel[cve].epss, intel[cve].cvss, intel[cve].kev) for cve in cves if cve in intel])
-    )
+    inputs = (risk_multiplier, [(cve, intel[cve].epss, intel[cve].cvss, intel[cve].kev) for cve in cves if cve in intel])
+    # S4-T1 inputs join the fingerprint only when they differ from before, so unchanged assets keep their old years.
+    extra = {cve: label for cve, label in labels.items() if LABEL_WEIGHT[label] != 1.0}
+    if extra or rate["override"] is not None:
+        inputs += (extra, rate["override"])
+    fingerprint = json.dumps(inputs)
     seed = int(hashlib.sha256((asset.id + fingerprint).encode()).hexdigest()[:16], 16)
     rng = np.random.default_rng(seed)
     primary = pert(rng, low * severity_scale, likely * severity_scale, high * severity_scale, ITERATIONS)
     impact = likely * severity_scale
     secondary = pert(rng, impact * 0.1, impact * 0.4, impact * 1.2, ITERATIONS)
     annual_loss = rng.poisson(lef, ITERATIONS) * (primary + secondary)
-    return {"tef": tef, "vulnerability": vulnerability, "lef": lef}, annual_loss
+    return {"tef": tef, "vulnerability": vulnerability, "lef": lef, "lambda": rate}, annual_loss
 
 
 def summarize_losses(annual_loss):
@@ -108,6 +107,7 @@ def quantify_risk(asset, intel, risk_multiplier=1.0):
         "tef": round(factors["tef"], 4),
         "vulnerability": round(factors["vulnerability"], 4),
         "lef": round(factors["lef"], 4),
+        "lambda": factors["lambda"],
     }
 
 

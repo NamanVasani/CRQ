@@ -1,0 +1,124 @@
+"""The λ (lambda) rule v1: how many successful attacks per year CRQ expects on one asset (S4-T1).
+
+Written down openly, with a version number, and explained in docs/lambda_rule.md. Every factor
+says where it comes from. The user can replace the result for an asset (an "override").
+
+    λ = base rate (criticality) × internet factor × KEV factor × chance an attempt succeeds
+
+- base rate: attack attempts per year by criticality tier (CRQ default, carried over from the demo);
+- internet factor ×1.5 when the asset is reachable from the internet;
+- KEV factor ×2.5 when any counted CVE is in CISA's Known Exploited Vulnerabilities list;
+- chance an attempt succeeds = 1 - Π(1 - weight × EPSS) over the counted CVEs, kept between 1% and 95%.
+
+HEURISTIC: EPSS is the chance a CVE is exploited in the NEXT 30 DAYS, not per year. v1 does not
+convert it to a yearly figure; it uses it as "how likely one attack attempt succeeds". That choice
+is a rule of thumb (plan section 2.6), labelled as such wherever λ is shown.
+
+Weight per finding label: affected 1.0; possibly_affected 0.5 (we are not sure it applies, so it
+counts half); hand-typed CVEs of software CRQ can't check yet count 1.0 (as before, never dropped).
+"""
+import math
+
+RULE_VERSION = "lambda-v1"
+
+BASE_RATE = {"critical": 1.2, "high": 0.6, "medium": 0.2}
+INTERNET_FACTOR = 1.5
+KEV_FACTOR = 2.5
+LABEL_WEIGHT = {"affected": 1.0, "possibly_affected": 0.5, "hand-typed": 1.0}
+SUCCESS_MIN, SUCCESS_MAX = 0.01, 0.95
+OVERRIDE_MAX = 365.0   # at most one successful attack per day; anything above is a typing mistake
+
+SOURCES = {
+    "base_rate": "CRQ default (carried over from the original demo; not from a published report). Override it if you know better.",
+    "internet_factor": "CRQ default: internet-facing systems are attacked more often. Rule of thumb.",
+    "kev_factor": "CRQ default: CISA KEV means attackers already use this CVE in real attacks. Rule of thumb.",
+    "epss": "FIRST EPSS: chance of exploitation in the next 30 days (heuristic use, see note).",
+    "weight": "CRQ rule v1: affected counts 1.0, possibly affected 0.5, hand-typed CVEs 1.0.",
+}
+HEURISTIC_NOTE = ("Heuristic: EPSS is a 30-day chance, not a yearly one. CRQ v1 uses it as the chance that "
+                  "one attack attempt succeeds; it is not converted to a yearly probability.")
+
+RULE = {
+    "version": RULE_VERSION,
+    "formula": "λ = base rate (criticality) × internet factor × KEV factor × (1 - Π(1 - weight × EPSS)), "
+               f"success chance kept between {SUCCESS_MIN:.0%} and {SUCCESS_MAX:.0%}",
+    "base_rate": BASE_RATE, "internet_factor": INTERNET_FACTOR, "kev_factor": KEV_FACTOR, "label_weight": LABEL_WEIGHT,
+    "sources": SOURCES, "heuristic_note": HEURISTIC_NOTE, "document": "docs/lambda_rule.md",
+}
+
+
+def check_override(value):
+    """A user's λ override: None (no override) or a finite number from 0 to OVERRIDE_MAX. Raises ValueError."""
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+        raise ValueError("λ override must be a number")
+    if not 0 <= value <= OVERRIDE_MAX:
+        raise ValueError(f"λ override must be between 0 and {OVERRIDE_MAX:g} attacks per year")
+    return float(value)
+
+
+def success_chance(weighted_epss):
+    return float(min(max(1 - math.prod(1 - p for p in weighted_epss), SUCCESS_MIN), SUCCESS_MAX))
+
+
+def asset_lambda(asset, cve_labels, intel, risk_multiplier=1.0):
+    """λ for one asset with every step explained.
+
+    cve_labels: {cve_id: "affected" | "possibly_affected" | "hand-typed"} (app.db.models.asset_cve_labels).
+    Returns {"version", "tef", "vulnerability", "lef", "rule_lef", "override", "steps", "cves", "text", "note"}.
+    lef is the λ actually used: the override when the user set one, else the rule's value.
+    """
+    known = [cve for cve in cve_labels if cve in intel]
+    weighted = [LABEL_WEIGHT[cve_labels[cve]] * intel[cve].epss for cve in known]
+    vulnerability = success_chance(weighted)
+    kev = any(intel[cve].kev for cve in known)
+    base = BASE_RATE[asset.criticality_tier]
+    internet = INTERNET_FACTOR if asset.internet_facing else 1.0
+    kev_factor = KEV_FACTOR if kev else 1.0
+    tef = base * internet * kev_factor * risk_multiplier
+    rule_lef = tef * vulnerability
+    override = check_override(getattr(asset, "lambda_override", None))
+    lef = override * risk_multiplier if override is not None else rule_lef
+    steps = [
+        {"name": f"base rate ({asset.criticality_tier})", "value": base, "source": SOURCES["base_rate"]},
+        {"name": "internet-facing" if asset.internet_facing else "internal only", "value": internet, "source": SOURCES["internet_factor"]},
+        {"name": "a CVE is in KEV" if kev else "no CVE in KEV", "value": kev_factor, "source": SOURCES["kev_factor"]},
+        {"name": "chance an attempt succeeds (from EPSS, heuristic)", "value": round(vulnerability, 4), "source": SOURCES["epss"]},
+    ]
+    if risk_multiplier != 1.0:
+        steps.append({"name": "demo drift (simulated, demo mode only)", "value": risk_multiplier, "source": "demo simulation"})
+    parts = [f"{base:g} ({asset.criticality_tier})"]
+    if asset.internet_facing:
+        parts.append(f"{INTERNET_FACTOR:g} (internet-facing)")
+    if kev:
+        parts.append(f"{KEV_FACTOR:g} (KEV)")
+    parts.append(f"{vulnerability:.2f} (success chance from EPSS, heuristic)")
+    text = f"λ = {' × '.join(parts)} = {rule_lef:.3g} per year"
+    if override is not None:
+        text += f"; overridden by the user to {override:g} ({getattr(asset, 'lambda_override_reason', None) or 'no reason given'})"
+    return {
+        "version": RULE_VERSION, "tef": tef, "vulnerability": vulnerability, "lef": lef, "rule_lef": rule_lef,
+        "override": override, "steps": steps, "text": text, "note": HEURISTIC_NOTE,
+        "cves": [finding_lambda(asset, cve_labels[cve], intel[cve]) | {"cve_id": cve} for cve in known],
+    }
+
+
+def finding_lambda(asset, label, intel_row):
+    """λ for one finding, as if it were the asset's only CVE, with the sentence that explains it."""
+    weight = LABEL_WEIGHT[label]
+    base = BASE_RATE[asset.criticality_tier]
+    internet = INTERNET_FACTOR if asset.internet_facing else 1.0
+    kev = KEV_FACTOR if intel_row.kev else 1.0
+    chance = success_chance([weight * intel_row.epss])
+    value = base * internet * kev * chance
+    parts = [f"{base:g} ({asset.criticality_tier})"]
+    if asset.internet_facing:
+        parts.append(f"{INTERNET_FACTOR:g} (internet-facing)")
+    if intel_row.kev:
+        parts.append(f"{KEV_FACTOR:g} (KEV)")
+    weight_text = f" × {weight:g} ({label.replace('_', ' ')})" if weight != 1.0 else ""
+    parts.append(f"{chance:.2f} (EPSS {intel_row.epss:.2f}{weight_text}, heuristic)")
+    return {"label": label, "weight": weight, "epss": intel_row.epss, "kev": bool(intel_row.kev),
+            "lambda": round(value, 4), "version": RULE_VERSION,
+            "text": f"λ = {value:.2g} because {' × '.join(parts)}"}

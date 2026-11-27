@@ -268,3 +268,17 @@ def test_migration_0008_creates_and_drops_findings(tmp_path):
     assert len(json.loads(table_rows(url, "SELECT known_cves FROM software WHERE product = 'X'")[0][0])) == 11
     command.upgrade(alembic_config(url), "head")
     assert not schema_differences(url)
+
+
+def test_migration_0009_adds_and_drops_the_lambda_override(tmp_path):
+    """S4-T1: two empty columns for the user's λ override; existing rows untouched; the downgrade removes them."""
+    url = sqlite_url(tmp_path)
+    make_demo_database(url)
+    run_migrations(url)
+    assert table_rows(url, "SELECT COUNT(*) FROM assets WHERE lambda_override IS NULL AND lambda_override_reason IS NULL") == [(11,)]
+    command.downgrade(alembic_config(url), "0008")
+    columns = {c["name"] for c in inspect(create_engine(url, poolclass=pool.NullPool)).get_columns("assets")}
+    assert "lambda_override" not in columns and "lambda_override_reason" not in columns
+    assert row_counts(url) == {"assets": 11, "cve_intel": 5}
+    command.upgrade(alembic_config(url), "head")
+    assert not schema_differences(url)
