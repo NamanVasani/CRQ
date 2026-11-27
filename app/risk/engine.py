@@ -90,8 +90,17 @@ def simulate_annual_losses(asset, intel, risk_multiplier=1.0, controls=None, see
     return {"tef": tef, "vulnerability": vulnerability, "lef": lef, "lambda": rate}, annual_loss
 
 
+def mc_error(annual_loss):
+    """± for the ALE (S4-T5): how much the average could wobble just from randomness.
+
+    95% Monte Carlo error = 1.96 × standard deviation / √(number of simulated years). It shrinks
+    with more years: 100,000 years give about √10 ≈ 3.2 times less wobble than 10,000."""
+    n = len(annual_loss)
+    return float(1.96 * np.std(annual_loss) / np.sqrt(n)) if n > 1 else 0.0
+
+
 def summarize_losses(annual_loss):
-    """ALE (mean), P50, P95 and the loss exceedance curve, all from the same simulated years."""
+    """ALE (mean) with its ± Monte Carlo error, P50, P95 and the loss exceedance curve, all from the same simulated years."""
     percentiles = np.percentile(annual_loss, np.arange(0, 101, 10))
     curve = [
         {"loss_inr": round(float(loss), 2), "probability": round(float(np.mean(annual_loss > loss)), 4)}
@@ -99,6 +108,7 @@ def summarize_losses(annual_loss):
     ]
     return {
         "ale": round(float(annual_loss.mean()), 2),
+        "ale_error": round(mc_error(annual_loss), 2),
         "p50": round(float(np.percentile(annual_loss, 50)), 2),
         "p95": round(float(np.percentile(annual_loss, 95)), 2),
         "curve": curve,

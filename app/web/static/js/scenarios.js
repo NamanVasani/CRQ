@@ -69,7 +69,8 @@
   function render(data) {
     if (!data || !data.scenarios) return;
     const s = data.scenarios;
-    q('#scenario-total').textContent = `${inr.format(s.total.ale)} expected per year · bad year ${inr.format(s.total.p95)}`;
+    const withError = window.crqInrWithError || ((value) => inr.format(value));
+    q('#scenario-total').textContent = `${withError(s.total.ale, s.total.ale_error)} expected per year · bad year ${inr.format(s.total.p95)}`;
     q('#scenario-total').dataset.explain = 'scenarios-total';
     const body = q('#scenario-rows');
     body.replaceChildren();
@@ -89,7 +90,7 @@
       source.append(sourceBadge(item));
       row.append(name, make('td', 'num', item.lambda.toString()),
                  make('td', 'num', `${inr.format(loss.loss_low.value)} · ${inr.format(loss.loss_likely.value)} · ${inr.format(loss.loss_high.value)}`),
-                 make('td', 'num', inr.format(item.ale)), make('td', 'num', inr.format(item.p95)), source, editCell);
+                 make('td', 'num', withError(item.ale, item.ale_error)), make('td', 'num', inr.format(item.p95)), source, editCell);
       body.append(row);
       if (editing === item.key) body.append(editRow(item));
     }

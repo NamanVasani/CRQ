@@ -281,3 +281,12 @@ def test_browser_snapshot_saved_and_rechecked(server, page):
     expect(rows.last).to_contain_text("same numbers ✓")
     if os.getenv("CRQ_EVIDENCE_SHOTS"):
         page.locator("#history").screenshot(path=os.path.join(os.environ["CRQ_EVIDENCE_SHOTS"], "S4-T4-snapshots.png"))
+
+
+def test_browser_convergence_headline_shows_plus_minus(server, page):
+    """S4-T5: the expected loss is shown as "₹… lakh ± … lakh", never to the rupee."""
+    expect = playwright_api.expect
+    page.goto(server)
+    expect(page.locator("#kpi-ale")).to_contain_text("±")
+    expect(page.locator("#kpi-ale")).to_contain_text("lakh")
+    expect(page.locator("#kpi-ale-hint")).to_contain_text("wobble from randomness")

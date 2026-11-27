@@ -15,13 +15,13 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.clock import utcnow
-from app.config import DATA_MODE, NEW_FLAG_SECONDS
+from app.config import DATA_MODE, ITERATIONS, NEW_FLAG_SECONDS
 from app.db.models import Asset, CVEIntel, FeedStatus, asset_cves, software_view
 from app.db.session import engine
 from app.intel.adapters import cache_dates
 from app.intel.feeds import collect_live_intel
 from app.intel.findings import build_findings
-from app.risk.engine import portfolio_summary, quantify_risk, simulate_annual_losses
+from app.risk.engine import mc_error, portfolio_summary, quantify_risk, simulate_annual_losses
 from app.risk.controls import PREFIX as CONTROLS_PREFIX, control_factors
 from app.risk.scenarios import PREFIX as SCENARIO_PREFIX, scenario_results
 from app.risk.settings import read_settings
@@ -139,7 +139,8 @@ def dashboard_payload():
         rows = [(row, asset_view(row)) for row in db.scalars(select(Asset)).all()]
         rows.sort(key=lambda pair: pair[1]["ale"], reverse=True)
         controls = load_controls(db)
-        portfolio = portfolio_summary([asset_annual_losses(row, intel, controls.get("cve")) for row, _ in rows])
+        yearly = {row.id: asset_annual_losses(row, intel, controls.get("cve")) for row, _ in rows}
+        portfolio = portfolio_summary(list(yearly.values()))
         feeds = feed_freshness(db)
         scenarios = scenario_results(read_settings(db, SCENARIO_PREFIX), controls)   # S4-T2 apart from CVE risk; S4-T3 controls
         from app.services.refresh import last_refresh   # imported here: refresh imports this module
@@ -166,7 +167,7 @@ def dashboard_payload():
                 "owner": row.owner, "source": row.source, "loss_low_inr": row.loss_low_inr,
                 "loss_likely_inr": row.loss_likely_inr, "loss_high_inr": row.loss_high_inr,
                 "software": [software_view(software) for software in row.software], "cves": cves,
-                "ale": view["ale"], "p50": view["p50"], "p95": view["p95"], "tef": view["tef"],
+                "ale": view["ale"], "ale_error": round(mc_error(yearly[row.id]), 2), "p50": view["p50"], "p95": view["p95"], "tef": view["tef"],
                 "vulnerability": view["vulnerability"], "lef": view["lef"],
                 "loss_exceedance_curve": json.loads(view["exceedance_curve"]), "flags": flags,
                 "updated_at": view["updated_at"], "newly_flagged": any(flag["newly_flagged"] for flag in flags),
@@ -177,6 +178,8 @@ def dashboard_payload():
         "company": "Evergreen Infotech Solutions",
         "data_mode": DATA_MODE,
         "aggregate_ale": round(sum(asset["ale"] for asset in assets), 2),
+        "aggregate_ale_error": portfolio["ale_error"],   # S4-T5: ± from randomness (95%)
+        "iterations": ITERATIONS,
         "aggregate_p50": portfolio["p50"],
         "aggregate_p95": portfolio["p95"],
         "portfolio_curve": portfolio["curve"],

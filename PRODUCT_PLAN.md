@@ -327,7 +327,7 @@ Time assumes about 20 hours a week.
   *Done when:* turning on MFA visibly lowers the related risks, and the factor is shown. 🧪
 - [x] **S4-T4 · Make assessments immutable snapshots** (input hash, seed, sample count, model version, data dates) and keep history.
   *Done when:* re-running the same inputs gives the same results; old results never change. 🛠
-- [ ] **S4-T5 · Add convergence and Monte Carlo error.** Compare 10k and 100k samples on reference cases and display the ± error.
+- [x] **S4-T5 · Add convergence and Monte Carlo error.** Compare 10k and 100k samples on reference cases and display the ± error.
   *Done when:* a convergence notebook is saved in `docs/evidence/`. 🧪
 - [ ] **S4-T6 · Add sensitivity analysis:** "which input changes the result most?" (a tornado chart).
   *Done when:* the chart appears for every assessment. 🧪📊
