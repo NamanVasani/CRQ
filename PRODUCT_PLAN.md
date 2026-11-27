@@ -369,7 +369,7 @@ Time assumes about 20 hours a week.
   *Done when:* a leakage checklist is passed and the features are documented. 🤖
 - [x] **S6-T3 · Split by time.** Train on older CVEs and test on the newest year(s), never randomly.
   *Done when:* the split dates are recorded. 🤖
-- [ ] **S6-T4 · Build baselines:** CVSS-only, logistic regression, and **EPSS** (the industry model).
+- [x] **S6-T4 · Build baselines:** CVSS-only, logistic regression, and **EPSS** (the industry model).
   *Done when:* the baseline scores are in a table. 🤖
 - [ ] **S6-T5 · Train the main model:** LightGBM with class-imbalance handling (class weights or focal loss) and tuning through time-series cross-validation.
   *Done when:* the model is saved with its version and training data dates. 🤖

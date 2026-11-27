@@ -82,3 +82,20 @@ today's NVD status. The full leakage checklist is in `docs/evidence/S6/S6-T2-fea
 
 The model CRQ uses (S6-T7) is retrained on every usable CVE published 2021-11-01 → 2025-11-27
 (139,523 CVEs, 257 positives) with the same settings. Code: `ml/split.py`.
+
+---
+
+## 4. Baselines (S6-T4)
+
+Test period 2024-07-01 → 2025-11-27: 61,998 CVEs, 114 positives (a random guess: PR-AUC ≈ 0.002).
+EPSS uses each CVE's score **from its prediction date** (the monthly snapshot 0–30 days after
+publication), never today's score. EPSS had not scored 1,698 test CVEs yet on that date (counted as 0).
+
+| Model | PR-AUC | ROC-AUC | Recall@100 | Recall@1000 | Recall@top 1% | Precision@100 | Brier |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| CVSS only | 0.006 | 0.739 | 0.019 | 0.088 | 0.069 | 0.022 | — |
+| Logistic regression | 0.009 | 0.804 | 0.026 | 0.114 | 0.070 | 0.030 | — |
+| EPSS (on prediction date) | 0.047 | 0.678 | 0.088 | 0.219 | 0.175 | 0.100 | 0.002 |
+
+Main metrics: **PR-AUC and recall@k** (they judge the top of the list, which is what a team acts on).
+Brier only where the score is a real probability.
