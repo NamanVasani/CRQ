@@ -25,6 +25,7 @@
     box.hidden = false;
     const top = analysis.bars[0];
     q('#tornado-title').textContent = `Snapshot #${id}: total expected loss ${inr.format(analysis.base)} per year`;
+    if (window.crqExplain) window.crqExplain(q('#tornado-title'), `snapshot|${id}|tornado`);
     note.textContent = `${analysis.nudge}. Top: "${top.name}" moves the total from ${inr.format(top.low)} to ${inr.format(top.high)}. `
       + `Bars within the ± ${inr.format(analysis.base_error)} wobble are marked "(noise)".`;
     const bars = analysis.bars.slice(0, 12);

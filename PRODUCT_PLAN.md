@@ -331,7 +331,7 @@ Time assumes about 20 hours a week.
   *Done when:* a convergence notebook is saved in `docs/evidence/`. 🧪
 - [x] **S4-T6 · Add sensitivity analysis:** "which input changes the result most?" (a tornado chart).
   *Done when:* the chart appears for every assessment. 🧪📊
-- [ ] **S4-T7 · Add the "explain this number" panel:** inputs → formula → result for any ₹ figure.
+- [x] **S4-T7 · Add the "explain this number" panel:** inputs → formula → result for any ₹ figure.
   *Done when:* every number on the dashboard is clickable and explained. 🛠
 
 **Gate G4:** hand-checked reference cases match · no negative or NaN results · every number is explainable.

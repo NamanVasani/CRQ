@@ -98,6 +98,11 @@ function renderKpis(data) {
   const top = data.assets[0];
   $('#kpi-top').textContent = top ? top.name : '–';
   $('#kpi-top-ale').textContent = top ? `${inrWithError(top.ale, top.ale_error)} expected per year` : '–';
+  if (top && window.crqExplain) window.crqExplain($('#kpi-top-ale'), `asset|${top.id}|ale`);
+}
+
+function explainable(node, key) {   // S4-T7: click → "explain this number"
+  return window.crqExplain ? window.crqExplain(node, key) : node;
 }
 
 function cveChip(cve) {
@@ -128,8 +133,8 @@ function renderAssets(data) {
     row.append(
       name,
       cves,
-      el('td', 'num', inrWithError(asset.ale, asset.ale_error)),
-      el('td', 'num', money.format(asset.p95)),
+      explainable(el('td', 'num', inrWithError(asset.ale, asset.ale_error)), `asset|${asset.id}|ale`),
+      explainable(el('td', 'num', money.format(asset.p95)), `asset|${asset.id}|p95`),
       el('td', `flag ${alerts ? 'is-active' : 'is-normal'}`, alerts ? `${alerts} active` : 'None'),
     );
     body.append(row);

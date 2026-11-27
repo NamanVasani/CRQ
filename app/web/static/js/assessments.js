@@ -43,9 +43,11 @@
       const fingerprint = make('td', '', '');
       fingerprint.append(make('code', '', item.input_hash.slice(0, 12)));
       fingerprint.title = `${item.input_hash} · seed ${item.seed} · ${item.iterations.toLocaleString('en-IN')} years · ${item.model_version}`;
+      const explain = (node, field) => (window.crqExplain ? window.crqExplain(node, `snapshot|${item.id}|${field}`) : node);
       row.append(make('td', '', `#${item.id} · ${new Date(item.created_at).toLocaleString()}`),
-                 make('td', 'num', (window.crqInrWithError || inr.format)(item.total.ale, item.total.ale_error)), make('td', 'num', inr.format(item.cve.ale)),
-                 make('td', 'num', inr.format(item.scenarios_total.ale)), fingerprint, actions, result);
+                 explain(make('td', 'num', (window.crqInrWithError || inr.format)(item.total.ale, item.total.ale_error)), 'total'),
+                 explain(make('td', 'num', inr.format(item.cve.ale)), 'cve'),
+                 explain(make('td', 'num', inr.format(item.scenarios_total.ale)), 'other'), fingerprint, actions, result);
       body.append(row);
     }
   }

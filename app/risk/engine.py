@@ -20,6 +20,21 @@ from app.db.models import asset_cve_labels, asset_cves
 from app.risk.lambda_rule import LABEL_WEIGHT, asset_lambda
 
 
+# Secondary loss (fines, lost customers, clean-up) per attack, as shares of the severity-scaled likely loss:
+# low 10%, likely 40%, high 120%. CRQ default carried over from the original demo (shown in the explain panel, S4-T7).
+SECONDARY_SHARE = (0.1, 0.4, 1.2)
+
+
+def severity_scale(cvss_scores):
+    """0.75 + highest CVSS / 20 (0.75 to 1.25); with no known score the neutral 5.0 is used (= 1.0). A real 0.0 counts."""
+    return 0.75 + (max(cvss_scores, default=5.0) / 20)
+
+
+def pert_mean(low, likely, high):
+    """The average of a PERT distribution: (low + 4 × likely + high) / 6."""
+    return (low + 4 * likely + high) / 6
+
+
 def pert(rng, low, likely, high, size):
     """Random loss amounts from a PERT distribution over (low, likely, high).
 
@@ -71,7 +86,7 @@ def simulate_annual_losses(asset, intel, risk_multiplier=1.0, controls=None, see
 
     # Unknown CVSS (None) is left out; with no known score the neutral 5.0 is used. A real 0.0 counts.
     cvss_scores = [intel[cve].cvss for cve in cves if cve in intel and intel[cve].cvss is not None]
-    severity_scale = 0.75 + (max(cvss_scores, default=5.0) / 20)
+    scale = severity_scale(cvss_scores)
     inputs = (risk_multiplier, [(cve, intel[cve].epss, intel[cve].cvss, intel[cve].kev) for cve in cves if cve in intel])
     # S4-T1 inputs join the fingerprint only when they differ from before, so unchanged assets keep their old years.
     extra = {cve: label for cve, label in labels.items() if LABEL_WEIGHT[label] != 1.0}
@@ -83,9 +98,9 @@ def simulate_annual_losses(asset, intel, risk_multiplier=1.0, controls=None, see
     fingerprint = json.dumps(inputs)
     seed = int(hashlib.sha256((asset.id + fingerprint).encode()).hexdigest()[:16], 16)
     rng = np.random.default_rng(seed)
-    primary = pert(rng, low * severity_scale, likely * severity_scale, high * severity_scale, iterations)
-    impact = likely * severity_scale
-    secondary = pert(rng, impact * 0.1, impact * 0.4, impact * 1.2, iterations)
+    primary = pert(rng, low * scale, likely * scale, high * scale, iterations)
+    impact = likely * scale
+    secondary = pert(rng, *(impact * share for share in SECONDARY_SHARE), iterations)
     annual_loss = rng.poisson(lef, iterations) * (primary + secondary)
     return {"tef": tef, "vulnerability": vulnerability, "lef": lef, "lambda": rate}, annual_loss
 

@@ -71,7 +71,7 @@
     const s = data.scenarios;
     const withError = window.crqInrWithError || ((value) => inr.format(value));
     q('#scenario-total').textContent = `${withError(s.total.ale, s.total.ale_error)} expected per year · bad year ${inr.format(s.total.p95)}`;
-    q('#scenario-total').dataset.explain = 'scenarios-total';
+    if (window.crqExplain) window.crqExplain(q('#scenario-total'), 'scenarios|total|ale');
     const body = q('#scenario-rows');
     body.replaceChildren();
     for (const item of s.items) {
@@ -88,9 +88,10 @@
       editCell.append(edit);
       const source = make('td');
       source.append(sourceBadge(item));
+      const explain = (node, field) => (window.crqExplain ? window.crqExplain(node, `scenario|${item.key}|${field}`) : node);
       row.append(name, make('td', 'num', item.lambda.toString()),
-                 make('td', 'num', `${inr.format(loss.loss_low.value)} · ${inr.format(loss.loss_likely.value)} · ${inr.format(loss.loss_high.value)}`),
-                 make('td', 'num', withError(item.ale, item.ale_error)), make('td', 'num', inr.format(item.p95)), source, editCell);
+                 explain(make('td', 'num', `${inr.format(loss.loss_low.value)} · ${inr.format(loss.loss_likely.value)} · ${inr.format(loss.loss_high.value)}`), 'loss'),
+                 explain(make('td', 'num', withError(item.ale, item.ale_error)), 'ale'), explain(make('td', 'num', inr.format(item.p95)), 'p95'), source, editCell);
       body.append(row);
       if (editing === item.key) body.append(editRow(item));
     }
