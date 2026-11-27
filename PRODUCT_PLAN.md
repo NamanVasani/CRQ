@@ -373,7 +373,7 @@ Time assumes about 20 hours a week.
   *Done when:* the baseline scores are in a table. 🤖
 - [x] **S6-T5 · Train the main model:** LightGBM with class-imbalance handling (class weights or focal loss) and tuning through time-series cross-validation.
   *Done when:* the model is saved with its version and training data dates. 🤖
-- [ ] **S6-T6 · Evaluate honestly** with PR-AUC, recall@top-k, precision@k, a calibration plot, and feature importance (SHAP). **Compare against EPSS even if we lose.**
+- [x] **S6-T6 · Evaluate honestly** *(summary lines wait for Naman)* with PR-AUC, recall@top-k, precision@k, a calibration plot, and feature importance (SHAP). **Compare against EPSS even if we lose.**
   *Done when:* the evaluation report is in the model card, with weaknesses listed. 🤖
 - [ ] **S6-T7 · Integrate the model.** The `mlscore/` module loads it, and each finding shows "CRQ model: X%" next to EPSS. It's used in λ only as a documented, optional input.
   *Done when:* the UI shows both scores; with the model switched off, results are unchanged. 🤖🛠

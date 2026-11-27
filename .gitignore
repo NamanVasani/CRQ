@@ -36,3 +36,4 @@ ml/models/*.txt
 
 # Hypothesis test database (its memory of failing inputs)
 .hypothesis/
+ml/models/*.png

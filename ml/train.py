@@ -4,7 +4,9 @@ Run:  .venv/bin/python -m ml.train --evaluate     train + print metrics next to 
 
 Outputs in ml/models/ (the model file and score list are ignored by Git; metrics.json is kept):
 - crq_model.txt     the LightGBM model trained on the training period (for evaluation)
-- metrics.json      version, data dates, chosen settings, tuning table, test metrics (all models)
+- metrics.json      version, data dates, chosen settings, tuning table, test metrics (all models),
+                    bootstrap vs EPSS, calibration, SHAP, the model without n_references
+- calibration.png   the calibration plot
 """
 import argparse
 import json
@@ -12,7 +14,7 @@ import sys
 import time
 from pathlib import Path
 
-from ml import labels, metrics, model, pipeline
+from ml import evaluate, labels, metrics, model, pipeline
 from ml.features import FeatureBuilder
 
 MODELS = Path(__file__).resolve().parent / "models"
@@ -43,12 +45,23 @@ def run(processed=pipeline.PROCESSED, raw=pipeline.RAW, out=MODELS, settings=Non
     y = data["test"]["label"].to_numpy()
     results = {"CRQ model (LightGBM)": metrics.evaluate(y, probability), **results}
     data["model_probability"] = probability
+    epss = data["baseline_scores"]["EPSS (on prediction date)"]
+    groups = evaluate.calibration_bins(y, probability)
+    out = Path(out)
+    out.mkdir(parents=True, exist_ok=True)
+    evaluate.plot_calibration(groups, out / "calibration.png")
+    without_refs, _, _ = evaluate_model(data, [info["settings"]], use_references=False)
+    info["evaluation"] = {
+        "pr_auc_vs_epss": evaluate.paired_bootstrap(y, probability, epss),
+        "calibration_bins": groups,
+        "top_group_calibration": evaluate.top_group_calibration(y, probability),
+        "shap_top_features": evaluate.shap_importance(fitted["model"], fitted["X_test"], fitted["names"]),
+        "without_n_references": metrics.evaluate(y, without_refs),
+    }
     dates = {k: (f"{v:%Y-%m-%d}" if hasattr(v, "strftime") else v) for k, v in data["dates"].items()}
     report = {"model_version": model.MODEL_VERSION, "label": f"in KEV within {labels.N_DAYS} days of publication",
               "dates": dates, "label_summary": data["summary"], "epss_missing_on_prediction_date": data["epss_missing"],
               **info, "results": results}
-    out = Path(out)
-    out.mkdir(parents=True, exist_ok=True)
     fitted["model"].booster_.save_model(str(out / "crq_model.txt"))
     report["seconds"] = round(time.time() - start, 1)
     return report, data, fitted
