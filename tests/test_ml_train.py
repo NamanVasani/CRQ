@@ -66,3 +66,14 @@ def test_training_is_reproducible(folders, trained):
 def test_evaluate_command_prints_the_table(trained, capsys):
     print(metrics.table(trained[0]["results"]))
     assert "| CRQ model (LightGBM) |" in capsys.readouterr().out
+
+
+def test_deployed_score_list_for_crq(trained, folders):
+    import gzip
+    report, data, _ = trained
+    assert report["deployed"]["uses_n_references"] is False
+    with gzip.open(folders / "models" / train.SCORES_FILE, "rt") as handle:
+        lines = handle.read().splitlines()
+    assert lines[0].startswith("#version:crq-exploit-v1-deploy") and lines[1] == "cve_id,probability,in_range"
+    assert len(lines) - 2 == len(data["cves"]) == report["deployed"]["scored_cves"]
+    assert all(0 <= float(line.split(",")[1]) <= 1 for line in lines[2:])

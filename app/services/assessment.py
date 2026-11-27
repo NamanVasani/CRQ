@@ -14,6 +14,7 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app import mlscore
 from app.clock import utcnow
 from app.config import DATA_MODE, ITERATIONS, NEW_FLAG_SECONDS
 from app.db.models import Asset, CVEIntel, FeedStatus, asset_cves, software_view
@@ -90,7 +91,7 @@ def recalculate_risk(db, now=None):
     """
     now = now or utcnow()
     build_findings(db)   # S3-T6: labels from the stored ranges first; the risk then counts affected/possibly
-    intel = {row.cve_id: row for row in db.scalars(select(CVEIntel)).all()}
+    intel = mlscore.for_lambda({row.cve_id: row for row in db.scalars(select(CVEIntel)).all()})
     controls = load_controls(db).get("cve")
     for asset in db.scalars(select(Asset)).all():
         result = quantify_risk(asset, intel, controls=controls)
@@ -139,7 +140,8 @@ def dashboard_payload():
         rows = [(row, asset_view(row)) for row in db.scalars(select(Asset)).all()]
         rows.sort(key=lambda pair: pair[1]["ale"], reverse=True)
         controls = load_controls(db)
-        yearly = {row.id: asset_annual_losses(row, intel, controls.get("cve")) for row, _ in rows}
+        lambda_intel = mlscore.for_lambda(intel)   # S6-T7: the same dict unless the optional λ input is on
+        yearly = {row.id: asset_annual_losses(row, lambda_intel, controls.get("cve")) for row, _ in rows}
         portfolio = portfolio_summary(list(yearly.values()))
         feeds = feed_freshness(db)
         scenarios = scenario_results(read_settings(db, SCENARIO_PREFIX), controls)   # S4-T2 apart from CVE risk; S4-T3 controls
@@ -158,6 +160,7 @@ def dashboard_payload():
                     "cvss": intel[cve].cvss if cve in intel else None,
                     "cvss_version": intel[cve].cvss_version if cve in intel else None,
                     "kev": intel[cve].kev if cve in intel else False,
+                    "crq_model": mlscore.score(cve),
                 }
                 for cve in asset_cves(row)
             ]
@@ -184,6 +187,7 @@ def dashboard_payload():
         "aggregate_p95": portfolio["p95"],
         "portfolio_curve": portfolio["curve"],
         "scenarios": scenarios,
+        "crq_model": {"mode": mlscore.mode(), "used_in_lambda": mlscore.lambda_used()},
         "assets": assets,
         "threats": threats,
         "poll_status": poll_status,

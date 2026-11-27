@@ -113,6 +113,11 @@ function cveChip(cve) {
   const cvss = cve.cvss === null || cve.cvss === undefined ? 'CVSS unknown'
     : `CVSS ${cve.cvss.toFixed(1)}${cve.cvss_version ? ` (v${cve.cvss_version})` : ''}`;
   chip.append(el('span', 'meta', `${epss} · ${cvss}`));
+  if (cve.crq_model) {   // S6-T7: our own model as a second opinion next to EPSS
+    const model = el('span', 'meta crq-model', cve.crq_model.text);
+    model.title = cve.crq_model.source;
+    chip.append(model);
+  }
   return chip;
 }
 

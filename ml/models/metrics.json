@@ -12,6 +12,20 @@
   "train_end": "2023-07-01",
   "train_start": "2021-11-01"
  },
+ "deployed": {
+  "calibration": {
+   "a": 0.697242,
+   "b": -0.744012,
+   "method": "Platt scaling on out-of-fold scores"
+  },
+  "kev_as_of": "2026-11-27",
+  "scored_cves": 413855,
+  "trained_on": "2021-11-01 \u2192 2025-11-27",
+  "training_positives": 257,
+  "training_rows": 139523,
+  "uses_n_references": false,
+  "version": "crq-exploit-v1-deploy"
+ },
  "epss_missing_on_prediction_date": 1698,
  "evaluation": {
   "calibration_bins": [

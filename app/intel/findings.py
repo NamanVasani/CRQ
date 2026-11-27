@@ -18,6 +18,7 @@ import json
 from sqlalchemy import delete, func, select
 
 from app.clock import utcnow
+from app import mlscore
 from app.db.models import Asset, CVEIntel, Finding, Software, VulnRange, asset_software
 from app.intel import distro
 from app.intel.names import match as match_name
@@ -138,10 +139,13 @@ def finding_view(finding, asset_name=None, software=None):
 def add_lambda(db, rows):
     """S4-T1: each counted finding (affected / possibly affected) gets its λ and the sentence that builds it."""
     assets = {asset.id: asset for asset in db.scalars(select(Asset))}
-    intel = {row.cve_id: row for row in db.scalars(select(CVEIntel))}
+    intel = mlscore.for_lambda({row.cve_id: row for row in db.scalars(select(CVEIntel))})
     from app.services.assessment import load_controls   # here: assessment imports this module
     controls = load_controls(db).get("cve")
     for row in rows:
+        model = mlscore.score(row["cve_id"])   # S6-T7: second opinion next to EPSS (None when switched off)
+        if model is not None:
+            row["evidence"]["crq_model"] = model
         asset, known = assets.get(row["asset_id"]), intel.get(row["cve_id"])
         if row["label"] not in ("affected", "possibly_affected"):
             row["evidence"]["lambda"] = {"lambda": None, "text": "not counted in λ: only affected and possibly affected findings count"}

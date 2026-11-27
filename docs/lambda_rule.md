@@ -42,3 +42,24 @@ The customer knows their own history better than any rule. `PUT /api/risk/lambda
 ## Why a version number?
 
 When the rule changes (for example Stage 6 adds the ML score), old results must say which rule made them. Frozen assessments (S4-T4) store this version, so "risk last month vs now" never mixes two rules without saying so.
+
+## Optional input: the CRQ model (S6-T7)
+
+CRQ's own exploit-prediction model (Stage 6, `ml/models/model_card.md`) can be shown and, if you
+choose, used in λ. It is controlled by the environment variable `CRQ_ML_MODEL` (read at start-up):
+
+| Value | What happens | Risk numbers |
+|---|---|---|
+| `off` | nothing is shown | unchanged |
+| `show` (default) | each CVE shows "CRQ model: X%" next to EPSS | **unchanged** |
+| `lambda` | also: each CVE's chance in λ uses the **higher** of EPSS and the CRQ model | change, and every λ sentence says "higher of EPSS … and CRQ model …" |
+
+- **Source:** CRQ model `crq-exploit-v1-deploy`: chance the CVE reaches CISA KEV within 365 days of
+  publication. On the 2024-25 test it tied with EPSS within luck, and its top scores ran 2–3× high.
+- **Heuristic:** like EPSS, it is not a "per attack attempt" chance; "the higher of the two" is a
+  cautious rule of thumb, not a measured formula.
+- **Snapshots:** when `lambda` mode is on, a new assessment records each CVE's EPSS, CRQ model score
+  and the value used, so it re-runs to the same numbers. With `off` or `show`, assessments are
+  byte-for-byte the same as before Stage 6 (tested in `tests/test_mlscore.py`).
+- The score list `ml/models/crq_model_scores.csv.gz` is built by `python -m ml.train`. Without it,
+  CRQ shows "CRQ model: not built" and nothing else changes.

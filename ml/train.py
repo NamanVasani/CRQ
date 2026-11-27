@@ -7,14 +7,18 @@ Outputs in ml/models/ (the model file and score list are ignored by Git; metrics
 - metrics.json      version, data dates, chosen settings, tuning table, test metrics (all models),
                     bootstrap vs EPSS, calibration, SHAP, the model without n_references
 - calibration.png   the calibration plot
+- crq_model_scores.csv.gz  the model CRQ uses (S6-T7): retrained on every CVE whose label is known,
+                    WITHOUT n_references (the risky feature, model card 6.3), scoring every CVE
 """
 import argparse
+import csv
+import gzip
 import json
 import sys
 import time
 from pathlib import Path
 
-from ml import evaluate, labels, metrics, model, pipeline
+from ml import evaluate, labels, metrics, model, pipeline, split
 from ml.features import FeatureBuilder
 
 MODELS = Path(__file__).resolve().parent / "models"
@@ -63,8 +67,42 @@ def run(processed=pipeline.PROCESSED, raw=pipeline.RAW, out=MODELS, settings=Non
               "dates": dates, "label_summary": data["summary"], "epss_missing_on_prediction_date": data["epss_missing"],
               **info, "results": results}
     fitted["model"].booster_.save_model(str(out / "crq_model.txt"))
+    report["deployed"] = deploy(data, info["settings"], out)
     report["seconds"] = round(time.time() - start, 1)
     return report, data, fitted
+
+
+SCORES_FILE = "crq_model_scores.csv.gz"
+
+
+def deploy(data, settings, out=MODELS):
+    """Retrain on every usable CVE whose N days are over (no n_references) and score every CVE.
+
+    Writes crq_model_scores.csv.gz: a '#' line with the version and dates, then cve_id,probability,in_range.
+    in_range = 1 when the CVE was published on or after the first training date (older ones are extrapolation).
+    Returns a summary for metrics.json.
+    """
+    rows = split.deploy_rows(data["labelled"], data["as_of"])
+    builder = FeatureBuilder(use_references=False).fit(rows)
+    X, _ = builder.transform(rows, data["cves"])
+    fitted, calibrator, _, _ = model.train(X, rows["label"].to_numpy(), rows["published"], [settings])
+    everything = data["cves"].sort_values("cve_id")
+    probability = []
+    for start in range(0, len(everything), 50_000):
+        chunk = everything.iloc[start:start + 50_000]
+        probability.extend(calibrator(model.raw_score(fitted, builder.transform(chunk, data["cves"])[0])))
+    in_range = (everything["published"] >= rows["published"].min()).astype(int).to_numpy()
+    info = {"version": f"{model.MODEL_VERSION}-deploy", "trained_on": f"{rows['published'].min():%Y-%m-%d} → {rows['published'].max():%Y-%m-%d}",
+            "training_rows": len(rows), "training_positives": int(rows["label"].sum()), "kev_as_of": f"{data['as_of']:%Y-%m-%d}",
+            "uses_n_references": False, "scored_cves": len(everything), "calibration": calibrator.to_dict()}
+    Path(out).mkdir(parents=True, exist_ok=True)
+    with gzip.open(Path(out) / SCORES_FILE, "wt", newline="") as handle:
+        handle.write(f"#version:{info['version']},trained_on:{info['trained_on']},kev_as_of:{info['kev_as_of']}\n")
+        writer = csv.writer(handle)
+        writer.writerow(["cve_id", "probability", "in_range"])
+        for cve, p, r in zip(everything["cve_id"], probability, in_range):
+            writer.writerow([cve, f"{p:.6f}", int(r)])
+    return info
 
 
 def save_report(report, out=MODELS):
@@ -81,6 +119,8 @@ def main(argv=None):
     print(f"Model {report['model_version']}: trained on CVEs published {report['dates']['train_start']} → "
           f"{report['dates']['train_end']}, tested on {report['dates']['test_start']} → {report['dates']['test_end']}")
     print(f"Chosen settings: {report['settings']} · {report['n_features']} features · {report['seconds']} s")
+    print(f"CRQ uses {report['deployed']['version']} (trained on {report['deployed']['trained_on']}, "
+          f"no n_references): {report['deployed']['scored_cves']:,} CVEs scored → ml/models/{SCORES_FILE}")
     if args.evaluate:
         print(metrics.table(report["results"]))
     return 0

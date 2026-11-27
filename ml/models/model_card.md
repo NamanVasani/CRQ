@@ -219,3 +219,13 @@ are published), which explains most of the drift.
 ## 9. How to rebuild
 
 `python -m ml.train --evaluate` (details in S6-T8).
+
+---
+
+## 10. The model inside CRQ (S6-T7)
+
+CRQ uses **crq-exploit-v1-deploy**: the same settings, retrained on every CVE whose 365 days are over
+(published 2021-11-01 → 2025-11-27: 139,523 CVEs, 257 positives), **without `n_references`** (6.3).
+It scores all 413,855 CVEs into `ml/models/crq_model_scores.csv.gz` (ignored by Git). CVEs published
+before 2021-11-01 are marked "less reliable". Shown as "CRQ model: X%" next to EPSS; used in λ only if
+`CRQ_ML_MODEL=lambda` (off by default). See `docs/lambda_rule.md`.

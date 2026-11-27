@@ -43,7 +43,7 @@ Most student ML projects skip the honest parts. Doing them is what makes this st
 | S6-T4 | Baselines (CVSS, logistic regression, EPSS) | Claude builds · you check | ✅ built (⏳ your check) |
 | S6-T5 | Main model (LightGBM) | Claude builds · you check | ✅ built (⏳ your check) |
 | S6-T6 | Honest evaluation + model card | Together | ✅ built (⏳ you write the 3-line summary) |
-| S6-T7 | Use inside CRQ ("CRQ model: X%") | Claude builds · you check | ⬜ |
+| S6-T7 | Use inside CRQ ("CRQ model: X%") | Claude builds · you check | ✅ built (⏳ your check in the browser) |
 | S6-T8 | One-command retraining | Claude builds · you check | ⬜ |
 
 ## New words in this stage
