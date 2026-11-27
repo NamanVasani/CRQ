@@ -352,7 +352,7 @@ Time assumes about 20 hours a week.
   5. Is CVSS severity a good predictor of exploitation? (Spoiler: weak. That's the point.)
   6. How does EPSS compare with KEV over time?
   *Done when:* each question has a chart, a number and a 2-line takeaway. 📊
-- [ ] **S5-T3 · Publish it.** Write a clean notebook `analytics/01_cve_eda.ipynb`, post it on Kaggle and in a separate public GitHub repo (CRQ itself is private), and write a LinkedIn post with 3 key findings.
+- [ ] **S5-T3 · Publish it.** *(Publish kit built: `analytics/export_public.py`; publishing waits for Naman.)* Write a clean notebook `analytics/01_cve_eda.ipynb`, post it on Kaggle and in a separate public GitHub repo (CRQ itself is private), and write a LinkedIn post with 3 key findings.
   *Done when:* it's public and its link is in the README. 📊
 
 **Gate G5:** the notebook runs top to bottom from scratch, and every claim is backed by a chart.
