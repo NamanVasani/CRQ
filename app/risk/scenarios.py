@@ -125,7 +125,7 @@ def scenario_results(overrides=None, factors=None, seed=0, iterations=ITERATIONS
         item = {"key": key, "name": base["name"], "what": base["what"], "why": base["why"], "inputs": inputs,
                 "lambda": round(lam, 4), "loss_used": [round(v, 2) for v in loss],
                 "controls": factors.get(key, {}).get("applied", []),
-                "ale": summary["ale"], "p50": summary["p50"], "p95": summary["p95"],
+                "ale": summary["ale"], "ale_error": summary["ale_error"], "p50": summary["p50"], "p95": summary["p95"],
                 "uses_defaults": all(field["is_default"] for field in inputs.values())}
         if keep_losses:
             item["losses"] = losses
@@ -133,5 +133,6 @@ def scenario_results(overrides=None, factors=None, seed=0, iterations=ITERATIONS
         all_losses.append(losses)
     total = summarize_losses(np.sum(all_losses, axis=0))
     return {"version": SCENARIO_VERSION, "items": items,
-            "total": {"ale": round(sum(item["ale"] for item in items), 2), "p50": total["p50"], "p95": total["p95"]},
+            "total": {"ale": round(sum(item["ale"] for item in items), 2), "ale_error": total["ale_error"],
+                      "p50": total["p50"], "p95": total["p95"]},
             "default_source": DEFAULT_SOURCE}

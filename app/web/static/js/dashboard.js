@@ -10,6 +10,22 @@ const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR
 const moneyShort = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', notation: 'compact', maximumFractionDigits: 1 });
 const percent = new Intl.NumberFormat('en-US', { style: 'percent', maximumFractionDigits: 1 });
 
+// "₹12.4 lakh ± 0.2 lakh" (S4-T5): rounded to what the ± (randomness, 95%) allows; same rule as app/risk/convergence.py.
+function inrWithError(value, error) {
+  for (const [size, name] of [[1e7, 'crore'], [1e5, 'lakh']]) {
+    if (value >= size) {
+      if (!error) return `₹${(value / size).toFixed(1)} ${name}`;
+      const decimals = Math.min(3, Math.max(1, -Math.floor(Math.log10(error / size))));
+      return `₹${(value / size).toFixed(decimals)} ${name} ± ${(error / size).toFixed(decimals)} ${name}`;
+    }
+  }
+  const step = error && error >= 1 ? 10 ** Math.floor(Math.log10(error)) : 1;
+  const plain = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 });
+  const text = `₹${plain.format(Math.round(value / step) * step)}`;
+  return error ? `${text} ± ${plain.format(Math.round(error / step) * step)}` : text;
+}
+window.crqInrWithError = inrWithError;
+
 const $ = selector => document.querySelector(selector);
 let latest = null;
 let connection = 'connecting';
@@ -75,12 +91,13 @@ function renderStatus() {
 }
 
 function renderKpis(data) {
-  $('#kpi-ale').textContent = money.format(data.aggregate_ale || 0);
+  $('#kpi-ale').textContent = inrWithError(data.aggregate_ale || 0, data.aggregate_ale_error);
+  $('#kpi-ale-hint').textContent = `Average over ${(data.iterations || 10000).toLocaleString('en-IN')} simulated years (ALE); ± is the wobble from randomness (95%)`;
   $('#kpi-p95').textContent = money.format(data.aggregate_p95 || 0);
   $('#kpi-p50').textContent = money.format(data.aggregate_p50 || 0);
   const top = data.assets[0];
   $('#kpi-top').textContent = top ? top.name : '–';
-  $('#kpi-top-ale').textContent = top ? `${money.format(top.ale)} expected per year` : '–';
+  $('#kpi-top-ale').textContent = top ? `${inrWithError(top.ale, top.ale_error)} expected per year` : '–';
 }
 
 function cveChip(cve) {
@@ -111,7 +128,7 @@ function renderAssets(data) {
     row.append(
       name,
       cves,
-      el('td', 'num', money.format(asset.ale)),
+      el('td', 'num', inrWithError(asset.ale, asset.ale_error)),
       el('td', 'num', money.format(asset.p95)),
       el('td', `flag ${alerts ? 'is-active' : 'is-normal'}`, alerts ? `${alerts} active` : 'None'),
     );

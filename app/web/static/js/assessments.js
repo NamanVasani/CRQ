@@ -41,7 +41,7 @@
       fingerprint.append(make('code', '', item.input_hash.slice(0, 12)));
       fingerprint.title = `${item.input_hash} · seed ${item.seed} · ${item.iterations.toLocaleString('en-IN')} years · ${item.model_version}`;
       row.append(make('td', '', `#${item.id} · ${new Date(item.created_at).toLocaleString()}`),
-                 make('td', 'num', inr.format(item.total.ale)), make('td', 'num', inr.format(item.cve.ale)),
+                 make('td', 'num', (window.crqInrWithError || inr.format)(item.total.ale, item.total.ale_error)), make('td', 'num', inr.format(item.cve.ale)),
                  make('td', 'num', inr.format(item.scenarios_total.ale)), fingerprint, actions, result);
       body.append(row);
     }

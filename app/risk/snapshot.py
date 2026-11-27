@@ -89,7 +89,7 @@ def run(inputs, seed=DEFAULT_SEED, iterations=ITERATIONS):
     assets = []
     for item in inputs["assets"]:
         summary = summarize_losses(losses[item["id"]])
-        assets.append({"id": item["id"], "name": item["name"], "ale": summary["ale"], "p50": summary["p50"],
+        assets.append({"id": item["id"], "name": item["name"], "ale": summary["ale"], "ale_error": summary["ale_error"], "p50": summary["p50"],
                        "p95": summary["p95"], "lambda": round(lambdas[item["id"]]["lef"], 6),
                        "lambda_text": lambdas[item["id"]]["text"]})
     cve = portfolio_summary(list(losses.values())) if losses else summarize_losses(np.zeros(iterations))
@@ -97,7 +97,8 @@ def run(inputs, seed=DEFAULT_SEED, iterations=ITERATIONS):
     scenario_losses = [item.pop("losses") for item in scenarios["items"]]
     everything = summarize_losses(np.sum(list(losses.values()) + scenario_losses, axis=0))
     return {"assets": assets, "cve": cve, "scenarios": scenarios,
-            "total": {"ale": round(cve["ale"] + scenarios["total"]["ale"], 2), "p50": everything["p50"], "p95": everything["p95"]}}
+            "total": {"ale": round(cve["ale"] + scenarios["total"]["ale"], 2), "ale_error": everything["ale_error"],
+                      "p50": everything["p50"], "p95": everything["p95"]}}
 
 
 def check_options(seed, iterations):
