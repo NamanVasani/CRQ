@@ -344,7 +344,7 @@ Time assumes about 20 hours a week.
 
 - [x] **S5-T1 · Build the dataset:** all NVD CVEs plus KEV plus EPSS history into one tidy table (`ml/data/processed/cves.parquet`).
   *Done when:* row counts and the date range are documented. 📊
-- [ ] **S5-T2 · Answer questions with charts:**
+- [x] **S5-T2 · Answer questions with charts** (charts and numbers built in `analytics/01_cve_eda.ipynb`; Naman's 2-line takeaways still to write):
   1. How many CVEs are published each year?
   2. What % of CVEs are ever exploited (in KEV)?
   3. How many days from publication to KEV, and is that getting faster?
