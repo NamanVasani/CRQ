@@ -342,7 +342,7 @@ Time assumes about 20 hours a week.
 
 **Goal:** a standalone portfolio piece for data-analyst roles, using the same data CRQ uses.
 
-- [ ] **S5-T1 · Build the dataset:** all NVD CVEs plus KEV plus EPSS history into one tidy table (`ml/data/processed/cves.parquet`).
+- [x] **S5-T1 · Build the dataset:** all NVD CVEs plus KEV plus EPSS history into one tidy table (`ml/data/processed/cves.parquet`).
   *Done when:* row counts and the date range are documented. 📊
 - [ ] **S5-T2 · Answer questions with charts:**
   1. How many CVEs are published each year?
