@@ -18,9 +18,10 @@ import json
 from sqlalchemy import delete, func, select
 
 from app.clock import utcnow
-from app.db.models import Asset, Finding, Software, VulnRange, asset_software
+from app.db.models import Asset, CVEIntel, Finding, Software, VulnRange, asset_software
 from app.intel import distro
 from app.intel.names import match as match_name
+from app.risk.lambda_rule import finding_lambda
 from app.intel.versions import AFFECTED, NOT_AFFECTED, POSSIBLY, UNKNOWN, Match, describe, match_cve
 
 LABEL_ORDER = {AFFECTED: 0, POSSIBLY: 1, UNKNOWN: 2, NOT_AFFECTED: 3}
@@ -134,6 +135,21 @@ def finding_view(finding, asset_name=None, software=None):
                 "data_date": finding.data_date, "checked_at": finding.created_at}}
 
 
+def add_lambda(db, rows):
+    """S4-T1: each counted finding (affected / possibly affected) gets its λ and the sentence that builds it."""
+    assets = {asset.id: asset for asset in db.scalars(select(Asset))}
+    intel = {row.cve_id: row for row in db.scalars(select(CVEIntel))}
+    for row in rows:
+        asset, known = assets.get(row["asset_id"]), intel.get(row["cve_id"])
+        if row["label"] not in ("affected", "possibly_affected"):
+            row["evidence"]["lambda"] = {"lambda": None, "text": "not counted in λ: only affected and possibly affected findings count"}
+        elif asset is None or known is None:
+            row["evidence"]["lambda"] = {"lambda": None, "text": "no EPSS/KEV data downloaded yet for this CVE, so its λ can't be built"}
+        else:
+            row["evidence"]["lambda"] = finding_lambda(asset, row["label"], known)
+    return rows
+
+
 def list_findings(db, asset_id=None, include_not_affected=False):
     """Findings with their evidence, worst label first."""
     query = (select(Finding, Asset.name, Software.vendor, Software.product)
@@ -144,7 +160,7 @@ def list_findings(db, asset_id=None, include_not_affected=False):
         query = query.where(Finding.label != NOT_AFFECTED)
     rows = [finding_view(f, name, " ".join(part for part in (vendor, product) if part)) for f, name, vendor, product in db.execute(query)]
     rows.sort(key=lambda r: (LABEL_ORDER[r["label"]], r["asset_name"] or "", r["cve_id"]))
-    return rows
+    return add_lambda(db, rows)
 
 
 def get_finding(db, finding_id):
@@ -154,7 +170,7 @@ def get_finding(db, finding_id):
     if row is None:
         return None
     finding, name, vendor, product = row
-    return finding_view(finding, name, " ".join(part for part in (vendor, product) if part))
+    return add_lambda(db, [finding_view(finding, name, " ".join(part for part in (vendor, product) if part))])[0]
 
 
 def label_counts(db):

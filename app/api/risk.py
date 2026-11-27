@@ -1,0 +1,53 @@
+"""Risk engine v2 API (Stage 4).
+
+S4-T1: the λ rule (GET /api/risk/lambda-rule), one asset's λ with every step
+(GET /api/risk/lambda/{asset_id}) and the user's override (PUT, {"value": number or null, "reason": text}).
+"""
+from fastapi import APIRouter, Body
+from fastapi.responses import JSONResponse
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.db.models import Asset, CVEIntel, asset_cve_labels
+from app.db.session import engine
+from app.risk.lambda_rule import RULE, asset_lambda, check_override
+from app.services.assessment import recalculate_risk
+
+router = APIRouter(prefix="/api/risk")
+
+
+@router.get("/lambda-rule")
+def lambda_rule():
+    return RULE
+
+
+def lambda_view(db, asset):
+    intel = {row.cve_id: row for row in db.scalars(select(CVEIntel))}
+    return {"asset_id": asset.id, "asset_name": asset.name, **asset_lambda(asset, asset_cve_labels(asset), intel)}
+
+
+@router.get("/lambda/{asset_id}")
+def asset_lambda_api(asset_id: str):
+    with Session(engine) as db:
+        asset = db.get(Asset, asset_id)
+        return lambda_view(db, asset) if asset else JSONResponse({"error": "asset not found"}, status_code=404)
+
+
+@router.put("/lambda/{asset_id}")
+def set_lambda_override(asset_id: str, data: dict = Body(...)):
+    """Set ({"value": 0.5, "reason": "…"}) or clear ({"value": null}) the user's λ for one asset."""
+    if not isinstance(data, dict):
+        return JSONResponse({"ok": False, "errors": ["send a JSON object"]}, status_code=422)
+    try:
+        value = check_override(data.get("value"))
+    except ValueError as problem:
+        return JSONResponse({"ok": False, "errors": [str(problem)]}, status_code=422)
+    reason = str(data.get("reason") or "").strip()[:500] or None
+    with Session(engine) as db:
+        asset = db.get(Asset, asset_id)
+        if asset is None:
+            return JSONResponse({"ok": False, "errors": ["asset not found"]}, status_code=404)
+        asset.lambda_override, asset.lambda_override_reason = value, reason if value is not None else None
+        db.commit()
+        recalculate_risk(db)
+        return {"ok": True, **lambda_view(db, db.get(Asset, asset_id))}

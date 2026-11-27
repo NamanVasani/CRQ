@@ -45,7 +45,7 @@ Same as before. Tasks marked 🧪 are maths-heavy: read **What and why** slowly,
 
 | Task | What | Who | Status |
 |---|---|---|---|
-| S4-T1 | λ (yearly attack rate) rule v1 | Claude builds · you check | ⬜ |
+| S4-T1 | λ (yearly attack rate) rule v1 | Claude builds · you check | ✅ built (PR) · your check waiting |
 | S4-T2 | Non-CVE scenarios (phishing, ransomware …) | Claude builds · you check | ⬜ |
 | S4-T3 | Controls questionnaire (MFA, backups …) | Claude builds · you check | ⬜ |
 | S4-T4 | Assessments as frozen snapshots | Claude builds · you check | ⬜ |

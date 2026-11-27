@@ -91,6 +91,9 @@ class Asset(Base):
     loss_likely_inr: Mapped[float | None] = mapped_column(Float, nullable=True)
     loss_high_inr: Mapped[float | None] = mapped_column(Float, nullable=True)
     source: Mapped[str] = mapped_column(String, default="imported", server_default="imported")
+    # S4-T1: the user's own λ (successful attacks per year) for this asset, replacing the rule's value; None = use the rule.
+    lambda_override: Mapped[float | None] = mapped_column(Float, nullable=True)
+    lambda_override_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
     # selectin: the software list is loaded with the asset, so it stays readable after the session closes.
     software: Mapped[list[Software]] = relationship(secondary=asset_software, lazy="selectin", order_by=Software.id)
     # Read-only here; app.intel.findings writes them (S3-T6).
@@ -197,6 +200,22 @@ def asset_cves(asset):
     cves = {finding.cve_id for finding in findings if finding.label in COUNTED_LABELS}
     cves |= {cve for software in asset.software if getattr(software, "id", None) not in checked for cve in software.cve_list}
     return sorted(cves)
+
+
+def asset_cve_labels(asset):
+    """{cve_id: label} for the CVEs that drive an asset's risk (S4-T1): "affected" or "possibly_affected"
+    from findings, or "hand-typed" for software CRQ can't check yet. The strongest label wins."""
+    findings = getattr(asset, "findings", None) or []
+    checked = {finding.software_id for finding in findings}
+    labels = {}
+    for software in asset.software:
+        if getattr(software, "id", None) not in checked:
+            for cve in software.cve_list:
+                labels[cve] = "hand-typed"
+    for finding in findings:
+        if finding.label == "affected" or (finding.label == "possibly_affected" and labels.get(finding.cve_id) is None):
+            labels[finding.cve_id] = finding.label
+    return dict(sorted(labels.items()))
 
 
 def software_view(software):
