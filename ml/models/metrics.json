@@ -13,6 +13,158 @@
   "train_start": "2021-11-01"
  },
  "epss_missing_on_prediction_date": 1698,
+ "evaluation": {
+  "calibration_bins": [
+   {
+    "mean_predicted": 4.2515091302797315e-05,
+    "observed": 0.0,
+    "positives": 0,
+    "rows": 7750
+   },
+   {
+    "mean_predicted": 6.70245538909162e-05,
+    "observed": 0.00012903225806451613,
+    "positives": 1,
+    "rows": 7750
+   },
+   {
+    "mean_predicted": 9.680141781413774e-05,
+    "observed": 0.0003870967741935484,
+    "positives": 3,
+    "rows": 7750
+   },
+   {
+    "mean_predicted": 0.0001465497328554893,
+    "observed": 0.0003870967741935484,
+    "positives": 3,
+    "rows": 7750
+   },
+   {
+    "mean_predicted": 0.0002485220464426346,
+    "observed": 0.0009032258064516129,
+    "positives": 7,
+    "rows": 7750
+   },
+   {
+    "mean_predicted": 0.0004981146270501278,
+    "observed": 0.0016774193548387097,
+    "positives": 13,
+    "rows": 7750
+   },
+   {
+    "mean_predicted": 0.0015834813599049156,
+    "observed": 0.002193831462124145,
+    "positives": 17,
+    "rows": 7749
+   },
+   {
+    "mean_predicted": 0.01714422626541834,
+    "observed": 0.009033423667570008,
+    "positives": 70,
+    "rows": 7749
+   }
+  ],
+  "pr_auc_vs_epss": {
+   "difference": [
+    -0.0478,
+    0.0564
+   ],
+   "ours": [
+    0.0228,
+    0.1012
+   ],
+   "resamples": 1000,
+   "share_ours_better": 0.592,
+   "theirs": [
+    0.0169,
+    0.0954
+   ]
+  },
+  "shap_top_features": [
+   {
+    "feature": "n_references",
+    "mean_abs_shap": 1.59313
+   },
+   {
+    "feature": "vendor_prior_cves",
+    "mean_abs_shap": 0.36653
+   },
+   {
+    "feature": "product_prior_kev",
+    "mean_abs_shap": 0.28943
+   },
+   {
+    "feature": "product_prior_cves",
+    "mean_abs_shap": 0.26282
+   },
+   {
+    "feature": "vendor_prior_kev",
+    "mean_abs_shap": 0.23209
+   },
+   {
+    "feature": "word:remote",
+    "mean_abs_shap": 0.14588
+   },
+   {
+    "feature": "description_words",
+    "mean_abs_shap": 0.13285
+   },
+   {
+    "feature": "word:unauthenticated",
+    "mean_abs_shap": 0.12308
+   },
+   {
+    "feature": "word:access",
+    "mean_abs_shap": 0.11395
+   },
+   {
+    "feature": "word:allows",
+    "mean_abs_shap": 0.09945
+   },
+   {
+    "feature": "cvss_score",
+    "mean_abs_shap": 0.09859
+   },
+   {
+    "feature": "word:vulnerability",
+    "mean_abs_shap": 0.09534
+   },
+   {
+    "feature": "word:component",
+    "mean_abs_shap": 0.0946
+   },
+   {
+    "feature": "word:file",
+    "mean_abs_shap": 0.08664
+   },
+   {
+    "feature": "word:service",
+    "mean_abs_shap": 0.08023
+   }
+  ],
+  "top_group_calibration": {
+   "mean_predicted": 0.032704651687507164,
+   "observed": 0.013093788063337393,
+   "positives": 43,
+   "rows": 3284,
+   "threshold": 0.01
+  },
+  "without_n_references": {
+   "brier": 0.0018123475829432607,
+   "positive_rate": 0.0018387689925481467,
+   "positives": 114,
+   "pr_auc": 0.041703050829672204,
+   "precision@100": 0.09,
+   "precision@1000": 0.024,
+   "precision@top1pct": 0.029079159935379646,
+   "recall@100": 0.07894736842105263,
+   "recall@1000": 0.21052631578947367,
+   "recall@top1pct": 0.15789473684210525,
+   "roc_auc": 0.859889385573688,
+   "rows": 61998,
+   "top1pct_k": 619
+  }
+ },
  "label": "in KEV within 365 days of publication",
  "label_summary": {
   "positive_rate": 0.001841990209499509,
