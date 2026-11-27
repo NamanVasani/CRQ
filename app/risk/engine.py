@@ -54,12 +54,14 @@ def loss_range(asset):
     return tuple(float(value) for value in values)
 
 
-def simulate_annual_losses(asset, intel, risk_multiplier=1.0, controls=None):
+def simulate_annual_losses(asset, intel, risk_multiplier=1.0, controls=None, seed=0, iterations=ITERATIONS):
     """Simulate ITERATIONS years for one asset.
 
     Returns (factors, annual_loss): the TEF / vulnerability / LEF used, and one total loss per
     simulated year. The random seed comes from the asset and its inputs, so the same inputs always
     give exactly the same years; summaries, curves and the portfolio all use these same samples.
+    seed (S4-T4) and iterations (S4-T5) join the fingerprint only when not the defaults, so the
+    everyday numbers stay exactly as they were.
     """
     low, likely, high = loss_range(asset)
     cves = asset_cves(asset)
@@ -76,13 +78,15 @@ def simulate_annual_losses(asset, intel, risk_multiplier=1.0, controls=None):
     control = (controls or {}).get("lambda", 1.0)
     if extra or rate["override"] is not None or control != 1.0:
         inputs += (extra, rate["override"]) + ((control,) if control != 1.0 else ())
+    if seed or iterations != ITERATIONS:
+        inputs += ({"seed": seed, "iterations": iterations},)
     fingerprint = json.dumps(inputs)
     seed = int(hashlib.sha256((asset.id + fingerprint).encode()).hexdigest()[:16], 16)
     rng = np.random.default_rng(seed)
-    primary = pert(rng, low * severity_scale, likely * severity_scale, high * severity_scale, ITERATIONS)
+    primary = pert(rng, low * severity_scale, likely * severity_scale, high * severity_scale, iterations)
     impact = likely * severity_scale
-    secondary = pert(rng, impact * 0.1, impact * 0.4, impact * 1.2, ITERATIONS)
-    annual_loss = rng.poisson(lef, ITERATIONS) * (primary + secondary)
+    secondary = pert(rng, impact * 0.1, impact * 0.4, impact * 1.2, iterations)
+    annual_loss = rng.poisson(lef, iterations) * (primary + secondary)
     return {"tef": tef, "vulnerability": vulnerability, "lef": lef, "lambda": rate}, annual_loss
 
 

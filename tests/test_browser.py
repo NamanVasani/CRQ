@@ -264,3 +264,20 @@ def test_browser_controls_mfa_lowers_stolen_password(server, page):
         page.locator("#controls").screenshot(path=os.path.join(os.environ["CRQ_EVIDENCE_SHOTS"], "S4-T3-controls.png"))
     mfa.locator("input[type=checkbox]").uncheck()
     expect(stolen).not_to_contain_text("mfa: how often")
+
+
+def test_browser_snapshot_saved_and_rechecked(server, page):
+    """S4-T4: save two snapshots; both are listed newest first and each re-check gives the same numbers."""
+    expect = playwright_api.expect
+    page.goto(server)
+    expect(page.locator("#assessment-rows")).to_contain_text("No snapshots yet")
+    page.locator("#save-assessment").click()
+    expect(page.locator("#assessment-message")).to_contain_text("Saved snapshot #1")
+    page.locator("#save-assessment").click()
+    rows = page.locator("#assessment-rows tr")
+    expect(rows).to_have_count(2)
+    expect(rows.first).to_contain_text("#2")
+    rows.last.get_by_role("button", name="Re-check").click()
+    expect(rows.last).to_contain_text("same numbers ✓")
+    if os.getenv("CRQ_EVIDENCE_SHOTS"):
+        page.locator("#history").screenshot(path=os.path.join(os.environ["CRQ_EVIDENCE_SHOTS"], "S4-T4-snapshots.png"))

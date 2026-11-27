@@ -295,3 +295,25 @@ def test_migration_0010_creates_and_drops_risk_settings(tmp_path):
     assert row_counts(url) == {"assets": 11, "cve_intel": 5}
     command.upgrade(alembic_config(url), "head")
     assert not schema_differences(url)
+
+
+def test_migration_0011_snapshot_table_refuses_update_and_delete(tmp_path):
+    """S4-T4: a new assessments table; the database itself refuses UPDATE and DELETE; the downgrade removes it."""
+    url = sqlite_url(tmp_path)
+    make_demo_database(url)
+    run_migrations(url)
+    engine = create_engine(url, poolclass=pool.NullPool)
+    with engine.begin() as conn:
+        conn.execute(text("INSERT INTO assessments (created_at, input_hash, seed, iterations, model_version, data_dates, inputs, results) "
+                          "VALUES ('2026-11-27', 'abc', 1, 10000, 'v', '{}', '{}', 'kept')"))
+    for sql in ("UPDATE assessments SET results = '{}'", "DELETE FROM assessments"):
+        with pytest.raises(Exception, match="frozen"):
+            with engine.begin() as conn:
+                conn.execute(text(sql))
+    assert table_rows(url, "SELECT results FROM assessments") == [('kept',)]
+    engine.dispose()
+    command.downgrade(alembic_config(url), "0010")
+    assert "assessments" not in inspect(create_engine(url, poolclass=pool.NullPool)).get_table_names()
+    assert row_counts(url) == {"assets": 11, "cve_intel": 5}
+    command.upgrade(alembic_config(url), "head")
+    assert not schema_differences(url)

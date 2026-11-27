@@ -13,6 +13,7 @@
   <script src="/static/js/inventory.js" defer></script>
   <script src="/static/js/scenarios.js" defer></script>
   <script src="/static/js/controls.js" defer></script>
+  <script src="/static/js/assessments.js" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -124,6 +125,19 @@
       <ul id="controls-list" class="controls-list"></ul>
       <p id="controls-not-covered" class="hint findings-hint"></p>
       <div id="controls-message" class="import-result" aria-live="polite"></div>
+    </section>
+
+    <section class="card" id="history" aria-label="Assessment history">
+      <div class="card-head"><h2>Assessment history (frozen snapshots)</h2>
+        <button type="button" id="save-assessment" class="button button-primary">Save a snapshot now</button></div>
+      <p class="hint findings-hint">Each snapshot stores every input, the random seed, the number of simulated years, the model version and the data dates. It is never changed afterwards, so you can compare "last month vs now". Hover a fingerprint for details.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Saved</th><th class="num">Total expected / year</th><th class="num">CVE risk</th><th class="num">Other risks</th><th>Input fingerprint</th><th></th><th></th></tr></thead>
+          <tbody id="assessment-rows"></tbody>
+        </table>
+      </div>
+      <div id="assessment-message" class="import-result" aria-live="polite"></div>
     </section>
 
     <section class="card" id="findings" aria-label="Findings">
