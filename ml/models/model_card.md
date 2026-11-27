@@ -99,3 +99,18 @@ publication), never today's score. EPSS had not scored 1,698 test CVEs yet on th
 
 Main metrics: **PR-AUC and recall@k** (they judge the top of the list, which is what a team acts on).
 Brier only where the score is a real probability.
+
+---
+
+## 5. Main model (S6-T5)
+
+**Version:** crq-exploit-v1 · LightGBM, 300 trees, learning rate 0.05, tuned on 3 time-ordered folds
+(chosen: 15 leaves, min 100 CVEs per leaf, no extra positive weight) · Platt-calibrated · seed 42.
+Trained on CVEs published 2021-11-01 → 2023-07-01. Details and the tuning table: `ml/models/metrics.json`.
+
+| Model | PR-AUC | ROC-AUC | Recall@100 | Recall@1000 | Recall@top 1% | Precision@100 | Brier |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| **CRQ model (LightGBM)** | **0.054** | **0.845** | 0.088 | **0.272** | **0.246** | 0.100 | 0.002 |
+| CVSS only | 0.006 | 0.739 | 0.019 | 0.088 | 0.069 | 0.022 | — |
+| Logistic regression | 0.009 | 0.804 | 0.026 | 0.114 | 0.070 | 0.030 | — |
+| EPSS (on prediction date) | 0.047 | 0.678 | 0.088 | 0.219 | 0.175 | 0.100 | 0.002 |

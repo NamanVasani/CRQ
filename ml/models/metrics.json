@@ -1,0 +1,184 @@
+{
+ "calibration": {
+  "a": 0.744334,
+  "b": -0.054012,
+  "method": "Platt scaling on out-of-fold scores"
+ },
+ "dates": {
+  "as_of": "2026-11-27",
+  "n_days": 365,
+  "test_end": "2025-11-27",
+  "test_start": "2024-07-01",
+  "train_end": "2023-07-01",
+  "train_start": "2021-11-01"
+ },
+ "epss_missing_on_prediction_date": 1698,
+ "label": "in KEV within 365 days of publication",
+ "label_summary": {
+  "positive_rate": 0.001841990209499509,
+  "positives": 257,
+  "rows_by_status": {
+   "already in KEV at prediction time": 334,
+   "no EPSS snapshot on or after publication": 15038,
+   "published before KEV existed": 163435,
+   "too new: N days not over yet": 95525,
+   "used": 139523
+  },
+  "used": 139523
+ },
+ "model_version": "crq-exploit-v1",
+ "n_features": 2078,
+ "results": {
+  "CRQ model (LightGBM)": {
+   "brier": 0.001849135671700473,
+   "positive_rate": 0.0018387689925481467,
+   "positives": 114,
+   "pr_auc": 0.05363328333022885,
+   "precision@100": 0.1,
+   "precision@1000": 0.031,
+   "precision@top1pct": 0.045234248788368334,
+   "recall@100": 0.08771929824561403,
+   "recall@1000": 0.2719298245614035,
+   "recall@top1pct": 0.24561403508771928,
+   "roc_auc": 0.8454028873489392,
+   "rows": 61998,
+   "top1pct_k": 619
+  },
+  "CVSS only": {
+   "brier": null,
+   "positive_rate": 0.0018387689925481467,
+   "positives": 114,
+   "pr_auc": 0.005673706130881874,
+   "precision@100": 0.021739130434782608,
+   "precision@1000": 0.010027825813551328,
+   "precision@top1pct": 0.012716576858324112,
+   "recall@100": 0.019069412662090005,
+   "recall@1000": 0.08796338432939761,
+   "recall@top1pct": 0.06904878136230373,
+   "roc_auc": 0.7394205712555579,
+   "rows": 61998,
+   "top1pct_k": 619
+  },
+  "EPSS (on prediction date)": {
+   "brier": 0.0018911809424078194,
+   "positive_rate": 0.0018387689925481467,
+   "positives": 114,
+   "pr_auc": 0.04656764024921266,
+   "precision@100": 0.1,
+   "precision@1000": 0.025,
+   "precision@top1pct": 0.03231017770597738,
+   "recall@100": 0.08771929824561403,
+   "recall@1000": 0.21929824561403508,
+   "recall@top1pct": 0.17543859649122806,
+   "roc_auc": 0.6778820475660745,
+   "rows": 61998,
+   "top1pct_k": 619
+  },
+  "Logistic regression": {
+   "brier": null,
+   "positive_rate": 0.0018387689925481467,
+   "positives": 114,
+   "pr_auc": 0.008622451191256849,
+   "precision@100": 0.03,
+   "precision@1000": 0.013,
+   "precision@top1pct": 0.012924071082390954,
+   "recall@100": 0.02631578947368421,
+   "recall@1000": 0.11403508771929824,
+   "recall@top1pct": 0.07017543859649122,
+   "roc_auc": 0.8037808712849281,
+   "rows": 61998,
+   "top1pct_k": 619
+  }
+ },
+ "settings": {
+  "min_child_samples": 100,
+  "num_leaves": 15,
+  "scale_pos_weight": 1
+ },
+ "tuning": [
+  {
+   "cv_pr_auc": 0.1567,
+   "folds": 3,
+   "min_child_samples": 20,
+   "num_leaves": 7,
+   "scale_pos_weight": 1
+  },
+  {
+   "cv_pr_auc": 0.1326,
+   "folds": 3,
+   "min_child_samples": 20,
+   "num_leaves": 7,
+   "scale_pos_weight": 25
+  },
+  {
+   "cv_pr_auc": 0.1613,
+   "folds": 3,
+   "min_child_samples": 20,
+   "num_leaves": 15,
+   "scale_pos_weight": 1
+  },
+  {
+   "cv_pr_auc": 0.1373,
+   "folds": 3,
+   "min_child_samples": 20,
+   "num_leaves": 15,
+   "scale_pos_weight": 25
+  },
+  {
+   "cv_pr_auc": 0.1433,
+   "folds": 3,
+   "min_child_samples": 20,
+   "num_leaves": 31,
+   "scale_pos_weight": 1
+  },
+  {
+   "cv_pr_auc": 0.1391,
+   "folds": 3,
+   "min_child_samples": 20,
+   "num_leaves": 31,
+   "scale_pos_weight": 25
+  },
+  {
+   "cv_pr_auc": 0.1413,
+   "folds": 3,
+   "min_child_samples": 100,
+   "num_leaves": 7,
+   "scale_pos_weight": 1
+  },
+  {
+   "cv_pr_auc": 0.1649,
+   "folds": 3,
+   "min_child_samples": 100,
+   "num_leaves": 7,
+   "scale_pos_weight": 25
+  },
+  {
+   "cv_pr_auc": 0.1692,
+   "folds": 3,
+   "min_child_samples": 100,
+   "num_leaves": 15,
+   "scale_pos_weight": 1
+  },
+  {
+   "cv_pr_auc": 0.1396,
+   "folds": 3,
+   "min_child_samples": 100,
+   "num_leaves": 15,
+   "scale_pos_weight": 25
+  },
+  {
+   "cv_pr_auc": 0.1641,
+   "folds": 3,
+   "min_child_samples": 100,
+   "num_leaves": 31,
+   "scale_pos_weight": 1
+  },
+  {
+   "cv_pr_auc": 0.1108,
+   "folds": 3,
+   "min_child_samples": 100,
+   "num_leaves": 31,
+   "scale_pos_weight": 25
+  }
+ ]
+}
