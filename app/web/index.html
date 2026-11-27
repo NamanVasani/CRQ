@@ -11,6 +11,7 @@
   <script src="/static/js/dashboard.js" defer></script>
   <script src="/static/js/findings.js" defer></script>
   <script src="/static/js/inventory.js" defer></script>
+  <script src="/static/js/scenarios.js" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -101,6 +102,19 @@
         <div class="card-head"><h2>Alerts</h2><p id="alert-count"></p></div>
         <div id="alerts" class="alerts" aria-live="polite"></div>
       </aside>
+    </section>
+
+    <section class="card" id="scenarios" aria-label="Risks that are not software bugs">
+      <div class="card-head"><h2>Risks that are not software bugs</h2><p id="scenario-total"></p></div>
+      <p class="hint findings-hint">Counted separately from the CVE risk above. Most small-company losses start here. Every number is a labelled default until you change it.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Scenario</th><th class="num">Times per year</th><th class="num">Loss per incident (low · likely · high)</th>
+            <th class="num">Expected / year</th><th class="num">Bad year</th><th>Source</th><th></th></tr></thead>
+          <tbody id="scenario-rows"></tbody>
+        </table>
+      </div>
+      <p id="scenario-source" class="hint findings-hint"></p>
     </section>
 
     <section class="card" id="findings" aria-label="Findings">

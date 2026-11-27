@@ -22,6 +22,8 @@ from app.intel.adapters import cache_dates
 from app.intel.feeds import collect_live_intel
 from app.intel.findings import build_findings
 from app.risk.engine import portfolio_summary, quantify_risk, simulate_annual_losses
+from app.risk.scenarios import PREFIX as SCENARIO_PREFIX, scenario_results
+from app.risk.settings import read_settings
 from app.state import demo_overlay, live_state, poll_status
 
 # Values the demo simulation may replace on screen (never in the database).
@@ -131,6 +133,7 @@ def dashboard_payload():
         rows.sort(key=lambda pair: pair[1]["ale"], reverse=True)
         portfolio = portfolio_summary([asset_annual_losses(row, intel) for row, _ in rows])
         feeds = feed_freshness(db)
+        scenarios = scenario_results(read_settings(db, SCENARIO_PREFIX))   # S4-T2: shown apart from CVE risk
         from app.services.refresh import last_refresh   # imported here: refresh imports this module
         latest_job = last_refresh(db)
         assets = []
@@ -169,6 +172,7 @@ def dashboard_payload():
         "aggregate_p50": portfolio["p50"],
         "aggregate_p95": portfolio["p95"],
         "portfolio_curve": portfolio["curve"],
+        "scenarios": scenarios,
         "assets": assets,
         "threats": threats,
         "poll_status": poll_status,

@@ -4,6 +4,7 @@ The app runs on a temporary database (stored_db) and a free port chosen by the c
 (port 0, allowed for isolated tests; the real app always uses 8002). No internet is used.
 Needs Playwright and its Chromium: .venv/bin/python -m playwright install chromium
 """
+import os
 import socket
 import threading
 import time
@@ -225,3 +226,23 @@ def test_browser_click_a_finding_shows_its_evidence(server, stored_db, page):
     expect(page.locator("#quality-summary")).to_contain_text("0 unconfirmed CVE match(es)")
     if os.getenv("CRQ_EVIDENCE_SHOTS"):   # optional screenshot for docs/evidence
         page.locator("#findings").screenshot(path=os.path.join(os.environ["CRQ_EVIDENCE_SHOTS"], "S3-T6-findings.png"))
+
+
+def test_browser_scenarios_card_shows_defaults_and_edits(server, page):
+    """S4-T2: five non-CVE scenarios, labelled "Default"; editing one marks it "Your values"."""
+    expect = playwright_api.expect
+    page.goto(server)
+    rows = page.locator("#scenario-rows tr")
+    expect(rows).to_have_count(5)
+    phishing = page.locator("#scenario-rows tr[data-key=phishing]")
+    expect(phishing).to_contain_text("Default")
+    phishing.get_by_role("button", name="Edit").click()
+    page.locator(".scenario-edit input[name=lambda]").fill("1.5")
+    page.locator(".scenario-edit").get_by_role("button", name="Save").click()
+    expect(phishing).to_contain_text("Your values")
+    expect(phishing).to_contain_text("1.5")
+    phishing.get_by_role("button", name="Edit").click()
+    page.locator(".scenario-edit").get_by_role("button", name="Back to defaults").click()
+    expect(phishing).to_contain_text("Default")
+    if os.getenv("CRQ_EVIDENCE_SHOTS"):
+        page.locator("#scenarios").screenshot(path=os.path.join(os.environ["CRQ_EVIDENCE_SHOTS"], "S4-T2-scenarios.png"))

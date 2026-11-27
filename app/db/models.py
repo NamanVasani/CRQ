@@ -183,6 +183,19 @@ class VulnRange(Base):
     loaded_at: Mapped[str] = mapped_column(String)
 
 
+class RiskSetting(Base):
+    """One user choice for the risk engine (Stage 4), stored as JSON text under a key.
+
+    "scenario:<key>" (S4-T2): the user's own λ / ₹ loss for a non-CVE scenario. A missing row means
+    "use the labelled default". updated_at: when the user last changed it.
+    """
+    __tablename__ = "risk_settings"
+
+    key: Mapped[str] = mapped_column(String, primary_key=True)
+    value: Mapped[str] = mapped_column(Text)
+    updated_at: Mapped[str] = mapped_column(String)
+
+
 # Finding labels the risk maths counts (S3-T6). "unknown" is listed as "not assessed", never as zero risk.
 COUNTED_LABELS = ("affected", "possibly_affected")
 

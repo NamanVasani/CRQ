@@ -1,5 +1,9 @@
 """Risk engine v2 API (Stage 4).
 
+S4-T2: non-CVE scenarios (GET /api/risk/scenarios), the user's values for one scenario
+(PUT /api/risk/scenarios/{key}, any of lambda / loss_low / loss_likely / loss_high) and going back
+to the labelled defaults (DELETE /api/risk/scenarios/{key}).
+
 S4-T1: the λ rule (GET /api/risk/lambda-rule), one asset's λ with every step
 (GET /api/risk/lambda/{asset_id}) and the user's override (PUT, {"value": number or null, "reason": text}).
 """
@@ -10,7 +14,9 @@ from sqlalchemy.orm import Session
 
 from app.db.models import Asset, CVEIntel, asset_cve_labels
 from app.db.session import engine
+from app.risk import scenarios as scenario_model
 from app.risk.lambda_rule import RULE, asset_lambda, check_override
+from app.risk.settings import read_settings, write_setting
 from app.services.assessment import recalculate_risk
 
 router = APIRouter(prefix="/api/risk")
@@ -51,3 +57,38 @@ def set_lambda_override(asset_id: str, data: dict = Body(...)):
         db.commit()
         recalculate_risk(db)
         return {"ok": True, **lambda_view(db, db.get(Asset, asset_id))}
+
+
+def scenario_view(db):
+    return scenario_model.scenario_results(read_settings(db, scenario_model.PREFIX))
+
+
+@router.get("/scenarios")
+def scenarios():
+    with Session(engine) as db:
+        return scenario_view(db)
+
+
+@router.put("/scenarios/{key}")
+def set_scenario(key: str, data: dict = Body(...)):
+    if key not in scenario_model.SCENARIOS:
+        return JSONResponse({"ok": False, "errors": ["scenario not found"]}, status_code=404)
+    clean, errors = scenario_model.check_override(data)
+    with Session(engine) as db:
+        merged = {**read_settings(db, scenario_model.PREFIX).get(key, {}), **clean}
+        errors = errors or scenario_model.check_order(scenario_model.scenario_inputs(key, merged))
+        if errors:
+            return JSONResponse({"ok": False, "errors": errors}, status_code=422)
+        write_setting(db, scenario_model.PREFIX + key, merged)
+        db.commit()
+        return {"ok": True, **scenario_view(db)}
+
+
+@router.delete("/scenarios/{key}")
+def reset_scenario(key: str):
+    if key not in scenario_model.SCENARIOS:
+        return JSONResponse({"ok": False, "errors": ["scenario not found"]}, status_code=404)
+    with Session(engine) as db:
+        write_setting(db, scenario_model.PREFIX + key, None)
+        db.commit()
+        return {"ok": True, **scenario_view(db)}
