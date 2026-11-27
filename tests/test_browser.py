@@ -290,3 +290,19 @@ def test_browser_convergence_headline_shows_plus_minus(server, page):
     expect(page.locator("#kpi-ale")).to_contain_text("±")
     expect(page.locator("#kpi-ale")).to_contain_text("lakh")
     expect(page.locator("#kpi-ale-hint")).to_contain_text("wobble from randomness")
+
+
+def test_browser_sensitivity_tornado_appears_for_a_snapshot(server, page):
+    """S4-T6: after saving a snapshot the tornado chart appears with its top input named."""
+    expect = playwright_api.expect
+    page.set_viewport_size({"width": 1200, "height": 900})
+    page.goto(server)
+    expect(page.locator("#tornado-note")).to_contain_text("Save a snapshot")
+    page.locator("#save-assessment").click()
+    expect(page.locator("#tornado-box")).to_be_visible()
+    expect(page.locator("#tornado-note")).to_contain_text("Top:")
+    expect(page.locator("#tornado-title")).to_contain_text("Snapshot #1")
+    page.locator("#assessment-rows tr").first.get_by_role("button", name="Tornado").click()
+    expect(page.locator("#tornado-title")).to_contain_text("Snapshot #1")
+    if os.getenv("CRQ_EVIDENCE_SHOTS"):
+        page.locator("#sensitivity").screenshot(path=os.path.join(os.environ["CRQ_EVIDENCE_SHOTS"], "S4-T6-sensitivity.png"))

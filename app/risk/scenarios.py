@@ -106,7 +106,9 @@ def simulate_scenario(key, inputs, factors=None, seed=0, iterations=ITERATIONS):
     lam = inputs["lambda"]["value"] * factors.get("lambda", 1.0)
     scale = factors.get("loss", 1.0)
     low, likely, high = (inputs[f]["value"] * scale for f in ("loss_low", "loss_likely", "loss_high"))
-    fingerprint = json.dumps([key, lam, low, likely, high, seed, iterations])
+    # The ₹ amounts are left out of the seed (as in the asset engine), so changing only a loss
+    # estimate keeps the same random years: the tornado chart (S4-T6) then shows its pure effect.
+    fingerprint = json.dumps([key, lam, seed, iterations])
     rng = np.random.default_rng(int(hashlib.sha256(fingerprint.encode()).hexdigest()[:16], 16))
     losses = rng.poisson(lam, iterations) * pert(rng, low, likely, high, iterations)
     return lam, (low, likely, high), losses

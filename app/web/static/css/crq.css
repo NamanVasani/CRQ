@@ -261,3 +261,6 @@ footer { color: var(--faint); font-size: 12.5px; text-align: center; padding-top
 .control-effects li { margin: 4px 0; }
 .control.is-on .control-effects { color: var(--text); }
 .factor { width: 4.5em; font: inherit; padding: 1px 4px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: inherit; }
+
+/* S4-T6: tornado chart */
+.tornado-box { height: 420px; }

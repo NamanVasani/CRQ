@@ -36,7 +36,10 @@
       button.type = 'button';
       button.addEventListener('click', () => check(item.id, result));
       const actions = make('td');
-      actions.append(button);
+      const tornado = make('button', 'button button-small', 'Tornado');
+      tornado.type = 'button';
+      tornado.addEventListener('click', () => document.dispatchEvent(new CustomEvent('crq:show-tornado', { detail: item })));
+      actions.append(button, document.createTextNode(' '), tornado);
       const fingerprint = make('td', '', '');
       fingerprint.append(make('code', '', item.input_hash.slice(0, 12)));
       fingerprint.title = `${item.input_hash} · seed ${item.seed} · ${item.iterations.toLocaleString('en-IN')} years · ${item.model_version}`;
