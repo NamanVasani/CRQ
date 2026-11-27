@@ -1,7 +1,7 @@
 """Database tables (SQLAlchemy models) and small helpers for reading them."""
 import json
 
-from sqlalchemy import Boolean, Column, Float, ForeignKey, Integer, String, Table, Text, UniqueConstraint
+from sqlalchemy import Boolean, Column, Float, ForeignKey, Integer, String, Table, Text, UniqueConstraint, event
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 # Where an asset's details came from (S2): a CSV file, the inventory screen, or the guided
@@ -194,6 +194,38 @@ class RiskSetting(Base):
     key: Mapped[str] = mapped_column(String, primary_key=True)
     value: Mapped[str] = mapped_column(Text)
     updated_at: Mapped[str] = mapped_column(String)
+
+
+class Assessment(Base):
+    """A frozen snapshot of one risk run (S4-T4). Never changed or deleted after it is saved.
+
+    inputs: every value the run used (assets, CVE data, scenario and control choices) as JSON;
+    input_hash: the SHA-256 fingerprint of inputs; seed + iterations: the random-number setup;
+    model_version: which rules made it; data_dates: how old the threat data was; results: the numbers.
+    Re-running inputs with the same seed and iterations gives exactly the same results.
+    The database refuses UPDATE and DELETE on this table (triggers in migration 0011), and so does the app.
+    """
+    __tablename__ = "assessments"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    created_at: Mapped[str] = mapped_column(String)
+    input_hash: Mapped[str] = mapped_column(String, index=True)
+    seed: Mapped[int] = mapped_column(Integer)
+    iterations: Mapped[int] = mapped_column(Integer)
+    model_version: Mapped[str] = mapped_column(String)
+    data_dates: Mapped[str] = mapped_column(Text)
+    inputs: Mapped[str] = mapped_column(Text)
+    results: Mapped[str] = mapped_column(Text)
+
+
+class FrozenSnapshotError(RuntimeError):
+    """Raised when code tries to change or delete a saved assessment."""
+
+
+@event.listens_for(Assessment, "before_update")
+@event.listens_for(Assessment, "before_delete")
+def _refuse_changes(mapper, connection, target):
+    raise FrozenSnapshotError(f"assessment {target.id} is a frozen snapshot and can't be changed or deleted")
 
 
 # Finding labels the risk maths counts (S3-T6). "unknown" is listed as "not assessed", never as zero risk.
