@@ -4,6 +4,9 @@ S4-T2: non-CVE scenarios (GET /api/risk/scenarios), the user's values for one sc
 (PUT /api/risk/scenarios/{key}, any of lambda / loss_low / loss_likely / loss_high) and going back
 to the labelled defaults (DELETE /api/risk/scenarios/{key}).
 
+S4-T3: the controls questionnaire (GET /api/risk/controls) and its answers and factors
+(PUT, {"answers": {"mfa": true}, "factors": {"mfa.stolen_credentials": 0.2 or null}}).
+
 S4-T1: the λ rule (GET /api/risk/lambda-rule), one asset's λ with every step
 (GET /api/risk/lambda/{asset_id}) and the user's override (PUT, {"value": number or null, "reason": text}).
 """
@@ -17,7 +20,8 @@ from app.db.session import engine
 from app.risk import scenarios as scenario_model
 from app.risk.lambda_rule import RULE, asset_lambda, check_override
 from app.risk.settings import read_settings, write_setting
-from app.services.assessment import recalculate_risk
+from app.risk import controls as control_model
+from app.services.assessment import load_controls, recalculate_risk
 
 router = APIRouter(prefix="/api/risk")
 
@@ -29,7 +33,8 @@ def lambda_rule():
 
 def lambda_view(db, asset):
     intel = {row.cve_id: row for row in db.scalars(select(CVEIntel))}
-    return {"asset_id": asset.id, "asset_name": asset.name, **asset_lambda(asset, asset_cve_labels(asset), intel)}
+    return {"asset_id": asset.id, "asset_name": asset.name,
+            **asset_lambda(asset, asset_cve_labels(asset), intel, controls=load_controls(db).get("cve"))}
 
 
 @router.get("/lambda/{asset_id}")
@@ -60,7 +65,7 @@ def set_lambda_override(asset_id: str, data: dict = Body(...)):
 
 
 def scenario_view(db):
-    return scenario_model.scenario_results(read_settings(db, scenario_model.PREFIX))
+    return scenario_model.scenario_results(read_settings(db, scenario_model.PREFIX), load_controls(db))
 
 
 @router.get("/scenarios")
@@ -92,3 +97,27 @@ def reset_scenario(key: str):
         write_setting(db, scenario_model.PREFIX + key, None)
         db.commit()
         return {"ok": True, **scenario_view(db)}
+
+
+@router.get("/controls")
+def controls():
+    with Session(engine) as db:
+        stored = read_settings(db, control_model.PREFIX)
+        return {**control_model.controls_view(stored), "applied": control_model.control_factors(stored)}
+
+
+@router.put("/controls")
+def set_controls(data: dict = Body(...)):
+    """Change answers and/or factors; anything not sent stays as it was. A factor of null = back to the default."""
+    answers, factors, errors = control_model.check_update(data)
+    if errors:
+        return JSONResponse({"ok": False, "errors": errors}, status_code=422)
+    with Session(engine) as db:
+        stored = read_settings(db, control_model.PREFIX)
+        merged_answers = {**stored.get("answers", {}), **answers}
+        merged_factors = {key: value for key, value in {**stored.get("factors", {}), **factors}.items() if value is not None}
+        write_setting(db, control_model.PREFIX + "answers", merged_answers or None)
+        write_setting(db, control_model.PREFIX + "factors", merged_factors or None)
+        db.commit()
+        recalculate_risk(db)   # the CVE risk of every asset uses the "cve" factors
+    return {"ok": True, **controls()}

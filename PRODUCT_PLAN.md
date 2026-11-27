@@ -323,7 +323,7 @@ Time assumes about 20 hours a week.
   *Done when:* each finding shows its λ and how it was built. 🧪
 - [x] **S4-T2 · Add scenarios:** phishing, ransomware, stolen credentials, misconfiguration, supplier breach. Each has simple defaults from public reports, clearly labelled.
   *Done when:* scenarios appear in results separately from CVE risk. 🧪
-- [ ] **S4-T3 · Add the controls questionnaire** (MFA, backups, EDR, patch speed, training) and the documented reduction factors.
+- [x] **S4-T3 · Add the controls questionnaire** (MFA, backups, EDR, patch speed, training) and the documented reduction factors.
   *Done when:* turning on MFA visibly lowers the related risks, and the factor is shown. 🧪
 - [ ] **S4-T4 · Make assessments immutable snapshots** (input hash, seed, sample count, model version, data dates) and keep history.
   *Done when:* re-running the same inputs gives the same results; old results never change. 🛠

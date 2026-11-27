@@ -252,3 +252,12 @@ footer { color: var(--faint); font-size: 12.5px; text-align: center; padding-top
 .label.is-default { color: var(--muted); background: var(--surface-2); border: 1px dashed var(--border); }
 .label.is-mine { color: var(--accent); background: var(--surface-2); }
 .scenario-edit td { background: var(--surface-2); }
+
+/* S4-T3: controls questionnaire */
+.controls-list { list-style: none; margin: 0; padding: 0 20px 8px; }
+.control { padding: 10px 0; border-top: 1px solid var(--border); }
+.control:first-child { border-top: 0; }
+.control-effects { margin: 6px 0 0 26px; padding: 0; list-style: none; font-size: 13px; color: var(--muted); }
+.control-effects li { margin: 4px 0; }
+.control.is-on .control-effects { color: var(--text); }
+.factor { width: 4.5em; font: inherit; padding: 1px 4px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: inherit; }

@@ -22,6 +22,7 @@ from app.intel.adapters import cache_dates
 from app.intel.feeds import collect_live_intel
 from app.intel.findings import build_findings
 from app.risk.engine import portfolio_summary, quantify_risk, simulate_annual_losses
+from app.risk.controls import PREFIX as CONTROLS_PREFIX, control_factors
 from app.risk.scenarios import PREFIX as SCENARIO_PREFIX, scenario_results
 from app.risk.settings import read_settings
 from app.state import demo_overlay, live_state, poll_status
@@ -76,6 +77,11 @@ def refresh_risk():
     return [message for source in FEED_SOURCES for message in errors.get(source, [])]
 
 
+def load_controls(db):
+    """{target: factors} from the controls questionnaire (S4-T3); "cve" applies to every asset's λ."""
+    return control_factors(read_settings(db, CONTROLS_PREFIX))
+
+
 def recalculate_risk(db, now=None):
     """Recalculate every asset from the threat data already stored (no download), then commit.
 
@@ -85,8 +91,9 @@ def recalculate_risk(db, now=None):
     now = now or utcnow()
     build_findings(db)   # S3-T6: labels from the stored ranges first; the risk then counts affected/possibly
     intel = {row.cve_id: row for row in db.scalars(select(CVEIntel)).all()}
+    controls = load_controls(db).get("cve")
     for asset in db.scalars(select(Asset)).all():
-        result = quantify_risk(asset, intel)
+        result = quantify_risk(asset, intel, controls=controls)
         asset.ale, asset.p50, asset.p95 = result["ale"], result["p50"], result["p95"]
         asset.tef, asset.vulnerability, asset.lef = result["tef"], result["vulnerability"], result["lef"]
         asset.exceedance_curve = json.dumps(result["curve"])
@@ -117,10 +124,10 @@ def asset_view(row):
     return dict(simulated) if simulated else {field: getattr(row, field) for field in SIMULATED_FIELDS}
 
 
-def asset_annual_losses(row, intel):
+def asset_annual_losses(row, intel, controls=None):
     """The simulated yearly losses behind an asset's current numbers (demo drift and events included)."""
     simulated = demo_overlay["assets"].get(row.id) or {}
-    _, annual_loss = simulate_annual_losses(row, intel, simulated.get("risk_multiplier", 1.0))
+    _, annual_loss = simulate_annual_losses(row, intel, simulated.get("risk_multiplier", 1.0), controls)
     return annual_loss * simulated.get("scale", 1.0)
 
 
@@ -131,9 +138,10 @@ def dashboard_payload():
         intel.update(demo_overlay["intel"])
         rows = [(row, asset_view(row)) for row in db.scalars(select(Asset)).all()]
         rows.sort(key=lambda pair: pair[1]["ale"], reverse=True)
-        portfolio = portfolio_summary([asset_annual_losses(row, intel) for row, _ in rows])
+        controls = load_controls(db)
+        portfolio = portfolio_summary([asset_annual_losses(row, intel, controls.get("cve")) for row, _ in rows])
         feeds = feed_freshness(db)
-        scenarios = scenario_results(read_settings(db, SCENARIO_PREFIX))   # S4-T2: shown apart from CVE risk
+        scenarios = scenario_results(read_settings(db, SCENARIO_PREFIX), controls)   # S4-T2 apart from CVE risk; S4-T3 controls
         from app.services.refresh import last_refresh   # imported here: refresh imports this module
         latest_job = last_refresh(db)
         assets = []

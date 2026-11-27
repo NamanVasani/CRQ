@@ -12,6 +12,7 @@
   <script src="/static/js/findings.js" defer></script>
   <script src="/static/js/inventory.js" defer></script>
   <script src="/static/js/scenarios.js" defer></script>
+  <script src="/static/js/controls.js" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -115,6 +116,14 @@
         </table>
       </div>
       <p id="scenario-source" class="hint findings-hint"></p>
+    </section>
+
+    <section class="card" id="controls" aria-label="Your protections">
+      <div class="card-head"><h2>Your protections (controls)</h2><p>Each "yes" lowers the related risks by the factor shown</p></div>
+      <p class="hint findings-hint">× 0.3 means the risk is multiplied by 0.3 (70% lower). The factors are labelled rules of thumb; change any of them if you know better (0 to 1).</p>
+      <ul id="controls-list" class="controls-list"></ul>
+      <p id="controls-not-covered" class="hint findings-hint"></p>
+      <div id="controls-message" class="import-result" aria-live="polite"></div>
     </section>
 
     <section class="card" id="findings" aria-label="Findings">
