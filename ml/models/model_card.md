@@ -218,7 +218,13 @@ are published), which explains most of the drift.
 
 ## 9. How to rebuild
 
-`python -m ml.train --evaluate` (details in S6-T8).
+One command, from the raw public files (`python -m ml.download` fetches them, free):
+
+```sh
+.venv/bin/python -m ml.train        # raw → dataset → model → metrics; checks them against metrics.json (±0.005)
+```
+
+The 28 Nov 2026 rebuild reproduced `metrics.json` exactly (S6-T8 evidence).
 
 ---
 

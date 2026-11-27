@@ -377,10 +377,10 @@ Time assumes about 20 hours a week.
   *Done when:* the evaluation report is in the model card, with weaknesses listed. 🤖
 - [x] **S6-T7 · Integrate the model.** The `mlscore/` module loads it, and each finding shows "CRQ model: X%" next to EPSS. It's used in λ only as a documented, optional input.
   *Done when:* the UI shows both scores; with the model switched off, results are unchanged. 🤖🛠
-- [ ] **S6-T8 · Make retraining reproducible.** One command (`python -m ml.train`) rebuilds the model from raw data.
+- [x] **S6-T8 · Make retraining reproducible.** One command (`python -m ml.train`) rebuilds the model from raw data.
   *Done when:* a fresh rebuild reproduces the metrics within tolerance. 🤖
 
-**Gate G6:** a complete model card · time-split evaluation · comparison with EPSS · works inside CRQ.
+**Gate G6** *(all tasks built; ⏳ waiting for Naman's checks)*: a complete model card · time-split evaluation · comparison with EPSS · works inside CRQ.
 
 ---
 
