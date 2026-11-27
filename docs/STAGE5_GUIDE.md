@@ -38,7 +38,7 @@ This stage is more **you** than Claude, because it's your portfolio:
 |---|---|---|---|
 | S5-T1 | Build the dataset (CVE + KEV + EPSS) | Claude builds · you check | ✅ built (413,855 CVEs) · your check ⏳ |
 | S5-T2 | Answer 6 questions with charts | Together · **you write takeaways** | ✅ charts + numbers built · your takeaways ⏳ |
-| S5-T3 | Publish (GitHub, Kaggle, LinkedIn) | **You** · Claude helps | ⬜ |
+| S5-T3 | Publish (GitHub, Kaggle, LinkedIn) | **You** · Claude helps | ✅ publish kit ready · publishing by you ⏳ |
 
 ## New words in this stage
 
