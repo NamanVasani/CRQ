@@ -8,7 +8,7 @@ from app.main import app
 PAGE_FILES = [WEB_DIR / "index.html", WEB_DIR / "static" / "css" / "crq.css", WEB_DIR / "static" / "js" / "dashboard.js",
               WEB_DIR / "static" / "js" / "inventory.js", WEB_DIR / "static" / "js" / "findings.js",
               WEB_DIR / "static" / "js" / "scenarios.js", WEB_DIR / "static" / "js" / "controls.js",
-              WEB_DIR / "static" / "js" / "assessments.js"]
+              WEB_DIR / "static" / "js" / "assessments.js", WEB_DIR / "static" / "js" / "tornado.js"]
 
 
 def test_offline_page_files_load_nothing_from_the_internet():
@@ -20,7 +20,7 @@ def test_offline_every_local_file_the_page_uses_exists():
     page = (WEB_DIR / "index.html").read_text()
     used = re.findall(r'(?:src|href)="(/static/[^"]+)"', page)
     assert sorted(used) == ["/static/css/crq.css", "/static/js/assessments.js", "/static/js/controls.js", "/static/js/dashboard.js", "/static/js/findings.js", "/static/js/inventory.js",
-                            "/static/js/scenarios.js", "/static/vendor/chart.umd.js"]
+                            "/static/js/scenarios.js", "/static/js/tornado.js", "/static/vendor/chart.umd.js"]
     for url in used:
         assert (WEB_DIR / url.removeprefix("/")).is_file()
 

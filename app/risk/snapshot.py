@@ -101,6 +101,12 @@ def run(inputs, seed=DEFAULT_SEED, iterations=ITERATIONS):
                       "p50": everything["p50"], "p95": everything["p95"]}}
 
 
+def run_full(inputs, seed=DEFAULT_SEED, iterations=ITERATIONS):
+    """run() plus the tornado chart (S4-T6), so every snapshot has its sensitivity analysis."""
+    from app.risk.sensitivity import tornado   # here: sensitivity imports this module
+    return {**run(inputs, seed, iterations), "sensitivity": tornado(inputs, seed, iterations)}
+
+
 def check_options(seed, iterations):
     errors = []
     if isinstance(seed, bool) or not isinstance(seed, int) or not 0 <= seed < 2**31:
@@ -113,7 +119,7 @@ def check_options(seed, iterations):
 def save_snapshot(db, seed=DEFAULT_SEED, iterations=ITERATIONS):
     """Run on the current inputs and store the result as a new, frozen assessment. Commits; returns it."""
     inputs = json.loads(json.dumps(collect_inputs(db)))   # exactly what is stored, so a re-run matches bit for bit
-    results = run(inputs, seed, iterations)
+    results = run_full(inputs, seed, iterations)
     row = Assessment(created_at=utcnow(), input_hash=input_hash(inputs), seed=seed, iterations=iterations,
                      model_version=MODEL_VERSION, data_dates=json.dumps(data_dates(db)),
                      inputs=json.dumps(inputs, sort_keys=True), results=json.dumps(results))
@@ -127,7 +133,7 @@ def snapshot_view(row, full=False):
     view = {"id": row.id, "created_at": row.created_at, "input_hash": row.input_hash, "seed": row.seed,
             "iterations": row.iterations, "model_version": row.model_version, "data_dates": json.loads(row.data_dates),
             "total": results["total"], "cve": {k: results["cve"][k] for k in ("ale", "p50", "p95")},
-            "scenarios_total": results["scenarios"]["total"]}
+            "scenarios_total": results["scenarios"]["total"], "sensitivity": results.get("sensitivity")}
     if full:
         view["results"] = results
         view["inputs"] = json.loads(row.inputs)
@@ -140,5 +146,5 @@ def list_snapshots(db, limit=50):
 
 def verify_snapshot(row):
     """Re-run a stored snapshot from its own inputs, seed and iterations; True when every number matches."""
-    rerun = run(json.loads(row.inputs), row.seed, row.iterations)
+    rerun = run_full(json.loads(row.inputs), row.seed, row.iterations)
     return json.loads(json.dumps(rerun)) == json.loads(row.results)

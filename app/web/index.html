@@ -14,6 +14,7 @@
   <script src="/static/js/scenarios.js" defer></script>
   <script src="/static/js/controls.js" defer></script>
   <script src="/static/js/assessments.js" defer></script>
+  <script src="/static/js/tornado.js" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -138,6 +139,12 @@
         </table>
       </div>
       <div id="assessment-message" class="import-result" aria-live="polite"></div>
+    </section>
+
+    <section class="card" id="sensitivity" aria-label="Which input matters most">
+      <div class="card-head"><h2>Which guess matters most? (tornado chart)</h2><p id="tornado-title"></p></div>
+      <p id="tornado-note" class="hint findings-hint">Save a snapshot (Assessment history) to see which input matters most.</p>
+      <div id="tornado-box" class="card-body" hidden><div class="chart-box tornado-box"><canvas id="tornado" role="img" aria-label="Tornado chart: change in total expected loss per input"></canvas></div></div>
     </section>
 
     <section class="card" id="findings" aria-label="Findings">
