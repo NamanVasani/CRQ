@@ -75,7 +75,9 @@ async function loadInventory() {
     remove.type = 'button';
     remove.addEventListener('click', () => deleteAsset(asset));
     actions.append(edit, remove);
-    row.append(name, software, invEl('td', 'num', lossText(asset)), invEl('td', `source is-${asset.source}`, asset.source), actions);
+    const loss = invEl('td', 'num', lossText(asset));
+    if (window.crqExplain) window.crqExplain(loss, `asset|${asset.id}|loss`);   // S4-T7
+    row.append(name, software, loss, invEl('td', `source is-${asset.source}`, asset.source), actions);
     body.append(row);
   }
   if (!data.assets.length) {

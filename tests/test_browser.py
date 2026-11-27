@@ -306,3 +306,52 @@ def test_browser_sensitivity_tornado_appears_for_a_snapshot(server, page):
     expect(page.locator("#tornado-title")).to_contain_text("Snapshot #1")
     if os.getenv("CRQ_EVIDENCE_SHOTS"):
         page.locator("#sensitivity").screenshot(path=os.path.join(os.environ["CRQ_EVIDENCE_SHOTS"], "S4-T6-sensitivity.png"))
+
+
+def test_browser_explain_every_number(server, page):
+    """S4-T7: every ₹ figure on the dashboard is clickable and opens an explanation; none is left out."""
+    expect = playwright_api.expect
+    page.set_viewport_size({"width": 1300, "height": 900})
+    page.goto(server)
+    page.locator("#save-assessment").click()
+    expect(page.locator("#assessment-rows tr")).to_have_count(1)
+    expect(page.locator("#tornado-box")).to_be_visible()
+    expect(page.locator("#inventory-rows tr")).to_have_count(11)
+    unexplained = page.evaluate("""() => {
+        const skip = '#explain-panel, .hint, footer, label, input, option, #tornado-note, .findings-hint, #controls, #questionnaire, #import-result';
+        const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+        const bad = [];
+        let seen = 0;
+        while (walker.nextNode()) {
+            const node = walker.currentNode;
+            const parent = node.parentElement;
+            if (!/₹\\s?\\d/.test(node.textContent) || !parent || parent.closest(skip) || parent.offsetParent === null) continue;
+            seen += 1;
+            if (!parent.closest('[data-explain]')) bad.push(node.textContent.trim());
+        }
+        return {bad, seen};
+    }""")
+    assert unexplained["bad"] == [] and unexplained["seen"] > 40, unexplained
+    figures = page.locator("[data-explain]")
+    count = figures.count()
+    assert count > 40   # 3 KPIs + top asset + 22 asset cells + 16 scenario figures + 3 snapshot + tornado + 11 inventory
+    panel = page.locator("#explain-panel")
+    for index in range(count):
+        figure = figures.nth(index)
+        if not figure.is_visible():
+            continue
+        figure.scroll_into_view_if_needed()
+        figure.click()
+        expect(panel).to_be_visible()
+        expect(panel).to_contain_text("Formula")
+        expect(panel).not_to_contain_text("Could not explain")
+        page.locator("#explain-close").click()
+        expect(panel).to_be_hidden()
+    page.locator("#kpi-ale").click()
+    expect(panel).to_contain_text("sum of every asset's expected loss")
+    if os.getenv("CRQ_EVIDENCE_SHOTS"):
+        page.screenshot(path=os.path.join(os.environ["CRQ_EVIDENCE_SHOTS"], "S4-T7-explain-company.png"))
+        page.locator("#explain-close").click()
+        page.locator("#assets tr").first.locator("[data-explain]").first.click()
+        expect(panel).to_contain_text("hand check")
+        page.screenshot(path=os.path.join(os.environ["CRQ_EVIDENCE_SHOTS"], "S4-T7-explain-asset.png"))

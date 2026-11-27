@@ -7,6 +7,8 @@ to the labelled defaults (DELETE /api/risk/scenarios/{key}).
 S4-T3: the controls questionnaire (GET /api/risk/controls) and its answers and factors
 (PUT, {"answers": {"mfa": true}, "factors": {"mfa.stolen_credentials": 0.2 or null}}).
 
+S4-T7: "explain this number" (GET /api/risk/explain?kind=…&ref=…&field=…): inputs → formula → result.
+
 S4-T1: the λ rule (GET /api/risk/lambda-rule), one asset's λ with every step
 (GET /api/risk/lambda/{asset_id}) and the user's override (PUT, {"value": number or null, "reason": text}).
 """
@@ -21,6 +23,7 @@ from app.risk import scenarios as scenario_model
 from app.risk.lambda_rule import RULE, asset_lambda, check_override
 from app.risk.settings import read_settings, write_setting
 from app.risk import controls as control_model
+from app.risk import explain as explainer
 from app.services.assessment import load_controls, recalculate_risk
 
 router = APIRouter(prefix="/api/risk")
@@ -121,3 +124,12 @@ def set_controls(data: dict = Body(...)):
         db.commit()
         recalculate_risk(db)   # the CVE risk of every asset uses the "cve" factors
     return {"ok": True, **controls()}
+
+
+@router.get("/explain")
+def explain(kind: str, field: str, ref: str = ""):
+    """One ₹ figure explained: kind company / asset / scenario / scenarios / snapshot, ref = its id, field = which number."""
+    try:
+        return explainer.explain(kind, ref, field)
+    except explainer.NotFound as problem:
+        return JSONResponse({"error": str(problem)}, status_code=404)

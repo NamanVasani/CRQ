@@ -264,3 +264,16 @@ footer { color: var(--faint); font-size: 12.5px; text-align: center; padding-top
 
 /* S4-T6: tornado chart */
 .tornado-box { height: 420px; }
+
+/* S4-T7: "explain this number" — every ₹ figure is underlined and opens the panel */
+[data-explain] { cursor: pointer; text-decoration: underline dotted var(--faint); text-underline-offset: 3px; }
+[data-explain]:hover, [data-explain]:focus-visible { text-decoration-color: var(--accent); outline: none; color: var(--accent); }
+.explain-panel { position: fixed; top: 0; right: 0; bottom: 0; width: min(560px, 100vw); overflow-y: auto; z-index: 20;
+  background: var(--surface); border-left: 1px solid var(--border); box-shadow: -4px 0 16px rgba(0, 0, 0, 0.12); padding: 16px 20px; }
+.explain-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.explain-head h2 { font-size: 16px; margin: 0; }
+.explain-section h3 { font-size: 12.5px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin: 16px 0 6px; }
+.explain-result { font-size: 22px; font-weight: 700; margin: 0; }
+.explain-steps { margin: 0; padding-left: 20px; font-size: 13.5px; }
+.explain-steps li { margin: 4px 0; overflow-wrap: anywhere; }
+.explain-source { color: var(--muted); font-size: 12.5px; }

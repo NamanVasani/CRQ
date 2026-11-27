@@ -51,7 +51,7 @@ Same as before. Tasks marked 🧪 are maths-heavy: read **What and why** slowly,
 | S4-T4 | Assessments as frozen snapshots | Claude builds · you check | ✅ built (PR #40) · your check waiting |
 | S4-T5 | Convergence and ± error | Claude builds · you check | ✅ built (PR #41) · your check waiting |
 | S4-T6 | Sensitivity analysis (tornado chart) | Claude builds · you check | ✅ built (PR #42) · your check waiting |
-| S4-T7 | "Explain this number" panel | Claude builds · you check | ⬜ |
+| S4-T7 | "Explain this number" panel | Claude builds · you check | ✅ built (PR #43) · your check waiting |
 
 ## New words in this stage
 

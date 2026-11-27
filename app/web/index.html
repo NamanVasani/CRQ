@@ -8,6 +8,7 @@
   <!-- Everything is served by CRQ itself (S1-T12): no CDN, works offline. -->
   <link rel="stylesheet" href="/static/css/crq.css">
   <script src="/static/vendor/chart.umd.js" defer></script>
+  <script src="/static/js/explain.js" defer></script>
   <script src="/static/js/dashboard.js" defer></script>
   <script src="/static/js/findings.js" defer></script>
   <script src="/static/js/inventory.js" defer></script>
@@ -54,17 +55,17 @@
     <section class="kpis" aria-label="Key figures">
       <article class="card kpi is-primary">
         <h2 class="kpi-label">Expected loss per year</h2>
-        <p id="kpi-ale" class="kpi-value">–</p>
+        <p id="kpi-ale" class="kpi-value" data-explain="company||ale" tabindex="0" title="Click to see how this number is calculated">–</p>
         <p class="hint" id="kpi-ale-hint">Average over 10,000 simulated years (ALE)</p>
       </article>
       <article class="card kpi">
         <h2 class="kpi-label">Bad year (P95)</h2>
-        <p id="kpi-p95" class="kpi-value">–</p>
+        <p id="kpi-p95" class="kpi-value" data-explain="company||p95" tabindex="0" title="Click to see how this number is calculated">–</p>
         <p class="hint">1 year in 20 is worse than this</p>
       </article>
       <article class="card kpi">
         <h2 class="kpi-label">Typical year (P50)</h2>
-        <p id="kpi-p50" class="kpi-value">–</p>
+        <p id="kpi-p50" class="kpi-value" data-explain="company||p50" tabindex="0" title="Click to see how this number is calculated">–</p>
         <p class="hint">Half of all years lose less than this</p>
       </article>
       <article class="card kpi">
@@ -248,8 +249,14 @@
       </div>
     </section>
 
+    <aside id="explain-panel" class="explain-panel" hidden role="dialog" aria-labelledby="explain-title" aria-live="polite">
+      <div class="explain-head"><h2 id="explain-title">Explain this number</h2>
+        <button type="button" id="explain-close" class="button button-small">Close</button></div>
+      <div id="explain-body"></div>
+    </aside>
+
     <footer>
-      Figures are estimates in Indian rupees (₹) from a Monte Carlo risk model, not predictions.
+      Figures are estimates in Indian rupees (₹) from a Monte Carlo risk model, not predictions. Click any underlined ₹ figure to see how it is calculated.
       Data status: <a href="/health/feeds">/health/feeds</a>
     </footer>
   </main>
