@@ -20,6 +20,7 @@ from sqlalchemy.orm import Session
 from app.db.models import Asset, CVEIntel, asset_cve_labels
 from app.db.session import engine
 from app.risk import scenarios as scenario_model
+from app import mlscore
 from app.risk.lambda_rule import RULE, asset_lambda, check_override
 from app.risk.settings import read_settings, write_setting
 from app.risk import controls as control_model
@@ -31,11 +32,12 @@ router = APIRouter(prefix="/api/risk")
 
 @router.get("/lambda-rule")
 def lambda_rule():
-    return RULE
+    return RULE | {"crq_model": {"mode": mlscore.mode(), "used_in_lambda": mlscore.lambda_used(),
+                                 "note": "S6-T7: optional λ input, off by default. " + mlscore.LAMBDA_NOTE}}
 
 
 def lambda_view(db, asset):
-    intel = {row.cve_id: row for row in db.scalars(select(CVEIntel))}
+    intel = mlscore.for_lambda({row.cve_id: row for row in db.scalars(select(CVEIntel))})
     return {"asset_id": asset.id, "asset_name": asset.name,
             **asset_lambda(asset, asset_cve_labels(asset), intel, controls=load_controls(db).get("cve"))}
 

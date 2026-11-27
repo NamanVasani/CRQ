@@ -18,6 +18,7 @@ from app.config import ITERATIONS
 from app.db.models import Assessment, Asset, CVEIntel, asset_cve_labels
 from app.risk.convergence import format_inr, indian_digits
 from app.risk.engine import SECONDARY_SHARE, pert_mean, severity_scale
+from app import mlscore
 from app.risk.lambda_rule import HEURISTIC_NOTE, asset_lambda
 from app.risk.scenarios import DEFAULT_SOURCE as SCENARIO_SOURCE
 
@@ -65,7 +66,7 @@ def explain(kind, ref, field):
         raise NotFound("asset not found")
     with Session(engine) as db:
         row = db.get(Asset, ref)
-        intel = {r.cve_id: r for r in db.scalars(select(CVEIntel))}
+        intel = mlscore.for_lambda({r.cve_id: r for r in db.scalars(select(CVEIntel))})
         rate = asset_lambda(row, asset_cve_labels(row), intel, controls=load_controls(db).get("cve"))
         cve_dates = {cve: intel[cve].updated_at or "never" for cve in asset_cve_labels(row) if cve in intel}
     return explain_asset(data, asset, rate, cve_dates, field)

@@ -35,6 +35,8 @@ SOURCES = {
     "epss": "FIRST EPSS: chance of exploitation in the next 30 days (heuristic use, see note).",
     "weight": "CRQ rule v1: affected counts 1.0, possibly affected 0.5, hand-typed CVEs 1.0.",
 }
+CRQ_MODEL_NOTE = ("S6-T7 optional input is ON (CRQ_ML_MODEL=lambda): each CVE uses the higher of EPSS and the "
+                  "CRQ model's chance; heuristic. Off by default.")
 HEURISTIC_NOTE = ("Heuristic: EPSS is a 30-day chance, not a yearly one. CRQ v1 uses it as the chance that "
                   "one attack attempt succeeds; it is not converted to a yearly probability.")
 
@@ -88,6 +90,8 @@ def asset_lambda(asset, cve_labels, intel, risk_multiplier=1.0, controls=None):
         {"name": "a CVE is in KEV" if kev else "no CVE in KEV", "value": kev_factor, "source": SOURCES["kev_factor"]},
         {"name": "chance an attempt succeeds (from EPSS, heuristic)", "value": round(vulnerability, 4), "source": SOURCES["epss"]},
     ]
+    if any(getattr(intel[cve], "crq_model", None) is not None for cve in known):
+        steps[-1]["source"] = SOURCES["epss"] + " " + CRQ_MODEL_NOTE
     for applied in (controls or {}).get("applied", []):
         steps.append({"name": f"control: {applied['text']}", "value": applied["factor"], "source": applied["source"]})
     if risk_multiplier != 1.0:
@@ -124,7 +128,11 @@ def finding_lambda(asset, label, intel_row, controls=None):
     if intel_row.kev:
         parts.append(f"{KEV_FACTOR:g} (KEV)")
     weight_text = f" × {weight:g} ({label.replace('_', ' ')})" if weight != 1.0 else ""
-    parts.append(f"{chance:.2f} (EPSS {intel_row.epss:.2f}{weight_text}, heuristic)")
+    model = getattr(intel_row, "crq_model", None)   # S6-T7: only in CRQ_ML_MODEL=lambda mode
+    source = (f"higher of EPSS {intel_row.raw_epss:.2f} and CRQ model {model:.2f}" if model is not None
+              else "EPSS")
+    parts.append(f"{chance:.2f} ({source} {intel_row.epss:.2f}{weight_text}, heuristic)" if model is not None
+                 else f"{chance:.2f} (EPSS {intel_row.epss:.2f}{weight_text}, heuristic)")
     parts += [f"{a['factor']:g} ({a['control'].replace('_', ' ')} control)" for a in applied]
     return {"label": label, "weight": weight, "epss": intel_row.epss, "kev": bool(intel_row.kev),
             "lambda": round(value, 4), "version": RULE_VERSION,

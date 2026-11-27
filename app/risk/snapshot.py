@@ -16,6 +16,7 @@ from types import SimpleNamespace
 import numpy as np
 from sqlalchemy import func, select
 
+from app import mlscore
 from app.clock import utcnow
 from app.config import ITERATIONS
 from app.db.models import Assessment, Asset, CVEIntel, FeedStatus, Finding, asset_cve_labels
@@ -44,8 +45,12 @@ def collect_inputs(db):
             "lambda_override": asset.lambda_override, "lambda_override_reason": asset.lambda_override_reason,
             "cves": labels,
         })
-    intel = {row.cve_id: {"epss": row.epss, "cvss": row.cvss, "kev": bool(row.kev)}
-             for row in db.scalars(select(CVEIntel).order_by(CVEIntel.cve_id)) if row.cve_id in used}
+    rows = mlscore.for_lambda({row.cve_id: row for row in db.scalars(select(CVEIntel).order_by(CVEIntel.cve_id))
+                               if row.cve_id in used})
+    intel = {cve: {"epss": row.epss, "cvss": row.cvss, "kev": bool(row.kev)} for cve, row in rows.items()}
+    for cve, row in rows.items():   # S6-T7: recorded only when the optional λ input was on
+        if getattr(row, "crq_model", None) is not None:
+            intel[cve] |= {"raw_epss": row.raw_epss, "crq_model": row.crq_model}
     return {"assets": assets, "intel": intel,
             "scenarios": read_settings(db, scenario_model.PREFIX),
             "controls": read_settings(db, control_model.PREFIX)}
