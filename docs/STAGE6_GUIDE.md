@@ -38,7 +38,7 @@ Most student ML projects skip the honest parts. Doing them is what makes this st
 | Task | What | Who | Status |
 |---|---|---|---|
 | S6-T1 | Define the problem (label) | **You decide** · Claude explains | ✅ built (N = 365 proposed; ⏳ Naman confirms N) |
-| S6-T2 | Features without leakage | Claude builds · you check | ⬜ |
+| S6-T2 | Features without leakage | Claude builds · you check | ✅ built (⏳ your check) |
 | S6-T3 | Time-based split | Claude builds · you check | ⬜ |
 | S6-T4 | Baselines (CVSS, logistic regression, EPSS) | Claude builds · you check | ⬜ |
 | S6-T5 | Main model (LightGBM) | Claude builds · you check | ⬜ |

@@ -365,7 +365,7 @@ Time assumes about 20 hours a week.
 
 - [x] **S6-T1 · Define the problem.** *(N = 365 proposed; Naman confirms.)* The label is "added to KEV within N days of publication". Write down what counts as positive and why.
   *Done when:* the label definition is in `ml/models/model_card.md`. 🤖
-- [ ] **S6-T2 · Engineer features:** CVSS vector parts, CWE, vendor/product popularity, age, reference count and types (exploit links, advisories), and description text (TF-IDF). **Only data available at prediction time** (no leakage).
+- [x] **S6-T2 · Engineer features:** CVSS vector parts, CWE, vendor/product popularity, age, reference count and types (exploit links, advisories), and description text (TF-IDF). **Only data available at prediction time** (no leakage).
   *Done when:* a leakage checklist is passed and the features are documented. 🤖
 - [ ] **S6-T3 · Split by time.** Train on older CVEs and test on the newest year(s), never randomly.
   *Done when:* the split dates are recorded. 🤖

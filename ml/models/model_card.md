@@ -57,3 +57,15 @@ Either way, positives are **rarer than 1 in 500**. A model that always says "no"
 
 **⏳ Waiting for Naman:** read this section and confirm N = 365 (or pick another N; the code takes
 N as a setting, `ml.labels.N_DAYS`).
+
+---
+
+## 2. Features (S6-T2)
+
+78 numbers + 2,000 description words (TF-IDF), all known at prediction time:
+CVSS score, version and vector parts; CWE (top 40); point-in-time vendor/product popularity
+(earlier CVEs and earlier KEV entries only); number of reference links; description length and words.
+
+**Left out on purpose (leaks):** exploit-link tag, anything from KEV, today's EPSS, last-modified date,
+today's NVD status. The full leakage checklist is in `docs/evidence/S6/S6-T2-features.md` and in code
+(`ml/features.py`, `LEAKAGE_CHECKLIST`); `pytest -k leakage` checks it.
