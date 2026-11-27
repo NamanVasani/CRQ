@@ -69,3 +69,16 @@ CVSS score, version and vector parts; CWE (top 40); point-in-time vendor/product
 **Left out on purpose (leaks):** exploit-link tag, anything from KEV, today's EPSS, last-modified date,
 today's NVD status. The full leakage checklist is in `docs/evidence/S6/S6-T2-features.md` and in code
 (`ml/features.py`, `LEAKAGE_CHECKLIST`); `pytest -k leakage` checks it.
+
+---
+
+## 3. Time-based split (S6-T3)
+
+| Part | Published | CVEs | Positives |
+|---|---|---:|---:|
+| Train | 2021-11-01 → 2023-07-01 | 42,576 | 89 |
+| Gap (not used: training labels must be known before the test starts) | 2023-07-02 → 2024-06-30 | 34,949 | 54 |
+| Test | 2024-07-01 → 2025-11-27 (365 days before the KEV date 2026-11-27) | 61,998 | 114 |
+
+The model CRQ uses (S6-T7) is retrained on every usable CVE published 2021-11-01 → 2025-11-27
+(139,523 CVEs, 257 positives) with the same settings. Code: `ml/split.py`.
