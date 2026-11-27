@@ -282,3 +282,16 @@ def test_migration_0009_adds_and_drops_the_lambda_override(tmp_path):
     assert row_counts(url) == {"assets": 11, "cve_intel": 5}
     command.upgrade(alembic_config(url), "head")
     assert not schema_differences(url)
+
+
+def test_migration_0010_creates_and_drops_risk_settings(tmp_path):
+    """S4-T2: a new, empty risk_settings table (empty = labelled defaults); the downgrade removes it."""
+    url = sqlite_url(tmp_path)
+    make_demo_database(url)
+    run_migrations(url)
+    assert table_rows(url, "SELECT COUNT(*) FROM risk_settings") == [(0,)]
+    command.downgrade(alembic_config(url), "0009")
+    assert "risk_settings" not in inspect(create_engine(url, poolclass=pool.NullPool)).get_table_names()
+    assert row_counts(url) == {"assets": 11, "cve_intel": 5}
+    command.upgrade(alembic_config(url), "head")
+    assert not schema_differences(url)

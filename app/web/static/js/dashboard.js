@@ -227,7 +227,7 @@ function render(data) {
   renderCharts(data);
   renderAssets(data);
   renderAlerts(data);
-  document.dispatchEvent(new Event('crq:dashboard'));   // lets the findings card refresh (S3-T6)
+  document.dispatchEvent(new CustomEvent('crq:dashboard', { detail: data }));   // findings (S3-T6) and scenarios (S4-T2) cards refresh
 }
 
 function connect() {

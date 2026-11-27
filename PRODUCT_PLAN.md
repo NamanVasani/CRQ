@@ -321,7 +321,7 @@ Time assumes about 20 hours a week.
 
 - [x] **S4-T1 · Write the λ (yearly rate) heuristic** v1 as code plus a document: inputs (KEV, EPSS, exposure, ML score later), formula, version number. The user can override it.
   *Done when:* each finding shows its λ and how it was built. 🧪
-- [ ] **S4-T2 · Add scenarios:** phishing, ransomware, stolen credentials, misconfiguration, supplier breach. Each has simple defaults from public reports, clearly labelled.
+- [x] **S4-T2 · Add scenarios:** phishing, ransomware, stolen credentials, misconfiguration, supplier breach. Each has simple defaults from public reports, clearly labelled.
   *Done when:* scenarios appear in results separately from CVE risk. 🧪
 - [ ] **S4-T3 · Add the controls questionnaire** (MFA, backups, EDR, patch speed, training) and the documented reduction factors.
   *Done when:* turning on MFA visibly lowers the related risks, and the factor is shown. 🧪

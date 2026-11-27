@@ -19,6 +19,6 @@ def test_public_api_paths():
         "/api/inventory/catalogue", "/api/inventory/catalogue/{entry_id}/versions",
         "/api/inventory/import", "/api/inventory/quality", "/api/inventory/questionnaire", "/api/inventory/software",
         "/api/inventory/software/{asset_id}/{software_id}", "/api/inventory/template.csv", "/api/jobs",
-        "/api/risk/lambda-rule", "/api/risk/lambda/{asset_id}",
+        "/api/risk/lambda-rule", "/api/risk/lambda/{asset_id}", "/api/risk/scenarios", "/api/risk/scenarios/{key}",
         "/health", "/health/feeds", "/health/live", "/health/ready",
     ]
