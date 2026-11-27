@@ -54,7 +54,7 @@ def loss_range(asset):
     return tuple(float(value) for value in values)
 
 
-def simulate_annual_losses(asset, intel, risk_multiplier=1.0):
+def simulate_annual_losses(asset, intel, risk_multiplier=1.0, controls=None):
     """Simulate ITERATIONS years for one asset.
 
     Returns (factors, annual_loss): the TEF / vulnerability / LEF used, and one total loss per
@@ -64,7 +64,7 @@ def simulate_annual_losses(asset, intel, risk_multiplier=1.0):
     low, likely, high = loss_range(asset)
     cves = asset_cves(asset)
     labels = asset_cve_labels(asset)
-    rate = asset_lambda(asset, labels, intel, risk_multiplier)   # S4-T1: the written-down λ rule
+    rate = asset_lambda(asset, labels, intel, risk_multiplier, controls)   # S4-T1 λ rule; S4-T3 controls
     tef, vulnerability, lef = rate["tef"], rate["vulnerability"], rate["lef"]
 
     # Unknown CVSS (None) is left out; with no known score the neutral 5.0 is used. A real 0.0 counts.
@@ -73,8 +73,9 @@ def simulate_annual_losses(asset, intel, risk_multiplier=1.0):
     inputs = (risk_multiplier, [(cve, intel[cve].epss, intel[cve].cvss, intel[cve].kev) for cve in cves if cve in intel])
     # S4-T1 inputs join the fingerprint only when they differ from before, so unchanged assets keep their old years.
     extra = {cve: label for cve, label in labels.items() if LABEL_WEIGHT[label] != 1.0}
-    if extra or rate["override"] is not None:
-        inputs += (extra, rate["override"])
+    control = (controls or {}).get("lambda", 1.0)
+    if extra or rate["override"] is not None or control != 1.0:
+        inputs += (extra, rate["override"]) + ((control,) if control != 1.0 else ())
     fingerprint = json.dumps(inputs)
     seed = int(hashlib.sha256((asset.id + fingerprint).encode()).hexdigest()[:16], 16)
     rng = np.random.default_rng(seed)
@@ -100,8 +101,8 @@ def summarize_losses(annual_loss):
     }
 
 
-def quantify_risk(asset, intel, risk_multiplier=1.0):
-    factors, annual_loss = simulate_annual_losses(asset, intel, risk_multiplier)
+def quantify_risk(asset, intel, risk_multiplier=1.0, controls=None):
+    factors, annual_loss = simulate_annual_losses(asset, intel, risk_multiplier, controls)
     return {
         **summarize_losses(annual_loss),
         "tef": round(factors["tef"], 4),

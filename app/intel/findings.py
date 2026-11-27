@@ -139,6 +139,8 @@ def add_lambda(db, rows):
     """S4-T1: each counted finding (affected / possibly affected) gets its λ and the sentence that builds it."""
     assets = {asset.id: asset for asset in db.scalars(select(Asset))}
     intel = {row.cve_id: row for row in db.scalars(select(CVEIntel))}
+    from app.services.assessment import load_controls   # here: assessment imports this module
+    controls = load_controls(db).get("cve")
     for row in rows:
         asset, known = assets.get(row["asset_id"]), intel.get(row["cve_id"])
         if row["label"] not in ("affected", "possibly_affected"):
@@ -146,7 +148,7 @@ def add_lambda(db, rows):
         elif asset is None or known is None:
             row["evidence"]["lambda"] = {"lambda": None, "text": "no EPSS/KEV data downloaded yet for this CVE, so its λ can't be built"}
         else:
-            row["evidence"]["lambda"] = finding_lambda(asset, row["label"], known)
+            row["evidence"]["lambda"] = finding_lambda(asset, row["label"], known, controls)
     return rows
 
 

@@ -246,3 +246,21 @@ def test_browser_scenarios_card_shows_defaults_and_edits(server, page):
     expect(phishing).to_contain_text("Default")
     if os.getenv("CRQ_EVIDENCE_SHOTS"):
         page.locator("#scenarios").screenshot(path=os.path.join(os.environ["CRQ_EVIDENCE_SHOTS"], "S4-T2-scenarios.png"))
+
+
+def test_browser_controls_mfa_lowers_stolen_password(server, page):
+    """S4-T3: ticking MFA applies × 0.3 to the stolen-password scenario, shown on the scenario row."""
+    expect = playwright_api.expect
+    page.goto(server)
+    stolen = page.locator("#scenario-rows tr[data-key=stolen_credentials]")
+    expect(stolen).to_contain_text("0.3")
+    mfa = page.locator("#controls-list li[data-key=mfa]")
+    expect(mfa).to_contain_text("stolen password: how often ×")
+    mfa.locator("input[type=checkbox]").check()
+    expect(mfa).to_contain_text("applied")
+    expect(stolen).to_contain_text("0.09")
+    expect(stolen).to_contain_text("mfa: how often × 0.3")
+    if os.getenv("CRQ_EVIDENCE_SHOTS"):
+        page.locator("#controls").screenshot(path=os.path.join(os.environ["CRQ_EVIDENCE_SHOTS"], "S4-T3-controls.png"))
+    mfa.locator("input[type=checkbox]").uncheck()
+    expect(stolen).not_to_contain_text("mfa: how often")

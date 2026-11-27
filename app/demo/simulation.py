@@ -19,6 +19,7 @@ from app.config import EVENT_MEAN_SECONDS, LOGGER_NAME
 from app.db.models import Asset, CVEIntel
 from app.db.session import engine
 from app.risk.engine import quantify_risk
+from app.services.assessment import load_controls
 from app.state import demo_overlay, live_state
 
 log = logging.getLogger(LOGGER_NAME)
@@ -148,6 +149,7 @@ def apply_event(item, multipliers, anchors, event_number):
         # Read-only: the asset's description (name, tier, impact, software). The session is closed
         # without a commit, and every simulated value below goes to demo_overlay.
         asset = db.get(Asset, template["asset_id"])
+        controls = load_controls(db).get("cve")   # S4-T3: the same controls as the stored numbers
     if asset is None or asset.id not in demo_overlay["assets"]:
         return   # the asset was removed from the inventory; skip its event
     values = demo_overlay["assets"][asset.id]
@@ -155,10 +157,10 @@ def apply_event(item, multipliers, anchors, event_number):
     before = values["ale"]
     description = event_description(template, intel, item["detail"])
     multipliers[asset.id] *= item["factor"]
-    result = quantify_risk(asset, intel, multipliers[asset.id])
+    result = quantify_risk(asset, intel, multipliers[asset.id], controls)
     if result["ale"] < before * 1.12:
         multipliers[asset.id] *= before * 1.12 / max(result["ale"], 1)
-        result = quantify_risk(asset, intel, multipliers[asset.id])
+        result = quantify_risk(asset, intel, multipliers[asset.id], controls)
     now = utcnow()
     event = {
         "event_id": f"cycle-{live_state['cycle']}-event-{event_number}",

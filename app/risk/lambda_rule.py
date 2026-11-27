@@ -62,10 +62,11 @@ def success_chance(weighted_epss):
     return float(min(max(1 - math.prod(1 - p for p in weighted_epss), SUCCESS_MIN), SUCCESS_MAX))
 
 
-def asset_lambda(asset, cve_labels, intel, risk_multiplier=1.0):
+def asset_lambda(asset, cve_labels, intel, risk_multiplier=1.0, controls=None):
     """λ for one asset with every step explained.
 
     cve_labels: {cve_id: "affected" | "possibly_affected" | "hand-typed"} (app.db.models.asset_cve_labels).
+    controls: the "cve" entry of app.risk.controls.control_factors ({"lambda": x, "applied": [...]}), S4-T3.
     Returns {"version", "tef", "vulnerability", "lef", "rule_lef", "override", "steps", "cves", "text", "note"}.
     lef is the λ actually used: the override when the user set one, else the rule's value.
     """
@@ -77,7 +78,8 @@ def asset_lambda(asset, cve_labels, intel, risk_multiplier=1.0):
     internet = INTERNET_FACTOR if asset.internet_facing else 1.0
     kev_factor = KEV_FACTOR if kev else 1.0
     tef = base * internet * kev_factor * risk_multiplier
-    rule_lef = tef * vulnerability
+    control = (controls or {}).get("lambda", 1.0)
+    rule_lef = tef * vulnerability * control
     override = check_override(getattr(asset, "lambda_override", None))
     lef = override * risk_multiplier if override is not None else rule_lef
     steps = [
@@ -86,6 +88,8 @@ def asset_lambda(asset, cve_labels, intel, risk_multiplier=1.0):
         {"name": "a CVE is in KEV" if kev else "no CVE in KEV", "value": kev_factor, "source": SOURCES["kev_factor"]},
         {"name": "chance an attempt succeeds (from EPSS, heuristic)", "value": round(vulnerability, 4), "source": SOURCES["epss"]},
     ]
+    for applied in (controls or {}).get("applied", []):
+        steps.append({"name": f"control: {applied['text']}", "value": applied["factor"], "source": applied["source"]})
     if risk_multiplier != 1.0:
         steps.append({"name": "demo drift (simulated, demo mode only)", "value": risk_multiplier, "source": "demo simulation"})
     parts = [f"{base:g} ({asset.criticality_tier})"]
@@ -94,24 +98,26 @@ def asset_lambda(asset, cve_labels, intel, risk_multiplier=1.0):
     if kev:
         parts.append(f"{KEV_FACTOR:g} (KEV)")
     parts.append(f"{vulnerability:.2f} (success chance from EPSS, heuristic)")
+    parts += [f"{a['factor']:g} ({a['control'].replace('_', ' ')} control)" for a in (controls or {}).get("applied", [])]
     text = f"λ = {' × '.join(parts)} = {rule_lef:.3g} per year"
     if override is not None:
         text += f"; overridden by the user to {override:g} ({getattr(asset, 'lambda_override_reason', None) or 'no reason given'})"
     return {
         "version": RULE_VERSION, "tef": tef, "vulnerability": vulnerability, "lef": lef, "rule_lef": rule_lef,
         "override": override, "steps": steps, "text": text, "note": HEURISTIC_NOTE,
-        "cves": [finding_lambda(asset, cve_labels[cve], intel[cve]) | {"cve_id": cve} for cve in known],
+        "cves": [finding_lambda(asset, cve_labels[cve], intel[cve], controls) | {"cve_id": cve} for cve in known],
     }
 
 
-def finding_lambda(asset, label, intel_row):
+def finding_lambda(asset, label, intel_row, controls=None):
     """λ for one finding, as if it were the asset's only CVE, with the sentence that explains it."""
     weight = LABEL_WEIGHT[label]
     base = BASE_RATE[asset.criticality_tier]
     internet = INTERNET_FACTOR if asset.internet_facing else 1.0
     kev = KEV_FACTOR if intel_row.kev else 1.0
     chance = success_chance([weight * intel_row.epss])
-    value = base * internet * kev * chance
+    applied = (controls or {}).get("applied", [])
+    value = base * internet * kev * chance * (controls or {}).get("lambda", 1.0)
     parts = [f"{base:g} ({asset.criticality_tier})"]
     if asset.internet_facing:
         parts.append(f"{INTERNET_FACTOR:g} (internet-facing)")
@@ -119,6 +125,7 @@ def finding_lambda(asset, label, intel_row):
         parts.append(f"{KEV_FACTOR:g} (KEV)")
     weight_text = f" × {weight:g} ({label.replace('_', ' ')})" if weight != 1.0 else ""
     parts.append(f"{chance:.2f} (EPSS {intel_row.epss:.2f}{weight_text}, heuristic)")
+    parts += [f"{a['factor']:g} ({a['control'].replace('_', ' ')} control)" for a in applied]
     return {"label": label, "weight": weight, "epss": intel_row.epss, "kev": bool(intel_row.kev),
             "lambda": round(value, 4), "version": RULE_VERSION,
             "text": f"λ = {value:.2g} because {' × '.join(parts)}"}
