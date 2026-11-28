@@ -41,6 +41,7 @@ Same as before. Security tasks (T1, T2) get **extra tests**, because a mistake t
 | S7-T6 | CSV and JSON exports | Claude builds · you check | ✅ built (⏳ your check) |
 | S7-T7 | Backup and restore | Claude builds · you check | ✅ built (⏳ your check) |
 | S7-T8 | Audit log | Claude builds · you check | ✅ built (⏳ your check) |
+| S7-T9 | Two-factor log-in with an authenticator app (added after S7-T8) | Claude builds · you switch it on | ✅ built (⏳ your check) |
 
 ## New words in this stage
 
@@ -176,6 +177,39 @@ Open the dashboard in a private window: you're sent to the login page.
 
 ---
 
+## S7-T9 · Two-factor log-in with an authenticator app (added after S7-T8)
+
+**What and why.** A stolen password alone should not open CRQ. With two-factor log-in (2FA) on, CRQ asks
+for the password **and** a 6-digit code from an app on your phone (Google Authenticator, Microsoft
+Authenticator, Authy). The code changes every 30 seconds (TOTP). Optional, per person.
+
+> **Analogy:** a bank card needs the card **and** the PIN. Here: the password **and** your phone.
+
+**How it works (short).**
+- Security card → "Turn on two-factor log-in" → scan the QR code (drawn by CRQ on your computer) →
+  type the code → 2FA is on → **save the 10 recovery codes** (shown once; each works once).
+- Log-in: password, then the code. Until the code is right you are "half logged in": nothing opens.
+- Codes can't be reused; one 30-second step of clock difference is allowed; 5 wrong codes = wait 15 minutes.
+- Turning it off needs the password + a code. An owner can reset 2FA for a member who lost their phone
+  (not for themselves: use a recovery code). Everything is in the audit log.
+- The secret is stored **encrypted** with `CRQ_SECRET_KEY` from `.env` (made automatically the first
+  time). **Keep a copy of `.env` safe, apart from backups. Losing it means everyone's 2FA must be reset**
+  (recovery codes still work).
+
+**Your check:** switch it on for yourself, log out, log in with a code; try a used code (refused).
+
+```
+.venv/bin/python -m pytest -v -k totp
+```
+
+**Understand it**
+- Why is a code from your phone stronger than a second password?
+- Why must the recovery codes be kept away from the computer?
+
+**Evidence:** `docs/evidence/S7/S7-T9-totp.md`
+
+---
+
 ## Gate G7: Stage 7 is complete when ALL are true
 
 - [ ] Two separate orgs work safely side by side (isolation tests pass)
@@ -185,7 +219,7 @@ Open the dashboard in a private window: you're sent to the login page.
 - [ ] A restore drill succeeded
 - [ ] The app still starts on 127.0.0.1:8002; everything merged through PRs
 
-All eight tasks are built and merged (PRs #55–#62). The gate is left for **your** checks above.
+All eight tasks are built and merged (PRs #55–#62), plus S7-T9 (two-factor log-in), added after S7-T8. The gate is left for **your** checks above.
 
 Say **"Stage 7 done, please verify"**.
 

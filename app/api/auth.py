@@ -6,25 +6,37 @@ POST /api/auth/signup    {"email", "password", "invite" (optional)} → account 
                          S7-T2: with a valid invite code sign-up works even when it is closed, and the
                          new account joins the invite's org with the invite's role.
 POST /api/auth/login     {"email", "password"} → logged in (public, rate limited)
+                         S7-T9: with 2FA on, the answer is {"two_factor": true} and only a short-lived
+                         "half logged in" cookie (crq_2fa) that opens nothing but the next call.
+POST /api/auth/login/2fa {"code"} 6-digit app code or a recovery code → logged in (public, rate limited)
 POST /api/auth/logout    ends this browser's session
 GET  /api/auth/me        the logged-in user
+
+S7-T9 two-factor log-in (any logged-in person, for their own account):
+GET  /api/auth/2fa          on or off, recovery codes left
+POST /api/auth/2fa/setup    a new secret: QR code (drawn locally) + the secret as text; 2FA is NOT on yet
+POST /api/auth/2fa/enable   {"code"} the first code from the app → 2FA on + 10 recovery codes (shown once)
+POST /api/auth/2fa/disable  {"password", "code"} → 2FA off
 
 Log-in and sign-up only accept JSON (Content-Type: application/json): a plain HTML form on
 another website can't send that, which blocks "login CSRF".
 """
 import os
 
-from fastapi import APIRouter, Body, Request
+from fastapi import APIRouter, Body, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse
 from sqlalchemy.orm import Session
 
-from app.auth import accounts, orgs, ratelimit
-from app.auth.middleware import CSRF_COOKIE, SESSION_COOKIE
+from app.auth import accounts, orgs, ratelimit, twofactor
+from app.auth.middleware import CSRF_COOKIE, PENDING_COOKIE, SESSION_COOKIE
 from app.config import WEB_DIR
+from app.db.models import User
 from app.db.session import engine
 
 router = APIRouter()
 WRONG_LOGIN = "e-mail or password is wrong"
+WRONG_CODE = "this code is wrong or was already used; type the newest code from your app, or a recovery code"
+NO_PENDING = "your log-in step expired or is missing; type your e-mail and password again"
 
 
 def client_ip(request):
@@ -49,6 +61,8 @@ def logged_in_response(request, body, status, token, csrf):
     response.set_cookie(SESSION_COOKIE, token, max_age=age, httponly=True, samesite="strict", secure=secure, path="/")
     # The CSRF token is readable by CRQ's own script only (same-origin), which copies it into a header.
     response.set_cookie(CSRF_COOKIE, csrf, max_age=age, httponly=False, samesite="strict", secure=secure, path="/")
+    if request.cookies.get(PENDING_COOKIE):   # S7-T9: the half-logged-in cookie is done
+        response.delete_cookie(PENDING_COOKIE, path="/", secure=secure, httponly=True, samesite="strict")
     return response
 
 
@@ -125,7 +139,57 @@ def login(request: Request, data: dict = Body(...)):
             ratelimit.failed_logins.add(key)
             return JSONResponse({"ok": False, "errors": [WRONG_LOGIN]}, status_code=401)
         ratelimit.failed_logins.clear(key)
+        if twofactor.is_on(user):
+            # S7-T9: password right, code still missing. This session opens nothing (accounts.session_user).
+            token, _, _ = accounts.start_session(db, user, pending=True)
+            response = JSONResponse({"ok": True, "two_factor": True,
+                                     "message": "type the 6-digit code from your authenticator app (or a recovery code)"})
+            response.set_cookie(PENDING_COOKIE, token, max_age=accounts.PENDING_MINUTES * 60, httponly=True,
+                                samesite="strict", secure=secure_cookies(request), path="/")
+            return response
         record_for_each_org(db, user, "account.login", {"ip": ip})
+        token, csrf, _ = accounts.start_session(db, user)
+        return logged_in_response(request, {"ok": True, "email": user.email}, 200, token, csrf)
+
+
+def failed_code(db, user, ip, where):
+    """S7-T9: a wrong 2FA code counts towards the limit and goes into the audit log."""
+    ratelimit.failed_codes.add(user.id)
+    record_for_each_org(db, user, "account.2fa_failed", {"ip": ip, "where": where})
+
+
+def code_wait(ip, user_id):
+    return max(ratelimit.login_tries.wait_seconds(ip), ratelimit.failed_codes.wait_seconds(user_id))
+
+
+def code_of(data):
+    code = data.get("code") if isinstance(data, dict) else None
+    return code if isinstance(code, str) else ""
+
+
+@router.post("/api/auth/login/2fa")
+def login_code(request: Request, data: dict = Body(...)):
+    """Second log-in step (S7-T9): the half-logged-in cookie + a 6-digit code or a recovery code."""
+    if not is_json(request):
+        return JSONResponse({"ok": False, "errors": ["send JSON"]}, status_code=415)
+    ip = client_ip(request)
+    with Session(engine) as db:
+        user, pending = accounts.pending_user(db, request.cookies.get(PENDING_COOKIE))
+        if user is None:
+            return JSONResponse({"ok": False, "errors": [NO_PENDING]}, status_code=401)
+        if wait := code_wait(ip, user.id):
+            return too_many(wait)
+        ratelimit.login_tries.add(ip)
+        used = twofactor.use_code(db, user, code_of(data))
+        if used is None:
+            failed_code(db, user, ip, "login")
+            return JSONResponse({"ok": False, "errors": [WRONG_CODE]}, status_code=401)
+        ratelimit.failed_codes.clear(user.id)
+        db.delete(pending)   # a fresh session token after the second step (no session fixation)
+        db.commit()
+        if used == "recovery":
+            record_for_each_org(db, user, "account.2fa_recovery_used", {"ip": ip, "codes_left": twofactor.recovery_left(db, user.id)})
+        record_for_each_org(db, user, "account.login", {"ip": ip, "two_factor": used})
         token, csrf, _ = accounts.start_session(db, user)
         return logged_in_response(request, {"ok": True, "email": user.email}, 200, token, csrf)
 
@@ -149,3 +213,79 @@ def me(request: Request):
         mine = orgs.user_orgs(db, user["id"])
     current = next((org for org in mine if org["id"] == user.get("org_id")), None)
     return {"ok": True, "email": user["email"], "org": current, "orgs": mine}
+
+
+def current_account(request, db):
+    user = getattr(request.state, "user", None)
+    return db.get(User, user["id"]) if user else None
+
+
+def need_account(request, db):
+    account = current_account(request, db)
+    if account is None:
+        raise HTTPException(status_code=401, detail="log in first")
+    return account
+
+
+@router.get("/api/auth/2fa")
+def two_factor_status(request: Request):
+    with Session(engine) as db:
+        return {"ok": True, **twofactor.status(db, need_account(request, db))}
+
+
+@router.post("/api/auth/2fa/setup")
+def two_factor_setup(request: Request):
+    with Session(engine) as db:
+        account = need_account(request, db)
+        setup = twofactor.start_setup(db, account)
+        if setup is None:
+            return JSONResponse({"ok": False, "errors": ["2FA is already on; switch it off first to move it to a new phone"]}, status_code=409)
+        return {"ok": True, **setup,
+                "note": "Scan the QR code (or type the secret) in your authenticator app, then type the 6-digit code it shows."}
+
+
+@router.post("/api/auth/2fa/enable")
+def two_factor_enable(request: Request, data: dict = Body(...)):
+    ip = client_ip(request)
+    with Session(engine) as db:
+        account = need_account(request, db)
+        if twofactor.is_on(account):
+            return JSONResponse({"ok": False, "errors": ["2FA is already on"]}, status_code=409)
+        if not account.totp_pending:
+            return JSONResponse({"ok": False, "errors": ["start the setup first"]}, status_code=409)
+        if wait := code_wait(ip, account.id):
+            return too_many(wait)
+        ratelimit.login_tries.add(ip)
+        codes = twofactor.confirm_setup(db, account, code_of(data))
+        if codes is None:
+            failed_code(db, account, ip, "setup")
+            return JSONResponse({"ok": False, "errors": ["this code is wrong; type the 6-digit code your app shows now"]}, status_code=422)
+        ratelimit.failed_codes.clear(account.id)
+        record_for_each_org(db, account, "account.2fa_on", {"ip": ip})
+        return {"ok": True, "recovery_codes": codes,
+                "note": "Save these 10 recovery codes now (print them or keep them in a password manager). "
+                        "Each works once if you lose your phone. They will not be shown again."}
+
+
+@router.post("/api/auth/2fa/disable")
+def two_factor_disable(request: Request, data: dict = Body(...)):
+    ip = client_ip(request)
+    password = data.get("password") if isinstance(data, dict) else None
+    with Session(engine) as db:
+        account = need_account(request, db)
+        if not twofactor.is_on(account):
+            return JSONResponse({"ok": False, "errors": ["2FA is not on"]}, status_code=409)
+        if wait := max(code_wait(ip, account.id), ratelimit.failed_logins.wait_seconds(account.email)):
+            return too_many(wait)
+        ratelimit.login_tries.add(ip)
+        if not accounts.check_password(account, password):
+            ratelimit.failed_logins.add(account.email)
+            return JSONResponse({"ok": False, "errors": ["the password is wrong"]}, status_code=403)
+        used = twofactor.use_code(db, account, code_of(data))
+        if used is None:
+            failed_code(db, account, ip, "switch off")
+            return JSONResponse({"ok": False, "errors": [WRONG_CODE]}, status_code=403)
+        ratelimit.failed_codes.clear(account.id)
+        twofactor.switch_off(db, account)
+        record_for_each_org(db, account, "account.2fa_off", {"ip": ip, "code": used})
+        return {"ok": True, "enabled": False}

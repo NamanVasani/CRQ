@@ -7,6 +7,8 @@ PUT    /api/orgs/current                      {"name"} rename (owner)
 GET    /api/orgs/current/members              people and roles (owner)
 PUT    /api/orgs/current/members/{user_id}    {"role"} change a role (owner; the last owner stays owner)
 DELETE /api/orgs/current/members/{user_id}    remove someone (owner; not the last owner)
+DELETE /api/orgs/current/members/{user_id}/2fa  S7-T9: switch off someone's 2FA after a lost phone (owner; not
+                                              your own: for yourself use a recovery code). Audited.
 GET    /api/orgs/current/invites              invites, without their codes (owner)
 POST   /api/orgs/current/invites              {"role"} a one-time invite code, shown once (owner)
 DELETE /api/orgs/current/invites/{invite_id}  cancel an unused invite (owner)
@@ -16,9 +18,9 @@ from fastapi import APIRouter, Body, Request
 from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
-from app.auth import orgs
+from app.auth import orgs, twofactor
 from app.auth.scope import Scope, need
-from app.db.models import Org, UserSession
+from app.db.models import Org, User, UserSession
 from app.db.session import engine
 from app.services import audit
 
@@ -127,6 +129,23 @@ def remove_member(request: Request, user_id: int):
         if errors:
             return failed(errors, 404 if errors == ["member not found"] else 422)
         audit.record(scope, "member.remove", email)
+        return {"ok": True, "members": orgs.members(db, scope.org_id)}
+
+
+@router.delete("/api/orgs/current/members/{user_id}/2fa")
+def reset_member_two_factor(request: Request, user_id: int):
+    """S7-T9: a member lost their phone (and their recovery codes). They log in with the password only
+    afterwards and should set 2FA up again. Only members of the owner's CURRENT org can be reset."""
+    scope = need(request, "owner")
+    if user_id == scope.user_id:
+        return failed(["you can't reset your own 2FA here; log in with a recovery code and switch 2FA off in Security"], 403)
+    with Session(engine) as db:
+        if orgs.role_of(db, user_id, scope.org_id) is None:
+            return failed(["member not found"], 404)   # the same answer for people in other orgs
+        member = db.get(User, user_id)
+        was_on = twofactor.is_on(member)
+        twofactor.switch_off(db, member)
+        audit.record(scope, "member.2fa_reset", member.email, {"was_on": was_on})
         return {"ok": True, "members": orgs.members(db, scope.org_id)}
 
 

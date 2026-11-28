@@ -292,3 +292,8 @@ footer { color: var(--faint); font-size: 12.5px; text-align: center; padding-top
 /* S7-T5: comparison: more risk in red, less in green */
 td.is-up { color: var(--bad); }
 td.is-down { color: var(--good); }
+
+/* S7-T9: two-factor log-in (Security card) */
+#twofa-qr { display: block; background: #fff; padding: 4px; border-radius: 6px; margin: 8px 0; }
+#twofa-secret { font-size: 1.05rem; letter-spacing: 0.05em; word-break: break-all; }
+.recovery-codes { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; columns: 2; max-width: 28rem; }

@@ -233,6 +233,12 @@ class User(Base):
     password_hash: Mapped[str] = mapped_column(String)
     created_at: Mapped[str] = mapped_column(String)
     last_login_at: Mapped[str | None] = mapped_column(String, nullable=True)
+    # S7-T9: two-factor log-in with an authenticator app (TOTP). The secrets are stored ENCRYPTED
+    # (app.auth.secretbox, key CRQ_SECRET_KEY in .env), never as plain text.
+    totp_secret: Mapped[str | None] = mapped_column(String, nullable=True)      # 2FA is on when this is set
+    totp_pending: Mapped[str | None] = mapped_column(String, nullable=True)     # set up but not yet confirmed
+    totp_enabled_at: Mapped[str | None] = mapped_column(String, nullable=True)
+    totp_last_step: Mapped[int | None] = mapped_column(Integer, nullable=True)  # newest code used (no replays)
 
 
 class UserSession(Base):
@@ -247,6 +253,20 @@ class UserSession(Base):
     expires_at: Mapped[str] = mapped_column(String)
     # S7-T2: the organisation this browser is looking at (switchable between the user's orgs).
     org_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # S7-T9: 1 = password checked, 2FA code still missing. Such a session opens NOTHING
+    # (accounts.session_user refuses it); it only lets /api/auth/login/2fa ask for the code.
+    mfa_pending: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
+
+
+class RecoveryCode(Base):
+    """One of a user's 10 one-time 2FA recovery codes (S7-T9). Only an argon2 fingerprint is kept."""
+    __tablename__ = "recovery_codes"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    code_hash: Mapped[str] = mapped_column(String)
+    created_at: Mapped[str] = mapped_column(String)
+    used_at: Mapped[str | None] = mapped_column(String, nullable=True)
 
 
 # S7-T2 roles, weakest first: viewer (read only) < analyst (edit data) < owner (everything, incl. people).

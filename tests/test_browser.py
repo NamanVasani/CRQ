@@ -489,3 +489,35 @@ def test_browser_audit_edit_an_asset_then_see_it_in_the_log(server, page):
     expect(first).to_contain_text("asset.edit")
     expect(first).to_contain_text(BROWSER_EMAIL)
     expect(first).to_contain_text('owner: null → "Meera"')
+
+
+def test_browser_totp_set_up_log_out_and_log_in_with_a_code(server, page):
+    """S7-T9: turn on 2FA from the Security card (the test computes the code from the secret, like a phone
+    app would), see the 10 recovery codes, log out, then log in with password + code."""
+    import pyotp
+    expect = playwright_api.expect
+    page.goto(server)
+    page.click("#security-link")
+    page.click("#twofa-start")
+    expect(page.locator("#twofa-qr")).to_have_attribute("src", re.compile(r"^data:image/svg\+xml"))
+    secret = page.locator("#twofa-secret").inner_text().replace(" ", "")
+    totp = pyotp.TOTP(secret)
+    page.fill("#twofa-enable-form [name=code]", totp.now())
+    page.click("#twofa-enable-form button[type=submit]")
+    expect(page.locator("#twofa-codes li")).to_have_count(10)
+    expect(page.locator("#twofa-status")).to_contain_text("ON")
+
+    page.click("#logout")
+    page.wait_for_url(server + "/login")
+    page.fill("[name=email]", BROWSER_EMAIL)
+    page.fill("[name=password]", BROWSER_PASSWORD)
+    page.click("#login-button")
+    expect(page.locator("#code-form")).to_be_visible()
+    page.fill("#code-form [name=code]", "000000" if totp.now() != "000000" else "111111")
+    page.click("#code-button")
+    expect(page.locator("#code-message")).to_contain_text("wrong")
+    # The code of the NEXT 30 seconds: always newer than the one used for setup (no replay), and +1 step is allowed.
+    page.fill("#code-form [name=code]", totp.at(time.time() + 30))
+    page.click("#code-button")
+    page.wait_for_url(server + "/")
+    expect(page.locator("#user-email")).to_have_text(BROWSER_EMAIL)

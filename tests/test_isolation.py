@@ -195,7 +195,8 @@ def all_routes():
 
 
 # Changes any logged-in person may make: their own session, orgs and invites.
-FOR_EVERYONE = {"/api/auth/login", "/api/auth/signup", "/api/auth/logout", "/api/orgs", "/api/orgs/switch", "/api/invites/accept"}
+FOR_EVERYONE = {"/api/auth/login", "/api/auth/signup", "/api/auth/logout", "/api/orgs", "/api/orgs/switch", "/api/invites/accept",
+                "/api/auth/login/2fa", "/api/auth/2fa/setup", "/api/auth/2fa/enable", "/api/auth/2fa/disable"}   # S7-T9: your own 2FA
 
 
 def invited(owner, role, email):
