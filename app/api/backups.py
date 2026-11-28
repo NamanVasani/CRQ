@@ -31,9 +31,11 @@ def backups(request: Request):
 
 @router.post("")
 def make_backup(request: Request):
-    installation_owner(request)
+    scope = installation_owner(request)
     meta = backup.create(source=sqlite_file(engine.url.render_as_string(hide_password=False)))
     drilled = backup.drill(backup.backup_dir() / meta["file"])   # every new backup is restored once, on a copy
+    from app.services import audit
+    audit.record(scope, "backup.create", meta["file"], {"drill_ok": drilled["ok"], "deleted_old": meta["deleted"]})
     return JSONResponse({"ok": drilled["ok"], "file": meta["file"], "deleted": meta["deleted"], "drill": drilled}, status_code=201)
 
 

@@ -57,6 +57,14 @@ def too_many(wait):
                         status_code=429, headers={"Retry-After": str(wait)})
 
 
+def record_for_each_org(db, user, action, detail):
+    """S7-T8: a log-in or sign-up appears in the audit log of every org the person belongs to."""
+    from app.auth.scope import Scope
+    from app.services import audit
+    for org in orgs.user_orgs(db, user.id):
+        audit.record(Scope(user_id=user.id, email=user.email, org_id=org["id"], role=org["role"]), action, user.email, detail)
+
+
 def credentials(data):
     data = data if isinstance(data, dict) else {}
     return data.get("email"), data.get("password")
@@ -93,9 +101,11 @@ def signup(request: Request, data: dict = Body(...)):
         user, errors = accounts.create_user(db, email, password)
         if errors:
             return JSONResponse({"ok": False, "errors": errors}, status_code=422)
+        invited = orgs.valid_invite(db, invite) if invite else None
         errors = orgs.place_new_user(db, user, invite)   # S7-T2: which org the new account belongs to
         if errors:
             return JSONResponse({"ok": False, "errors": errors}, status_code=422)
+        record_for_each_org(db, user, "account.signup", {"invite": invited.id, "role": invited.role} if invited else {})
         token, csrf, _ = accounts.start_session(db, user)
         return logged_in_response(request, {"ok": True, "email": user.email}, 201, token, csrf)
 
@@ -115,6 +125,7 @@ def login(request: Request, data: dict = Body(...)):
             ratelimit.failed_logins.add(key)
             return JSONResponse({"ok": False, "errors": [WRONG_LOGIN]}, status_code=401)
         ratelimit.failed_logins.clear(key)
+        record_for_each_org(db, user, "account.login", {"ip": ip})
         token, csrf, _ = accounts.start_session(db, user)
         return logged_in_response(request, {"ok": True, "email": user.email}, 200, token, csrf)
 

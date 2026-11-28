@@ -474,3 +474,18 @@ def test_browser_backup_made_and_drilled_from_the_screen(server, page):
     expect(page.locator("#people-message")).to_contain_text("restore drill passed")
     expect(page.locator("#backup-list li")).to_have_count(1)
     expect(page.locator("#backup-list")).to_contain_text("restore drill OK ✓")
+
+
+def test_browser_audit_edit_an_asset_then_see_it_in_the_log(server, page):
+    """S7-T8: edit an asset, then the audit log shows who changed what."""
+    expect = playwright_api.expect
+    page.goto(server)
+    page.locator("#inventory-rows tr", has_text="Sales CRM").get_by_role("button", name="Edit").click()
+    page.locator("#asset-form [name=owner]").fill("Meera")
+    page.locator("#asset-form button[type=submit]").click()
+    expect(page.locator("#asset-form")).to_be_hidden()
+    page.click("#audit-refresh")
+    first = page.locator("#audit-rows tr").first
+    expect(first).to_contain_text("asset.edit")
+    expect(first).to_contain_text(BROWSER_EMAIL)
+    expect(first).to_contain_text('owner: null → "Meera"')

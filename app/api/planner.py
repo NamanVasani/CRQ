@@ -43,8 +43,11 @@ def save_options(request: Request, items: list = Body(...)):
         clean, errors = planner.check_options(items, collect_inputs(db, scope.org_id))
         if errors:
             return JSONResponse({"ok": False, "errors": errors}, status_code=422)
+        old = stored_options(db, scope.org_id)
         write_setting(db, scope.org_id, planner.SETTING_KEY, clean or None)
         db.commit()
+    from app.services import audit
+    audit.record(scope, "planner.options", f"{len(clean)} option(s)", {"before": old, "after": clean})
     return {"ok": True, "options": clean}
 
 

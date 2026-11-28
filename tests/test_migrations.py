@@ -369,3 +369,25 @@ def test_migration_0013_puts_existing_data_in_org_1_and_keeps_snapshots_frozen(t
     engine.dispose()
     command.upgrade(alembic_config(url), "head")
     assert not schema_differences(url)
+
+
+def test_migration_0014_audit_log_refuses_update_and_delete(tmp_path):
+    """S7-T8: a new audit_log table; the database itself refuses UPDATE and DELETE; the downgrade removes it."""
+    url = sqlite_url(tmp_path)
+    make_demo_database(url)
+    run_migrations(url)
+    engine = create_engine(url, poolclass=pool.NullPool)
+    with engine.begin() as conn:
+        conn.execute(text("INSERT INTO audit_log (created_at, org_id, user_id, user_email, action, target, detail) "
+                          "VALUES ('2026-11-28', 1, 1, 'a@b.in', 'asset.edit', 'x', '{}')"))
+    for sql in ("UPDATE audit_log SET action = 'x'", "DELETE FROM audit_log"):
+        with pytest.raises(Exception, match="append-only"):
+            with engine.begin() as conn:
+                conn.execute(text(sql))
+    assert table_rows(url, "SELECT action FROM audit_log") == [("asset.edit",)]
+    engine.dispose()
+    command.downgrade(alembic_config(url), "0013")
+    assert "audit_log" not in inspect(create_engine(url, poolclass=pool.NullPool)).get_table_names()
+    assert row_counts(url) == {"assets": 11, "cve_intel": 5}
+    command.upgrade(alembic_config(url), "head")
+    assert not schema_differences(url)

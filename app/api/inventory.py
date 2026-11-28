@@ -16,6 +16,7 @@ from app.auth.scope import need
 from app.db.session import engine
 from app.inventory import catalogue, csv_import, editing, questionnaire, software_rows
 from app.inventory.quality import inventory_quality
+from app.services import audit
 from app.services.assessment import recalculate_risk
 
 router = APIRouter(prefix="/api/inventory")
@@ -46,6 +47,10 @@ async def import_inventory(request: Request, filename: str = ""):
         result = csv_import.import_csv(db, scope.org_id, bytes(raw))
         if result["ok"]:
             recalculate_risk(db)
+    if result["ok"]:
+        audit.record(scope, "inventory.import", filename[:200], {"assets": result["imported_assets"],
+                                                                 "software_rows": result["imported_software"],
+                                                                 "warnings": len(result["warnings"])})
     return JSONResponse(result, status_code=200 if result["ok"] else 422)
 
 
@@ -59,11 +64,17 @@ def inventory_list(request: Request):
 def saved(db, scope, data, asset_id=None):
     if not isinstance(data, dict):
         return JSONResponse({"ok": False, "errors": ["send one asset as a JSON object"], "warnings": []}, status_code=422)
+    old = editing.org_asset(db, scope.org_id, asset_id) if asset_id else None
+    before = editing.asset_details(old) if old else None
     asset, errors, warnings = editing.save_asset(db, scope.org_id, data, asset_id)
     if errors:
         status = 404 if errors == ["asset not found"] else 422
         return JSONResponse({"ok": False, "errors": errors, "warnings": warnings}, status_code=status)
     recalculate_risk(db)
+    if asset_id:
+        audit.record(scope, "asset.edit", f"{asset['name']} ({asset['id']})", {"changed": audit.changes(before, asset)})
+    else:
+        audit.record(scope, "asset.add", f"{asset['name']} ({asset['id']})", {"asset": asset})
     return JSONResponse({"ok": True, "asset": asset, "warnings": warnings}, status_code=200 if asset_id else 201)
 
 
@@ -85,9 +96,12 @@ def edit_asset(request: Request, asset_id: str, data: dict = Body(...)):
 def remove_asset(request: Request, asset_id: str):
     scope = need(request, "analyst")
     with Session(engine) as db:
+        old = editing.org_asset(db, scope.org_id, asset_id)
+        before = editing.asset_details(old) if old else None
         if not editing.delete_asset(db, scope.org_id, asset_id):
             return JSONResponse({"ok": False, "errors": ["asset not found"]}, status_code=404)
         recalculate_risk(db)
+    audit.record(scope, "asset.delete", f"{before['name']} ({asset_id})", {"asset": before})
     return {"ok": True}
 
 
@@ -103,6 +117,8 @@ def questionnaire_answers(request: Request, answers: dict = Body(...)):
         result = questionnaire.answer_question(db, scope.org_id, answers)
         if result["created"]:
             recalculate_risk(db)
+    if result["created"]:
+        audit.record(scope, "inventory.questionnaire", ", ".join(result["created"]), {"answers": answers})
     return JSONResponse(result, status_code=200 if result["ok"] else 422)
 
 
@@ -128,6 +144,8 @@ def software_add(request: Request, rows: list = Body(...)):
         ok, errors, warnings, added = software_rows.add_rows(db, scope.org_id, rows)
         if ok:
             recalculate_risk(db)
+    if ok:
+        audit.record(scope, "software.add", f"{added} row(s)", {"rows": rows})
     return JSONResponse({"ok": ok, "added": added, "errors": errors, "warnings": warnings}, status_code=201 if ok else 422)
 
 
@@ -135,11 +153,13 @@ def software_add(request: Request, rows: list = Body(...)):
 def software_edit(request: Request, asset_id: str, software_id: int, data: dict = Body(...)):
     scope = need(request, "analyst")
     with Session(engine) as db:
+        before = next((r for r in software_rows.list_rows(db, scope.org_id, asset_id=asset_id) if r["software_id"] == software_id), None)
         row, errors, warnings = software_rows.edit_row(db, scope.org_id, asset_id, software_id, data)
         if errors:
             status = 404 if errors == ["software row not found"] else 422
             return JSONResponse({"ok": False, "errors": errors, "warnings": warnings}, status_code=status)
         recalculate_risk(db)
+    audit.record(scope, "software.edit", f"{row['product']} on {row['asset_name']}", {"changed": audit.changes(before, row)})
     return JSONResponse({"ok": True, "row": row, "warnings": warnings})
 
 
@@ -147,9 +167,11 @@ def software_edit(request: Request, asset_id: str, software_id: int, data: dict 
 def software_delete(request: Request, asset_id: str, software_id: int):
     scope = need(request, "analyst")
     with Session(engine) as db:
+        before = next((r for r in software_rows.list_rows(db, scope.org_id, asset_id=asset_id) if r["software_id"] == software_id), None)
         if not software_rows.delete_row(db, scope.org_id, asset_id, software_id):
             return JSONResponse({"ok": False, "errors": ["software row not found"]}, status_code=404)
         recalculate_risk(db)
+    audit.record(scope, "software.delete", f"{before['product']} on {before['asset_name']}", {"row": before})
     return {"ok": True}
 
 

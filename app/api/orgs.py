@@ -17,9 +17,10 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
 from app.auth import orgs
-from app.auth.scope import need
+from app.auth.scope import Scope, need
 from app.db.models import Org, UserSession
 from app.db.session import engine
+from app.services import audit
 
 router = APIRouter()
 
@@ -29,6 +30,11 @@ def logged_in_user(request):
     if not user:
         return None
     return user
+
+
+def who(user, org_id):
+    """The audit log's "who" for a route without a role check."""
+    return Scope(user_id=user["id"], email=user["email"], org_id=org_id, role=user.get("role") or "")
 
 
 def failed(errors, status=422):
@@ -62,6 +68,7 @@ def new_org(request: Request, data: dict = Body(...)):
         if errors:
             return failed(errors)
         switch_session(db, request, org.id)
+        audit.record(who(user, org.id), "org.create", org.name)
         return JSONResponse({"ok": True, "org": {"id": org.id, "name": org.name, "role": "owner"}}, status_code=201)
 
 
@@ -85,8 +92,10 @@ def rename_org(request: Request, data: dict = Body(...)):
     if errors:
         return failed(errors)
     with Session(engine) as db:
-        db.get(Org, scope.org_id).name = name
+        org = db.get(Org, scope.org_id)
+        old, org.name = org.name, name
         db.commit()
+    audit.record(scope, "org.rename", name, {"name": [old, name]})
     return {"ok": True, "name": name}
 
 
@@ -101,9 +110,11 @@ def org_members(request: Request):
 def set_member_role(request: Request, user_id: int, data: dict = Body(...)):
     scope = need(request, "owner")
     with Session(engine) as db:
-        errors = orgs.change_role(db, scope.org_id, user_id, data.get("role") if isinstance(data, dict) else None)
+        role = data.get("role") if isinstance(data, dict) else None
+        errors = orgs.change_role(db, scope.org_id, user_id, role)
         if errors:
             return failed(errors, 404 if errors == ["member not found"] else 422)
+        audit.record(scope, "member.role", next(m["email"] for m in orgs.members(db, scope.org_id) if m["user_id"] == user_id), {"role": role})
         return {"ok": True, "members": orgs.members(db, scope.org_id)}
 
 
@@ -111,9 +122,11 @@ def set_member_role(request: Request, user_id: int, data: dict = Body(...)):
 def remove_member(request: Request, user_id: int):
     scope = need(request, "owner")
     with Session(engine) as db:
+        email = next((m["email"] for m in orgs.members(db, scope.org_id) if m["user_id"] == user_id), None)
         errors = orgs.remove_member(db, scope.org_id, user_id)
         if errors:
             return failed(errors, 404 if errors == ["member not found"] else 422)
+        audit.record(scope, "member.remove", email)
         return {"ok": True, "members": orgs.members(db, scope.org_id)}
 
 
@@ -131,6 +144,7 @@ def create_invite(request: Request, data: dict = Body(...)):
         code, invite, errors = orgs.create_invite(db, scope.org_id, data.get("role") if isinstance(data, dict) else None, scope.user_id)
         if errors:
             return failed(errors)
+        audit.record(scope, "invite.create", f"invite #{invite.id}", {"role": invite.role, "expires_at": invite.expires_at})
         return JSONResponse({"ok": True, "code": code, "invite": orgs.invite_view(invite),
                              "note": f"Give this code to the person once. It works one time, for {orgs.INVITE_DAYS} days."},
                             status_code=201)
@@ -142,6 +156,7 @@ def cancel_invite(request: Request, invite_id: int):
     with Session(engine) as db:
         if not orgs.revoke_invite(db, scope.org_id, invite_id):
             return failed(["invite not found"], 404)
+    audit.record(scope, "invite.cancel", f"invite #{invite_id}")
     return {"ok": True}
 
 
@@ -150,8 +165,11 @@ def accept_invite(request: Request, data: dict = Body(...)):
     user = logged_in_user(request)
     if user is None:
         return failed(["log in first"], 401)
+    code = data.get("code") if isinstance(data, dict) else None
     with Session(engine) as db:
-        errors = orgs.accept_invite(db, user["id"], data.get("code") if isinstance(data, dict) else None)
+        invite = orgs.valid_invite(db, code)
+        errors = orgs.accept_invite(db, user["id"], code)
         if errors:
             return failed(errors)
+        audit.record(who(user, invite.org_id), "invite.accept", user["email"], {"role": invite.role, "invite": invite.id})
     return {"ok": True}
