@@ -5,4 +5,8 @@ uvicorn[standard]>=0.30,<1
 alembic>=1.13,<2
 # S7-T1: argon2 password fingerprints (free, open source)
 argon2-cffi>=23,<26
+# S7-T9: two-factor log-in (free, open source): codes, QR code drawn locally, secret encrypted at rest
+pyotp>=2.9,<3
+segno>=1.6,<2
+cryptography>=42
 apscheduler>=3.10,<4

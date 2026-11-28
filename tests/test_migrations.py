@@ -391,3 +391,39 @@ def test_migration_0014_audit_log_refuses_update_and_delete(tmp_path):
     assert row_counts(url) == {"assets": 11, "cve_intel": 5}
     command.upgrade(alembic_config(url), "head")
     assert not schema_differences(url)
+
+
+def test_migration_0015_adds_two_factor_and_downgrades_without_losing_accounts(tmp_path):
+    """S7-T9: 2FA columns + recovery_codes table; existing sessions stay fully logged in (mfa_pending 0);
+    the downgrade removes the 2FA data, ends half-logged-in sessions and keeps accounts, members and sessions."""
+    url = sqlite_url(tmp_path)
+    make_demo_database(url)
+    command.stamp(alembic_config(url), "0001")
+    command.upgrade(alembic_config(url), "0014")
+    engine = create_engine(url, poolclass=pool.NullPool)
+    with engine.begin() as conn:
+        conn.execute(text("INSERT INTO users (id, email, password_hash, created_at) VALUES (1, 'a@b.in', 'x', 'now')"))
+        conn.execute(text("INSERT INTO memberships (user_id, org_id, role, created_at) VALUES (1, 1, 'owner', 'now')"))
+        conn.execute(text("INSERT INTO user_sessions (token_hash, user_id, csrf_token, created_at, expires_at) "
+                          "VALUES ('old', 1, 'c', 'now', '2999-01-01')"))
+    command.upgrade(alembic_config(url), "head")
+    assert table_rows(url, "SELECT token_hash, mfa_pending FROM user_sessions") == [("old", 0)]
+    assert table_rows(url, "SELECT totp_secret, totp_enabled_at FROM users") == [(None, None)]
+    assert table_rows(url, "SELECT COUNT(*) FROM recovery_codes") == [(0,)]
+    with engine.begin() as conn:
+        conn.execute(text("UPDATE users SET totp_secret = 'fernet1:x', totp_last_step = 5"))
+        conn.execute(text("INSERT INTO recovery_codes (user_id, code_hash, created_at) VALUES (1, 'h', 'now')"))
+        conn.execute(text("INSERT INTO user_sessions (token_hash, user_id, csrf_token, created_at, expires_at, mfa_pending) "
+                          "VALUES ('half', 1, 'c', 'now', '2999-01-01', 1)"))
+    engine.dispose()
+    command.downgrade(alembic_config(url), "0014")
+    inspector = inspect(create_engine(url, poolclass=pool.NullPool))
+    assert "recovery_codes" not in inspector.get_table_names()
+    assert not {"totp_secret", "totp_pending", "totp_enabled_at", "totp_last_step"} & {c["name"] for c in inspector.get_columns("users")}
+    assert "mfa_pending" not in {c["name"] for c in inspector.get_columns("user_sessions")}
+    assert table_rows(url, "SELECT token_hash FROM user_sessions") == [("old",)]   # the half one is gone
+    assert table_rows(url, "SELECT email FROM users") == [("a@b.in",)]
+    assert table_rows(url, "SELECT user_id, role FROM memberships") == [(1, "owner")]
+    assert row_counts(url) == {"assets": 11, "cve_intel": 5}
+    command.upgrade(alembic_config(url), "head")
+    assert not schema_differences(url)

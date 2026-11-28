@@ -59,7 +59,19 @@
       roleCell.append(role);
       const actions = make('td');
       actions.append(remove);
-      row.append(make('td', '', member.email), roleCell, actions);
+      // S7-T9: a member who lost their phone (and recovery codes): switch their 2FA off. Not for yourself.
+      if (member.two_factor && member.email !== q('#user-email').textContent) {
+        const reset = make('button', 'button button-small', 'Reset 2FA');
+        reset.type = 'button';
+        reset.addEventListener('click', async () => {
+          if (!confirm(`Switch off two-factor log-in for ${member.email}? Only do this if they lost their phone. They should set it up again.`)) return;
+          const result = await (await fetch(`/api/orgs/current/members/${member.user_id}/2fa`, { method: 'DELETE' })).json();
+          say(result.ok ? `2FA for ${member.email} was reset. Ask them to set it up again.` : problems(result));
+          loadMembers();
+        });
+        actions.append(' ', reset);
+      }
+      row.append(make('td', '', member.two_factor ? `${member.email} · 2FA on` : member.email), roleCell, actions);
       body.append(row);
     }
   }

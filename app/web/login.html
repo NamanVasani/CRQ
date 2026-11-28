@@ -33,6 +33,17 @@
         </div>
         <div id="login-message" class="import-result" role="alert" aria-live="polite"></div>
       </form>
+      <!-- S7-T9: second step for accounts with two-factor log-in. Shown by login.js after a correct password. -->
+      <form id="code-form" class="login-form" method="post" action="/login" hidden>
+        <p class="hint">Two-factor log-in is on for this account. Open your authenticator app (Google Authenticator,
+          Microsoft Authenticator, Authy…) and type the 6-digit code for CRQ. Lost your phone? Type one of your recovery codes.</p>
+        <label>Code <input name="code" autocomplete="one-time-code" required maxlength="20" spellcheck="false"></label>
+        <div class="form-actions">
+          <button type="submit" id="code-button" class="button button-primary" disabled>Confirm code</button>
+          <button type="button" id="code-back" class="button">Back</button>
+        </div>
+        <div id="code-message" class="import-result" role="alert" aria-live="polite"></div>
+      </form>
       <p class="hint">Your password is never stored, only a one-way fingerprint (argon2).</p>
     </section>
   </main>

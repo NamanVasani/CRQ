@@ -20,6 +20,7 @@
   <script src="/static/js/orgs.js" defer></script>
   <script src="/static/js/planner.js" defer></script>
   <script src="/static/js/audit.js" defer></script>
+  <script src="/static/js/security.js" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -38,6 +39,7 @@
         <span id="user-role" class="chip"></span>
         <span id="user-email" class="hint"></span>
         <a id="report-link" class="button button-small" href="/report">Report</a>
+        <a id="security-link" class="button button-small" href="#security">Security</a>
         <button type="button" id="logout" class="button button-small">Log out</button></span>
     </div>
   </header>
@@ -345,6 +347,36 @@
         <label>New organisation (e.g. another client) <input name="name" maxlength="120" required></label>
         <button type="submit" class="button">Create</button>
       </form>
+    </section>
+
+    <section class="card" id="security" aria-label="Security">
+      <div class="card-head"><h2>Security: two-factor log-in</h2><p>Optional, for your own account</p></div>
+      <p class="hint findings-hint">With two-factor log-in (2FA) on, CRQ asks for your password AND a 6-digit code from an
+        authenticator app on your phone (Google Authenticator, Microsoft Authenticator, Authy…). A stolen password alone is then not enough.</p>
+      <p id="twofa-status" role="status">Checking…</p>
+      <button type="button" id="twofa-start" class="button button-primary" hidden>Turn on two-factor log-in</button>
+      <div id="twofa-setup" hidden>
+        <p class="hint">1. In your authenticator app choose "add account" and scan this QR code. It was drawn by CRQ on this
+          computer; the secret was not sent anywhere.</p>
+        <img id="twofa-qr" alt="QR code for your authenticator app" width="205" height="205">
+        <p class="hint">Can't scan? Type this secret in the app instead (time-based, 6 digits, 30 seconds):</p>
+        <p><code id="twofa-secret"></code></p>
+        <form id="twofa-enable-form" class="inv-toolbar">
+          <label>2. Type the 6-digit code the app shows <input name="code" autocomplete="one-time-code" inputmode="numeric" maxlength="6" required></label>
+          <button type="submit" class="button button-primary">Confirm and turn on</button>
+        </form>
+      </div>
+      <div id="twofa-codes-box" hidden>
+        <p><strong>Save your 10 recovery codes now.</strong> Each one works once, if you lose your phone. They will not be shown again:
+          write them down or keep them in a password manager, away from this computer.</p>
+        <ol id="twofa-codes" class="recovery-codes"></ol>
+      </div>
+      <form id="twofa-disable-form" class="inv-toolbar" hidden>
+        <label>Password <input name="password" type="password" autocomplete="current-password" required maxlength="256"></label>
+        <label>Code from the app (or a recovery code) <input name="code" autocomplete="one-time-code" required maxlength="20"></label>
+        <button type="submit" class="button button-danger">Turn off two-factor log-in</button>
+      </form>
+      <div id="twofa-message" class="import-result" role="alert" aria-live="polite"></div>
     </section>
 
     <section class="card" id="audit" aria-label="Audit log">

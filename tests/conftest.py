@@ -56,6 +56,9 @@ def no_internet_and_temp_feed_cache(tmp_path, monkeypatch):
     for name in ("CRQ_SIGNUP", "CRQ_COOKIE_SECURE", "CRQ_ALLOWED_HOSTS"):
         monkeypatch.delenv(name, raising=False)
     ratelimit.reset_all()
+    # S7-T9: the 2FA encryption key never comes from (or goes into) the real .env.
+    monkeypatch.delenv("CRQ_SECRET_KEY", raising=False)
+    monkeypatch.setenv("CRQ_ENV_FILE", str(tmp_path / "test.env"))
     monkeypatch.setenv("CRQ_BACKUP_DIR", str(tmp_path / "crq-backups"))   # S7-T7: never data/ or backups/
 
 

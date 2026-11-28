@@ -4,7 +4,7 @@ For every request, in this order:
 1. Host check: only the addresses CRQ is meant to be reached at (default 127.0.0.1 and localhost;
    add more with CRQ_ALLOWED_HOSTS in .env). This blocks "DNS rebinding" tricks.
 2. Origin check: a request that changes data, or opens the WebSocket, must come from CRQ's own page.
-3. Public paths (the login page, log-in / sign-up calls, static files, /health/live, /health/ready)
+3. Public paths (the login page, log-in / sign-up calls, the 2FA code step of the log-in, static files, /health/live, /health/ready)
    pass without an account. Everything else needs a valid session cookie:
    pages redirect to /login; API and /health calls get 401; the WebSocket is closed (code 4401).
 4. A request that changes data (S7-T2: viewers can't, except their own session / orgs / invites) (POST / PUT / PATCH / DELETE) must send the session's CSRF token in
@@ -27,13 +27,15 @@ from app.db.session import engine
 
 SESSION_COOKIE = "crq_session"
 CSRF_COOKIE = "crq_csrf"
+PENDING_COOKIE = "crq_2fa"   # S7-T9: half logged in (password right, 2FA code missing); opens nothing
 CSRF_HEADER = "x-csrf-token"
 UNSAFE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
-PUBLIC_PATHS = {"/login", "/api/auth/login", "/api/auth/signup", "/api/auth/status", "/health/live", "/health/ready"}
+PUBLIC_PATHS = {"/login", "/api/auth/login", "/api/auth/login/2fa", "/api/auth/signup", "/api/auth/status", "/health/live", "/health/ready"}
 PUBLIC_PREFIXES = ("/static/",)
 # S7-T2: changes any logged-in person may make (their own session, orgs and invites). Every other change
 # needs the analyst or owner role; viewers are refused here already, before the route even reads the body.
-VIEWER_CHANGES = {"/api/auth/logout", "/api/orgs", "/api/orgs/switch", "/api/invites/accept"}
+VIEWER_CHANGES = {"/api/auth/logout", "/api/orgs", "/api/orgs/switch", "/api/invites/accept",
+                  "/api/auth/2fa/setup", "/api/auth/2fa/enable", "/api/auth/2fa/disable"}   # S7-T9: your own 2FA
 
 
 def allowed_hosts():

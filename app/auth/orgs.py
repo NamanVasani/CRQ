@@ -139,10 +139,11 @@ def revoke_invite(db, org_id, invite_id):
 
 
 def members(db, org_id):
-    rows = db.execute(select(User.id, User.email, Membership.role, Membership.created_at)
+    rows = db.execute(select(User.id, User.email, Membership.role, Membership.created_at, User.totp_secret)
                       .join(Membership, Membership.user_id == User.id)
                       .where(Membership.org_id == org_id).order_by(User.email)).all()
-    return [{"user_id": uid, "email": email, "role": role, "since": since} for uid, email, role, since in rows]
+    return [{"user_id": uid, "email": email, "role": role, "since": since, "two_factor": bool(secret)}
+            for uid, email, role, since, secret in rows]
 
 
 def owners(db, org_id):

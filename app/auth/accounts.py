@@ -26,6 +26,8 @@ from sqlalchemy import delete, func, select
 from app.db.models import User, UserSession
 
 SESSION_HOURS = 12
+# S7-T9: after a correct password, a user with 2FA has this long to type the 6-digit code.
+PENDING_MINUTES = 5
 MIN_PASSWORD = 10
 MAX_PASSWORD = 256
 MAX_EMAIL = 254
@@ -98,12 +100,15 @@ def authenticate(db, email, password):
     return user
 
 
-def start_session(db, user):
-    """Log a user in. Returns (cookie token, csrf token, expiry). Old expired sessions are cleaned up."""
+def start_session(db, user, pending=False):
+    """Log a user in. Returns (cookie token, csrf token, expiry). Old expired sessions are cleaned up.
+
+    pending=True (S7-T9): the password is right but the 2FA code is still missing. That session opens
+    nothing (session_user refuses it) and ends after PENDING_MINUTES."""
     db.execute(delete(UserSession).where(UserSession.expires_at < now().isoformat()))
     token, csrf = secrets.token_urlsafe(32), secrets.token_urlsafe(32)
-    expires = now() + timedelta(hours=SESSION_HOURS)
-    db.add(UserSession(token_hash=token_hash(token), user_id=user.id, csrf_token=csrf,
+    expires = now() + (timedelta(minutes=PENDING_MINUTES) if pending else timedelta(hours=SESSION_HOURS))
+    db.add(UserSession(token_hash=token_hash(token), user_id=user.id, csrf_token=csrf, mfa_pending=bool(pending),
                        created_at=now().isoformat(), expires_at=expires.isoformat()))
     db.commit()
     return token, csrf, expires
@@ -114,7 +119,7 @@ def session_user(db, token):
     if not token or not isinstance(token, str) or len(token) > 200:
         return None
     row = db.get(UserSession, token_hash(token))
-    if row is None:
+    if row is None or row.mfa_pending:   # S7-T9: half logged in (2FA code missing) = not logged in
         return None
     if row.expires_at < now().isoformat():
         db.delete(row)
@@ -132,6 +137,27 @@ def session_user(db, token):
         db.commit()
     return {"id": user.id, "email": user.email, "csrf": row.csrf_token, "session": row.token_hash,
             "org_id": row.org_id, "role": role}
+
+
+def pending_user(db, token):
+    """S7-T9: (user, session row) for a valid half-logged-in session (password checked, 2FA code
+    missing), else (None, None). Only the 2FA step of the log-in uses this."""
+    if not token or not isinstance(token, str) or len(token) > 200:
+        return None, None
+    row = db.get(UserSession, token_hash(token))
+    if row is None or not row.mfa_pending or row.expires_at < now().isoformat():
+        return None, None
+    return db.get(User, row.user_id), row
+
+
+def check_password(user, password):
+    """S7-T9: is this the user's password? (Turning 2FA off asks for it again.)"""
+    if not isinstance(password, str) or len(password) > MAX_PASSWORD:
+        return False
+    try:
+        return hasher.verify(user.password_hash, password)
+    except (VerifyMismatchError, VerificationError, InvalidHashError):
+        return False
 
 
 def end_session(db, token):
