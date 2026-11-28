@@ -402,7 +402,7 @@ Time assumes about 20 hours a week.
   *Done when:* the exports re-import cleanly in tests. 🛠
 - [x] **S7-T7 · Add backup and restore** from the UI or CLI (SQLite backup API, rotated copies).
   *Done when:* a restore drill on a copy succeeds. 🛠
-- [ ] **S7-T8 · Add the audit log:** who changed what and when.
+- [x] **S7-T8 · Add the audit log:** who changed what and when.
   *Done when:* edits and imports appear in the log. 🛠
 
 **Gate G7:** two separate orgs work safely side by side · the planner is verified · a report is produced end to end.

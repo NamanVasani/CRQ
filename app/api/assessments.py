@@ -29,7 +29,11 @@ def create_assessment(request: Request, data: dict = Body(default={})):
     if errors:
         return JSONResponse({"ok": False, "errors": errors}, status_code=422)
     with Session(engine) as db:
-        return JSONResponse({"ok": True, **snapshot.save_snapshot(db, scope.org_id, seed, iterations)}, status_code=201)
+        saved = snapshot.save_snapshot(db, scope.org_id, seed, iterations)
+    from app.services import audit
+    audit.record(scope, "snapshot.save", f"#{saved['id']}", {"input_hash": saved["input_hash"], "seed": seed, "iterations": iterations,
+                                                             "total_ale": saved["total"]["ale"]})
+    return JSONResponse({"ok": True, **saved}, status_code=201)
 
 
 @router.get("")

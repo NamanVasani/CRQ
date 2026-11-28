@@ -17,4 +17,6 @@ def download(request: Request, name: str):
     if what not in KINDS or fmt not in ("csv", "json"):
         return JSONResponse({"ok": False, "errors": [f"choose one of {', '.join(f'{k}.csv / {k}.json' for k in KINDS)}"]}, status_code=404)
     content, media, filename = export(engine, scope.org_id, what, fmt)
+    from app.services import audit
+    audit.record(scope, "export.download", filename, {"bytes": len(content.encode("utf-8"))})
     return Response(content, media_type=media, headers={"Content-Disposition": f'attachment; filename="{filename}"'})

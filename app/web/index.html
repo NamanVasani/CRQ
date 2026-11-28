@@ -19,6 +19,7 @@
   <script src="/static/js/tornado.js" defer></script>
   <script src="/static/js/orgs.js" defer></script>
   <script src="/static/js/planner.js" defer></script>
+  <script src="/static/js/audit.js" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -344,6 +345,19 @@
         <label>New organisation (e.g. another client) <input name="name" maxlength="120" required></label>
         <button type="submit" class="button">Create</button>
       </form>
+    </section>
+
+    <section class="card" id="audit" aria-label="Audit log">
+      <div class="card-head"><h2>Audit log</h2><p>Who changed what, and when (newest first)</p></div>
+      <p class="hint findings-hint">Every edit, import, setting change, snapshot, export, log-in and change of people is recorded here.
+        Entries can only be added: nobody, not even an owner, can change or delete them.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>When</th><th>Who</th><th>What</th><th>On</th><th>Details</th></tr></thead>
+          <tbody id="audit-rows"></tbody>
+        </table>
+      </div>
+      <button type="button" id="audit-refresh" class="button button-small">Refresh</button>
     </section>
 
     <aside id="explain-panel" class="explain-panel" hidden role="dialog" aria-labelledby="explain-title" aria-live="polite">

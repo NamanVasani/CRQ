@@ -40,7 +40,7 @@ Same as before. Security tasks (T1, T2) get **extra tests**, because a mistake t
 | S7-T5 | Compare assessments | Claude builds · you check | ✅ built (⏳ your check) |
 | S7-T6 | CSV and JSON exports | Claude builds · you check | ✅ built (⏳ your check) |
 | S7-T7 | Backup and restore | Claude builds · you check | ✅ built (⏳ your check) |
-| S7-T8 | Audit log | Claude builds · you check | ⬜ |
+| S7-T8 | Audit log | Claude builds · you check | ✅ built (⏳ your check) |
 
 ## New words in this stage
 
@@ -184,6 +184,8 @@ Open the dashboard in a private window: you're sent to the login page.
 - [ ] A report is produced end to end, including "not assessed"
 - [ ] A restore drill succeeded
 - [ ] The app still starts on 127.0.0.1:8002; everything merged through PRs
+
+All eight tasks are built and merged (PRs #55–#62). The gate is left for **your** checks above.
 
 Say **"Stage 7 done, please verify"**.
 

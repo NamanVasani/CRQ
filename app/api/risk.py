@@ -29,6 +29,7 @@ from app.risk.lambda_rule import RULE, asset_lambda, check_override
 from app.risk.settings import read_settings, write_setting
 from app.risk import controls as control_model
 from app.risk import explain as explainer
+from app.services import audit
 from app.services.assessment import load_controls, recalculate_risk
 
 router = APIRouter(prefix="/api/risk")
@@ -69,9 +70,11 @@ def set_lambda_override(request: Request, asset_id: str, data: dict = Body(...))
         asset = org_asset(db, scope.org_id, asset_id)
         if asset is None:
             return JSONResponse({"ok": False, "errors": ["asset not found"]}, status_code=404)
+        old = asset.lambda_override
         asset.lambda_override, asset.lambda_override_reason = value, reason if value is not None else None
         db.commit()
         recalculate_risk(db)
+        audit.record(scope, "lambda.override", f"{asset.name} ({asset_id})", {"lambda": [old, value], "reason": reason})
         return {"ok": True, **lambda_view(db, org_asset(db, scope.org_id, asset_id))}
 
 
@@ -99,6 +102,7 @@ def set_scenario(request: Request, key: str, data: dict = Body(...)):
             return JSONResponse({"ok": False, "errors": errors}, status_code=422)
         write_setting(db, scope.org_id, scenario_model.PREFIX + key, merged)
         db.commit()
+        audit.record(scope, "scenario.change", key, {"values": merged})
         return {"ok": True, **scenario_view(db, scope.org_id)}
 
 
@@ -110,6 +114,7 @@ def reset_scenario(request: Request, key: str):
     with Session(engine) as db:
         write_setting(db, scope.org_id, scenario_model.PREFIX + key, None)
         db.commit()
+        audit.record(scope, "scenario.reset", key, {"back_to": "labelled defaults"})
         return {"ok": True, **scenario_view(db, scope.org_id)}
 
 
@@ -139,6 +144,7 @@ def set_controls(request: Request, data: dict = Body(...)):
         write_setting(db, scope.org_id, control_model.PREFIX + "factors", merged_factors or None)
         db.commit()
         recalculate_risk(db)   # the CVE risk of every asset uses the "cve" factors of its org
+    audit.record(scope, "controls.change", "controls", {"answers": answers, "factors": factors})
     return {"ok": True, **controls_view(scope.org_id)}
 
 

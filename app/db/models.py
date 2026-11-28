@@ -290,6 +290,22 @@ class Invite(Base):
     used_by: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
 
+class AuditEntry(Base):
+    """One line of the audit log (S7-T8): who (user), what (action + target + detail as JSON), when.
+
+    Append-only: the database refuses UPDATE and DELETE (triggers in migration 0014), and so does the app."""
+    __tablename__ = "audit_log"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    created_at: Mapped[str] = mapped_column(String)
+    org_id: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
+    user_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    user_email: Mapped[str] = mapped_column(String)
+    action: Mapped[str] = mapped_column(String)
+    target: Mapped[str] = mapped_column(String)
+    detail: Mapped[str] = mapped_column(Text)
+
+
 class FrozenSnapshotError(RuntimeError):
     """Raised when code tries to change or delete a saved assessment."""
 
@@ -298,6 +314,12 @@ class FrozenSnapshotError(RuntimeError):
 @event.listens_for(Assessment, "before_delete")
 def _refuse_changes(mapper, connection, target):
     raise FrozenSnapshotError(f"assessment {target.id} is a frozen snapshot and can't be changed or deleted")
+
+
+@event.listens_for(AuditEntry, "before_update")
+@event.listens_for(AuditEntry, "before_delete")
+def _audit_is_append_only(mapper, connection, target):
+    raise FrozenSnapshotError(f"audit entry {target.id} is permanent: the audit log is append-only")
 
 
 # Finding labels the risk maths counts (S3-T6). "unknown" is listed as "not assessed", never as zero risk.
