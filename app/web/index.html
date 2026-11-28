@@ -214,7 +214,9 @@
 
     <section class="card" id="findings" aria-label="Findings">
       <div class="card-head"><h2>Findings: which CVEs affect your software</h2><p id="finding-counts"></p></div>
-      <p class="hint findings-hint">Click a finding to see its evidence. "Unknown" is never the same as safe.</p>
+      <p class="hint findings-hint">Click a finding to see its evidence. "Unknown" is never the same as safe.
+        Download: <a href="/api/export/findings.csv" download>findings (CSV)</a> · <a href="/api/export/findings.json" download>findings (JSON)</a> ·
+        <a href="/api/export/results.csv" download>₹ results (CSV)</a> · <a href="/api/export/results.json" download>₹ results (JSON)</a></p>
       <div class="table-wrap">
         <table>
           <thead><tr><th>Asset</th><th>Software</th><th>CVE</th><th>Label</th></tr></thead>
@@ -303,6 +305,8 @@
           <div id="questionnaire-result" class="import-result" aria-live="polite"></div>
         </details>
 
+        <p class="hint">Your data is yours: <a href="/api/export/inventory.csv" download>download the inventory (CSV, same format as the import)</a> ·
+          <a href="/api/export/inventory.json" download>JSON</a></p>
         <h3 class="sub-head">Import from a spreadsheet (CSV)</h3>
         <p class="hint">1. <a href="/api/inventory/template.csv" download>Download the template</a> · 2. Fill it in (one row per asset + program) · 3. Upload it. If any row has an error, nothing is saved.</p>
         <form id="import-form" class="import-form">

@@ -6,7 +6,8 @@ Row numbers in messages are spreadsheet row numbers (the header is row 1).
 
 All or nothing: if any row has an ERROR, nothing is saved. WARNINGS never block the import.
 Cells are stored as plain text; they are never run as formulas here, and S7-T6 makes them
-harmless when CRQ exports them again.
+harmless when CRQ exports them again (an apostrophe in front of = + - @). unescape_cell removes that
+one apostrophe on import, so a CRQ export re-imports exactly.
 """
 import csv
 import io
@@ -58,6 +59,14 @@ class ImportResult:
                 "errors": self.errors, "warnings": self.warnings}
 
 
+FORMULA_START = ("=", "+", "-", "@", "\t", "\r")
+
+
+def unescape_cell(cell):
+    """Undo S7-T6's CSV-injection guard: "'=x" (as CRQ exports it) is read back as "=x"."""
+    return cell[1:] if cell.startswith("'") and cell[1:].startswith(FORMULA_START) else cell
+
+
 def read_rows(raw, result):
     """Decode and split the file. Returns a list of (row number, dict), or None on a file-level error."""
     if len(raw) > MAX_BYTES:
@@ -94,7 +103,7 @@ def read_rows(raw, result):
         if len(cells) > len(header):
             result.error(number, f"has {len(cells)} cells but the header has {len(header)} columns")
             continue
-        rows.append((number, {column: cells[i] if i < len(cells) else "" for i, column in enumerate(header)}))
+        rows.append((number, {column: unescape_cell(cells[i]) if i < len(cells) else "" for i, column in enumerate(header)}))
     if len(rows) > MAX_ROWS:
         result.error(None, f"file has {len(rows)} rows; the limit is {MAX_ROWS:,}")
         return None

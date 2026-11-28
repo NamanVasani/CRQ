@@ -17,7 +17,7 @@ def test_public_api_paths():
     assert sorted(app.openapi()["paths"]) == [
         "/api/assessments", "/api/assessments/compare", "/api/assessments/{assessment_id}", "/api/assessments/{assessment_id}/verify",
         "/api/auth/login", "/api/auth/logout", "/api/auth/me", "/api/auth/signup", "/api/auth/status",
-        "/api/dashboard", "/api/findings", "/api/findings/{finding_id}", "/api/inventory", "/api/inventory/assets", "/api/inventory/assets/{asset_id}",
+        "/api/dashboard", "/api/export/{name}", "/api/findings", "/api/findings/{finding_id}", "/api/inventory", "/api/inventory/assets", "/api/inventory/assets/{asset_id}",
         "/api/inventory/catalogue", "/api/inventory/catalogue/{entry_id}/versions",
         "/api/inventory/import", "/api/inventory/quality", "/api/inventory/questionnaire", "/api/inventory/software",
         "/api/inventory/software/{asset_id}/{software_id}", "/api/inventory/template.csv", "/api/invites/accept", "/api/jobs",
