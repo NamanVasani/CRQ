@@ -14,13 +14,20 @@ import pytest
 import uvicorn
 
 import app.api.live as live
+from app.auth import accounts
 
 playwright_api = pytest.importorskip("playwright.sync_api", reason="Playwright is not installed")
+
+
+BROWSER_EMAIL, BROWSER_PASSWORD = "browser@example.in", "browser test password"
 
 
 @pytest.fixture
 def server(stored_db, monkeypatch):
     monkeypatch.setattr(live, "engine", stored_db)
+    from sqlalchemy.orm import Session
+    with Session(stored_db) as db:   # S7-T1: the dashboard needs a logged-in user
+        accounts.create_user(db, BROWSER_EMAIL, BROWSER_PASSWORD)
     from app.main import app
     sock = socket.socket()
     sock.bind(("127.0.0.1", 0))
@@ -41,7 +48,8 @@ def server(stored_db, monkeypatch):
 
 
 @pytest.fixture
-def page():
+def page(server):
+    """A browser that has logged in through the login page (S7-T1)."""
     with playwright_api.sync_playwright() as p:
         try:
             browser = p.chromium.launch()
@@ -49,6 +57,11 @@ def page():
             pytest.skip(f"Chromium for Playwright is missing ({problem.__class__.__name__}); run: python -m playwright install chromium")
         page = browser.new_page()
         page.on("dialog", lambda dialog: dialog.accept())   # "Delete …?" confirmation
+        page.goto(server + "/login")
+        page.fill("[name=email]", BROWSER_EMAIL)
+        page.fill("[name=password]", BROWSER_PASSWORD)
+        page.click("#login-button")
+        page.wait_for_url(server + "/")
         yield page
         browser.close()
 
@@ -186,6 +199,8 @@ def test_browser_software_table_flow(server, page):
 def test_browser_software_table_needs_a_version_choice(server, page):
     expect = playwright_api.expect
     page.goto(server)
+    # Wait until the asset list has loaded (on a busy computer the click could come first: seen once in S7-T1).
+    expect(page.locator("#sw-asset-filter option")).to_have_count(12)
     page.click("#sw-add")
     row = page.locator("#sw-new-rows tr").first
     row.locator("[name=asset_id]").select_option(label="Logistics Customer Portal")
@@ -355,3 +370,18 @@ def test_browser_explain_every_number(server, page):
         page.locator("#assets tr").first.locator("[data-explain]").first.click()
         expect(panel).to_contain_text("hand check")
         page.screenshot(path=os.path.join(os.environ["CRQ_EVIDENCE_SHOTS"], "S4-T7-explain-asset.png"))
+
+
+def test_browser_auth_login_shows_user_and_logout_locks_the_dashboard(server, page):
+    """S7-T1: the page shows who is logged in; after "Log out" the dashboard sends you to the login page."""
+    expect = playwright_api.expect
+    page.goto(server)
+    expect(page.locator("#user-email")).to_have_text(BROWSER_EMAIL)
+    page.click("#logout")
+    page.wait_for_url(server + "/login")
+    page.goto(server)
+    page.wait_for_url(server + "/login")   # logged out: the dashboard redirects
+    page.fill("[name=email]", BROWSER_EMAIL)
+    page.fill("[name=password]", "not the password")
+    page.click("#login-button")
+    expect(page.locator("#login-message")).to_have_text("e-mail or password is wrong")

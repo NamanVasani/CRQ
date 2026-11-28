@@ -277,3 +277,11 @@ footer { color: var(--faint); font-size: 12.5px; text-align: center; padding-top
 .explain-steps { margin: 0; padding-left: 20px; font-size: 13.5px; }
 .explain-steps li { margin: 4px 0; overflow-wrap: anywhere; }
 .explain-source { color: var(--muted); font-size: 12.5px; }
+
+/* S7-T1: login page and the logged-in user in the top bar */
+.login-page { max-width: 440px; margin: 8vh auto; }
+.login-card { padding: 24px; display: grid; gap: 16px; }
+.login-form { display: grid; gap: 12px; }
+.login-form label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+.login-form input { padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; }
+.user-box { display: inline-flex; align-items: center; gap: 8px; }

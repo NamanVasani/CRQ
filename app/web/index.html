@@ -7,6 +7,7 @@
   <link rel="icon" href="data:,">
   <!-- Everything is served by CRQ itself (S1-T12): no CDN, works offline. -->
   <link rel="stylesheet" href="/static/css/crq.css">
+  <script src="/static/js/auth.js" defer></script>
   <script src="/static/vendor/chart.umd.js" defer></script>
   <script src="/static/js/explain.js" defer></script>
   <script src="/static/js/dashboard.js" defer></script>
@@ -29,6 +30,8 @@
     <div class="topbar-status">
       <span id="demo-badge" hidden role="status" class="badge badge-demo">DEMO DATA · simulated events, not real threat activity</span>
       <span id="status-chip" class="chip" role="status" aria-live="polite"><span class="dot"></span><span id="status-text">Connecting…</span></span>
+      <span id="user-box" class="user-box"><span id="user-email" class="hint"></span>
+        <button type="button" id="logout" class="button button-small">Log out</button></span>
     </div>
   </header>
 

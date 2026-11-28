@@ -1,0 +1,132 @@
+"""Accounts (S7-T1): sign up, log in, log out, and who is logged in.
+
+- Passwords are never stored. argon2id (argon2-cffi, free and open source) keeps a slow, salted,
+  one-way fingerprint; logging in re-computes it and compares.
+- A login creates a random session token (secrets.token_urlsafe). The browser keeps it in an
+  HttpOnly cookie; the database keeps only its SHA-256 fingerprint, so a copy of the database can't
+  be used to log in. Sessions end after SESSION_HOURS or at log-out.
+- Every session also has a CSRF token: forms and API calls that change data must send it back
+  (app.auth.middleware), so another website can't make your browser act on CRQ.
+- Wrong e-mail and wrong password give the same message, and take about the same time, so nobody
+  can test which e-mail addresses have an account.
+
+Sign-up rule (secure default): the FIRST account of a new installation can always be created (it
+becomes the owner). After that, sign-up is closed unless CRQ_SIGNUP=open is set in .env.
+"""
+import hashlib
+import os
+import re
+import secrets
+from datetime import datetime, timedelta, timezone
+
+from argon2 import PasswordHasher
+from argon2.exceptions import InvalidHashError, VerificationError, VerifyMismatchError
+from sqlalchemy import delete, func, select
+
+from app.db.models import User, UserSession
+
+SESSION_HOURS = 12
+MIN_PASSWORD = 10
+MAX_PASSWORD = 256
+MAX_EMAIL = 254
+EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+# argon2id with argon2-cffi's defaults (RFC 9106 "low memory" profile: 64 MiB, 3 passes, 4 lanes).
+hasher = PasswordHasher()
+# Used when the e-mail is unknown, so a wrong e-mail takes as long as a wrong password.
+_DUMMY_HASH = hasher.hash("crq-dummy-password-never-valid")
+
+
+def now():
+    return datetime.now(timezone.utc)
+
+
+def token_hash(token):
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+def normal_email(email):
+    return str(email or "").strip().lower()
+
+
+def signup_open(db):
+    """Sign-up is allowed for the very first account, or when CRQ_SIGNUP=open."""
+    if os.getenv("CRQ_SIGNUP", "closed").strip().lower() == "open":
+        return True
+    return not db.scalar(select(func.count()).select_from(User))
+
+
+def check_new_account(email, password):
+    errors = []
+    if not isinstance(email, str) or len(email) > MAX_EMAIL or not EMAIL_PATTERN.match(email):
+        errors.append("enter a valid e-mail address")
+    if not isinstance(password, str) or not MIN_PASSWORD <= len(password) <= MAX_PASSWORD:
+        errors.append(f"password must be {MIN_PASSWORD} to {MAX_PASSWORD} characters long")
+    elif password.strip().lower() == (email or "").lower():
+        errors.append("password must not be your e-mail address")
+    return errors
+
+
+def create_user(db, email, password):
+    """A new account. Returns (user or None, errors). Commits."""
+    email = normal_email(email)
+    errors = check_new_account(email, password)
+    if errors:
+        return None, errors
+    if db.scalar(select(User.id).where(User.email == email)):
+        return None, ["this e-mail address can't be used; log in instead"]
+    user = User(email=email, password_hash=hasher.hash(password), created_at=now().isoformat())
+    db.add(user)
+    db.commit()
+    return user, []
+
+
+def authenticate(db, email, password):
+    """The user when e-mail and password match, else None (same time either way)."""
+    user = db.scalar(select(User).where(User.email == normal_email(email)))
+    if not isinstance(password, str) or len(password) > MAX_PASSWORD:
+        password = ""
+    try:
+        hasher.verify(user.password_hash if user else _DUMMY_HASH, password)
+    except (VerifyMismatchError, VerificationError, InvalidHashError):
+        return None
+    if user is None:
+        return None
+    if hasher.check_needs_rehash(user.password_hash):   # stronger settings in a later version
+        user.password_hash = hasher.hash(password)
+    user.last_login_at = now().isoformat()
+    db.commit()
+    return user
+
+
+def start_session(db, user):
+    """Log a user in. Returns (cookie token, csrf token, expiry). Old expired sessions are cleaned up."""
+    db.execute(delete(UserSession).where(UserSession.expires_at < now().isoformat()))
+    token, csrf = secrets.token_urlsafe(32), secrets.token_urlsafe(32)
+    expires = now() + timedelta(hours=SESSION_HOURS)
+    db.add(UserSession(token_hash=token_hash(token), user_id=user.id, csrf_token=csrf,
+                       created_at=now().isoformat(), expires_at=expires.isoformat()))
+    db.commit()
+    return token, csrf, expires
+
+
+def session_user(db, token):
+    """{"id", "email", "csrf"} for a valid, unexpired session cookie, else None."""
+    if not token or not isinstance(token, str) or len(token) > 200:
+        return None
+    row = db.get(UserSession, token_hash(token))
+    if row is None:
+        return None
+    if row.expires_at < now().isoformat():
+        db.delete(row)
+        db.commit()
+        return None
+    user = db.get(User, row.user_id)
+    if user is None:
+        return None
+    return {"id": user.id, "email": user.email, "csrf": row.csrf_token, "session": row.token_hash}
+
+
+def end_session(db, token):
+    if token:
+        db.execute(delete(UserSession).where(UserSession.token_hash == token_hash(token)))
+        db.commit()

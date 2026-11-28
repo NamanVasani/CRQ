@@ -218,6 +218,30 @@ class Assessment(Base):
     results: Mapped[str] = mapped_column(Text)
 
 
+class User(Base):
+    """One person who can log in (S7-T1). password_hash is an argon2 fingerprint, never the password."""
+    __tablename__ = "users"
+    __table_args__ = (UniqueConstraint("email", name="uq_users_email"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    email: Mapped[str] = mapped_column(String)
+    password_hash: Mapped[str] = mapped_column(String)
+    created_at: Mapped[str] = mapped_column(String)
+    last_login_at: Mapped[str | None] = mapped_column(String, nullable=True)
+
+
+class UserSession(Base):
+    """One logged-in browser (S7-T1). token_hash = SHA-256 of the cookie value (the cookie itself is
+    never stored), so a stolen copy of the database can't be used to log in."""
+    __tablename__ = "user_sessions"
+
+    token_hash: Mapped[str] = mapped_column(String, primary_key=True)
+    user_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    csrf_token: Mapped[str] = mapped_column(String)
+    created_at: Mapped[str] = mapped_column(String)
+    expires_at: Mapped[str] = mapped_column(String)
+
+
 class FrozenSnapshotError(RuntimeError):
     """Raised when code tries to change or delete a saved assessment."""
 

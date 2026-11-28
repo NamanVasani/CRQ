@@ -10,6 +10,9 @@ from hypothesis import settings
 from sqlalchemy import create_engine, pool
 
 import app.api.assessments as assessments_api
+import app.api.auth as auth_api
+import app.auth.middleware as auth_middleware
+import app.auth.ratelimit as ratelimit
 import app.api.findings as findings_api
 import app.api.inventory as inventory_api
 import app.api.risk as risk_api
@@ -43,6 +46,10 @@ def no_internet_and_temp_feed_cache(tmp_path, monkeypatch):
     # S6-T7: tests never read a locally built model score list; test_mlscore.py writes its own.
     monkeypatch.setenv("CRQ_ML_SCORES", str(tmp_path / "no-crq-model-scores.csv.gz"))
     monkeypatch.delenv("CRQ_ML_MODEL", raising=False)
+    # S7-T1: sign-up rules and cookie settings come from .env in real use; tests start from the defaults.
+    for name in ("CRQ_SIGNUP", "CRQ_COOKIE_SECURE", "CRQ_ALLOWED_HOSTS"):
+        monkeypatch.delenv(name, raising=False)
+    ratelimit.reset_all()
 
 
 def fixed_intel(cve_ids):
@@ -54,7 +61,8 @@ def fixed_intel(cve_ids):
 def stored_db(tmp_path, monkeypatch):
     """A temporary database seeded from assets.json with risk calculated from fixed intel."""
     engine = create_engine(f"sqlite:///{tmp_path / 'test.db'}", poolclass=pool.NullPool)
-    for module in (seed_module, assessment, simulation, health, inventory_api, findings_api, risk_api, assessments_api):
+    for module in (seed_module, assessment, simulation, health, inventory_api, findings_api, risk_api, assessments_api,
+                   auth_api, auth_middleware):
         monkeypatch.setattr(module, "engine", engine)
     monkeypatch.setattr(assessment, "collect_live_intel", fixed_intel)
     # Start with no demo values and put the shared overlay back afterwards.

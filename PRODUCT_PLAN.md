@@ -388,7 +388,7 @@ Time assumes about 20 hours a week.
 
 **Goal:** a usable product for real companies.
 
-- [ ] **S7-T1 · Add accounts:** sign up and log in, argon2 passwords, secure cookies, CSRF protection, rate limits on login.
+- [x] **S7-T1 · Add accounts:** sign up and log in, argon2 passwords, secure cookies, CSRF protection, rate limits on login.
   *Done when:* auth tests pass and pages/API/WebSocket reject logged-out users. 🛠
 - [ ] **S7-T2 · Add organizations and roles** (owner / analyst / viewer). Every query is scoped to the user's organization.
   *Done when:* a test proves org A can never see org B's data. 🛠
