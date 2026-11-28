@@ -8,6 +8,14 @@
 (() => {
   const csrf = () => (document.cookie.split('; ').find(part => part.startsWith('crq_csrf=')) || '').slice('crq_csrf='.length);
   const plainFetch = window.fetch.bind(window);
+  // Go to the login page only once, even when several requests get 401 at the same moment
+  // (two navigations at once abort each other: seen as a flaky browser test in S7-T3).
+  let leaving = false;
+  const toLogin = () => {
+    if (leaving) return;
+    leaving = true;
+    location.assign('/login');
+  };
 
   window.fetch = async (input, options = {}) => {
     const method = (options.method || 'GET').toUpperCase();
@@ -17,12 +25,13 @@
       options = { ...options, headers };
     }
     const response = await plainFetch(input, options);
-    if (response.status === 401) location.assign('/login');
+    if (response.status === 401) toLogin();
     return response;
   };
 
   window.crqLogout = async () => {
-    await window.fetch('/api/auth/logout', { method: 'POST' });
+    leaving = true;   // the page's other requests now get 401; only this navigation happens
+    await plainFetch('/api/auth/logout', { method: 'POST', headers: { 'X-CSRF-Token': decodeURIComponent(csrf()) } });
     location.assign('/login');
   };
 

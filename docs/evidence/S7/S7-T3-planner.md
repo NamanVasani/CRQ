@@ -72,3 +72,10 @@ slow for many options in the app.)
 (With new random numbers, "after" could look better or worse just by luck, and a small real saving
 would be lost in that noise. With the same random years, the only thing that changed is the fix, so
 the difference is the fix's real effect. It's like testing two medicines on the same patients.)
+
+## Flaky test seen and fixed
+
+`test_browser_auth_login_shows_user_and_logout_locks_the_dashboard` (from S7-T1) failed **once in
+the PR check and once in 6 local runs**: after "Log out", several of the page's requests got 401
+at the same moment and each started its own trip to the login page; two navigations at once abort
+each other. `auth.js` now goes to the login page only once. After the fix: **12 of 12** runs passed.
