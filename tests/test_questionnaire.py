@@ -7,10 +7,11 @@ from sqlalchemy.orm import Session
 import app.api.inventory as inventory_api
 from app.db.models import Asset
 from app.inventory.questionnaire import QUESTIONS
+from tests.fake_request import OWNER
 
 
 def answer(answers):
-    response = inventory_api.questionnaire_answers(answers)
+    response = inventory_api.questionnaire_answers(OWNER, answers)
     return response.status_code, json.loads(response.body)
 
 
@@ -40,7 +41,7 @@ def test_questionnaire_answers_create_self_reported_rows(stored_db):
         assert tally.loss_likely_inr is None    # not asked here; S2-T5 shows it as missing
         website = db.scalar(select(Asset).where(Asset.name == "Company website"))
         assert website.software[0].version is None and website.internet_facing is True
-    names = {a["name"]: a["source"] for a in inventory_api.inventory_list()["assets"]}
+    names = {a["name"]: a["source"] for a in inventory_api.inventory_list(OWNER)["assets"]}
     assert names["Staff computers"] == "self-reported" and names["Logistics Customer Portal"] == "imported"
 
 

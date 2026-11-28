@@ -11,6 +11,7 @@ import app.api.inventory as inventory_api
 import app.api.risk as risk_api
 from app.db.models import Assessment, FrozenSnapshotError
 from app.risk import snapshot
+from tests.fake_request import OWNER
 
 
 def body(response):
@@ -18,7 +19,7 @@ def body(response):
 
 
 def create(data=None):
-    status, result = body(assessments_api.create_assessment(data or {}))
+    status, result = body(assessments_api.create_assessment(OWNER, data or {}))
     assert status == 201, result
     return result
 
@@ -46,20 +47,20 @@ def test_snapshot_same_inputs_and_seed_give_the_same_results(stored_db):
 
 def test_snapshot_rerun_from_its_own_inputs_matches(stored_db):
     saved = create()
-    risk_api.set_controls({"answers": {"patching": True}})   # the live inputs change afterwards …
-    check = assessments_api.verify(saved["id"])
+    risk_api.set_controls(OWNER, {"answers": {"patching": True}})   # the live inputs change afterwards …
+    check = assessments_api.verify(OWNER, saved["id"])
     assert check == {"id": saved["id"], "reproducible": True, "same_model_version": True,
                      "model_version": snapshot.MODEL_VERSION, "current_model_version": snapshot.MODEL_VERSION}
 
 
 def test_snapshot_old_results_never_change_when_inputs_change(stored_db):
     old = create()
-    risk_api.set_controls({"answers": {"patching": True}})
-    inventory_api.remove_asset("EIS-WEB-01")
+    risk_api.set_controls(OWNER, {"answers": {"patching": True}})
+    inventory_api.remove_asset(OWNER, "EIS-WEB-01")
     new = create()
     assert new["input_hash"] != old["input_hash"] and new["total"]["ale"] < old["total"]["ale"]
-    assert assessments_api.assessment(old["id"]) == {k: v for k, v in old.items() if k != "ok"}   # untouched, every field
-    history = assessments_api.assessments()["assessments"]
+    assert assessments_api.assessment(OWNER, old["id"]) == {k: v for k, v in old.items() if k != "ok"}   # untouched, every field
+    history = assessments_api.assessments(OWNER)["assessments"]
     assert [row["id"] for row in history] == [new["id"], old["id"]]  # newest first: "last month vs now"
 
 
@@ -77,14 +78,14 @@ def test_snapshot_cannot_be_edited_or_deleted(stored_db):
     with stored_db.connect() as conn:   # the database refuses too, even without the app
         with pytest.raises(Exception, match="frozen"):
             conn.execute(text("UPDATE assessments SET results = '{}'"))
-    assert assessments_api.assessment(saved["id"])["results"] == saved["results"]
+    assert assessments_api.assessment(OWNER, saved["id"])["results"] == saved["results"]
 
 
 def test_snapshot_options_are_checked(stored_db):
     for bad in ({"seed": -1}, {"seed": "x"}, {"seed": True}, {"iterations": 5}, {"iterations": 10**7}):
-        assert body(assessments_api.create_assessment(bad))[0] == 422, bad
-    assert body(assessments_api.assessment(999))[0] == 404
-    assert body(assessments_api.verify(999))[0] == 404
+        assert body(assessments_api.create_assessment(OWNER, bad))[0] == 422, bad
+    assert body(assessments_api.assessment(OWNER, 999))[0] == 404
+    assert body(assessments_api.verify(OWNER, 999))[0] == 404
 
 
 def test_snapshot_keeps_possibly_and_hand_typed_labels():

@@ -332,3 +332,40 @@ def test_migration_0012_creates_and_drops_the_account_tables(tmp_path):
     assert row_counts(url) == {"assets": 11, "cve_intel": 5}
     command.upgrade(alembic_config(url), "head")
     assert not schema_differences(url)
+
+
+def test_migration_0013_puts_existing_data_in_org_1_and_keeps_snapshots_frozen(tmp_path):
+    """S7-T2: org 1 gets every existing asset, snapshot, setting and account; the snapshot triggers survive;
+    the downgrade removes the org tables and columns and keeps the data."""
+    url = sqlite_url(tmp_path)
+    make_demo_database(url)
+    command.stamp(alembic_config(url), "0001")   # as run_migrations does for an old demo database
+    command.upgrade(alembic_config(url), "0012")
+    engine = create_engine(url, poolclass=pool.NullPool)
+    with engine.begin() as conn:
+        conn.execute(text("INSERT INTO users (email, password_hash, created_at) VALUES ('a@b.in', 'x', 'now')"))
+        conn.execute(text("INSERT INTO risk_settings (key, value, updated_at) VALUES ('controls:answers', '{}', 'now')"))
+        conn.execute(text("INSERT INTO assessments (created_at, input_hash, seed, iterations, model_version, data_dates, inputs, results) "
+                          "VALUES ('2026-11-27', 'abc', 1, 10000, 'v', '{}', '{}', 'kept')"))
+    command.upgrade(alembic_config(url), "head")
+    assert table_rows(url, "SELECT id, name FROM orgs") == [(1, "Evergreen Infotech Solutions")]
+    assert table_rows(url, "SELECT org_id, role FROM memberships") == [(1, "owner")]
+    assert table_rows(url, "SELECT DISTINCT org_id FROM assets") == [(1,)]
+    assert table_rows(url, "SELECT org_id, results FROM assessments") == [(1, "kept")]
+    assert table_rows(url, "SELECT org_id, key FROM risk_settings") == [(1, "controls:answers")]
+    with pytest.raises(Exception, match="frozen"):
+        with engine.begin() as conn:
+            conn.execute(text("DELETE FROM assessments"))
+    command.downgrade(alembic_config(url), "0012")
+    tables = inspect(engine).get_table_names()
+    assert not {"orgs", "memberships", "invites"} & set(tables)
+    assert "org_id" not in {c["name"] for c in inspect(engine).get_columns("assets")}
+    assert table_rows(url, "SELECT key FROM risk_settings") == [("controls:answers",)]
+    assert table_rows(url, "SELECT results FROM assessments") == [("kept",)]
+    with pytest.raises(Exception, match="frozen"):
+        with engine.begin() as conn:
+            conn.execute(text("UPDATE assessments SET results = 'x'"))
+    assert row_counts(url) == {"assets": 11, "cve_intel": 5}
+    engine.dispose()
+    command.upgrade(alembic_config(url), "head")
+    assert not schema_differences(url)

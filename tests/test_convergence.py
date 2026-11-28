@@ -50,7 +50,7 @@ def test_convergence_format_shows_no_false_precision():
 
 
 def test_convergence_error_is_shown_on_the_dashboard(stored_db):
-    data = assessment.dashboard_payload()
+    data = assessment.dashboard_payload(1)
     assert data["aggregate_ale_error"] > 0 and data["iterations"] == 10_000
     assert all(asset["ale_error"] >= 0 for asset in data["assets"])
     assert data["scenarios"]["total"]["ale_error"] > 0

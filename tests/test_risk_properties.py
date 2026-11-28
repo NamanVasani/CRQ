@@ -183,7 +183,7 @@ def curve_problems(payload):
 
 def test_fresh_results_match_their_curves(stored_db):
     """The rule itself is right: straight after a calculation every asset passes it."""
-    assert curve_problems(assessment.dashboard_payload()) == []
+    assert curve_problems(assessment.dashboard_payload(1)) == []
 
 
 @settings(max_examples=25, suppress_health_check=[HealthCheck.function_scoped_fixture])
@@ -196,7 +196,7 @@ def test_r06_curves_still_match_after_demo_drift(stored_db, common):
     anchors = {asset_id: values["ale"] for asset_id, values in snapshot["assets"].items()}
     drift = {"kind": "drift", "at": 1.0, "common": common, "shocks": {asset_id: 0.0 for asset_id in anchors}}
     simulation.apply_drift(drift, anchors)
-    assert curve_problems(assessment.dashboard_payload()) == []
+    assert curve_problems(assessment.dashboard_payload(1)) == []
 
 # ---------------------------------------------------------------- R08: portfolio P95 (fixed in S1-T7)
 
@@ -216,7 +216,7 @@ def rare_loss_portfolio(tmp_path, monkeypatch):
         with Session(engine) as db:
             for i in range(count):
                 asset = Asset(
-                    id=f"P-{i:02d}", name=f"Asset {i}", asset_type="server", criticality_tier="medium",
+                    org_id=1, id=f"P-{i:02d}", name=f"Asset {i}", asset_type="server", criticality_tier="medium",
                     loss_low_inr=25_000.0, loss_likely_inr=100_000.0, loss_high_inr=250_000.0, internet_facing=False,
                 )
                 asset.software = [Software(vendor="", product=f"X{i}", version="1", known_cves=json.dumps([f"CVE-2099-{1000 + i}"]))]
@@ -228,7 +228,7 @@ def rare_loss_portfolio(tmp_path, monkeypatch):
         monkeypatch.setitem(demo_overlay, "assets", {})
         monkeypatch.setitem(demo_overlay, "intel", {})
         assert assessment.refresh_risk() == []
-        payload = assessment.dashboard_payload()
+        payload = assessment.dashboard_payload(1)
         engine.dispose()
         return payload
     return build

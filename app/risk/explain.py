@@ -50,13 +50,14 @@ def feed_dates(feeds):
     return {source: (feed.get("last_success_at") or "never downloaded") for source, feed in feeds.items()}
 
 
-def explain(kind, ref, field):
+def explain(kind, ref, field, org_id):
+    """S7-T2: only figures of this organisation; another org's asset or snapshot is "not found"."""
     if kind not in FIELDS or field not in FIELDS[kind]:
         raise NotFound(f"nothing to explain for {kind} / {field}")
     if kind == "snapshot":
-        return explain_snapshot(ref, field)
+        return explain_snapshot(ref, field, org_id)
     from app.services.assessment import dashboard_payload, engine, load_controls   # here: assessment imports the engine
-    data = dashboard_payload()
+    data = dashboard_payload(org_id)
     if kind == "company":
         return explain_company(data, field)
     if kind in ("scenario", "scenarios"):
@@ -67,7 +68,7 @@ def explain(kind, ref, field):
     with Session(engine) as db:
         row = db.get(Asset, ref)
         intel = mlscore.for_lambda({r.cve_id: r for r in db.scalars(select(CVEIntel))})
-        rate = asset_lambda(row, asset_cve_labels(row), intel, controls=load_controls(db).get("cve"))
+        rate = asset_lambda(row, asset_cve_labels(row), intel, controls=load_controls(db, org_id).get("cve"))
         cve_dates = {cve: intel[cve].updated_at or "never" for cve in asset_cve_labels(row) if cve in intel}
     return explain_asset(data, asset, rate, cve_dates, field)
 
@@ -200,7 +201,7 @@ def explain_scenario(data, key, field):
             "steps": steps + [f"95th percentile of {YEARS_TEXT} = {rupees(item['p95'])}"], **common}
 
 
-def explain_snapshot(ref, field):
+def explain_snapshot(ref, field, org_id):
     from app.services.assessment import engine
     try:
         snapshot_id = int(ref)
@@ -208,7 +209,7 @@ def explain_snapshot(ref, field):
         raise NotFound("assessment not found") from problem
     with Session(engine) as db:
         row = db.get(Assessment, snapshot_id)
-        if row is None:
+        if row is None or row.org_id != org_id:
             raise NotFound("assessment not found")
         results, dates = json.loads(row.results), json.loads(row.data_dates)
         about = [{"name": "Input fingerprint (SHA-256)", "value": row.input_hash, "source": "all inputs of this run"},

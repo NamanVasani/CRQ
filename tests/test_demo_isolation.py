@@ -63,7 +63,7 @@ def dashboard_cve(payload, cve_id):
 
 def test_demo_events_still_show_on_the_dashboard(stored_db):
     run_demo_events(stored_db)
-    payload = assessment.dashboard_payload()
+    payload = assessment.dashboard_payload(1)
     assert dashboard_cve(payload, "CVE-2023-34362")["epss"] == pytest.approx(0.271)
     assert dashboard_cve(payload, "CVE-2021-44228")["kev"] is True
     assert len(payload["threats"]) >= 2
@@ -73,10 +73,10 @@ def test_demo_events_still_show_on_the_dashboard(stored_db):
 
 
 def test_each_demo_session_starts_from_the_stored_values(stored_db):
-    stored = assessment.dashboard_payload()
+    stored = assessment.dashboard_payload(1)
     snapshot = run_demo_events(stored_db)
     simulation.reset_session(snapshot)
-    restarted = assessment.dashboard_payload()
+    restarted = assessment.dashboard_payload(1)
     assert restarted["threats"] == []
     assert restarted["aggregate_ale"] == stored["aggregate_ale"]
     assert dashboard_cve(restarted, "CVE-2023-34362")["epss"] == 0.2
@@ -84,9 +84,9 @@ def test_each_demo_session_starts_from_the_stored_values(stored_db):
 
 def test_dashboard_reports_the_data_mode(stored_db, monkeypatch):
     monkeypatch.setattr(assessment, "DATA_MODE", "real")
-    assert assessment.dashboard_payload()["data_mode"] == "real"
+    assert assessment.dashboard_payload(1)["data_mode"] == "real"
     monkeypatch.setattr(assessment, "DATA_MODE", "demo")
-    assert assessment.dashboard_payload()["data_mode"] == "demo"
+    assert assessment.dashboard_payload(1)["data_mode"] == "demo"
 
 
 def run_live_loop(monkeypatch, mode):

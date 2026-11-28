@@ -149,7 +149,8 @@ def apply_event(item, multipliers, anchors, event_number):
         # Read-only: the asset's description (name, tier, impact, software). The session is closed
         # without a commit, and every simulated value below goes to demo_overlay.
         asset = db.get(Asset, template["asset_id"])
-        controls = load_controls(db).get("cve")   # S4-T3: the same controls as the stored numbers
+        # S4-T3: the same controls as the stored numbers (S7-T2: those of the asset's own org)
+        controls = load_controls(db, asset.org_id).get("cve") if asset is not None else None
     if asset is None or asset.id not in demo_overlay["assets"]:
         return   # the asset was removed from the inventory; skip its event
     values = demo_overlay["assets"][asset.id]

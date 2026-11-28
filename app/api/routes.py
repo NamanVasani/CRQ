@@ -4,9 +4,10 @@ Health (S1-T11): /health/live, /health/ready (503 when the database is not ready
 /health/feeds. The old /health is kept; its "ok" is true only when the database is ready and
 every threat-data source is fresh.
 """
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 from fastapi.responses import FileResponse, JSONResponse
 
+from app.auth.scope import need
 from app.config import WEB_DIR
 from app.services.assessment import dashboard_payload
 from app.services.health import feed_health, liveness, readiness
@@ -22,8 +23,8 @@ def dashboard():
 
 
 @router.get("/api/dashboard")
-def dashboard_api():
-    return dashboard_payload()
+def dashboard_api(request: Request):
+    return dashboard_payload(need(request).org_id)
 
 
 @router.get("/health")

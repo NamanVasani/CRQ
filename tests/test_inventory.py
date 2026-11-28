@@ -39,7 +39,7 @@ def test_inventory_same_software_is_stored_once_and_shared(stored_db):
         assert unknown is not tomcat and unknown.version is None
         assert get_or_create_software(db, "Apache", "Tomcat", None) is unknown
         for i in range(3):
-            db.add(Asset(id=f"T-{i}", name=f"Server {i}", asset_type="server", criticality_tier="high",
+            db.add(Asset(org_id=1, id=f"T-{i}", name=f"Server {i}", asset_type="server", criticality_tier="high",
                          internet_facing=False, software=[tomcat]))
         db.commit()
         assert db.scalar(select(func.count()).select_from(Software).where(Software.product == "Tomcat")) == 2
@@ -72,7 +72,7 @@ def test_inventory_broken_loss_range_is_rejected(values):
 
 def test_inventory_dashboard_shows_rupee_range_and_software(stored_db):
     import app.services.assessment as assessment
-    web = next(a for a in assessment.dashboard_payload()["assets"] if a["id"] == "EIS-WEB-01")
+    web = next(a for a in assessment.dashboard_payload(1)["assets"] if a["id"] == "EIS-WEB-01")
     assert web["loss_likely_inr"] == 6500 * 93.35 and web["source"] == "imported"
     assert web["software"][0]["product"] == "Apache Log4j" and web["software"][0]["cve_ids"] == ["CVE-2021-44228"]
     assert "loss_inr" in web["loss_exceedance_curve"][0]

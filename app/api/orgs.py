@@ -1,0 +1,157 @@
+"""Organisations API (S7-T2): your orgs, switching, people, roles and invites.
+
+GET    /api/orgs                              your orgs and the one you are looking at
+POST   /api/orgs                              {"name"} a new org; you become its owner and switch to it
+POST   /api/orgs/switch                       {"org_id"} look at another org you belong to
+PUT    /api/orgs/current                      {"name"} rename (owner)
+GET    /api/orgs/current/members              people and roles (owner)
+PUT    /api/orgs/current/members/{user_id}    {"role"} change a role (owner; the last owner stays owner)
+DELETE /api/orgs/current/members/{user_id}    remove someone (owner; not the last owner)
+GET    /api/orgs/current/invites              invites, without their codes (owner)
+POST   /api/orgs/current/invites              {"role"} a one-time invite code, shown once (owner)
+DELETE /api/orgs/current/invites/{invite_id}  cancel an unused invite (owner)
+POST   /api/invites/accept                    {"code"} join the org of an invite (any logged-in user)
+"""
+from fastapi import APIRouter, Body, Request
+from fastapi.responses import JSONResponse
+from sqlalchemy.orm import Session
+
+from app.auth import orgs
+from app.auth.scope import need
+from app.db.models import Org, UserSession
+from app.db.session import engine
+
+router = APIRouter()
+
+
+def logged_in_user(request):
+    user = getattr(getattr(request, "state", None), "user", None)
+    if not user:
+        return None
+    return user
+
+
+def failed(errors, status=422):
+    return JSONResponse({"ok": False, "errors": errors}, status_code=status)
+
+
+def switch_session(db, request, org_id):
+    user = logged_in_user(request)
+    row = db.get(UserSession, user["session"]) if user.get("session") else None
+    if row is not None:
+        row.org_id = org_id
+        db.commit()
+
+
+@router.get("/api/orgs")
+def my_orgs(request: Request):
+    user = logged_in_user(request)
+    if user is None:
+        return failed(["log in first"], 401)
+    with Session(engine) as db:
+        return {"current": user.get("org_id"), "role": user.get("role"), "orgs": orgs.user_orgs(db, user["id"])}
+
+
+@router.post("/api/orgs")
+def new_org(request: Request, data: dict = Body(...)):
+    user = logged_in_user(request)
+    if user is None:
+        return failed(["log in first"], 401)
+    with Session(engine) as db:
+        org, errors = orgs.create_org(db, user["id"], (data or {}).get("name") if isinstance(data, dict) else None)
+        if errors:
+            return failed(errors)
+        switch_session(db, request, org.id)
+        return JSONResponse({"ok": True, "org": {"id": org.id, "name": org.name, "role": "owner"}}, status_code=201)
+
+
+@router.post("/api/orgs/switch")
+def switch_org(request: Request, data: dict = Body(...)):
+    user = logged_in_user(request)
+    if user is None:
+        return failed(["log in first"], 401)
+    org_id = data.get("org_id") if isinstance(data, dict) else None
+    with Session(engine) as db:
+        if isinstance(org_id, bool) or not isinstance(org_id, int) or orgs.role_of(db, user["id"], org_id) is None:
+            return failed(["organisation not found"], 404)   # the same answer whether it exists or not
+        switch_session(db, request, org_id)
+    return {"ok": True, "current": org_id}
+
+
+@router.put("/api/orgs/current")
+def rename_org(request: Request, data: dict = Body(...)):
+    scope = need(request, "owner")
+    name, errors = orgs.check_name(data.get("name") if isinstance(data, dict) else None)
+    if errors:
+        return failed(errors)
+    with Session(engine) as db:
+        db.get(Org, scope.org_id).name = name
+        db.commit()
+    return {"ok": True, "name": name}
+
+
+@router.get("/api/orgs/current/members")
+def org_members(request: Request):
+    scope = need(request, "owner")
+    with Session(engine) as db:
+        return {"members": orgs.members(db, scope.org_id)}
+
+
+@router.put("/api/orgs/current/members/{user_id}")
+def set_member_role(request: Request, user_id: int, data: dict = Body(...)):
+    scope = need(request, "owner")
+    with Session(engine) as db:
+        errors = orgs.change_role(db, scope.org_id, user_id, data.get("role") if isinstance(data, dict) else None)
+        if errors:
+            return failed(errors, 404 if errors == ["member not found"] else 422)
+        return {"ok": True, "members": orgs.members(db, scope.org_id)}
+
+
+@router.delete("/api/orgs/current/members/{user_id}")
+def remove_member(request: Request, user_id: int):
+    scope = need(request, "owner")
+    with Session(engine) as db:
+        errors = orgs.remove_member(db, scope.org_id, user_id)
+        if errors:
+            return failed(errors, 404 if errors == ["member not found"] else 422)
+        return {"ok": True, "members": orgs.members(db, scope.org_id)}
+
+
+@router.get("/api/orgs/current/invites")
+def org_invites(request: Request):
+    scope = need(request, "owner")
+    with Session(engine) as db:
+        return {"invites": orgs.list_invites(db, scope.org_id)}
+
+
+@router.post("/api/orgs/current/invites")
+def create_invite(request: Request, data: dict = Body(...)):
+    scope = need(request, "owner")
+    with Session(engine) as db:
+        code, invite, errors = orgs.create_invite(db, scope.org_id, data.get("role") if isinstance(data, dict) else None, scope.user_id)
+        if errors:
+            return failed(errors)
+        return JSONResponse({"ok": True, "code": code, "invite": orgs.invite_view(invite),
+                             "note": f"Give this code to the person once. It works one time, for {orgs.INVITE_DAYS} days."},
+                            status_code=201)
+
+
+@router.delete("/api/orgs/current/invites/{invite_id}")
+def cancel_invite(request: Request, invite_id: int):
+    scope = need(request, "owner")
+    with Session(engine) as db:
+        if not orgs.revoke_invite(db, scope.org_id, invite_id):
+            return failed(["invite not found"], 404)
+    return {"ok": True}
+
+
+@router.post("/api/invites/accept")
+def accept_invite(request: Request, data: dict = Body(...)):
+    user = logged_in_user(request)
+    if user is None:
+        return failed(["log in first"], 401)
+    with Session(engine) as db:
+        errors = orgs.accept_invite(db, user["id"], data.get("code") if isinstance(data, dict) else None)
+        if errors:
+            return failed(errors)
+    return {"ok": True}

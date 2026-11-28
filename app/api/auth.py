@@ -2,7 +2,9 @@
 
 GET  /login              the login / sign-up page (public)
 GET  /api/auth/status    is sign-up open? (public; the login page asks)
-POST /api/auth/signup    {"email", "password"} → account created and logged in (public, rate limited)
+POST /api/auth/signup    {"email", "password", "invite" (optional)} → account created and logged in (public, rate limited)
+                         S7-T2: with a valid invite code sign-up works even when it is closed, and the
+                         new account joins the invite's org with the invite's role.
 POST /api/auth/login     {"email", "password"} → logged in (public, rate limited)
 POST /api/auth/logout    ends this browser's session
 GET  /api/auth/me        the logged-in user
@@ -16,7 +18,7 @@ from fastapi import APIRouter, Body, Request
 from fastapi.responses import FileResponse, JSONResponse
 from sqlalchemy.orm import Session
 
-from app.auth import accounts, ratelimit
+from app.auth import accounts, orgs, ratelimit
 from app.auth.middleware import CSRF_COOKIE, SESSION_COOKIE
 from app.config import WEB_DIR
 from app.db.session import engine
@@ -80,11 +82,18 @@ def signup(request: Request, data: dict = Body(...)):
         return too_many(wait)
     ratelimit.signup_tries.add(ip)
     email, password = credentials(data)
+    invite = data.get("invite") if isinstance(data, dict) else None
     with Session(engine) as db:
-        if not accounts.signup_open(db):
+        if invite and orgs.valid_invite(db, invite) is None:
+            return JSONResponse({"ok": False, "errors": ["this invite code is wrong, used or expired; ask the owner for a new one"]},
+                                status_code=403)
+        if not invite and not accounts.signup_open(db):
             return JSONResponse({"ok": False, "errors": ["sign-up is closed; ask the owner of your organisation for an invite"]},
                                 status_code=403)
         user, errors = accounts.create_user(db, email, password)
+        if errors:
+            return JSONResponse({"ok": False, "errors": errors}, status_code=422)
+        errors = orgs.place_new_user(db, user, invite)   # S7-T2: which org the new account belongs to
         if errors:
             return JSONResponse({"ok": False, "errors": errors}, status_code=422)
         token, csrf, _ = accounts.start_session(db, user)
@@ -125,4 +134,7 @@ def me(request: Request):
     user = getattr(request.state, "user", None)
     if user is None:
         return JSONResponse({"ok": False, "error": "log in first"}, status_code=401)
-    return {"ok": True, "email": user["email"]}
+    with Session(engine) as db:
+        mine = orgs.user_orgs(db, user["id"])
+    current = next((org for org in mine if org["id"] == user.get("org_id")), None)
+    return {"ok": True, "email": user["email"], "org": current, "orgs": mine}

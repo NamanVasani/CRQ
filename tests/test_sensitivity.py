@@ -7,6 +7,7 @@ import app.api.assessments as assessments_api
 import app.api.risk as risk_api
 from app.risk.convergence import REFERENCE_CASES
 from app.risk.sensitivity import tornado
+from tests.fake_request import OWNER
 
 
 def test_sensitivity_bars_are_sorted_biggest_first_and_bracket_the_base():
@@ -48,12 +49,12 @@ def test_sensitivity_is_reproducible():
 
 
 def test_sensitivity_tornado_is_part_of_every_snapshot(stored_db):
-    risk_api.set_controls({"answers": {"mfa": True}})
-    saved = json.loads(assessments_api.create_assessment({}).body)
+    risk_api.set_controls(OWNER, {"answers": {"mfa": True}})
+    saved = json.loads(assessments_api.create_assessment(OWNER, {}).body)
     analysis = saved["results"]["sensitivity"]
     assert analysis["bars"] and analysis["years"] == 10_000 and analysis["base"] == saved["results"]["total"]["ale"]
     assert any(bar["name"] == "Control in place: mfa" for bar in analysis["bars"])
-    assert assessments_api.assessments()["assessments"][0]["sensitivity"] == analysis
-    assert assessments_api.verify(saved["id"])["reproducible"]
-    big = json.loads(assessments_api.create_assessment({"iterations": 100_000}).body)
+    assert assessments_api.assessments(OWNER)["assessments"][0]["sensitivity"] == analysis
+    assert assessments_api.verify(OWNER, saved["id"])["reproducible"]
+    big = json.loads(assessments_api.create_assessment(OWNER, {"iterations": 100_000}).body)
     assert big["results"]["sensitivity"]["years"] == 10_000   # capped, so a big run stays quick

@@ -123,7 +123,15 @@ def session_user(db, token):
     user = db.get(User, row.user_id)
     if user is None:
         return None
-    return {"id": user.id, "email": user.email, "csrf": row.csrf_token, "session": row.token_hash}
+    # S7-T2: the org this browser looks at, re-checked on every request (a removed member loses access at once).
+    from app.auth.orgs import role_of, user_orgs
+    role = role_of(db, user.id, row.org_id)
+    if role is None:
+        mine = user_orgs(db, user.id)
+        row.org_id, role = (mine[0]["id"], mine[0]["role"]) if mine else (None, None)
+        db.commit()
+    return {"id": user.id, "email": user.email, "csrf": row.csrf_token, "session": row.token_hash,
+            "org_id": row.org_id, "role": role}
 
 
 def end_session(db, token):

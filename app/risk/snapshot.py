@@ -1,6 +1,6 @@
 """Assessments as frozen snapshots (S4-T4).
 
-1. collect_inputs(db) gathers EVERY value a risk run uses into one plain JSON-able dict: assets
+1. collect_inputs(db, org_id) gathers EVERY value a risk run uses into one plain JSON-able dict: assets
    (tier, exposure, ₹ loss range, λ override, counted CVEs with their labels), the threat data of
    those CVEs, the scenario choices and the control answers and factors.
 2. input_hash = SHA-256 of that dict (sorted keys): same inputs → same fingerprint.
@@ -32,10 +32,10 @@ DEFAULT_SEED = 1
 ALLOWED_ITERATIONS = (10_000, 100_000)
 
 
-def collect_inputs(db):
-    """Every input of a risk run as plain data (no database objects)."""
+def collect_inputs(db, org_id):
+    """Every input of one organisation's risk run as plain data (no database objects)."""
     assets, used = [], set()
-    for asset in db.scalars(select(Asset).order_by(Asset.id)):
+    for asset in db.scalars(select(Asset).where(Asset.org_id == org_id).order_by(Asset.id)):
         labels = asset_cve_labels(asset)
         used |= set(labels)
         assets.append({
@@ -52,15 +52,16 @@ def collect_inputs(db):
         if getattr(row, "crq_model", None) is not None:
             intel[cve] |= {"raw_epss": row.raw_epss, "crq_model": row.crq_model}
     return {"assets": assets, "intel": intel,
-            "scenarios": read_settings(db, scenario_model.PREFIX),
-            "controls": read_settings(db, control_model.PREFIX)}
+            "scenarios": read_settings(db, org_id, scenario_model.PREFIX),
+            "controls": read_settings(db, org_id, control_model.PREFIX)}
 
 
-def data_dates(db):
+def data_dates(db, org_id):
     """How old the data behind a run is: each feed's last success, the newest CVE update and range data."""
     feeds = {row.source: row.last_success_at for row in db.scalars(select(FeedStatus))}
+    newest_finding = select(func.max(Finding.data_date)).join(Asset, Asset.id == Finding.asset_id).where(Asset.org_id == org_id)
     return {"feeds": feeds, "cve_intel_updated": db.scalar(select(func.max(CVEIntel.updated_at))) or None,
-            "findings_data_date": db.scalar(select(func.max(Finding.data_date))) or None}
+            "findings_data_date": db.scalar(newest_finding) or None}
 
 
 def input_hash(inputs):
@@ -121,12 +122,12 @@ def check_options(seed, iterations):
     return errors
 
 
-def save_snapshot(db, seed=DEFAULT_SEED, iterations=ITERATIONS):
-    """Run on the current inputs and store the result as a new, frozen assessment. Commits; returns it."""
-    inputs = json.loads(json.dumps(collect_inputs(db)))   # exactly what is stored, so a re-run matches bit for bit
+def save_snapshot(db, org_id, seed=DEFAULT_SEED, iterations=ITERATIONS):
+    """Run on one org's current inputs and store the result as a new, frozen assessment of that org. Commits; returns it."""
+    inputs = json.loads(json.dumps(collect_inputs(db, org_id)))   # exactly what is stored, so a re-run matches bit for bit
     results = run_full(inputs, seed, iterations)
-    row = Assessment(created_at=utcnow(), input_hash=input_hash(inputs), seed=seed, iterations=iterations,
-                     model_version=MODEL_VERSION, data_dates=json.dumps(data_dates(db)),
+    row = Assessment(org_id=org_id, created_at=utcnow(), input_hash=input_hash(inputs), seed=seed, iterations=iterations,
+                     model_version=MODEL_VERSION, data_dates=json.dumps(data_dates(db, org_id)),
                      inputs=json.dumps(inputs, sort_keys=True), results=json.dumps(results))
     db.add(row)
     db.commit()
@@ -145,8 +146,14 @@ def snapshot_view(row, full=False):
     return view
 
 
-def list_snapshots(db, limit=50):
-    return [snapshot_view(row) for row in db.scalars(select(Assessment).order_by(Assessment.id.desc()).limit(limit))]
+def list_snapshots(db, org_id, limit=50):
+    query = select(Assessment).where(Assessment.org_id == org_id).order_by(Assessment.id.desc()).limit(limit)
+    return [snapshot_view(row) for row in db.scalars(query)]
+
+
+def get_snapshot(db, org_id, assessment_id):
+    """One snapshot of this org, or None (another org's snapshot is "not found", never shown)."""
+    return db.scalar(select(Assessment).where(Assessment.id == assessment_id, Assessment.org_id == org_id))
 
 
 def verify_snapshot(row):

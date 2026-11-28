@@ -18,8 +18,9 @@ from app.inventory.software_rows import list_rows
 MAX_TODO = 8
 
 
-def inventory_quality(db):
-    assets = db.scalars(select(Asset).order_by(func.lower(Asset.name))).all()
+def inventory_quality(db, org_id):
+    """The panel for one organisation (S7-T2)."""
+    assets = db.scalars(select(Asset).where(Asset.org_id == org_id).order_by(func.lower(Asset.name))).all()
     complete, todo = 0, []
     software_items = without_version = without_loss = without_software = self_reported = 0
     for asset in assets:
@@ -41,7 +42,7 @@ def inventory_quality(db):
         if missing_versions:
             needs.append("the version of " + ", ".join(missing_versions))
         todo.append({"asset_id": asset.id, "asset_name": asset.name, "needs": needs})
-    rows = list_rows(db)
+    rows = list_rows(db, org_id)
     unchecked = [row for row in rows if not row["in_catalogue"]]
     return {
         "coverage_percent": round(100 * complete / len(assets)) if assets else 0,
@@ -56,8 +57,8 @@ def inventory_quality(db):
         "assets_without_loss_estimate": without_loss,
         "assets_without_software": without_software,
         "self_reported_assets": self_reported,
-        "unconfirmed_matches": sum(count for label, count in label_counts(db).items() if label in UNCONFIRMED),
-        "software_not_checked": sum(row["status"] != "checked" for row in software_statuses(db)),
+        "unconfirmed_matches": sum(count for label, count in label_counts(db, org_id).items() if label in UNCONFIRMED),
+        "software_not_checked": sum(row["status"] != "checked" for row in software_statuses(db, org_id)),
         "todo": todo[:MAX_TODO],
         "todo_total": len(todo),
     }

@@ -9,6 +9,7 @@
     const message = q('#login-message');
     message.textContent = '';
     const body = { email: form.email.value, password: form.password.value };
+    if (path.endsWith('signup') && form.invite.value.trim()) body.invite = form.invite.value.trim();
     const response = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     const result = await response.json().catch(() => ({}));
     if (response.ok && result.ok) {
@@ -25,7 +26,6 @@
     });
     try {
       const status = await (await fetch('/api/auth/status')).json();
-      q('#signup-button').hidden = !status.signup_open;
       q('#signup-hint').hidden = !status.signup_open;
     } catch (error) { /* logging in still works */ }
   });

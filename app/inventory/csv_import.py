@@ -103,14 +103,14 @@ def read_rows(raw, result):
     return rows
 
 
-def import_csv(db, raw):
-    """Validate the whole file; save everything only if there are no errors. Returns the result dict."""
+def import_csv(db, org_id, raw):
+    """Validate the whole file; save everything into this org only if there are no errors. Returns the result dict."""
     result = ImportResult()
     rows = read_rows(raw, result)
     if rows is None:
         return result.as_dict()
 
-    existing = {name.lower() for name in db.scalars(select(func.lower(Asset.name)))}
+    existing = {name.lower() for name in db.scalars(select(func.lower(Asset.name)).where(Asset.org_id == org_id))}
     assets = {}        # lower-case name -> {"row", "details", "software": [...]}
     seen_software = {}  # (asset, vendor, product, version) -> first row
     for number, row in rows:
@@ -150,7 +150,7 @@ def import_csv(db, raw):
     if result.errors:
         return result.as_dict()
     for entry in assets.values():
-        asset = Asset(id=new_asset_id(), source="imported", **entry["details"])
+        asset = Asset(id=new_asset_id(), source="imported", org_id=org_id, **entry["details"])
         asset.software = [get_or_create_software(db, s["vendor"], s["product"], s["version"]) for s in entry["software"]]
         db.add(asset)
         db.flush()

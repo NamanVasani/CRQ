@@ -22,11 +22,13 @@
       <form id="login-form" class="login-form">
         <label>E-mail <input name="email" type="email" autocomplete="username" required maxlength="254"></label>
         <label>Password <input name="password" type="password" autocomplete="current-password" required maxlength="256"></label>
+        <label>Invite code (only when creating an account you were invited to) <input name="invite" autocomplete="off" maxlength="200"></label>
         <p id="signup-hint" class="hint" hidden>No account yet on this computer: the first account you create becomes the owner.
           Use at least 10 characters for the password.</p>
+        <p class="hint">Invited by an owner? Type the e-mail, a new password (10+ characters) and the invite code, then "Create account".</p>
         <div class="form-actions">
           <button type="submit" id="login-button" class="button button-primary">Log in</button>
-          <button type="button" id="signup-button" class="button" hidden>Create account</button>
+          <button type="button" id="signup-button" class="button">Create account</button>
         </div>
         <div id="login-message" class="import-result" role="alert" aria-live="polite"></div>
       </form>

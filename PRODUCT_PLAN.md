@@ -390,7 +390,7 @@ Time assumes about 20 hours a week.
 
 - [x] **S7-T1 · Add accounts:** sign up and log in, argon2 passwords, secure cookies, CSRF protection, rate limits on login.
   *Done when:* auth tests pass and pages/API/WebSocket reject logged-out users. 🛠
-- [ ] **S7-T2 · Add organizations and roles** (owner / analyst / viewer). Every query is scoped to the user's organization.
+- [x] **S7-T2 · Add organizations and roles** (owner / analyst / viewer). Every query is scoped to the user's organization.
   *Done when:* a test proves org A can never see org B's data. 🛠
 - [ ] **S7-T3 · Build the budget planner:** add fix options (cost ₹ + which findings/controls they address), enter a budget, and get the best set plus "₹ spent → ₹ risk reduced".
   *Done when:* the optimiser matches brute force on small cases, and results are shown with assumptions. 🧪🛠

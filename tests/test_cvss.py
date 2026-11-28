@@ -43,7 +43,7 @@ def test_cvss_unknown_score_is_stored_as_null_with_its_version(stored_db, monkey
         log4j, moveit = db.get(CVEIntel, "CVE-2021-44228"), db.get(CVEIntel, "CVE-2023-34362")
         assert (log4j.cvss, log4j.cvss_version) == (9.3, "4.0")
         assert (moveit.cvss, moveit.cvss_version) == (None, None)
-    shown = {cve["cve_id"]: cve for asset in assessment.dashboard_payload()["assets"] for cve in asset["cves"]}
+    shown = {cve["cve_id"]: cve for asset in assessment.dashboard_payload(1)["assets"] for cve in asset["cves"]}
     assert (shown["CVE-2023-34362"]["cvss"], shown["CVE-2023-34362"]["cvss_version"]) == (None, None)
     assert (shown["CVE-2021-44228"]["cvss"], shown["CVE-2021-44228"]["cvss_version"]) == (9.3, "4.0")
 

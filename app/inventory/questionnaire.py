@@ -103,7 +103,7 @@ def public_questions():
             for q in QUESTIONS]
 
 
-def answer_question(db, answers):
+def answer_question(db, org_id, answers):
     """Turn answers {question id: answer value} into self-reported assets. All or nothing.
 
     Returns {"ok", "created": [asset names], "errors", "warnings"}.
@@ -125,7 +125,7 @@ def answer_question(db, answers):
             continue   # "no": nothing to add
         vendor, product, version = software
         data = {**question["asset"], "software": [{"vendor": vendor, "product": product, "version": version or ""}]}
-        details, clean_software, problems, notes = editing.check(db, data)
+        details, clean_software, problems, notes = editing.check(db, org_id, data)
         if problems:
             errors += [f"{question['asset']['name']}: {problem}" for problem in problems]
             continue
@@ -137,6 +137,6 @@ def answer_question(db, answers):
         return {"ok": False, "created": [], "errors": errors, "warnings": warnings}
     created = []
     for data, owner_unknown in planned:
-        asset, problems, _ = editing.save_asset(db, data, source="self-reported", owner_unknown=owner_unknown)
+        asset, problems, _ = editing.save_asset(db, org_id, data, source="self-reported", owner_unknown=owner_unknown)
         created.append(asset["name"])
     return {"ok": True, "created": created, "errors": [], "warnings": warnings}
