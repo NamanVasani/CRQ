@@ -398,7 +398,7 @@ Time assumes about 20 hours a week.
   *Done when:* the PDF looks right on A4 and includes the "not assessed" section. 🛠
 - [x] **S7-T5 · Add assessment comparison:** "this month vs last month" and "before vs after the fix plan".
   *Done when:* the comparison view shows ₹ change per asset. 📊
-- [ ] **S7-T6 · Add exports:** CSV and JSON of findings and results.
+- [x] **S7-T6 · Add exports:** CSV and JSON of findings and results.
   *Done when:* the exports re-import cleanly in tests. 🛠
 - [ ] **S7-T7 · Add backup and restore** from the UI or CLI (SQLite backup API, rotated copies).
   *Done when:* a restore drill on a copy succeeds. 🛠
