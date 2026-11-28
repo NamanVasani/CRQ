@@ -1,0 +1,135 @@
+"""The gate in front of every page, API call and WebSocket (S7-T1).
+
+For every request, in this order:
+1. Host check: only the addresses CRQ is meant to be reached at (default 127.0.0.1 and localhost;
+   add more with CRQ_ALLOWED_HOSTS in .env). This blocks "DNS rebinding" tricks.
+2. Origin check: a request that changes data, or opens the WebSocket, must come from CRQ's own page.
+3. Public paths (the login page, log-in / sign-up calls, static files, /health/live, /health/ready)
+   pass without an account. Everything else needs a valid session cookie:
+   pages redirect to /login; API and /health calls get 401; the WebSocket is closed (code 4401).
+4. A request that changes data (POST / PUT / PATCH / DELETE) must send the session's CSRF token in
+   the X-CSRF-Token header. The page's own script (static/js/auth.js) adds it; another website can't
+   read it, so it can't forge one.
+5. Security headers on every answer (no framing, no MIME sniffing, a strict Content-Security-Policy).
+
+The logged-in user is put in request.state.user for the routes.
+"""
+import json
+import os
+import secrets
+from http.cookies import SimpleCookie
+
+from sqlalchemy.orm import Session
+from starlette.concurrency import run_in_threadpool
+
+from app.auth import accounts
+from app.db.session import engine
+
+SESSION_COOKIE = "crq_session"
+CSRF_COOKIE = "crq_csrf"
+CSRF_HEADER = "x-csrf-token"
+UNSAFE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
+PUBLIC_PATHS = {"/login", "/api/auth/login", "/api/auth/signup", "/api/auth/status", "/health/live", "/health/ready"}
+PUBLIC_PREFIXES = ("/static/",)
+
+
+def allowed_hosts():
+    extra = [h.strip().lower() for h in os.getenv("CRQ_ALLOWED_HOSTS", "").split(",") if h.strip()]
+    return {"127.0.0.1", "localhost", *extra}
+
+
+def host_name(host):
+    """'127.0.0.1:8002' -> '127.0.0.1'; '[::1]:8002' -> '::1'."""
+    host = (host or "").strip().lower()
+    if host.startswith("["):
+        return host[1:].split("]")[0]
+    return host.rsplit(":", 1)[0] if host.count(":") == 1 else host
+
+
+def is_public(path):
+    return path in PUBLIC_PATHS or path.startswith(PUBLIC_PREFIXES)
+
+
+def cookies_of(headers):
+    jar = SimpleCookie()
+    try:
+        jar.load(headers.get("cookie", ""))
+    except Exception:   # a broken cookie header counts as no cookie
+        return {}
+    return {name: morsel.value for name, morsel in jar.items()}
+
+
+def lookup_user(token):
+    with Session(engine) as db:
+        return accounts.session_user(db, token)
+
+
+def security_headers(host, scheme):
+    socket_scheme = "wss" if scheme == "https" else "ws"
+    policy = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
+              f"connect-src 'self' {socket_scheme}://{host}; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'")
+    return [(b"x-content-type-options", b"nosniff"), (b"x-frame-options", b"DENY"),
+            (b"referrer-policy", b"same-origin"), (b"content-security-policy", policy.encode()),
+            (b"cache-control", b"no-store")]
+
+
+class AuthMiddleware:
+    """Pure ASGI middleware, so it guards the WebSocket as well as normal requests."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] not in ("http", "websocket"):
+            return await self.app(scope, receive, send)
+        headers = {k.decode("latin-1").lower(): v.decode("latin-1") for k, v in scope.get("headers", [])}
+        path, method = scope.get("path", ""), scope.get("method", "GET")
+        scheme = scope.get("scheme", "http").replace("ws", "http")
+        host = headers.get("host", "")
+        websocket = scope["type"] == "websocket"
+
+        if host_name(host) not in allowed_hosts():
+            return await self.refuse(scope, receive, send, 400, "unknown host")
+        origin = headers.get("origin")
+        if (websocket or method in UNSAFE_METHODS) and origin is not None and origin != f"{scheme}://{host}":
+            return await self.refuse(scope, receive, send, 403, "request from another website refused")
+
+        extra = security_headers(host, scheme)
+        if is_public(path):
+            return await self.app(scope, receive, self.with_headers(send, extra))
+
+        user = await run_in_threadpool(lookup_user, cookies_of(headers).get(SESSION_COOKIE))
+        if user is None:
+            if websocket:
+                return await send({"type": "websocket.close", "code": 4401})
+            if path.startswith(("/api/", "/health")) or method != "GET":
+                return await self.refuse(scope, receive, send, 401, "log in first")
+            return await self.redirect(send, "/login", extra)
+        if method in UNSAFE_METHODS and not secrets.compare_digest(headers.get(CSRF_HEADER, ""), user["csrf"]):
+            return await self.refuse(scope, receive, send, 403, "missing or wrong CSRF token; reload the page")
+        scope.setdefault("state", {})["user"] = user
+        await self.app(scope, receive, self.with_headers(send, extra))
+
+    @staticmethod
+    def with_headers(send, extra):
+        async def sender(message):
+            if message["type"] == "http.response.start":
+                names = {name.lower() for name, _ in message.get("headers", [])}
+                message["headers"] = list(message.get("headers", [])) + [h for h in extra if h[0] not in names]
+            await send(message)
+        return sender
+
+    @staticmethod
+    async def refuse(scope, receive, send, status, message):
+        if scope["type"] == "websocket":
+            return await send({"type": "websocket.close", "code": 4400 + (status % 100)})
+        body = json.dumps({"ok": False, "error": message}).encode()
+        await send({"type": "http.response.start", "status": status,
+                    "headers": [(b"content-type", b"application/json"), (b"content-length", str(len(body)).encode())]})
+        await send({"type": "http.response.body", "body": body})
+
+    @staticmethod
+    async def redirect(send, location, extra):
+        await send({"type": "http.response.start", "status": 303,
+                    "headers": [(b"location", location.encode()), (b"content-length", b"0")] + extra})
+        await send({"type": "http.response.body", "body": b""})

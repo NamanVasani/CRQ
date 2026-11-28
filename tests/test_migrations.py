@@ -317,3 +317,18 @@ def test_migration_0011_snapshot_table_refuses_update_and_delete(tmp_path):
     assert row_counts(url) == {"assets": 11, "cve_intel": 5}
     command.upgrade(alembic_config(url), "head")
     assert not schema_differences(url)
+
+
+def test_migration_0012_creates_and_drops_the_account_tables(tmp_path):
+    """S7-T1: new, empty users and user_sessions tables; the downgrade removes them and keeps the data."""
+    url = sqlite_url(tmp_path)
+    make_demo_database(url)
+    run_migrations(url)
+    assert table_rows(url, "SELECT COUNT(*) FROM users") == [(0,)]
+    assert table_rows(url, "SELECT COUNT(*) FROM user_sessions") == [(0,)]
+    command.downgrade(alembic_config(url), "0011")
+    tables = inspect(create_engine(url, poolclass=pool.NullPool)).get_table_names()
+    assert "users" not in tables and "user_sessions" not in tables
+    assert row_counts(url) == {"assets": 11, "cve_intel": 5}
+    command.upgrade(alembic_config(url), "head")
+    assert not schema_differences(url)
