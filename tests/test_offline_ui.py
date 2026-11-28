@@ -10,7 +10,8 @@ PAGE_FILES = [WEB_DIR / "index.html", WEB_DIR / "static" / "css" / "crq.css", WE
               WEB_DIR / "static" / "js" / "scenarios.js", WEB_DIR / "static" / "js" / "controls.js",
               WEB_DIR / "static" / "js" / "assessments.js", WEB_DIR / "static" / "js" / "tornado.js",
               WEB_DIR / "static" / "js" / "explain.js", WEB_DIR / "login.html", WEB_DIR / "static" / "js" / "login.js",
-              WEB_DIR / "static" / "js" / "auth.js", WEB_DIR / "static" / "js" / "orgs.js"]
+              WEB_DIR / "static" / "js" / "auth.js", WEB_DIR / "static" / "js" / "orgs.js",
+              WEB_DIR / "static" / "js" / "planner.js"]
 
 
 def test_offline_page_files_load_nothing_from_the_internet():
@@ -22,7 +23,7 @@ def test_offline_every_local_file_the_page_uses_exists():
     page = (WEB_DIR / "index.html").read_text()
     used = re.findall(r'(?:src|href)="(/static/[^"]+)"', page)
     assert sorted(used) == ["/static/css/crq.css", "/static/js/assessments.js", "/static/js/auth.js", "/static/js/controls.js", "/static/js/dashboard.js", "/static/js/explain.js", "/static/js/findings.js", "/static/js/inventory.js",
-                            "/static/js/orgs.js", "/static/js/scenarios.js", "/static/js/tornado.js", "/static/vendor/chart.umd.js"]
+                            "/static/js/orgs.js", "/static/js/planner.js", "/static/js/scenarios.js", "/static/js/tornado.js", "/static/vendor/chart.umd.js"]
     for url in used:
         assert (WEB_DIR / url.removeprefix("/")).is_file()
     login = re.findall(r'(?:src|href)="(/static/[^"]+)"', (WEB_DIR / "login.html").read_text())

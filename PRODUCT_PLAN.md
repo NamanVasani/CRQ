@@ -392,7 +392,7 @@ Time assumes about 20 hours a week.
   *Done when:* auth tests pass and pages/API/WebSocket reject logged-out users. 🛠
 - [x] **S7-T2 · Add organizations and roles** (owner / analyst / viewer). Every query is scoped to the user's organization.
   *Done when:* a test proves org A can never see org B's data. 🛠
-- [ ] **S7-T3 · Build the budget planner:** add fix options (cost ₹ + which findings/controls they address), enter a budget, and get the best set plus "₹ spent → ₹ risk reduced".
+- [x] **S7-T3 · Build the budget planner:** add fix options (cost ₹ + which findings/controls they address), enter a budget, and get the best set plus "₹ spent → ₹ risk reduced".
   *Done when:* the optimiser matches brute force on small cases, and results are shown with assumptions. 🧪🛠
 - [ ] **S7-T4 · Write the report:** a print-ready page (summary, top risks, fix plan, unknowns, assumptions, data dates), saved as PDF from the browser.
   *Done when:* the PDF looks right on A4 and includes the "not assessed" section. 🛠

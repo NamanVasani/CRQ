@@ -23,6 +23,7 @@ def test_public_api_paths():
         "/api/inventory/software/{asset_id}/{software_id}", "/api/inventory/template.csv", "/api/invites/accept", "/api/jobs",
         "/api/orgs", "/api/orgs/current", "/api/orgs/current/invites", "/api/orgs/current/invites/{invite_id}",
         "/api/orgs/current/members", "/api/orgs/current/members/{user_id}", "/api/orgs/switch",
+        "/api/planner/options", "/api/planner/plan",
         "/api/risk/controls", "/api/risk/explain", "/api/risk/lambda-rule", "/api/risk/lambda/{asset_id}", "/api/risk/scenarios", "/api/risk/scenarios/{key}",
         "/health", "/health/feeds", "/health/live", "/health/ready",
     ]

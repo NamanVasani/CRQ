@@ -285,3 +285,6 @@ footer { color: var(--faint); font-size: 12.5px; text-align: center; padding-top
 .login-form label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
 .login-form input { padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; }
 .user-box { display: inline-flex; align-items: center; gap: 8px; }
+
+/* S7-T3: budget planner choices */
+.plan-choices { display: grid; gap: 4px; padding: 8px 0; max-height: 220px; overflow: auto; }
