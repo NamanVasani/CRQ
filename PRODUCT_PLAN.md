@@ -396,7 +396,7 @@ Time assumes about 20 hours a week.
   *Done when:* the optimiser matches brute force on small cases, and results are shown with assumptions. 🧪🛠
 - [x] **S7-T4 · Write the report:** a print-ready page (summary, top risks, fix plan, unknowns, assumptions, data dates), saved as PDF from the browser.
   *Done when:* the PDF looks right on A4 and includes the "not assessed" section. 🛠
-- [ ] **S7-T5 · Add assessment comparison:** "this month vs last month" and "before vs after the fix plan".
+- [x] **S7-T5 · Add assessment comparison:** "this month vs last month" and "before vs after the fix plan".
   *Done when:* the comparison view shows ₹ change per asset. 📊
 - [ ] **S7-T6 · Add exports:** CSV and JSON of findings and results.
   *Done when:* the exports re-import cleanly in tests. 🛠

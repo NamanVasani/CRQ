@@ -52,14 +52,54 @@
     }
   }
 
+  function fillCompare(list) {
+    const form = q('#compare-form');
+    for (const [name, pick] of [['old', 1], ['new', 0]]) {
+      const select = form.elements[name];
+      select.replaceChildren(...list.map(item => {
+        const option = make('option', '', `#${item.id} · ${new Date(item.created_at).toLocaleDateString()}`);
+        option.value = item.id;
+        return option;
+      }));
+      if (list[pick]) select.value = list[pick].id;   // default: the newest snapshot vs the one before it
+    }
+    form.hidden = list.length < 2;
+  }
+
+  function showCompare(result) {
+    const signed = value => `${value > 0 ? '+' : ''}${inr.format(value)}`;
+    q('#compare-result').hidden = false;
+    q('#compare-headline').textContent = result.headline;
+    q('#compare-split').textContent = `Software weaknesses (CVE): ${signed(result.cve.change)} · other risks: ${signed(result.other.change)}`;
+    const body = q('#compare-rows');
+    body.replaceChildren();
+    for (const row of result.assets) {
+      const tr = make('tr');
+      const change = make('td', `num ${row.change > 0 ? 'is-up' : row.change < 0 ? 'is-down' : ''}`, signed(row.change));
+      tr.append(make('td', '', row.status === 'in both' ? row.name : `${row.name} (${row.status})`),
+        make('td', 'num', inr.format(row.before)), make('td', 'num', inr.format(row.after)), change,
+        make('td', 'hint', row.reasons.join(' · ')));
+      body.append(tr);
+    }
+    q('#compare-notes').replaceChildren(...result.notes.map(note => make('li', '', note)));
+  }
+
   async function load() {
     try {
-      render((await (await fetch('/api/assessments')).json()).assessments);
+      const list = (await (await fetch('/api/assessments')).json()).assessments;
+      render(list);
+      fillCompare(list);
     } catch (error) { /* the rest of the page still works */ }
   }
 
   document.addEventListener('DOMContentLoaded', () => {
     load();
+    q('#compare-form').addEventListener('submit', async event => {
+      event.preventDefault();
+      const form = event.target;
+      const response = await fetch(`/api/assessments/compare?old=${form.elements.old.value}&new=${form.elements.new.value}`);
+      if (response.ok) showCompare(await response.json());
+    });
     q('#save-assessment').addEventListener('click', async () => {
       const message = q('#assessment-message');
       message.textContent = 'Saving…';

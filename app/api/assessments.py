@@ -4,6 +4,7 @@ POST /api/assessments            {"seed": 1, "iterations": 10000 or 100000} (bot
 GET  /api/assessments            newest first (summary only)
 GET  /api/assessments/{id}       one snapshot with all its inputs and results
 GET  /api/assessments/{id}/verify  re-runs it from its own stored inputs: same numbers?
+GET  /api/assessments/compare?old=1&new=2  ₹ change per asset between two snapshots, and why (S7-T5)
 There is no PUT or DELETE: snapshots are never changed.
 S7-T2: only the user's own organisation's snapshots; saving one needs the analyst or owner role.
 """
@@ -36,6 +37,18 @@ def assessments(request: Request):
     scope = need(request)
     with Session(engine) as db:
         return {"assessments": snapshot.list_snapshots(db, scope.org_id)}
+
+
+@router.get("/compare")
+def compare_assessments(request: Request, old: int, new: int):
+    """S7-T5: "this month vs last month". Both snapshots must belong to the user's org."""
+    from app.risk.compare import compare
+    scope = need(request)
+    with Session(engine) as db:
+        rows = [snapshot.get_snapshot(db, scope.org_id, number) for number in (old, new)]
+        if None in rows:
+            return JSONResponse({"error": "assessment not found"}, status_code=404)
+        return compare(*rows)
 
 
 @router.get("/{assessment_id}")
