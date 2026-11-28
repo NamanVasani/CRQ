@@ -18,6 +18,7 @@
   <script src="/static/js/assessments.js" defer></script>
   <script src="/static/js/tornado.js" defer></script>
   <script src="/static/js/orgs.js" defer></script>
+  <script src="/static/js/planner.js" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -147,6 +148,45 @@
         </table>
       </div>
       <div id="assessment-message" class="import-result" aria-live="polite"></div>
+    </section>
+
+    <section class="card" id="planner" aria-label="Budget planner">
+      <div class="card-head"><h2>Budget planner: what should I fix first?</h2><p>Best set of fixes within your budget</p></div>
+      <p class="hint findings-hint">Add fix options (your cost estimate in ₹ and what each one fixes), enter a budget, and CRQ picks the set that
+        lowers the expected loss most. Before and after use the same random numbers, so the comparison is fair.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Fix option</th><th class="num">Cost</th><th>What it fixes</th><th></th></tr></thead>
+          <tbody id="plan-options"></tbody>
+        </table>
+      </div>
+      <form id="plan-option-form" class="asset-form">
+        <div class="form-grid">
+          <label>Fix option name <input name="name" maxlength="120" required placeholder="e.g. Patch Log4j on the portal"></label>
+          <label>Cost ₹ <input name="cost_inr" inputmode="numeric" required placeholder="e.g. 40,000"></label>
+        </div>
+        <details><summary>CVEs it fixes</summary><div id="plan-cve-choices" class="plan-choices"></div></details>
+        <details><summary>Controls it adds</summary><div id="plan-control-choices" class="plan-choices"></div></details>
+        <div class="form-actions"><button type="submit" class="button">+ Add fix option</button></div>
+      </form>
+      <form id="plan-form" class="inv-toolbar">
+        <label>Budget ₹ <input name="budget" inputmode="numeric" required placeholder="e.g. 2,00,000"></label>
+        <button type="submit" class="button button-primary">Find the best plan</button>
+      </form>
+      <div id="plan-message" class="import-result" aria-live="polite"></div>
+      <div id="plan-result" hidden>
+        <p id="plan-headline" class="kpi-sub"></p>
+        <p id="plan-numbers" class="hint"></p>
+        <h3 class="sub-head">Chosen fixes</h3>
+        <ul id="plan-chosen"></ul>
+        <h3 class="sub-head">Before → after, per asset</h3>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Asset</th><th class="num">Before / year</th><th class="num">After / year</th><th class="num">Change</th></tr></thead>
+          <tbody id="plan-assets"></tbody>
+        </table></div>
+        <h3 class="sub-head">Assumptions</h3>
+        <ul id="plan-assumptions" class="hint"></ul>
+      </div>
     </section>
 
     <section class="card" id="sensitivity" aria-label="Which input matters most">

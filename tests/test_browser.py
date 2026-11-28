@@ -408,3 +408,25 @@ def test_browser_isolation_owner_sees_people_and_makes_an_invite(server, page):
     expect(viewer.locator("#user-role")).to_have_text("viewer")
     expect(viewer.locator("#people")).to_be_hidden()
     expect(viewer.locator("#inventory-rows tr")).to_have_count(11)   # same org: same data, read only
+
+
+def test_browser_planner_picks_fixes_within_the_budget(server, page):
+    """S7-T3: add two fix options, enter a budget, see "Spend ₹… → reduce expected loss by ₹…" and the assumptions."""
+    expect = playwright_api.expect
+    page.goto(server)
+    form = page.locator("#plan-option-form")
+    for name, cost, label in (("Patch Log4j on the portal", "40,000", "CVE-2021-44228 on Logistics Customer Portal"),
+                              ("Patch the VPN", "60,000", "CVE-2023-4966 on")):
+        form.locator("[name=name]").fill(name)
+        form.locator("[name=cost_inr]").fill(cost)
+        form.locator("summary", has_text="CVEs it fixes").click()
+        form.get_by_label(label).check()
+        form.locator("button[type=submit]").click()
+        expect(page.locator("#plan-options")).to_contain_text(name)
+        form.locator("summary", has_text="CVEs it fixes").click()
+    page.locator("#plan-form [name=budget]").fill("50,000")
+    page.locator("#plan-form button[type=submit]").click()
+    expect(page.locator("#plan-headline")).to_contain_text("→ reduce expected loss by ₹")
+    expect(page.locator("#plan-chosen li")).to_have_count(1)
+    expect(page.locator("#plan-assumptions")).to_contain_text("same random numbers")
+    expect(page.locator("#plan-assets tr")).to_have_count(1)
