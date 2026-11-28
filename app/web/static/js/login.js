@@ -24,6 +24,9 @@
     q('#signup-button').addEventListener('click', () => {
       if (q('#login-form').reportValidity()) send('/api/auth/signup');
     });
+    // Ready: the buttons start disabled so a click before this script runs can't submit the form natively.
+    q('#login-button').disabled = false;
+    q('#signup-button').disabled = false;
     try {
       const status = await (await fetch('/api/auth/status')).json();
       q('#signup-hint').hidden = !status.signup_open;

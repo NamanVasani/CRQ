@@ -36,7 +36,7 @@ Same as before. Security tasks (T1, T2) get **extra tests**, because a mistake t
 | S7-T1 | Accounts (sign up, log in, security) | Claude builds · you check | ✅ built (⏳ your check) |
 | S7-T2 | Organisations and roles | Claude builds · you check | ✅ built (⏳ your check) |
 | S7-T3 | Budget planner | Claude builds · you check | ✅ built (⏳ your check) |
-| S7-T4 | Print-ready report (PDF) | Claude builds · you check | ⬜ |
+| S7-T4 | Print-ready report (PDF) | Claude builds · you check | ✅ built (⏳ your check) |
 | S7-T5 | Compare assessments | Claude builds · you check | ⬜ |
 | S7-T6 | CSV and JSON exports | Claude builds · you check | ⬜ |
 | S7-T7 | Backup and restore | Claude builds · you check | ⬜ |

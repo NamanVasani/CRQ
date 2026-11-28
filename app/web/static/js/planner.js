@@ -118,6 +118,7 @@
       const result = await (await fetch(`/api/planner/plan?budget=${encodeURIComponent(event.target.budget.value)}`)).json();
       q('#plan-message').textContent = result.ok ? '' : (result.errors || [result.detail]).join(' · ');
       if (result.ok) showPlan(result);
+      q('#plan-report').href = `/report?budget=${encodeURIComponent(event.target.budget.value)}`;
     });
   });
 })();

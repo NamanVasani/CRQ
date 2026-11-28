@@ -217,3 +217,10 @@ def test_auth_security_headers(logged_in):
 
 def test_auth_broken_cookie_header_counts_as_logged_out(client):
     assert client.get("/api/dashboard", headers={"cookie": 'crq_session="\\x00'}).status == 401
+
+
+def test_auth_login_form_never_puts_the_password_in_a_url():
+    """The form posts (never GET), and its buttons only work once login.js has loaded (S7-T4 flaky-test finding)."""
+    from app.config import WEB_DIR
+    page = (WEB_DIR / "login.html").read_text()
+    assert 'method="post"' in page and 'id="login-button" class="button button-primary" disabled' in page
