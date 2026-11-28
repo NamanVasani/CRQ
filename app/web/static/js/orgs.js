@@ -64,12 +64,22 @@
     }
   }
 
+  async function loadBackups() {
+    const data = await (await fetch('/api/backups')).json();
+    q('#backup-list').replaceChildren(...(data.backups || []).map(item => {
+      const drill = item.last_drill ? `restore drill ${item.last_drill.ok ? 'OK ✓' : 'FAILED'}` : 'never drilled';
+      return make('li', '', `${item.file} · ${(item.size_bytes / 1024).toFixed(0)} KB · ${drill}`);
+    }));
+  }
+
   document.addEventListener('crq:me', event => {
     const me = event.detail;
     renderSwitch(me);
     const owner = me.org && me.org.role === 'owner';
     q('#people').hidden = !owner;
     if (owner) loadMembers();
+    q('#backup-box').hidden = !(owner && me.org.id === 1);   // backups hold every org: installation owner only
+    if (owner && me.org.id === 1) loadBackups();
   });
 
   document.addEventListener('DOMContentLoaded', () => {
@@ -82,6 +92,12 @@
       const role = event.target.role.value;
       const result = await (await fetch('/api/orgs/current/invites', json('POST', { role }))).json();
       say(result.ok ? `Invite code for a ${role}: ${result.code} (${result.note})` : problems(result));
+    });
+    q('#make-backup').addEventListener('click', async () => {
+      say('Making a backup and restoring it on a copy…');
+      const result = await (await fetch('/api/backups', { method: 'POST' })).json();
+      say(result.ok ? `Backup ${result.file} made; restore drill passed (${result.drill.tables} tables match).` : problems(result));
+      loadBackups();
     });
     q('#new-org-form').addEventListener('submit', async event => {
       event.preventDefault();

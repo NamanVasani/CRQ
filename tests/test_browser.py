@@ -464,3 +464,13 @@ def test_browser_compare_two_snapshots_shows_change_per_asset(server, page):
     expect(page.locator("#compare-rows tr")).to_have_count(11)
     expect(page.locator("#compare-rows tr").first.locator("td.is-down")).to_be_visible()
     expect(page.locator("#compare-notes")).to_contain_text("protections (controls) changed")
+
+
+def test_browser_backup_made_and_drilled_from_the_screen(server, page):
+    """S7-T7: the installation owner makes a backup; it is restored on a copy and listed as drilled."""
+    expect = playwright_api.expect
+    page.goto(server)
+    page.click("#make-backup")
+    expect(page.locator("#people-message")).to_contain_text("restore drill passed")
+    expect(page.locator("#backup-list li")).to_have_count(1)
+    expect(page.locator("#backup-list")).to_contain_text("restore drill OK ✓")
