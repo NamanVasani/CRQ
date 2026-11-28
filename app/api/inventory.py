@@ -1,6 +1,9 @@
 """Inventory API (S2): list, add, edit and delete assets (S2-T3); CSV template and import (S2-T2);
 guided questionnaire (S2-T4); data-quality panel (S2-T5); software table and catalogue (S2-T6).
 
+S7-T2: every route reads and changes only the logged-in user's organisation; changes need the
+analyst or owner role (viewers read only).
+
 POST /api/inventory/import takes the CSV file as the raw request body (the browser sends the
 file directly), with ?filename=… so only .csv files are accepted. The body is read in pieces and
 refused as soon as it passes the size limit.
@@ -9,6 +12,7 @@ from fastapi import APIRouter, Body, Request
 from fastapi.responses import JSONResponse, Response
 from sqlalchemy.orm import Session
 
+from app.auth.scope import need
 from app.db.session import engine
 from app.inventory import catalogue, csv_import, editing, questionnaire, software_rows
 from app.inventory.quality import inventory_quality
@@ -30,6 +34,7 @@ def refused(message, status):
 
 @router.post("/import")
 async def import_inventory(request: Request, filename: str = ""):
+    scope = need(request, "analyst")
     if not filename.lower().endswith(".csv"):
         return refused("only .csv files can be imported", 415)
     raw = bytearray()
@@ -38,22 +43,23 @@ async def import_inventory(request: Request, filename: str = ""):
         if len(raw) > csv_import.MAX_BYTES:
             return refused(f"file is bigger than {csv_import.MAX_BYTES // 1_000_000} MB", 413)
     with Session(engine) as db:
-        result = csv_import.import_csv(db, bytes(raw))
+        result = csv_import.import_csv(db, scope.org_id, bytes(raw))
         if result["ok"]:
             recalculate_risk(db)
     return JSONResponse(result, status_code=200 if result["ok"] else 422)
 
 
 @router.get("")
-def inventory_list():
+def inventory_list(request: Request):
+    scope = need(request)
     with Session(engine) as db:
-        return {"assets": editing.list_inventory(db)}
+        return {"assets": editing.list_inventory(db, scope.org_id)}
 
 
-def saved(db, data, asset_id=None):
+def saved(db, scope, data, asset_id=None):
     if not isinstance(data, dict):
         return JSONResponse({"ok": False, "errors": ["send one asset as a JSON object"], "warnings": []}, status_code=422)
-    asset, errors, warnings = editing.save_asset(db, data, asset_id)
+    asset, errors, warnings = editing.save_asset(db, scope.org_id, data, asset_id)
     if errors:
         status = 404 if errors == ["asset not found"] else 422
         return JSONResponse({"ok": False, "errors": errors, "warnings": warnings}, status_code=status)
@@ -62,21 +68,24 @@ def saved(db, data, asset_id=None):
 
 
 @router.post("/assets")
-def add_asset(data: dict = Body(...)):
+def add_asset(request: Request, data: dict = Body(...)):
+    scope = need(request, "analyst")
     with Session(engine) as db:
-        return saved(db, data)
+        return saved(db, scope, data)
 
 
 @router.put("/assets/{asset_id}")
-def edit_asset(asset_id: str, data: dict = Body(...)):
+def edit_asset(request: Request, asset_id: str, data: dict = Body(...)):
+    scope = need(request, "analyst")
     with Session(engine) as db:
-        return saved(db, data, asset_id)
+        return saved(db, scope, data, asset_id)
 
 
 @router.delete("/assets/{asset_id}")
-def remove_asset(asset_id: str):
+def remove_asset(request: Request, asset_id: str):
+    scope = need(request, "analyst")
     with Session(engine) as db:
-        if not editing.delete_asset(db, asset_id):
+        if not editing.delete_asset(db, scope.org_id, asset_id):
             return JSONResponse({"ok": False, "errors": ["asset not found"]}, status_code=404)
         recalculate_risk(db)
     return {"ok": True}
@@ -88,40 +97,45 @@ def questionnaire_questions():
 
 
 @router.post("/questionnaire")
-def questionnaire_answers(answers: dict = Body(...)):
+def questionnaire_answers(request: Request, answers: dict = Body(...)):
+    scope = need(request, "analyst")
     with Session(engine) as db:
-        result = questionnaire.answer_question(db, answers)
+        result = questionnaire.answer_question(db, scope.org_id, answers)
         if result["created"]:
             recalculate_risk(db)
     return JSONResponse(result, status_code=200 if result["ok"] else 422)
 
 
 @router.get("/quality")
-def quality():
+def quality(request: Request):
+    scope = need(request)
     with Session(engine) as db:
-        return inventory_quality(db)
+        return inventory_quality(db, scope.org_id)
 
 
 # ---------- software table (S2-T6) ----------
 @router.get("/software")
-def software_list(q: str = "", asset_id: str = ""):
+def software_list(request: Request, q: str = "", asset_id: str = ""):
+    scope = need(request)
     with Session(engine) as db:
-        return {"rows": software_rows.list_rows(db, q, asset_id or None)}
+        return {"rows": software_rows.list_rows(db, scope.org_id, q, asset_id or None)}
 
 
 @router.post("/software")
-def software_add(rows: list = Body(...)):
+def software_add(request: Request, rows: list = Body(...)):
+    scope = need(request, "analyst")
     with Session(engine) as db:
-        ok, errors, warnings, added = software_rows.add_rows(db, rows)
+        ok, errors, warnings, added = software_rows.add_rows(db, scope.org_id, rows)
         if ok:
             recalculate_risk(db)
     return JSONResponse({"ok": ok, "added": added, "errors": errors, "warnings": warnings}, status_code=201 if ok else 422)
 
 
 @router.put("/software/{asset_id}/{software_id}")
-def software_edit(asset_id: str, software_id: int, data: dict = Body(...)):
+def software_edit(request: Request, asset_id: str, software_id: int, data: dict = Body(...)):
+    scope = need(request, "analyst")
     with Session(engine) as db:
-        row, errors, warnings = software_rows.edit_row(db, asset_id, software_id, data)
+        row, errors, warnings = software_rows.edit_row(db, scope.org_id, asset_id, software_id, data)
         if errors:
             status = 404 if errors == ["software row not found"] else 422
             return JSONResponse({"ok": False, "errors": errors, "warnings": warnings}, status_code=status)
@@ -130,24 +144,27 @@ def software_edit(asset_id: str, software_id: int, data: dict = Body(...)):
 
 
 @router.delete("/software/{asset_id}/{software_id}")
-def software_delete(asset_id: str, software_id: int):
+def software_delete(request: Request, asset_id: str, software_id: int):
+    scope = need(request, "analyst")
     with Session(engine) as db:
-        if not software_rows.delete_row(db, asset_id, software_id):
+        if not software_rows.delete_row(db, scope.org_id, asset_id, software_id):
             return JSONResponse({"ok": False, "errors": ["software row not found"]}, status_code=404)
         recalculate_risk(db)
     return {"ok": True}
 
 
 @router.get("/catalogue")
-def catalogue_search(q: str = ""):
+def catalogue_search(request: Request, q: str = ""):
+    scope = need(request)
     with Session(engine) as db:
-        return {"products": catalogue.search(db, q[:100])}
+        return {"products": catalogue.search(db, scope.org_id, q[:100])}
 
 
 @router.get("/catalogue/{entry_id}/versions")
-def catalogue_versions(entry_id: str):
+def catalogue_versions(request: Request, entry_id: str):
+    scope = need(request)
     with Session(engine) as db:
-        found = catalogue.versions(db, entry_id)
+        found = catalogue.versions(db, scope.org_id, entry_id)
     if found is None:
         return JSONResponse({"ok": False, "errors": ["product not in the catalogue"]}, status_code=404)
     return {"versions": found}

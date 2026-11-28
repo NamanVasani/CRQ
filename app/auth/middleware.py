@@ -7,7 +7,7 @@ For every request, in this order:
 3. Public paths (the login page, log-in / sign-up calls, static files, /health/live, /health/ready)
    pass without an account. Everything else needs a valid session cookie:
    pages redirect to /login; API and /health calls get 401; the WebSocket is closed (code 4401).
-4. A request that changes data (POST / PUT / PATCH / DELETE) must send the session's CSRF token in
+4. A request that changes data (S7-T2: viewers can't, except their own session / orgs / invites) (POST / PUT / PATCH / DELETE) must send the session's CSRF token in
    the X-CSRF-Token header. The page's own script (static/js/auth.js) adds it; another website can't
    read it, so it can't forge one.
 5. Security headers on every answer (no framing, no MIME sniffing, a strict Content-Security-Policy).
@@ -31,6 +31,9 @@ CSRF_HEADER = "x-csrf-token"
 UNSAFE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
 PUBLIC_PATHS = {"/login", "/api/auth/login", "/api/auth/signup", "/api/auth/status", "/health/live", "/health/ready"}
 PUBLIC_PREFIXES = ("/static/",)
+# S7-T2: changes any logged-in person may make (their own session, orgs and invites). Every other change
+# needs the analyst or owner role; viewers are refused here already, before the route even reads the body.
+VIEWER_CHANGES = {"/api/auth/logout", "/api/orgs", "/api/orgs/switch", "/api/invites/accept"}
 
 
 def allowed_hosts():
@@ -107,6 +110,8 @@ class AuthMiddleware:
             return await self.redirect(send, "/login", extra)
         if method in UNSAFE_METHODS and not secrets.compare_digest(headers.get(CSRF_HEADER, ""), user["csrf"]):
             return await self.refuse(scope, receive, send, 403, "missing or wrong CSRF token; reload the page")
+        if method in UNSAFE_METHODS and path not in VIEWER_CHANGES and user.get("role") not in ("analyst", "owner"):
+            return await self.refuse(scope, receive, send, 403, f"your role ({user.get('role') or 'none'}) can't change data")
         scope.setdefault("state", {})["user"] = user
         await self.app(scope, receive, self.with_headers(send, extra))
 

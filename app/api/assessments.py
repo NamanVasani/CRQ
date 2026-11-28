@@ -5,13 +5,14 @@ GET  /api/assessments            newest first (summary only)
 GET  /api/assessments/{id}       one snapshot with all its inputs and results
 GET  /api/assessments/{id}/verify  re-runs it from its own stored inputs: same numbers?
 There is no PUT or DELETE: snapshots are never changed.
+S7-T2: only the user's own organisation's snapshots; saving one needs the analyst or owner role.
 """
-from fastapi import APIRouter, Body
+from fastapi import APIRouter, Body, Request
 from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
+from app.auth.scope import need
 from app.config import ITERATIONS
-from app.db.models import Assessment
 from app.db.session import engine
 from app.risk import snapshot
 
@@ -19,33 +20,37 @@ router = APIRouter(prefix="/api/assessments")
 
 
 @router.post("")
-def create_assessment(data: dict = Body(default={})):
+def create_assessment(request: Request, data: dict = Body(default={})):
+    scope = need(request, "analyst")
     data = data if isinstance(data, dict) else {}
     seed, iterations = data.get("seed", snapshot.DEFAULT_SEED), data.get("iterations", ITERATIONS)
     errors = snapshot.check_options(seed, iterations)
     if errors:
         return JSONResponse({"ok": False, "errors": errors}, status_code=422)
     with Session(engine) as db:
-        return JSONResponse({"ok": True, **snapshot.save_snapshot(db, seed, iterations)}, status_code=201)
+        return JSONResponse({"ok": True, **snapshot.save_snapshot(db, scope.org_id, seed, iterations)}, status_code=201)
 
 
 @router.get("")
-def assessments():
+def assessments(request: Request):
+    scope = need(request)
     with Session(engine) as db:
-        return {"assessments": snapshot.list_snapshots(db)}
+        return {"assessments": snapshot.list_snapshots(db, scope.org_id)}
 
 
 @router.get("/{assessment_id}")
-def assessment(assessment_id: int):
+def assessment(request: Request, assessment_id: int):
+    scope = need(request)
     with Session(engine) as db:
-        row = db.get(Assessment, assessment_id)
+        row = snapshot.get_snapshot(db, scope.org_id, assessment_id)
         return snapshot.snapshot_view(row, full=True) if row else JSONResponse({"error": "assessment not found"}, status_code=404)
 
 
 @router.get("/{assessment_id}/verify")
-def verify(assessment_id: int):
+def verify(request: Request, assessment_id: int):
+    scope = need(request)
     with Session(engine) as db:
-        row = db.get(Assessment, assessment_id)
+        row = snapshot.get_snapshot(db, scope.org_id, assessment_id)
         if row is None:
             return JSONResponse({"error": "assessment not found"}, status_code=404)
         same_model = row.model_version == snapshot.MODEL_VERSION

@@ -93,7 +93,8 @@ def test_auth_login_logout_and_same_message_for_unknown_email(logged_in):
     assert wrong_password.status == unknown_email.status == 401
     assert wrong_password.json() == unknown_email.json() == {"ok": False, "errors": ["e-mail or password is wrong"]}
     assert other.login(EMAIL.upper(), PASSWORD).status == 200   # e-mail is not case sensitive
-    assert other.get("/api/auth/me").json() == {"ok": True, "email": EMAIL}
+    me = other.get("/api/auth/me").json()
+    assert me["email"] == EMAIL and me["org"]["role"] == "owner"
     old_cookie = other.cookies["crq_session"]
     assert other.post("/api/auth/logout").status == 200
     assert "crq_session" not in other.cookies

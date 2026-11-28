@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session
 from app import mlscore
 from app.clock import utcnow
 from app.config import DATA_MODE, ITERATIONS, NEW_FLAG_SECONDS
-from app.db.models import Asset, CVEIntel, FeedStatus, asset_cves, software_view
+from app.db.models import Asset, CVEIntel, FeedStatus, Org, asset_cves, software_view
 from app.db.session import engine
 from app.intel.adapters import cache_dates
 from app.intel.feeds import collect_live_intel
@@ -78,9 +78,9 @@ def refresh_risk():
     return [message for source in FEED_SOURCES for message in errors.get(source, [])]
 
 
-def load_controls(db):
-    """{target: factors} from the controls questionnaire (S4-T3); "cve" applies to every asset's λ."""
-    return control_factors(read_settings(db, CONTROLS_PREFIX))
+def load_controls(db, org_id):
+    """{target: factors} from one org's controls questionnaire (S4-T3); "cve" applies to every asset's λ."""
+    return control_factors(read_settings(db, org_id, CONTROLS_PREFIX))
 
 
 def recalculate_risk(db, now=None):
@@ -88,13 +88,16 @@ def recalculate_risk(db, now=None):
 
     Used after a refresh and after inventory changes (S2), so new or edited assets get numbers at once.
     Findings are rebuilt first (S3-T6), so an edited version changes its labels at once too.
+    S7-T2: each asset uses the controls of its own organisation.
     """
     now = now or utcnow()
     build_findings(db)   # S3-T6: labels from the stored ranges first; the risk then counts affected/possibly
     intel = mlscore.for_lambda({row.cve_id: row for row in db.scalars(select(CVEIntel)).all()})
-    controls = load_controls(db).get("cve")
+    controls_by_org = {}
     for asset in db.scalars(select(Asset)).all():
-        result = quantify_risk(asset, intel, controls=controls)
+        if asset.org_id not in controls_by_org:
+            controls_by_org[asset.org_id] = load_controls(db, asset.org_id).get("cve")
+        result = quantify_risk(asset, intel, controls=controls_by_org[asset.org_id])
         asset.ale, asset.p50, asset.p95 = result["ale"], result["p50"], result["p95"]
         asset.tef, asset.vulnerability, asset.lef = result["tef"], result["vulnerability"], result["lef"]
         asset.exceedance_curve = json.dumps(result["curve"])
@@ -132,19 +135,21 @@ def asset_annual_losses(row, intel, controls=None):
     return annual_loss * simulated.get("scale", 1.0)
 
 
-def dashboard_payload():
+def dashboard_payload(org_id):
+    """Everything the dashboard shows, for ONE organisation (S7-T2): only its assets, settings and name."""
     fresh_after = datetime.now(timezone.utc) - timedelta(seconds=NEW_FLAG_SECONDS)
     with Session(engine) as db:
+        org = db.get(Org, org_id)
         intel = {row.cve_id: row for row in db.scalars(select(CVEIntel)).all()}
         intel.update(demo_overlay["intel"])
-        rows = [(row, asset_view(row)) for row in db.scalars(select(Asset)).all()]
+        rows = [(row, asset_view(row)) for row in db.scalars(select(Asset).where(Asset.org_id == org_id)).all()]
         rows.sort(key=lambda pair: pair[1]["ale"], reverse=True)
-        controls = load_controls(db)
+        controls = load_controls(db, org_id)
         lambda_intel = mlscore.for_lambda(intel)   # S6-T7: the same dict unless the optional λ input is on
         yearly = {row.id: asset_annual_losses(row, lambda_intel, controls.get("cve")) for row, _ in rows}
         portfolio = portfolio_summary(list(yearly.values()))
         feeds = feed_freshness(db)
-        scenarios = scenario_results(read_settings(db, SCENARIO_PREFIX), controls)   # S4-T2 apart from CVE risk; S4-T3 controls
+        scenarios = scenario_results(read_settings(db, org_id, SCENARIO_PREFIX), controls)   # S4-T2 apart from CVE risk; S4-T3 controls
         from app.services.refresh import last_refresh   # imported here: refresh imports this module
         latest_job = last_refresh(db)
         assets = []
@@ -178,7 +183,8 @@ def dashboard_payload():
             threats.extend({"asset_id": row.id, "asset_name": row.name, **flag} for flag in flags)
     threats.sort(key=lambda threat: threat["timestamp"], reverse=True)
     return {
-        "company": "Evergreen Infotech Solutions",
+        "company": org.name if org else "",
+        "org_id": org_id,
         "data_mode": DATA_MODE,
         "aggregate_ale": round(sum(asset["ale"] for asset in assets), 2),
         "aggregate_ale_error": portfolio["ale_error"],   # S4-T5: ± from randomness (95%)

@@ -65,7 +65,7 @@ def test_freshness_first_refresh_failing_has_never_succeeded(tmp_path, monkeypat
     feeds = feed_rows(engine)
     assert {source: (row.status, row.last_success_at) for source, row in feeds.items()} == {
         "epss": ("failed", None), "kev": ("failed", None), "nvd": ("failed", None)}
-    shown = assessment.dashboard_payload()["feeds"]
+    shown = assessment.dashboard_payload(1)["feeds"]
     assert shown["epss"]["status"] == "failed" and shown["epss"]["last_success_at"] is None
     engine.dispose()
 
@@ -88,13 +88,13 @@ def test_freshness_partial_nvd_failure_is_reported(stored_db, monkeypatch):
 def test_freshness_dashboard_push_does_not_change_last_poll(monkeypatch):
     status = {"state": "live", "last_poll": "2026-11-01T00:00:00+00:00", "errors": []}
     monkeypatch.setattr(live, "poll_status", status)
-    monkeypatch.setattr(live, "dashboard_payload", lambda: {})
+    monkeypatch.setattr(live, "dashboard_payload", lambda org_id: {})
     monkeypatch.setattr(live, "clients", set())
     asyncio.run(live.push_dashboard())
     assert status["last_poll"] == "2026-11-01T00:00:00+00:00"   # R10: nothing was downloaded
 
 
 def test_freshness_dashboard_shows_each_feed(stored_db):
-    feeds = assessment.dashboard_payload()["feeds"]
+    feeds = assessment.dashboard_payload(1)["feeds"]
     assert set(feeds) == {"epss", "kev", "nvd"}
     assert all(feed["status"] == "ok" and feed["last_success_at"] for feed in feeds.values())

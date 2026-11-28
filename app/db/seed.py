@@ -21,7 +21,7 @@ def seed_assets():
             return
         for item in json.loads((ROOT / "assets.json").read_text()):
             software = item.pop("software")
-            asset = Asset(**item)
+            asset = Asset(org_id=1, **item)   # S7-T2: the demo data belongs to organisation 1
             asset.software = [
                 get_or_create_software(db, s["vendor"], s["product"], s["version"], s["cve_ids"]) for s in software
             ]

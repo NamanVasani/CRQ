@@ -27,7 +27,7 @@ def fixture(name):
 
 def add_server(engine, openssl_version, os_row=("Canonical", "Ubuntu", "20.04"), asset_id="LNX-1"):
     with Session(engine) as db:
-        asset = Asset(id=asset_id, name=f"Linux server {asset_id}", asset_type="server", criticality_tier="high",
+        asset = Asset(org_id=1, id=asset_id, name=f"Linux server {asset_id}", asset_type="server", criticality_tier="high",
                       internet_facing=True, source="manual")
         rows = [("OpenSSL", "OpenSSL", openssl_version)] + ([os_row] if os_row else [])
         asset.software = [get_or_create_software(db, vendor, product, version) for vendor, product, version in rows]

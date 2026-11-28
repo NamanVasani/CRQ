@@ -14,6 +14,7 @@ from app.db.models import Asset
 from app.intel.ranges import load_nvd
 from app.risk.engine import quantify_risk
 from app.risk.lambda_rule import RULE_VERSION, asset_lambda, finding_lambda
+from tests.fake_request import OWNER
 
 
 def asset(tier="critical", internet=True, override=None):
@@ -82,17 +83,17 @@ def test_lambda_per_finding_sentence():
 
 
 def test_lambda_override_api(stored_db):
-    before = risk_api.asset_lambda_api("EIS-WEB-01")
+    before = risk_api.asset_lambda_api(OWNER, "EIS-WEB-01")
     assert before["override"] is None and before["version"] == "lambda-v1"
-    result = risk_api.set_lambda_override("EIS-WEB-01", {"value": 0.25, "reason": "two incidents in 8 years"})
+    result = risk_api.set_lambda_override(OWNER, "EIS-WEB-01", {"value": 0.25, "reason": "two incidents in 8 years"})
     assert result["ok"] and result["lef"] == 0.25 and "two incidents in 8 years" in result["text"]
     with Session(stored_db) as db:
         assert db.get(Asset, "EIS-WEB-01").lef == 0.25
     for bad in (-1, 1000, "lots", float("nan"), True):
-        assert body(risk_api.set_lambda_override("EIS-WEB-01", {"value": bad}))[0] == 422
-    assert body(risk_api.set_lambda_override("NOPE", {"value": 1}))[0] == 404
-    assert body(risk_api.asset_lambda_api("NOPE"))[0] == 404
-    cleared = risk_api.set_lambda_override("EIS-WEB-01", {"value": None})
+        assert body(risk_api.set_lambda_override(OWNER, "EIS-WEB-01", {"value": bad}))[0] == 422
+    assert body(risk_api.set_lambda_override(OWNER, "NOPE", {"value": 1}))[0] == 404
+    assert body(risk_api.asset_lambda_api(OWNER, "NOPE"))[0] == 404
+    cleared = risk_api.set_lambda_override(OWNER, "EIS-WEB-01", {"value": None})
     assert cleared["override"] is None and math.isclose(cleared["lef"], before["lef"])
 
 
@@ -101,10 +102,10 @@ def test_lambda_shown_on_each_finding(stored_db):
         load_nvd(db, json.loads((Path(__file__).parent / "fixtures" / "feeds" / "nvd_log4shell.json").read_text()))
         db.commit()
         assessment.recalculate_risk(db)
-    found = [f for f in findings_api.findings()["findings"] if f["cve_id"] == "CVE-2021-44228"][0]
+    found = [f for f in findings_api.findings(OWNER)["findings"] if f["cve_id"] == "CVE-2021-44228"][0]
     assert found["evidence"]["lambda"]["text"].startswith("λ = ")
     assert "internet-facing" in found["evidence"]["lambda"]["text"] and found["evidence"]["lambda"]["version"] == "lambda-v1"
-    assert findings_api.finding(found["id"])["evidence"]["lambda"] == found["evidence"]["lambda"]
+    assert findings_api.finding(OWNER, found["id"])["evidence"]["lambda"] == found["evidence"]["lambda"]
 
 
 @pytest.mark.parametrize("tier", ["critical", "high", "medium"])

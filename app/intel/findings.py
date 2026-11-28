@@ -136,12 +136,12 @@ def finding_view(finding, asset_name=None, software=None):
                 "data_date": finding.data_date, "checked_at": finding.created_at}}
 
 
-def add_lambda(db, rows):
+def add_lambda(db, rows, org_id):
     """S4-T1: each counted finding (affected / possibly affected) gets its λ and the sentence that builds it."""
-    assets = {asset.id: asset for asset in db.scalars(select(Asset))}
+    assets = {asset.id: asset for asset in db.scalars(select(Asset).where(Asset.org_id == org_id))}
     intel = mlscore.for_lambda({row.cve_id: row for row in db.scalars(select(CVEIntel))})
     from app.services.assessment import load_controls   # here: assessment imports this module
-    controls = load_controls(db).get("cve")
+    controls = load_controls(db, org_id).get("cve")
     for row in rows:
         model = mlscore.score(row["cve_id"])   # S6-T7: second opinion next to EPSS (None when switched off)
         if model is not None:
@@ -156,38 +156,47 @@ def add_lambda(db, rows):
     return rows
 
 
-def list_findings(db, asset_id=None, include_not_affected=False):
-    """Findings with their evidence, worst label first."""
+def list_findings(db, org_id, asset_id=None, include_not_affected=False):
+    """One organisation's findings with their evidence, worst label first."""
     query = (select(Finding, Asset.name, Software.vendor, Software.product)
-             .join(Asset, Asset.id == Finding.asset_id).join(Software, Software.id == Finding.software_id))
+             .join(Asset, Asset.id == Finding.asset_id).join(Software, Software.id == Finding.software_id)
+             .where(Asset.org_id == org_id))
     if asset_id:
         query = query.where(Finding.asset_id == asset_id)
     if not include_not_affected:
         query = query.where(Finding.label != NOT_AFFECTED)
     rows = [finding_view(f, name, " ".join(part for part in (vendor, product) if part)) for f, name, vendor, product in db.execute(query)]
     rows.sort(key=lambda r: (LABEL_ORDER[r["label"]], r["asset_name"] or "", r["cve_id"]))
-    return add_lambda(db, rows)
+    return add_lambda(db, rows, org_id)
 
 
-def get_finding(db, finding_id):
+def get_finding(db, org_id, finding_id):
     row = db.execute(select(Finding, Asset.name, Software.vendor, Software.product)
                      .join(Asset, Asset.id == Finding.asset_id).join(Software, Software.id == Finding.software_id)
-                     .where(Finding.id == finding_id)).first()
+                     .where(Finding.id == finding_id, Asset.org_id == org_id)).first()
     if row is None:
         return None
     finding, name, vendor, product = row
-    return add_lambda(db, [finding_view(finding, name, " ".join(part for part in (vendor, product) if part))])[0]
+    return add_lambda(db, [finding_view(finding, name, " ".join(part for part in (vendor, product) if part))], org_id)[0]
 
 
-def label_counts(db):
-    counts = dict(db.execute(select(Finding.label, func.count()).group_by(Finding.label)).all())
+def label_counts(db, org_id):
+    counts = dict(db.execute(select(Finding.label, func.count()).join(Asset, Asset.id == Finding.asset_id)
+                             .where(Asset.org_id == org_id).group_by(Finding.label)).all())
     return {label: counts.get(label, 0) for label in LABEL_ORDER}
 
 
-def software_statuses(db):
-    """Per software row: its check status (for the findings screen and the quality panel)."""
+def org_software(db, org_id):
+    """The software rows used on at least one asset of this org (S7-T2: never other orgs' software)."""
+    used = (select(asset_software.c.software_id).join(Asset, Asset.id == asset_software.c.asset_id)
+            .where(Asset.org_id == org_id))
+    return db.scalars(select(Software).where(Software.id.in_(used)).order_by(Software.product))
+
+
+def software_statuses(db, org_id):
+    """Per software row of this org: its check status (for the findings screen and the quality panel)."""
     rows = []
-    for software in db.scalars(select(Software).order_by(Software.product)):
+    for software in org_software(db, org_id):
         found = match_name(software.vendor, software.product)
         has = bool(found and found.cpe and not found.cloud and db.scalar(
             select(VulnRange.id).where(VulnRange.product == found.cpe).limit(1)))

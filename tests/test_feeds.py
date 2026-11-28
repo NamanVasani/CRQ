@@ -139,6 +139,6 @@ def test_feeds_dates_appear_in_dashboard_feed_status(stored_db, internet):
     import app.services.assessment as assessment
     internet((200, recorded("kev.json")))
     adapters.kev()
-    payload = assessment.dashboard_payload()
+    payload = assessment.dashboard_payload(1)
     assert payload["feeds"]["kev"]["cache"]["source_date"].startswith("2026-11-25")
     assert payload["feeds"]["epss"]["cache"] is None

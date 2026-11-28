@@ -14,7 +14,7 @@ import pytest
 import uvicorn
 
 import app.api.live as live
-from app.auth import accounts
+from app.auth import accounts, orgs
 
 playwright_api = pytest.importorskip("playwright.sync_api", reason="Playwright is not installed")
 
@@ -27,7 +27,8 @@ def server(stored_db, monkeypatch):
     monkeypatch.setattr(live, "engine", stored_db)
     from sqlalchemy.orm import Session
     with Session(stored_db) as db:   # S7-T1: the dashboard needs a logged-in user
-        accounts.create_user(db, BROWSER_EMAIL, BROWSER_PASSWORD)
+        user, _ = accounts.create_user(db, BROWSER_EMAIL, BROWSER_PASSWORD)
+        orgs.place_new_user(db, user)   # S7-T2: the first account owns organisation 1 (the demo data)
     from app.main import app
     sock = socket.socket()
     sock.bind(("127.0.0.1", 0))
@@ -385,3 +386,25 @@ def test_browser_auth_login_shows_user_and_logout_locks_the_dashboard(server, pa
     page.fill("[name=password]", "not the password")
     page.click("#login-button")
     expect(page.locator("#login-message")).to_have_text("e-mail or password is wrong")
+
+
+def test_browser_isolation_owner_sees_people_and_makes_an_invite(server, page):
+    """S7-T2: the owner's People card lists members and makes a one-time invite code; a viewer can't see it."""
+    expect = playwright_api.expect
+    page.goto(server)
+    expect(page.locator("#user-role")).to_have_text("owner")
+    expect(page.locator("#member-rows")).to_contain_text(BROWSER_EMAIL)
+    page.locator("#invite-form select[name=role]").select_option("viewer")
+    page.locator("#invite-form button[type=submit]").click()
+    expect(page.locator("#people-message")).to_contain_text("Invite code for a viewer:")
+    code = page.locator("#people-message").inner_text().split(": ")[1].split(" ")[0]
+    viewer = page.context.browser.new_page()
+    viewer.goto(server + "/login")
+    viewer.fill("[name=email]", "new-viewer@example.in")
+    viewer.fill("[name=password]", "viewer password 1")
+    viewer.fill("[name=invite]", code)
+    viewer.click("#signup-button")
+    viewer.wait_for_url(server + "/")
+    expect(viewer.locator("#user-role")).to_have_text("viewer")
+    expect(viewer.locator("#people")).to_be_hidden()
+    expect(viewer.locator("#inventory-rows tr")).to_have_count(11)   # same org: same data, read only

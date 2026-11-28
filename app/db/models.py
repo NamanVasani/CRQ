@@ -94,6 +94,8 @@ class Asset(Base):
     # S4-T1: the user's own λ (successful attacks per year) for this asset, replacing the rule's value; None = use the rule.
     lambda_override: Mapped[float | None] = mapped_column(Float, nullable=True)
     lambda_override_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # S7-T2: the organisation that owns this asset. Every query reads only the user's own org.
+    org_id: Mapped[int] = mapped_column(Integer, server_default="1", index=True)
     # selectin: the software list is loaded with the asset, so it stays readable after the session closes.
     software: Mapped[list[Software]] = relationship(secondary=asset_software, lazy="selectin", order_by=Software.id)
     # Read-only here; app.intel.findings writes them (S3-T6).
@@ -184,13 +186,14 @@ class VulnRange(Base):
 
 
 class RiskSetting(Base):
-    """One user choice for the risk engine (Stage 4), stored as JSON text under a key.
+    """One user choice for the risk engine (Stage 4), stored as JSON text under a key, per organisation (S7-T2).
 
     "scenario:<key>" (S4-T2): the user's own λ / ₹ loss for a non-CVE scenario. A missing row means
     "use the labelled default". updated_at: when the user last changed it.
     """
     __tablename__ = "risk_settings"
 
+    org_id: Mapped[int] = mapped_column(Integer, primary_key=True)
     key: Mapped[str] = mapped_column(String, primary_key=True)
     value: Mapped[str] = mapped_column(Text)
     updated_at: Mapped[str] = mapped_column(String)
@@ -216,6 +219,8 @@ class Assessment(Base):
     data_dates: Mapped[str] = mapped_column(Text)
     inputs: Mapped[str] = mapped_column(Text)
     results: Mapped[str] = mapped_column(Text)
+    # S7-T2: the organisation it belongs to (not part of the inputs, so fingerprints don't change).
+    org_id: Mapped[int] = mapped_column(Integer, server_default="1", index=True)
 
 
 class User(Base):
@@ -240,6 +245,49 @@ class UserSession(Base):
     csrf_token: Mapped[str] = mapped_column(String)
     created_at: Mapped[str] = mapped_column(String)
     expires_at: Mapped[str] = mapped_column(String)
+    # S7-T2: the organisation this browser is looking at (switchable between the user's orgs).
+    org_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
+
+# S7-T2 roles, weakest first: viewer (read only) < analyst (edit data) < owner (everything, incl. people).
+ROLES = ("viewer", "analyst", "owner")
+
+
+class Org(Base):
+    """One customer company (S7-T2). All its assets, settings and snapshots are kept apart from other orgs."""
+    __tablename__ = "orgs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    name: Mapped[str] = mapped_column(String)
+    created_at: Mapped[str] = mapped_column(String)
+
+
+class Membership(Base):
+    """A user's role in one org (S7-T2). One user can belong to several orgs (e.g. a CA firm)."""
+    __tablename__ = "memberships"
+    __table_args__ = (UniqueConstraint("user_id", "org_id", name="uq_memberships_user_org"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id", ondelete="CASCADE"))
+    org_id: Mapped[int] = mapped_column(Integer, ForeignKey("orgs.id", ondelete="CASCADE"))
+    role: Mapped[str] = mapped_column(String)
+    created_at: Mapped[str] = mapped_column(String)
+
+
+class Invite(Base):
+    """A one-time code to join one org with one role (S7-T2). Only the code's SHA-256 is stored."""
+    __tablename__ = "invites"
+    __table_args__ = (UniqueConstraint("code_hash", name="uq_invites_code_hash"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    org_id: Mapped[int] = mapped_column(Integer, ForeignKey("orgs.id", ondelete="CASCADE"))
+    role: Mapped[str] = mapped_column(String)
+    code_hash: Mapped[str] = mapped_column(String)
+    created_by: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    created_at: Mapped[str] = mapped_column(String)
+    expires_at: Mapped[str] = mapped_column(String)
+    used_at: Mapped[str | None] = mapped_column(String, nullable=True)
+    used_by: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
 
 class FrozenSnapshotError(RuntimeError):
@@ -291,3 +339,12 @@ def software_view(software):
     """A software row as plain data for the API and dashboard."""
     return {"id": software.id, "vendor": software.vendor, "product": software.product,
             "version": software.version, "cve_ids": software.cve_list}
+
+
+@event.listens_for(Asset, "before_insert")
+@event.listens_for(Assessment, "before_insert")
+@event.listens_for(RiskSetting, "before_insert")
+def _require_org(mapper, connection, target):
+    """S7-T2, fail closed: customer data is never saved without saying which organisation owns it."""
+    if target.org_id is None:
+        raise ValueError(f"{type(target).__name__} saved without an organisation (org_id)")

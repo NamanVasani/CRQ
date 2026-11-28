@@ -12,7 +12,7 @@ from pathlib import Path
 
 from sqlalchemy import select
 
-from app.db.models import Software
+from app.db.models import Asset, Software, asset_software
 
 CATALOGUE_FILE = Path(__file__).with_name("catalogue.json")
 MAX_RESULTS = 10
@@ -45,20 +45,26 @@ def by_id(entry_id):
     return next((entry for entry in products() if entry["id"] == entry_id), None)
 
 
-def _inventory_versions(db, vendor, product):
+def _org_software_ids(org_id):
+    """Software used on this org's assets (S7-T2: suggestions never show another org's software)."""
+    return (select(asset_software.c.software_id).join(Asset, Asset.id == asset_software.c.asset_id)
+            .where(Asset.org_id == org_id))
+
+
+def _inventory_versions(db, org_id, vendor, product):
     query = select(Software.version).where(Software.vendor == vendor, Software.product == product,
-                                           Software.version.is_not(None))
+                                           Software.version.is_not(None), Software.id.in_(_org_software_ids(org_id)))
     return list(db.scalars(query))
 
 
-def suggestion(db, entry):
+def suggestion(db, org_id, entry):
     versions = list(entry["versions"])
-    versions += [v for v in _inventory_versions(db, entry["vendor"], entry["product"]) if v not in versions]
+    versions += [v for v in _inventory_versions(db, org_id, entry["vendor"], entry["product"]) if v not in versions]
     return {"id": entry["id"], "vendor": entry["vendor"], "product": entry["product"],
             "versions": versions, "in_catalogue": True}
 
 
-def search(db, text, limit=MAX_RESULTS):
+def search(db, org_id, text, limit=MAX_RESULTS):
     """Products whose name, company or alias contains `text`: names that start with it first,
     then the customer's own software that isn't in the catalogue."""
     text = (text or "").strip().lower()
@@ -71,9 +77,9 @@ def search(db, text, limit=MAX_RESULTS):
             starts.append(entry)
         elif any(text in name for name in names) or text in entry["vendor"].lower():
             contains.append(entry)
-    results = [suggestion(db, entry) for entry in starts + contains]
+    results = [suggestion(db, org_id, entry) for entry in starts + contains]
     own = {}
-    for software in db.scalars(select(Software).order_by(Software.product)):
+    for software in db.scalars(select(Software).where(Software.id.in_(_org_software_ids(org_id))).order_by(Software.product)):
         if text in software.product.lower() or text in software.vendor.lower():
             if find(software.vendor, software.product) is None:
                 item = own.setdefault((software.vendor, software.product), {
@@ -84,6 +90,6 @@ def search(db, text, limit=MAX_RESULTS):
     return (results + list(own.values()))[:limit]
 
 
-def versions(db, entry_id):
+def versions(db, org_id, entry_id):
     entry = by_id(entry_id)
-    return None if entry is None else suggestion(db, entry)["versions"]
+    return None if entry is None else suggestion(db, org_id, entry)["versions"]

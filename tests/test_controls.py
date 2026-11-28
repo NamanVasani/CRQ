@@ -9,6 +9,7 @@ import app.services.assessment as assessment
 from app.db.models import Asset
 from app.risk.controls import CONTROLS, DEFAULT_SOURCE, control_factors, controls_view
 from app.risk.scenarios import scenario_results
+from tests.fake_request import OWNER
 
 
 def body(response):
@@ -52,37 +53,37 @@ def test_controls_factors_multiply_when_two_controls_hit_the_same_risk():
 
 
 def test_controls_api_lowers_cve_risk_and_explains_it(stored_db):
-    total_before = assessment.dashboard_payload()["aggregate_ale"]
+    total_before = assessment.dashboard_payload(1)["aggregate_ale"]
     with Session(stored_db) as db:
         before = db.get(Asset, "EIS-WEB-01").lef
-    result = risk_api.set_controls({"answers": {"patching": True}})
+    result = risk_api.set_controls(OWNER, {"answers": {"patching": True}})
     assert result["ok"] and result["applied"]["cve"]["lambda"] == 0.5
     with Session(stored_db) as db:
         assert math.isclose(db.get(Asset, "EIS-WEB-01").lef, before * 0.5, rel_tol=1e-3)
-    explained = risk_api.asset_lambda_api("EIS-WEB-01")
+    explained = risk_api.asset_lambda_api(OWNER, "EIS-WEB-01")
     assert "0.5 (patching control)" in explained["text"]
     assert any(step["name"].startswith("control: patching") for step in explained["steps"])
-    assert assessment.dashboard_payload()["aggregate_ale"] < total_before * 0.6   # company CVE risk goes down too
+    assert assessment.dashboard_payload(1)["aggregate_ale"] < total_before * 0.6   # company CVE risk goes down too
 
 
 def test_controls_user_can_change_a_factor_and_go_back(stored_db):
-    risk_api.set_controls({"answers": {"mfa": True}, "factors": {"mfa.stolen_credentials": 0.1}})
-    stolen = item(risk_api.scenarios(), "stolen_credentials")
+    risk_api.set_controls(OWNER, {"answers": {"mfa": True}, "factors": {"mfa.stolen_credentials": 0.1}})
+    stolen = item(risk_api.scenarios(OWNER), "stolen_credentials")
     assert math.isclose(stolen["lambda"], 0.03) and stolen["controls"][0]["source"] == "your value"
-    view = risk_api.controls()
+    view = risk_api.controls(OWNER)
     mfa = view["controls"][0]
     assert mfa["answer"] and mfa["effects"][0]["factor"] == 0.1 and not mfa["effects"][0]["is_default"]
-    risk_api.set_controls({"factors": {"mfa.stolen_credentials": None}})
-    assert risk_api.controls()["controls"][0]["effects"][0]["factor"] == 0.3
-    risk_api.set_controls({"answers": {"mfa": False}})
-    assert item(risk_api.scenarios(), "stolen_credentials")["lambda"] == 0.3
+    risk_api.set_controls(OWNER, {"factors": {"mfa.stolen_credentials": None}})
+    assert risk_api.controls(OWNER)["controls"][0]["effects"][0]["factor"] == 0.3
+    risk_api.set_controls(OWNER, {"answers": {"mfa": False}})
+    assert item(risk_api.scenarios(OWNER), "stolen_credentials")["lambda"] == 0.3
 
 
 def test_controls_api_refuses_bad_input(stored_db):
     for bad in ({"answers": {"firewall": True}}, {"answers": {"mfa": "yes"}}, {"factors": {"mfa.ransomware": 0.5}},
                 {"factors": {"mfa.stolen_credentials": 1.5}}, {"factors": {"mfa.stolen_credentials": -0.1}},
                 {"factors": {"mfa.stolen_credentials": float("nan")}}):
-        assert body(risk_api.set_controls(bad))[0] == 422, bad
+        assert body(risk_api.set_controls(OWNER, bad))[0] == 422, bad
 
 
 def test_controls_cover_every_control_in_the_questionnaire():

@@ -18,10 +18,14 @@ def csv_file(*rows):
     return ("\r\n".join([HEADER, *rows]) + "\r\n").encode()
 
 
+from tests.fake_request import OWNER  # noqa: E402
+
+
 class FakeRequest:
     """Stands in for the browser's upload: the file arrives in 64 KB pieces, like a real request."""
     def __init__(self, body):
         self.body = body
+        self.state = OWNER.state   # S7-T2: the owner of organisation 1
 
     async def stream(self):
         for start in range(0, len(self.body), 65_536):

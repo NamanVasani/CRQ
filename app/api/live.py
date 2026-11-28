@@ -4,6 +4,8 @@ Real mode (default): one risk refresh from the real feeds at startup, then no si
 Demo mode: after the refresh, repeating sessions of simulated events (app.demo.simulation),
 kept in memory only. last_poll is the time of the last refresh attempt (S1-T9).
 Browsers joining, failing or being slow can no longer break live updates (R09, R11, fixed in S1-T10).
+S7-T2: each browser gets only its own organisation's dashboard. Before every push the browser's
+session is checked again, so a logged-out or removed user stops receiving data at once.
 """
 import asyncio
 import logging
@@ -12,9 +14,11 @@ from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.auth import accounts
+from app.auth.orgs import role_of
 from app.clock import utcnow
 from app.config import DATA_MODE, LOGGER_NAME, WEBSOCKET_SEND_TIMEOUT_SECONDS
-from app.db.models import Asset
+from app.db.models import Asset, UserSession
 from app.db.session import engine
 from app.demo.simulation import apply_drift, apply_event, baseline_snapshot, build_session_plan, reset_session
 from app.services.assessment import dashboard_payload
@@ -42,19 +46,45 @@ async def send_or_drop(websocket, payload):
         await drop(websocket)
 
 
-async def broadcast(payload):
-    """Send to every browser at the same time.
+async def broadcast(payload, websockets=None):
+    """Send to every browser (or the given ones) at the same time.
 
     Works on a copy of the list, so a browser joining or leaving mid-send is safe (R09). A browser
     that fails or is too slow is dropped without holding up the others.
     """
-    await asyncio.gather(*(send_or_drop(websocket, payload) for websocket in list(clients)))
+    targets = list(clients) if websockets is None else list(websockets)
+    await asyncio.gather(*(send_or_drop(websocket, payload) for websocket in targets))
+
+
+def session_org(session_hash):
+    """The org a browser session may see now (None when logged out or no longer a member)."""
+    with Session(engine) as db:
+        row = db.get(UserSession, session_hash)
+        if row is None or row.expires_at < accounts.now().isoformat():
+            return None
+        return row.org_id if role_of(db, row.user_id, row.org_id) else None
+
+
+def socket_org(websocket):
+    """The org of the user who opened this WebSocket, checked again now."""
+    user = (getattr(websocket, "scope", None) or {}).get("state", {}).get("user")
+    if not user:
+        return None
+    return session_org(user["session"]) if user.get("session") else user.get("org_id")
 
 
 async def push_dashboard():
+    """Each browser gets its own organisation's dashboard (S7-T2)."""
     # last_poll is only set after a real refresh attempt, not on every push (R10, fixed in S1-T9).
     live_state["sequence"] += 1
-    await broadcast(dashboard_payload())
+    groups = {}
+    for websocket in list(clients):
+        groups.setdefault(await asyncio.to_thread(socket_org, websocket), []).append(websocket)
+    for org_id, websockets in groups.items():
+        if org_id is None:
+            await asyncio.gather(*(drop(websocket) for websocket in websockets))
+        else:
+            await broadcast(await asyncio.to_thread(dashboard_payload, org_id), websockets)
 
 
 async def live_feed_loop():
@@ -101,10 +131,15 @@ async def demo_sessions(snapshot):
 
 @router.websocket("/ws")
 async def websocket_updates(websocket: WebSocket):
+    org_id = await asyncio.to_thread(socket_org, websocket)
+    if org_id is None:   # the login gate already refuses logged-out browsers; this also covers "no organisation"
+        await websocket.close(code=4403)
+        return
     await websocket.accept()
     clients.add(websocket)
     try:
-        await asyncio.wait_for(websocket.send_json(dashboard_payload()), SEND_TIMEOUT_SECONDS)
+        payload = await asyncio.to_thread(dashboard_payload, org_id)
+        await asyncio.wait_for(websocket.send_json(payload), SEND_TIMEOUT_SECONDS)
         while True:
             await websocket.receive_text()
     except WebSocketDisconnect:

@@ -6,7 +6,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
-from app.api import assessments, auth, findings, inventory, live, risk, routes
+from app.api import assessments, auth, findings, inventory, live, orgs, risk, routes
 from app.auth.middleware import AuthMiddleware
 from app.config import WEB_DIR
 from app.db.seed import seed_assets
@@ -34,6 +34,7 @@ app = FastAPI(title="Evergreen Cyber Risk Quantification", lifespan=lifespan)
 # S7-T1: every page, API call and the WebSocket need a logged-in user (except the login page itself).
 app.add_middleware(AuthMiddleware)
 app.include_router(auth.router)
+app.include_router(orgs.router)
 app.include_router(routes.router)
 app.include_router(live.router)
 app.include_router(inventory.router)

@@ -38,10 +38,10 @@ def test_jobs_one_broken_step_does_not_stop_the_others(stored_db, monkeypatch):
 
 def test_jobs_dashboard_and_api_show_the_last_refresh(stored_db, monkeypatch):
     import app.services.assessment as assessment
-    assert assessment.dashboard_payload()["last_refresh"] is None
+    assert assessment.dashboard_payload(1)["last_refresh"] is None
     monkeypatch.setattr(refresh, "STEPS", [("scores", lambda: ["EPSS: timed out"])])
     refresh.run_refresh_job()
-    shown = assessment.dashboard_payload()["last_refresh"]
+    shown = assessment.dashboard_payload(1)["last_refresh"]
     assert shown["status"] == "partial" and "EPSS: timed out" in shown["error"]
     assert routes.jobs()["jobs"][0]["id"] == shown["id"]
 

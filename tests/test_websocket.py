@@ -16,6 +16,8 @@ class FakeBrowser:
     def __init__(self, send_delay=0.0, fail_send=False, on_send=None, receive_error=WebSocketDisconnect()):
         self.received, self.send_delay, self.fail_send = [], send_delay, fail_send
         self.on_send, self.receive_error = on_send, receive_error
+        # S7-T2: the login gate leaves the user (and their org) here; a test user of organisation 1.
+        self.scope = {"state": {"user": {"id": 1, "email": "owner@example.in", "org_id": 1, "role": "owner"}}}
 
     async def accept(self):
         pass
@@ -36,7 +38,7 @@ class FakeBrowser:
 def clients(monkeypatch):
     browsers = set()
     monkeypatch.setattr(live, "clients", browsers)
-    monkeypatch.setattr(live, "dashboard_payload", lambda: PAYLOAD)
+    monkeypatch.setattr(live, "dashboard_payload", lambda org_id: PAYLOAD)
     return browsers
 
 

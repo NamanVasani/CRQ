@@ -28,13 +28,13 @@ def results(engine):
     """Every number a user sees about risk: dashboard, stored asset values, a snapshot's inputs and results."""
     with Session(engine) as db:
         assessment.recalculate_risk(db, now="2026-11-28T00:00:00+00:00")
-        inputs = snapshot.collect_inputs(db)
-    data = assessment.dashboard_payload()
+        inputs = snapshot.collect_inputs(db, 1)
+    data = assessment.dashboard_payload(1)
     keep = ("ale", "p50", "p95", "tef", "vulnerability", "lef", "ale_error", "loss_exceedance_curve")
-    found = findings_api.findings()["findings"]
+    found = findings_api.findings(OWNER)["findings"]
     return ({a["id"]: {k: a[k] for k in keep} for a in data["assets"]}, data["aggregate_ale"], data["aggregate_p95"],
             snapshot.input_hash(inputs), snapshot.run(inputs, iterations=10_000)["total"],
-            [f["evidence"].get("lambda") for f in found], risk_api.asset_lambda_api("EIS-WEB-01"))
+            [f["evidence"].get("lambda") for f in found], risk_api.asset_lambda_api(OWNER, "EIS-WEB-01"))
 
 
 @pytest.fixture
@@ -65,11 +65,11 @@ def test_mlscore_lambda_mode_is_an_optional_labelled_input(scored, monkeypatch):
     assert changed[1] > plain[1]                                # higher chance -> higher expected loss
     rule = risk_api.lambda_rule()
     assert rule["crq_model"]["used_in_lambda"] and "optional" in rule["crq_model"]["note"]
-    explained = risk_api.asset_lambda_api("EIS-WEB-01")
+    explained = risk_api.asset_lambda_api(OWNER, "EIS-WEB-01")
     assert "higher of EPSS 0.20 and CRQ model 0.90" in explained["cves"][0]["text"]
     assert "CRQ_ML_MODEL=lambda" in explained["steps"][3]["source"]
     with Session(engine) as db:
-        inputs = snapshot.collect_inputs(db)
+        inputs = snapshot.collect_inputs(db, 1)
     first = next(iter(inputs["intel"].values()))
     assert first["epss"] == 0.9 and first["raw_epss"] == 0.2 and first["crq_model"] == 0.9
     assert snapshot.run(inputs, iterations=10_000) == snapshot.run(inputs, iterations=10_000)   # still reproducible
@@ -77,13 +77,13 @@ def test_mlscore_lambda_mode_is_an_optional_labelled_input(scored, monkeypatch):
 
 def test_mlscore_shown_next_to_epss(scored, monkeypatch):
     _, cves, _ = scored
-    data = assessment.dashboard_payload()
+    data = assessment.dashboard_payload(1)
     shown = [c for a in data["assets"] for c in a["cves"] if c["cve_id"] in cves]
     assert shown and all(c["crq_model"]["text"] == "CRQ model: 90.0%" for c in shown)
     assert all(c["epss"] == 0.2 for c in shown)                 # EPSS itself is never replaced on screen
     assert data["crq_model"] == {"mode": "show", "used_in_lambda": False}
     monkeypatch.setenv("CRQ_ML_MODEL", "off")
-    assert all(c["crq_model"] is None for a in assessment.dashboard_payload()["assets"] for c in a["cves"])
+    assert all(c["crq_model"] is None for a in assessment.dashboard_payload(1)["assets"] for c in a["cves"])
 
 
 def test_mlscore_texts(tmp_path, monkeypatch):
@@ -99,6 +99,7 @@ def test_mlscore_texts(tmp_path, monkeypatch):
 
 
 from tests.test_browser import page, playwright_api, server  # noqa: E402,F401  (shared browser fixtures)
+from tests.fake_request import OWNER
 
 
 def test_mlscore_browser_shows_both_scores(scored, server, page, monkeypatch):  # noqa: F811

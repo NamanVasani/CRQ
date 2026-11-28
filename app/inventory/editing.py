@@ -21,11 +21,17 @@ def asset_details(asset):
     }
 
 
-def list_inventory(db):
-    return [asset_details(asset) for asset in db.scalars(select(Asset).order_by(func.lower(Asset.name)))]
+def org_asset(db, org_id, asset_id):
+    """The asset with this id IF it belongs to this org, else None (S7-T2: another org's asset is "not found")."""
+    return db.scalar(select(Asset).where(Asset.id == str(asset_id), Asset.org_id == org_id))
 
 
-def check(db, data, asset_id=None):
+def list_inventory(db, org_id):
+    query = select(Asset).where(Asset.org_id == org_id).order_by(func.lower(Asset.name))
+    return [asset_details(asset) for asset in db.scalars(query)]
+
+
+def check(db, org_id, data, asset_id=None):
     """Validate one asset and its software list. Returns (details, software, errors, warnings)."""
     details, errors, warnings = validate_asset(data)
     software, seen = [], set()
@@ -44,7 +50,7 @@ def check(db, data, asset_id=None):
         seen.add(software_key(clean))
         software.append(clean)
     if details["name"]:
-        query = select(Asset.id).where(func.lower(Asset.name) == details["name"].lower())
+        query = select(Asset.id).where(Asset.org_id == org_id, func.lower(Asset.name) == details["name"].lower())
         if asset_id:
             query = query.where(Asset.id != asset_id)
         if db.scalar(query):
@@ -52,7 +58,7 @@ def check(db, data, asset_id=None):
     return details, software, errors, warnings
 
 
-def save_asset(db, data, asset_id=None, source="manual", owner_unknown=()):
+def save_asset(db, org_id, data, asset_id=None, source="manual", owner_unknown=()):
     """Create (asset_id None) or update an asset. Returns (asset details or None, errors, warnings).
 
     Editing keeps the asset's original source label: a self-reported asset stays self-reported.
@@ -60,14 +66,14 @@ def save_asset(db, data, asset_id=None, source="manual", owner_unknown=()):
     """
     asset = None
     if asset_id:
-        asset = db.get(Asset, asset_id)
+        asset = org_asset(db, org_id, asset_id)
         if asset is None:
             return None, ["asset not found"], []
-    details, software, errors, warnings = check(db, data, asset_id)
+    details, software, errors, warnings = check(db, org_id, data, asset_id)
     if errors:
         return None, errors, warnings
     if asset is None:
-        asset = Asset(id=new_asset_id(), source=source)
+        asset = Asset(id=new_asset_id(), source=source, org_id=org_id)
         db.add(asset)
     for field, value in details.items():
         setattr(asset, field, value)
@@ -77,8 +83,8 @@ def save_asset(db, data, asset_id=None, source="manual", owner_unknown=()):
     return asset_details(asset), [], warnings
 
 
-def delete_asset(db, asset_id):
-    asset = db.get(Asset, asset_id)
+def delete_asset(db, org_id, asset_id):
+    asset = org_asset(db, org_id, asset_id)
     if asset is None:
         return False
     db.delete(asset)

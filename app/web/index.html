@@ -17,6 +17,7 @@
   <script src="/static/js/controls.js" defer></script>
   <script src="/static/js/assessments.js" defer></script>
   <script src="/static/js/tornado.js" defer></script>
+  <script src="/static/js/orgs.js" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -30,7 +31,10 @@
     <div class="topbar-status">
       <span id="demo-badge" hidden role="status" class="badge badge-demo">DEMO DATA · simulated events, not real threat activity</span>
       <span id="status-chip" class="chip" role="status" aria-live="polite"><span class="dot"></span><span id="status-text">Connecting…</span></span>
-      <span id="user-box" class="user-box"><span id="user-email" class="hint"></span>
+      <span id="user-box" class="user-box">
+        <select id="org-switch" aria-label="Organisation" title="Organisation you are looking at"></select>
+        <span id="user-role" class="chip"></span>
+        <span id="user-email" class="hint"></span>
         <button type="button" id="logout" class="button button-small">Log out</button></span>
     </div>
   </header>
@@ -250,6 +254,28 @@
         </form>
         <div id="import-result" class="import-result" aria-live="polite"></div>
       </div>
+    </section>
+
+    <section class="card" id="people" aria-label="People and organisation" hidden>
+      <div class="card-head"><h2>People in this organisation</h2><p>Only owners see this card</p></div>
+      <p class="hint findings-hint">owner = everything, including people · analyst = change data · viewer = read only.
+        Each organisation's data is kept apart: people only see the organisations they belong to.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>E-mail</th><th>Role</th><th></th></tr></thead>
+          <tbody id="member-rows"></tbody>
+        </table>
+      </div>
+      <form id="invite-form" class="inv-toolbar">
+        <label>Invite someone as
+          <select name="role"><option value="viewer">viewer</option><option value="analyst">analyst</option><option value="owner">owner</option></select></label>
+        <button type="submit" class="button button-primary">Create invite code</button>
+      </form>
+      <div id="people-message" class="import-result" aria-live="polite"></div>
+      <form id="new-org-form" class="inv-toolbar">
+        <label>New organisation (e.g. another client) <input name="name" maxlength="120" required></label>
+        <button type="submit" class="button">Create</button>
+      </form>
     </section>
 
     <aside id="explain-panel" class="explain-panel" hidden role="dialog" aria-labelledby="explain-title" aria-live="polite">

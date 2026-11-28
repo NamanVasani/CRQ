@@ -11,13 +11,17 @@ S4-T7: "explain this number" (GET /api/risk/explain?kind=…&ref=…&field=…):
 
 S4-T1: the λ rule (GET /api/risk/lambda-rule), one asset's λ with every step
 (GET /api/risk/lambda/{asset_id}) and the user's override (PUT, {"value": number or null, "reason": text}).
+
+S7-T2: everything is per organisation; changes need the analyst or owner role.
 """
-from fastapi import APIRouter, Body
+from fastapi import APIRouter, Body, Request
 from fastapi.responses import JSONResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.db.models import Asset, CVEIntel, asset_cve_labels
+from app.auth.scope import need
+from app.db.models import CVEIntel, asset_cve_labels
+from app.inventory.editing import org_asset
 from app.db.session import engine
 from app.risk import scenarios as scenario_model
 from app import mlscore
@@ -39,19 +43,21 @@ def lambda_rule():
 def lambda_view(db, asset):
     intel = mlscore.for_lambda({row.cve_id: row for row in db.scalars(select(CVEIntel))})
     return {"asset_id": asset.id, "asset_name": asset.name,
-            **asset_lambda(asset, asset_cve_labels(asset), intel, controls=load_controls(db).get("cve"))}
+            **asset_lambda(asset, asset_cve_labels(asset), intel, controls=load_controls(db, asset.org_id).get("cve"))}
 
 
 @router.get("/lambda/{asset_id}")
-def asset_lambda_api(asset_id: str):
+def asset_lambda_api(request: Request, asset_id: str):
+    scope = need(request)
     with Session(engine) as db:
-        asset = db.get(Asset, asset_id)
+        asset = org_asset(db, scope.org_id, asset_id)
         return lambda_view(db, asset) if asset else JSONResponse({"error": "asset not found"}, status_code=404)
 
 
 @router.put("/lambda/{asset_id}")
-def set_lambda_override(asset_id: str, data: dict = Body(...)):
+def set_lambda_override(request: Request, asset_id: str, data: dict = Body(...)):
     """Set ({"value": 0.5, "reason": "…"}) or clear ({"value": null}) the user's λ for one asset."""
+    scope = need(request, "analyst")
     if not isinstance(data, dict):
         return JSONResponse({"ok": False, "errors": ["send a JSON object"]}, status_code=422)
     try:
@@ -60,78 +66,87 @@ def set_lambda_override(asset_id: str, data: dict = Body(...)):
         return JSONResponse({"ok": False, "errors": [str(problem)]}, status_code=422)
     reason = str(data.get("reason") or "").strip()[:500] or None
     with Session(engine) as db:
-        asset = db.get(Asset, asset_id)
+        asset = org_asset(db, scope.org_id, asset_id)
         if asset is None:
             return JSONResponse({"ok": False, "errors": ["asset not found"]}, status_code=404)
         asset.lambda_override, asset.lambda_override_reason = value, reason if value is not None else None
         db.commit()
         recalculate_risk(db)
-        return {"ok": True, **lambda_view(db, db.get(Asset, asset_id))}
+        return {"ok": True, **lambda_view(db, org_asset(db, scope.org_id, asset_id))}
 
 
-def scenario_view(db):
-    return scenario_model.scenario_results(read_settings(db, scenario_model.PREFIX), load_controls(db))
+def scenario_view(db, org_id):
+    return scenario_model.scenario_results(read_settings(db, org_id, scenario_model.PREFIX), load_controls(db, org_id))
 
 
 @router.get("/scenarios")
-def scenarios():
+def scenarios(request: Request):
+    scope = need(request)
     with Session(engine) as db:
-        return scenario_view(db)
+        return scenario_view(db, scope.org_id)
 
 
 @router.put("/scenarios/{key}")
-def set_scenario(key: str, data: dict = Body(...)):
+def set_scenario(request: Request, key: str, data: dict = Body(...)):
+    scope = need(request, "analyst")
     if key not in scenario_model.SCENARIOS:
         return JSONResponse({"ok": False, "errors": ["scenario not found"]}, status_code=404)
     clean, errors = scenario_model.check_override(data)
     with Session(engine) as db:
-        merged = {**read_settings(db, scenario_model.PREFIX).get(key, {}), **clean}
+        merged = {**read_settings(db, scope.org_id, scenario_model.PREFIX).get(key, {}), **clean}
         errors = errors or scenario_model.check_order(scenario_model.scenario_inputs(key, merged))
         if errors:
             return JSONResponse({"ok": False, "errors": errors}, status_code=422)
-        write_setting(db, scenario_model.PREFIX + key, merged)
+        write_setting(db, scope.org_id, scenario_model.PREFIX + key, merged)
         db.commit()
-        return {"ok": True, **scenario_view(db)}
+        return {"ok": True, **scenario_view(db, scope.org_id)}
 
 
 @router.delete("/scenarios/{key}")
-def reset_scenario(key: str):
+def reset_scenario(request: Request, key: str):
+    scope = need(request, "analyst")
     if key not in scenario_model.SCENARIOS:
         return JSONResponse({"ok": False, "errors": ["scenario not found"]}, status_code=404)
     with Session(engine) as db:
-        write_setting(db, scenario_model.PREFIX + key, None)
+        write_setting(db, scope.org_id, scenario_model.PREFIX + key, None)
         db.commit()
-        return {"ok": True, **scenario_view(db)}
+        return {"ok": True, **scenario_view(db, scope.org_id)}
 
 
-@router.get("/controls")
-def controls():
+def controls_view(org_id):
     with Session(engine) as db:
-        stored = read_settings(db, control_model.PREFIX)
+        stored = read_settings(db, org_id, control_model.PREFIX)
         return {**control_model.controls_view(stored), "applied": control_model.control_factors(stored)}
 
 
+@router.get("/controls")
+def controls(request: Request):
+    return controls_view(need(request).org_id)
+
+
 @router.put("/controls")
-def set_controls(data: dict = Body(...)):
+def set_controls(request: Request, data: dict = Body(...)):
     """Change answers and/or factors; anything not sent stays as it was. A factor of null = back to the default."""
+    scope = need(request, "analyst")
     answers, factors, errors = control_model.check_update(data)
     if errors:
         return JSONResponse({"ok": False, "errors": errors}, status_code=422)
     with Session(engine) as db:
-        stored = read_settings(db, control_model.PREFIX)
+        stored = read_settings(db, scope.org_id, control_model.PREFIX)
         merged_answers = {**stored.get("answers", {}), **answers}
         merged_factors = {key: value for key, value in {**stored.get("factors", {}), **factors}.items() if value is not None}
-        write_setting(db, control_model.PREFIX + "answers", merged_answers or None)
-        write_setting(db, control_model.PREFIX + "factors", merged_factors or None)
+        write_setting(db, scope.org_id, control_model.PREFIX + "answers", merged_answers or None)
+        write_setting(db, scope.org_id, control_model.PREFIX + "factors", merged_factors or None)
         db.commit()
-        recalculate_risk(db)   # the CVE risk of every asset uses the "cve" factors
-    return {"ok": True, **controls()}
+        recalculate_risk(db)   # the CVE risk of every asset uses the "cve" factors of its org
+    return {"ok": True, **controls_view(scope.org_id)}
 
 
 @router.get("/explain")
-def explain(kind: str, field: str, ref: str = ""):
+def explain(request: Request, kind: str, field: str, ref: str = ""):
     """One ₹ figure explained: kind company / asset / scenario / scenarios / snapshot, ref = its id, field = which number."""
+    scope = need(request)
     try:
-        return explainer.explain(kind, ref, field)
+        return explainer.explain(kind, ref, field, scope.org_id)
     except explainer.NotFound as problem:
         return JSONResponse({"error": str(problem)}, status_code=404)

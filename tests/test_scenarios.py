@@ -8,6 +8,7 @@ from hypothesis import strategies as st
 import app.api.risk as risk_api
 import app.services.assessment as assessment
 from app.risk.scenarios import DEFAULT_SOURCE, SCENARIOS, scenario_inputs, scenario_results, simulate_scenario
+from tests.fake_request import OWNER
 
 
 def body(response):
@@ -41,25 +42,25 @@ def test_scenarios_are_reproducible():
 
 
 def test_scenarios_appear_separately_from_cve_risk(stored_db):
-    data = assessment.dashboard_payload()
+    data = assessment.dashboard_payload(1)
     assert data["aggregate_ale"] == round(sum(asset["ale"] for asset in data["assets"]), 2)   # CVE risk unchanged
     assert data["scenarios"]["total"]["ale"] > 0 and len(data["scenarios"]["items"]) == 5
 
 
 def test_scenarios_override_api(stored_db):
-    status, result = body(risk_api.set_scenario("nope", {"lambda": 1}))
+    status, result = body(risk_api.set_scenario(OWNER, "nope", {"lambda": 1}))
     assert status == 404
     for bad in ({"lambda": -1}, {"lambda": "x"}, {"loss_low": float("inf")}, {}, {"lambda": 400}, {"loss_low": 50_00_000}):
-        assert body(risk_api.set_scenario("phishing", bad))[0] == 422, bad
-    result = risk_api.set_scenario("phishing", {"lambda": 2.0})
+        assert body(risk_api.set_scenario(OWNER, "phishing", bad))[0] == 422, bad
+    result = risk_api.set_scenario(OWNER, "phishing", {"lambda": 2.0})
     phishing = result["items"][0]
     assert phishing["lambda"] == 2.0 and phishing["inputs"]["lambda"]["source"] == "your value"
     assert phishing["inputs"]["loss_likely"]["is_default"] and not phishing["uses_defaults"]
-    result = risk_api.set_scenario("phishing", {"loss_likely": 3_00_000})   # adds to the earlier change
+    result = risk_api.set_scenario(OWNER, "phishing", {"loss_likely": 3_00_000})   # adds to the earlier change
     assert result["items"][0]["lambda"] == 2.0 and result["items"][0]["inputs"]["loss_likely"]["value"] == 3_00_000
-    assert assessment.dashboard_payload()["scenarios"]["items"][0]["lambda"] == 2.0
-    assert risk_api.reset_scenario("phishing")["items"][0]["uses_defaults"]
-    assert risk_api.scenarios()["items"][0]["lambda"] == 0.6
+    assert assessment.dashboard_payload(1)["scenarios"]["items"][0]["lambda"] == 2.0
+    assert risk_api.reset_scenario(OWNER, "phishing")["items"][0]["uses_defaults"]
+    assert risk_api.scenarios(OWNER)["items"][0]["lambda"] == 0.6
 
 
 @given(st.floats(0, 50), st.floats(0, 1e7), st.floats(0, 1e7), st.floats(0, 1e7))
