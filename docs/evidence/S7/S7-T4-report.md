@@ -47,3 +47,12 @@ Open the dashboard → **Report** → press **Cmd+P → Save as PDF**; it looks 
 (An auditor or a boss trusts a report more when it says what it could NOT check. Without it, a low
 number might mean "safe" or might mean "we didn't look", and a missing version could hide a real
 weakness. Honest limits protect the customer and CRQ's reputation.)
+
+## Flaky test seen and fixed (and a small security improvement)
+
+In the PR check, `test_browser_isolation_owner_sees_people_and_makes_an_invite` errored **once**
+while logging in (the Mac was busy: the suite took 114 s instead of ~80 s). It passed 8 of 8 runs
+locally. Likely cause: the test clicked "Log in" before `login.js` had loaded, so the browser
+submitted the form by itself. That also showed a real risk: a plain form submit would have put the
+password in the address (URL). Fixed: the login form now uses `method="post"`, and its buttons stay
+disabled until `login.js` has loaded (Playwright waits for them). New test checks both.
