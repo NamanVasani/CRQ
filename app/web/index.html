@@ -333,6 +333,13 @@
         <button type="submit" class="button button-primary">Create invite code</button>
       </form>
       <div id="people-message" class="import-result" aria-live="polite"></div>
+      <div id="backup-box" hidden>
+        <h3 class="sub-head">Backups (whole installation)</h3>
+        <p class="hint">A copy of the database on this computer (data/crq-backups, newest 7 kept). Each new backup is restored once on a
+          temporary copy and compared table by table (restore drill). To restore, see docs/evidence/S7/S7-T7-backup.md.</p>
+        <button type="button" id="make-backup" class="button">Make a backup now</button>
+        <ul id="backup-list" class="hint"></ul>
+      </div>
       <form id="new-org-form" class="inv-toolbar">
         <label>New organisation (e.g. another client) <input name="name" maxlength="120" required></label>
         <button type="submit" class="button">Create</button>
