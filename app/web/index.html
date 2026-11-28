@@ -36,6 +36,7 @@
         <select id="org-switch" aria-label="Organisation" title="Organisation you are looking at"></select>
         <span id="user-role" class="chip"></span>
         <span id="user-email" class="hint"></span>
+        <a id="report-link" class="button button-small" href="/report">Report</a>
         <button type="button" id="logout" class="button button-small">Log out</button></span>
     </div>
   </header>
@@ -172,6 +173,7 @@
       <form id="plan-form" class="inv-toolbar">
         <label>Budget ₹ <input name="budget" inputmode="numeric" required placeholder="e.g. 2,00,000"></label>
         <button type="submit" class="button button-primary">Find the best plan</button>
+        <a id="plan-report" class="button" href="/report">Report with this plan</a>
       </form>
       <div id="plan-message" class="import-result" aria-live="polite"></div>
       <div id="plan-result" hidden>

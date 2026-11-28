@@ -11,7 +11,8 @@ PAGE_FILES = [WEB_DIR / "index.html", WEB_DIR / "static" / "css" / "crq.css", WE
               WEB_DIR / "static" / "js" / "assessments.js", WEB_DIR / "static" / "js" / "tornado.js",
               WEB_DIR / "static" / "js" / "explain.js", WEB_DIR / "login.html", WEB_DIR / "static" / "js" / "login.js",
               WEB_DIR / "static" / "js" / "auth.js", WEB_DIR / "static" / "js" / "orgs.js",
-              WEB_DIR / "static" / "js" / "planner.js"]
+              WEB_DIR / "static" / "js" / "planner.js", WEB_DIR / "static" / "js" / "report.js",
+              WEB_DIR / "static" / "css" / "report.css"]
 
 
 def test_offline_page_files_load_nothing_from_the_internet():

@@ -5,6 +5,7 @@ The app runs on a temporary database (stored_db) and a free port chosen by the c
 Needs Playwright and its Chromium: .venv/bin/python -m playwright install chromium
 """
 import os
+import re
 import socket
 import threading
 import time
@@ -430,3 +431,19 @@ def test_browser_planner_picks_fixes_within_the_budget(server, page):
     expect(page.locator("#plan-chosen li")).to_have_count(1)
     expect(page.locator("#plan-assumptions")).to_contain_text("same random numbers")
     expect(page.locator("#plan-assets tr")).to_have_count(1)
+
+
+def test_browser_report_prints_to_a4_pdf(server, page, tmp_path):
+    """S7-T4: the report opens from the top bar and prints to A4 pages with the "Not assessed" section."""
+    expect = playwright_api.expect
+    page.goto(server)
+    page.click("#report-link")
+    page.wait_for_url(server + "/report")
+    for heading in ("1. Summary", "2. Top risks", "3. Fix plan", "4. Not assessed", "5. Assumptions", "6. Data dates"):
+        expect(page.locator("h2", has_text=heading)).to_be_visible()
+    page.emulate_media(media="print")
+    expect(page.locator("#print")).to_be_hidden()   # the button is not printed
+    pdf = page.pdf(format="A4", print_background=True)
+    assert pdf.startswith(b"%PDF")
+    sizes = set(re.findall(rb"/MediaBox \[0 0 ([\d.]+) ([\d.]+)\]", pdf))
+    assert sizes and all(abs(float(w) - 595.9) < 1 and abs(float(h) - 842.9) < 1 for w, h in sizes)   # A4 in points

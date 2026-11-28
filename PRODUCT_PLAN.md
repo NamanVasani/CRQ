@@ -394,7 +394,7 @@ Time assumes about 20 hours a week.
   *Done when:* a test proves org A can never see org B's data. 🛠
 - [x] **S7-T3 · Build the budget planner:** add fix options (cost ₹ + which findings/controls they address), enter a budget, and get the best set plus "₹ spent → ₹ risk reduced".
   *Done when:* the optimiser matches brute force on small cases, and results are shown with assumptions. 🧪🛠
-- [ ] **S7-T4 · Write the report:** a print-ready page (summary, top risks, fix plan, unknowns, assumptions, data dates), saved as PDF from the browser.
+- [x] **S7-T4 · Write the report:** a print-ready page (summary, top risks, fix plan, unknowns, assumptions, data dates), saved as PDF from the browser.
   *Done when:* the PDF looks right on A4 and includes the "not assessed" section. 🛠
 - [ ] **S7-T5 · Add assessment comparison:** "this month vs last month" and "before vs after the fix plan".
   *Done when:* the comparison view shows ₹ change per asset. 📊

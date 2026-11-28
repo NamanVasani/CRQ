@@ -1,0 +1,31 @@
+/* S7-T4: the print-ready report. A4 portrait, black on white, no external fonts (works offline). */
+@page { size: A4; margin: 16mm 14mm; }
+:root { --text: #151a21; --muted: #586170; --line: #d9dde3; --accent: #2b59c3; --bad: #b3361f; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #fff; color: var(--text); font: 11pt/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; }
+.report { max-width: 182mm; margin: 0 auto; padding: 16px; }
+.toolbar { max-width: 182mm; margin: 12px auto 0; padding: 0 16px; display: flex; gap: 12px; align-items: center; }
+.toolbar button { font: inherit; padding: 6px 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--accent); color: #fff; cursor: pointer; }
+header { border-bottom: 2px solid var(--text); margin-bottom: 12px; }
+.eyebrow { margin: 0; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; font-size: 9pt; }
+h1 { margin: 2px 0 4px; font-size: 20pt; }
+h2 { font-size: 13pt; margin: 18px 0 6px; border-bottom: 1px solid var(--line); padding-bottom: 3px; }
+.meta { color: var(--muted); font-size: 9pt; margin: 0 0 8px; }
+.warning { color: var(--bad); font-weight: 600; }
+.kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.kpis div { border: 1px solid var(--line); border-radius: 6px; padding: 8px; }
+.kpis span { display: block; color: var(--muted); font-size: 9pt; }
+.kpis strong { display: block; font-size: 15pt; }
+.kpis em { color: var(--muted); font-size: 9pt; font-style: normal; }
+.headline { font-size: 13pt; font-weight: 600; }
+table { width: 100%; border-collapse: collapse; margin: 6px 0 10px; font-size: 9.5pt; }
+th, td { text-align: left; border-bottom: 1px solid var(--line); padding: 4px 6px; vertical-align: top; }
+th { font-size: 8.5pt; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; }
+.num { text-align: right; white-space: nowrap; }
+.small { font-size: 9pt; }
+ul { padding-left: 18px; margin: 4px 0; }
+.not-assessed { border-left: 3px solid var(--bad); padding-left: 10px; }
+footer { margin-top: 18px; color: var(--muted); font-size: 8.5pt; border-top: 1px solid var(--line); padding-top: 6px; }
+section, tr { break-inside: avoid; }
+h2 { break-after: avoid; }
+@media print { .no-print { display: none; } .report { padding: 0; max-width: none; } }
