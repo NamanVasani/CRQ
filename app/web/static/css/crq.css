@@ -288,3 +288,7 @@ footer { color: var(--faint); font-size: 12.5px; text-align: center; padding-top
 
 /* S7-T3: budget planner choices */
 .plan-choices { display: grid; gap: 4px; padding: 8px 0; max-height: 220px; overflow: auto; }
+
+/* S7-T5: comparison: more risk in red, less in green */
+td.is-up { color: var(--bad); }
+td.is-down { color: var(--good); }

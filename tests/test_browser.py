@@ -447,3 +447,20 @@ def test_browser_report_prints_to_a4_pdf(server, page, tmp_path):
     assert pdf.startswith(b"%PDF")
     sizes = set(re.findall(rb"/MediaBox \[0 0 ([\d.]+) ([\d.]+)\]", pdf))
     assert sizes and all(abs(float(w) - 595.9) < 1 and abs(float(h) - 842.9) < 1 for w, h in sizes)   # A4 in points
+
+
+def test_browser_compare_two_snapshots_shows_change_per_asset(server, page):
+    """S7-T5: save a snapshot, add patching, save again, compare: the ₹ change per asset and why."""
+    expect = playwright_api.expect
+    page.goto(server)
+    page.locator("#save-assessment").click()
+    expect(page.locator("#assessment-message")).to_contain_text("Saved snapshot #1")
+    page.locator("#controls-list li[data-key=patching] input[type=checkbox]").check()
+    expect(page.locator("#controls-list li[data-key=patching]")).to_contain_text("applied")
+    page.locator("#save-assessment").click()
+    expect(page.locator("#assessment-message")).to_contain_text("Saved snapshot #2")
+    page.locator("#compare-form button[type=submit]").click()
+    expect(page.locator("#compare-headline")).to_contain_text("Expected loss per year down")
+    expect(page.locator("#compare-rows tr")).to_have_count(11)
+    expect(page.locator("#compare-rows tr").first.locator("td.is-down")).to_be_visible()
+    expect(page.locator("#compare-notes")).to_contain_text("protections (controls) changed")

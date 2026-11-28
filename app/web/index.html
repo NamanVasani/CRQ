@@ -149,6 +149,21 @@
         </table>
       </div>
       <div id="assessment-message" class="import-result" aria-live="polite"></div>
+      <form id="compare-form" class="inv-toolbar" hidden>
+        <h3 class="sub-head">Compare two snapshots (e.g. this month vs last month)</h3>
+        <label>Older <select name="old" aria-label="Older snapshot"></select></label>
+        <label>Newer <select name="new" aria-label="Newer snapshot"></select></label>
+        <button type="submit" class="button">Compare</button>
+      </form>
+      <div id="compare-result" hidden>
+        <p id="compare-headline" class="kpi-sub"></p>
+        <p id="compare-split" class="hint"></p>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Asset</th><th class="num">Before / year</th><th class="num">After / year</th><th class="num">₹ change</th><th>Why</th></tr></thead>
+          <tbody id="compare-rows"></tbody>
+        </table></div>
+        <ul id="compare-notes" class="hint"></ul>
+      </div>
     </section>
 
     <section class="card" id="planner" aria-label="Budget planner">
