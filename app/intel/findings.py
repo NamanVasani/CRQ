@@ -200,6 +200,12 @@ def software_statuses(db, org_id):
         found = match_name(software.vendor, software.product)
         has = bool(found and found.cpe and not found.cloud and db.scalar(
             select(VulnRange.id).where(VulnRange.product == found.cpe).limit(1)))
-        rows.append({"software_id": software.id, "software": " ".join(p for p in (software.vendor, software.product) if p),
-                     "version": software.version, "status": check_status(found, has)})
+        row = {"software_id": software.id, "software": " ".join(p for p in (software.vendor, software.product) if p),
+               "version": software.version, "status": check_status(found, has), "suggestion": None}
+        if found is None:   # S8-T6: "did you mean …?" (character n-grams); never an automatic match
+            from app.intel.nlp_names import suggest
+            hint = suggest(software.vendor, software.product)
+            if hint:
+                row["suggestion"] = {"entry_id": hint.entry_id, "product": hint.product, "confidence": hint.confidence}
+        rows.append(row)
     return rows

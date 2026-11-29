@@ -1,0 +1,231 @@
+vendor,product,expected
+,MS Excel,microsoft-excel
+,Microsoft Excel 2019,microsoft-excel
+,excel,microsoft-excel
+Microsoft,Excel,microsoft-excel
+,Apache Log4j,apache-log4j
+,log4j,apache-log4j
+,log4j-core,apache-log4j
+Apache Software Foundation,Log4j 2.14.1,apache-log4j
+,NGINX,f5-nginx
+,nginx,f5-nginx
+,Progress MOVEit Transfer,progress-moveit-transfer
+,MOVEit,progress-moveit-transfer
+,Citrix NetScaler ADC,citrix-netscaler-adc
+,Microsoft Exchange Server,microsoft-exchange-server
+,Exchange,microsoft-exchange-server
+,Atlassian Confluence Data Center,atlassian-confluence-data-center
+,PostgreSQL,postgresql-postgresql
+,Postgres,postgresql-postgresql
+,Windows Server,microsoft-windows-server
+,Windows Server 2016,microsoft-windows-server-2016
+,Microsoft Windows 11,microsoft-windows-11
+,Win10,microsoft-windows-10
+,Stripe API,stripe-api
+,Amazon S3,amazon-s3
+,Salesforce,salesforce
+,Tally,tally-solutions-tallyprime
+,TallyPrime,tally-solutions-tallyprime
+,Tally ERP 9,tally-solutions-tally-erp-9
+Tally Solutions,Tally Prime,tally-solutions-tallyprime
+,MS Office,microsoft-office
+,Microsoft Office,microsoft-office
+,Office 365,microsoft-365
+,Google Chrome,google-chrome
+,chrome,google-chrome
+,Mozilla Firefox,mozilla-firefox
+,OpenSSL,openssl-openssl
+,Apache HTTP Server,apache-apache-http-server
+,httpd,apache-apache-http-server
+,Java,oracle-java-jre
+,MySQL,oracle-mysql
+,MS SQL,microsoft-sql-server
+,Quick Heal,quick-heal-quick-heal-total-security
+,AnyDesk,anydesk-anydesk
+,WordPress,wordpress-wordpress
+,Payment Gateway,
+Razorpay,Payment Gateway,razorpay-payment-gateway
+Oracle,Microsoft Excel,
+,Billing Pro,
+,Excelsior Accounting,
+,My custom app,
+,,
+,Tally Prime 4.1,tally-solutions-tallyprime
+,Tally Prme,tally-solutions-tallyprime
+,Taly Prime,tally-solutions-tallyprime
+,Tally.ERP9,tally-solutions-tally-erp-9
+,Busy Accounting,busy-infotech-busy-accounting-software
+,Busy 21,busy-infotech-busy-accounting-software
+,Marg ERP 9+,marg-erp-marg-erp-9
+,Marg Software,marg-erp-marg-erp-9
+,Zoho Books,zoho-zoho-books
+,Zoho Book,zoho-zoho-books
+,ZohoBooks,zoho-zoho-books
+,Zoho CRM Plus,zoho-zoho-crm
+,Zoho Mail Lite,zoho-zoho-mail
+,Zoho Invoce,zoho-zoho-invoice
+,Quickbooks,intuit-quickbooks-online
+,Quick Books Online,intuit-quickbooks-online
+,QuickBooks Onlin,intuit-quickbooks-online
+,Odoo 17,odoo-odoo
+,ERPNext v15,frappe-erpnext
+,ERP Next,frappe-erpnext
+,Vyapar App,vyapar-vyapar
+,Vyaapar,vyapar-vyapar
+,ManageEngine Endpoint Central,zoho-manageengine-desktop-central
+,Desktop Central,zoho-manageengine-desktop-central
+,ADSelfService Plus,zoho-manageengine-adselfservice-plus
+,Windows,microsoft-windows
+,Windws 10,microsoft-windows-10
+,Windows10,microsoft-windows-10
+,Windows 11 Pro,microsoft-windows-11
+,Win 11,microsoft-windows-11
+,Windows Server 2019 Standard,microsoft-windows-server-2019
+,Windows Server 2022,microsoft-windows-server-2022
+,Ubuntu 22.04,canonical-ubuntu
+,Ubuntu Server,canonical-ubuntu
+,Ubunto,canonical-ubuntu
+,Debian 12,debian-debian
+,RHEL 8,red-hat-red-hat-enterprise-linux
+,Redhat Enterprise Linux,red-hat-red-hat-enterprise-linux
+,macOS Sonoma,apple-macos
+,Mac OS X,apple-macos
+,Android 14,google-android
+,iOS 17,apple-ios
+,MS Office 2019,microsoft-office
+,Microsoft Ofice,microsoft-office
+,Microsoft 365 Business,microsoft-365
+,Excel 2016,microsoft-excel
+,Microsoft Exel,microsoft-excel
+,Outlook 2019,microsoft-outlook
+,MS Outlook,microsoft-outlook
+,Microsoft Teams,microsoft-teams
+,MS Teams,microsoft-teams
+,Exchange Server 2016,microsoft-exchange-server
+,SharePoint 2019,microsoft-sharepoint-server
+,G Suite,google-workspace
+,Google Workspce,google-workspace
+,Libre Office,the-document-foundation-libreoffice
+,LibreOffice 7.6,the-document-foundation-libreoffice
+,Adobe Acrobat Reader DC,adobe-acrobat-reader
+,Acrobat Reader,adobe-acrobat-reader
+,Photoshop CC,adobe-photoshop
+,Adobe Photoshop 2024,adobe-photoshop
+,AutoCAD 2023,autodesk-autocad
+,Auto CAD,autodesk-autocad
+,Zoom Client,zoom-zoom-workplace
+,Thunderbird,mozilla-thunderbird
+,7zip,7-zip-7-zip
+,7-Zip 23.01,7-zip-7-zip
+,WinRAR 6.2,rarlab-winrar
+,Win RAR,rarlab-winrar
+,VLC Player,videolan-vlc-media-player
+,Notepad++ 8.6,notepad-notepad
+,Notepad Plus Plus,notepad-notepad
+,FileZilla 3.66,filezilla-filezilla-client
+,Chrome Browser,google-chrome
+,Google Chorme,google-chrome
+,Firefox ESR,mozilla-firefox
+,Firefx,mozilla-firefox
+,MS Edge,microsoft-edge
+,Edge Browser,microsoft-edge
+,Opera Browser,opera-opera
+,Brave,brave-brave-browser
+,Any Desk,anydesk-anydesk
+,AnyDesk 8,anydesk-anydesk
+,Team Viewer,teamviewer-teamviewer
+,TeamViewer 15,teamviewer-teamviewer
+,Remote Desktop,microsoft-remote-desktop-services
+,UltraVNC,ultravnc-ultravnc
+,RealVNC,realvnc-realvnc-server
+,Open VPN,openvpn-openvpn
+,OpenVPN Connect,openvpn-openvpn
+,Forti Client,fortinet-forticlient
+,FortiClient VPN,fortinet-forticlient
+,Cisco AnyConnect,cisco-anyconnect-secure-mobility-client
+,OpenSSH Server,openbsd-openssh
+,Putty,simon-tatham-putty
+,QuickHeal Total Security,quick-heal-quick-heal-total-security
+,Quick Heel,quick-heal-quick-heal-total-security
+,Seqrite EPS,quick-heal-seqrite-endpoint-security
+,K7 Total Security,k7-computing-k7-total-security
+,Windows Defender,microsoft-defender-antivirus
+,ESET NOD32,eset-eset-nod32-antivirus
+,Kaspersky Antivirus,kaspersky-kaspersky-anti-virus
+,Symantec Endpoint,broadcom-symantec-endpoint-protection
+,Sophos Intercept X,sophos-intercept-x
+,Avast Free Antivirus,avast-avast-antivirus
+,FortiGate 60F,fortinet-fortios
+,FortiOS 7.2,fortinet-fortios
+,SonicWall TZ,sonicwall-sonicos
+,PAN-OS 10,palo-alto-networks-pan-os
+,pfSense CE,netgate-pfsense
+,Mikrotik Router,mikrotik-routeros
+,MySQL 8.0,oracle-mysql
+,My SQL,oracle-mysql
+,SQL Server 2019,microsoft-sql-server
+,MSSQL Express,microsoft-sql-server
+,PostgreSQL 16,postgresql-postgresql
+,Postgress,postgresql-postgresql
+,MariaDB 10.11,mariadb-mariadb
+,Mongo DB,mongodb-mongodb
+,MongoDB 7,mongodb-mongodb
+,Oracle DB 19c,oracle-oracle-database
+,Redis 7,redis-redis
+,Elastic Search,elastic-elasticsearch
+,phpMyAdmin 5,phpmyadmin-phpmyadmin
+,Apache 2.4,apache-apache-http-server
+,Apache2,apache-apache-http-server
+,Nginx 1.25,f5-nginx
+,PHP 8.1,php-group-php
+,IIS 10,microsoft-internet-information-services
+,Tomcat 9,apache-tomcat
+,Log4j2,apache-log4j
+,Open SSL,openssl-openssl
+,Java 8,oracle-java-jre
+,Python 3.11,python-software-foundation-python
+,NodeJS,openjs-foundation-node-js
+,Node JS 20,openjs-foundation-node-js
+,cPanel WHM,cpanel-cpanel
+,Jenkins LTS,jenkins-jenkins
+,Gitlab CE,gitlab-gitlab
+,Grafana 10,grafana-labs-grafana
+,VMware ESXi 7,vmware-esxi
+,Synology NAS,synology-diskstation-manager
+,QNAP NAS,qnap-qts
+,Wordpres,wordpress-wordpress
+,WooCommerce Plugin,woocommerce-woocommerce
+,Drupal 10,drupal-drupal
+,Magento 2,adobe-magento-open-source
+,Moodle LMS,moodle-moodle
+,Shopify Store,shopify-shopify
+PayU,Payment Gateway,payu-payment-gateway
+,AWS,amazon-aws
+,Azure,microsoft-azure
+,Jira,atlassian-jira
+,Confluence Wiki,atlassian-confluence-data-center
+,NetScaler,citrix-netscaler-adc
+,Moveit Transfer,progress-moveit-transfer
+,Antivirus,
+,ERP,
+,Accounting Software,
+,Office,microsoft-office
+,Gateway,
+,Database Server,
+,Billing Software,
+,Internal HR Portal,
+,Custom CRM,
+,Our Website,
+,Firewall,
+,VPN,
+,Router,
+,Email,
+,Tally Clone,
+Oracle,Exchange Server,
+Adobe,Excel,
+,Excellent Invoicing,
+,Office Manager Pro,
+,Chromebook Fleet,
+,Window Cleaner App,
+,Zoom Lens Control,
+,Redis Cache Wrapper,

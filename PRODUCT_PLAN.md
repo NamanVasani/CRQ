@@ -423,8 +423,9 @@ Time assumes about 20 hours a week.
   *Done when:* a test with an invented number is rejected. 🤖
 - [x] **S8-T5 · Add languages:** English, Hindi and Gujarati, chosen per user.
   *Done when:* a native speaker reviews 10 samples per language and finds them acceptable. 🤖 (built; samples ready, review ⏳)
-- [ ] **S8-T6 · Optionally upgrade the name matcher with NLP:** TF-IDF character n-grams or a small embedding model rank CPE candidates with confidence. Low confidence asks the user.
+- [x] **S8-T6 · Optionally upgrade the name matcher with NLP:** TF-IDF character n-grams or a small embedding model rank CPE candidates with confidence. Low confidence asks the user.
   *Done when:* accuracy on the 50-row (grow to 200) labelled set improves over rule-based, and the comparison is recorded. 🤖
+  (Recorded on 230 rows: more accurate but 2 wrong matches on held-out rows, so kept only as "did you mean …?" suggestions.)
 
 **Gate G8:** alerts are reliable · AI text never invents numbers · the app works fully without the AI.
 
