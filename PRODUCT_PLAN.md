@@ -442,7 +442,7 @@ Time assumes about 20 hours a week.
 - [ ] **S9-T3 · Deploy a public demo on Oracle Always Free:** demo mode only (never real customer data), HTTPS through a free method, nightly reset.
   *Done when:* the demo URL works and resets nightly. 🛠 *(Demo mode, Caddy HTTPS, nightly reset and the deploy guide are built and tested locally; ⏳ Naman: Oracle sign-up and deploy, then the link.)*
 - [ ] **S9-T4 · Connect Sentry** (free plan) with error reporting. No personal data is sent.
-  *Done when:* a test error appears in Sentry. 🛠
+  *Done when:* a test error appears in Sentry. 🛠 *(Built and tested with a fake transport; ⏳ Naman: Sentry sign-up, DSN in `.env`, `python -m app.monitoring --test`.)*
 - [ ] **S9-T5 · Build the landing page on GitHub Pages** (in a separate small public repo, because Pages is free only for public repos): what CRQ does, screenshots, demo link, install command, a 2-minute video.
   *Done when:* it's live. 🛠
 - [ ] **S9-T6 · Polish the documentation:** README, user guide, methodology, model card, security notes and license choice.

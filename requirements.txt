@@ -10,3 +10,5 @@ pyotp>=2.9,<3
 segno>=1.6,<2
 cryptography>=42
 apscheduler>=3.10,<4
+# S9-T4: optional crash reports to Sentry (free plan); used only when SENTRY_DSN is set; no personal data
+sentry-sdk>=3,<4
