@@ -78,7 +78,9 @@
     q('#not-checked-box').hidden = !unchecked.length;
     q('#not-checked-title').textContent = `${unchecked.length} software item(s) CRQ can't check automatically yet`;
     const list = q('#not-checked');
-    list.replaceChildren(...unchecked.map(item => make('li', '', `${item.software} ${item.version ?? ''}: ${item.status}`)));
+    list.replaceChildren(...unchecked.map(item => make('li', '', `${item.software} ${item.version ?? ''}: ${item.status}`
+      + (item.suggestion ? ` Did you mean "${item.suggestion.product}"? (similar spelling, confidence ${item.suggestion.confidence.toFixed(2)}; `
+         + 'edit the name in the inventory to use it)' : ''))));
   }
 
   document.addEventListener('DOMContentLoaded', () => {
