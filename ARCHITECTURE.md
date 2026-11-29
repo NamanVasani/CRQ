@@ -4,6 +4,13 @@
 >
 > This document describes the existing demo. For the proposed complete local application, ₹0 service budget, phased implementation and verification gates, see [COMPLETION_PLAN.md](COMPLETION_PLAN.md). Review evidence is in [docs/VERIFICATION.md](docs/VERIFICATION.md).
 
+> **Read this first (updated in S9-T6, November 2026).** Sections 1–8 below describe the **original one-day demo**
+> (amounts in US dollars, no log-in). CRQ has since become a ₹-based product with log-in, organisations, an inventory,
+> findings, an ML model, a planner, reports, alerts and local AI. For the current picture start with
+> [README.md](README.md), [docs/INSTALL.md](docs/INSTALL.md), [docs/USER_GUIDE.md](docs/USER_GUIDE.md),
+> [docs/methodology.md](docs/methodology.md) and [PRODUCT_PLAN.md](PRODUCT_PLAN.md). Packaging (Stage 9) is summarised
+> in section 9 at the end of this file.
+
 ## 1. Overview
 
 This project is a real-time cyber risk quantification demo for the fictional Evergreen Infotech Solutions. It demonstrates how technical exposure can be expressed as estimated annual loss in US dollars rather than only as Low, Medium, or High ratings. It is intentionally scoped as a single-day demo, not a production risk platform.
@@ -131,3 +138,16 @@ The tests in `tests/` check the TEF/vulnerability/LEF calculation and output sha
 - SQLite and synchronous database sessions are demo-scale choices, not a production persistence design. (Schema changes go through Alembic migrations since S1-T2.)
 - External threat feeds refresh only once at startup (a scheduled refresh is planned in S3-T2). In demo mode, later “live” movement and anomaly flags are synthetic, not newly observed telemetry.
 - Each demo simulation cycle resets to the startup baseline and repeats the same seeded scenario.
+
+## 9. Packaging, CI and the public demo (Stage 9)
+
+- **Local:** `.venv/bin/python run.py` → `127.0.0.1:8002` with auto-reload (unchanged).
+- **Docker:** `Dockerfile` (Python 3.12 slim, non-root user `crq`, read-only code, health check on `/health/ready`) and
+  `docker-compose.yml` (`127.0.0.1:8002` only, volume `crq-data` → `/data` for the database, backups and threat data;
+  `.env` read at start, never in the image). Ollama on the host is reachable as `host.docker.internal` inside the container only.
+- **CI:** `.github/workflows/ci.yml`: ruff lint → all tests with Chromium (none may be skipped) → Docker build + health
+  check; on main the image is published privately to `ghcr.io/namanvasani/crq`.
+- **Public demo:** `CRQ_PUBLIC_DEMO=on` (only with `DATA_MODE=demo`): shared visitor log-in, risky changes switched off,
+  nightly reset (`python -m app.demo.reset`); `deploy/demo/` runs it behind Caddy (HTTPS). Guide: `docs/deploy/ORACLE_DEMO.md`.
+- **Error reports:** `app/monitoring.py`, Sentry, off unless `SENTRY_DSN` is set; personal data removed before sending.
+- **Landing page:** static files in `site/`, published from a separate public repo.

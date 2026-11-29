@@ -46,7 +46,16 @@ Same as before. Some steps need **your** accounts (Oracle Cloud, Sentry). Claude
 | S9-T3 | Public demo on Oracle Always Free | Claude guides · **you sign up** | ✅ demo mode, HTTPS set-up, nightly reset and guide built (⏳ your Oracle sign-up + deploy: `docs/deploy/ORACLE_DEMO.md`) |
 | S9-T4 | Sentry error reporting | Claude builds · **you sign up** | ✅ built, off until you add `SENTRY_DSN` (⏳ your Sentry sign-up + test error) |
 | S9-T5 | Landing page (GitHub Pages) + video | Together | ✅ page built in `site/` (⏳ you: public `crq-site` repo + Pages, the video, the demo link) |
-| S9-T6 | Docs polish + license | Claude writes · **you decide license** | ⬜ |
+| S9-T6 | Docs polish + license | Claude writes · **you decide license** | ✅ docs written + license options explained (⏳ your license choice + the friend test) |
+
+**Claude's part is done (PRs #70–#75). What waits for you, in order:**
+1. **Docker check:** stop your normal CRQ, `colima start`, `docker compose up --build`, open http://127.0.0.1:8002 (S9-T1).
+2. **CI check:** open a merged PR's *Checks* tab, and GitHub → Packages → `crq` shows **Private** (S9-T2).
+3. **Sentry:** free sign-up, `SENTRY_DSN` in `.env`, `pip install -r requirements.txt -c requirements-lock.txt`, `python -m app.monitoring --test` (S9-T4).
+4. **License decision:** read `docs/LICENSE_CHOICES.md` and tell Claude (S9-T6).
+5. **Public demo:** Oracle Always Free + DuckDNS, `docs/deploy/ORACLE_DEMO.md` (S9-T3).
+6. **Landing page:** record the 2-minute video, add the demo link, publish `site/` as the public `crq-site` repo (S9-T5).
+7. **Friend test:** a friend installs CRQ from `README.md` alone and fills in `docs/evidence/S9/S9-T6-docs.md`.
 
 ## New words in this stage
 
