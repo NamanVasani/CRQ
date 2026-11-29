@@ -41,7 +41,7 @@ Same as before. Some steps need **your** accounts (Oracle Cloud, Sentry). Claude
 
 | Task | What | Who | Status |
 |---|---|---|---|
-| S9-T1 | Dockerfile and docker-compose | Claude builds · you check | ⬜ |
+| S9-T1 | Dockerfile and docker-compose | Claude builds · you check | ✅ built (⏳ your `docker compose up` check) |
 | S9-T2 | GitHub Actions CI + image publish | Claude builds · you check | ⬜ |
 | S9-T3 | Public demo on Oracle Always Free | Claude guides · **you sign up** | ⬜ |
 | S9-T4 | Sentry error reporting | Claude builds · **you sign up** | ⬜ |
@@ -73,9 +73,10 @@ Same as before. Some steps need **your** accounts (Oracle Cloud, Sentry). Claude
 
 **Careful:** `run.py` listens on `127.0.0.1`, which inside a container means "only inside this box", so nothing could reach it. In Docker, the app listens on all addresses **inside** the container, and docker-compose publishes it on your Mac as `127.0.0.1:8002` only. Locally nothing changes: `.venv/bin/python run.py` stays exactly as it is.
 
-**Your check**
+**Your check** (first stop your normal CRQ with Ctrl+C: only one program can use port 8002)
 ```sh
-docker compose up        # open http://127.0.0.1:8002
+colima start             # starts Docker on your Mac (Colima is already installed)
+docker compose up --build   # open http://127.0.0.1:8002 (a fresh, empty database in the volume)
 ```
 
 **Understand it**
