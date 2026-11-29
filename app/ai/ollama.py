@@ -7,10 +7,13 @@ Settings (environment or .env):
     CRQ_AI          on (default) | off. "off" = template text only, Ollama is never contacted.
     CRQ_AI_MODEL    the Ollama model (default gemma4:12b-it-qat; any installed model works).
     CRQ_OLLAMA_URL  default http://127.0.0.1:11434 (must be this computer).
+                    S9-T1: inside the CRQ Docker container (CRQ_IN_DOCKER=1, set by the Dockerfile) the
+                    name host.docker.internal is also allowed: it is the computer the container runs on.
     CRQ_AI_TIMEOUT  seconds to wait for one answer (default 120).
 Answers are made repeatable: temperature 0 and a fixed seed.
 """
 import json
+import os
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
@@ -19,6 +22,7 @@ from app.auth.secretbox import env_setting
 DEFAULT_MODEL = "gemma4:12b-it-qat"
 DEFAULT_URL = "http://127.0.0.1:11434"
 LOCAL_HOSTS = {"127.0.0.1", "localhost", "::1"}
+DOCKER_HOST_NAME = "host.docker.internal"   # S9-T1: "the computer this container runs on"
 SEED = 42
 MAX_WORDS_OUT = 400   # tokens; 2–3 sentences need far fewer
 
@@ -35,10 +39,19 @@ def model():
     return env_setting("CRQ_AI_MODEL") or DEFAULT_MODEL
 
 
+def in_docker():
+    """True only inside the CRQ image (its Dockerfile sets CRQ_IN_DOCKER=1)."""
+    return os.getenv("CRQ_IN_DOCKER", "").strip() == "1"
+
+
+def local_hosts():
+    return LOCAL_HOSTS | {DOCKER_HOST_NAME} if in_docker() else LOCAL_HOSTS
+
+
 def base_url():
     url = (env_setting("CRQ_OLLAMA_URL") or DEFAULT_URL).rstrip("/")
     parts = urlsplit(url)
-    if parts.scheme not in ("http", "https") or (parts.hostname or "") not in LOCAL_HOSTS:
+    if parts.scheme not in ("http", "https") or (parts.hostname or "") not in local_hosts():
         raise AIUnavailable(f"CRQ only uses an AI on this computer; {parts.hostname or url!r} is not local")
     return url
 

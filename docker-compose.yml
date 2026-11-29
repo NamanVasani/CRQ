@@ -1,0 +1,38 @@
+# Start CRQ with one command (S9-T1):   docker compose up --build
+# Then open http://127.0.0.1:8002 . Stop with Ctrl+C (or: docker compose down).
+# The database lives in the "crq-data" volume, so it survives restarts and new versions.
+# "docker compose down -v" would DELETE that volume (and your data): don't use -v unless you mean it.
+services:
+  crq:
+    build: .
+    image: crq:local
+    container_name: crq
+    ports:
+      - "127.0.0.1:8002:8002"     # this computer only, port 8002 (never 0.0.0.0)
+    volumes:
+      - crq-data:/data
+    env_file:
+      - path: .env                # your settings and keys, read at start (never put in the image)
+        required: false
+    environment:
+      # These win over .env, so a local .env written for run.py can't point the container elsewhere.
+      DATABASE_URL: sqlite:////data/evergreen.db
+      DEMO_DATABASE_URL: sqlite:////data/demo.db
+      CRQ_BACKUP_DIR: /data/backups
+      FEED_CACHE_DIR: /data/feeds
+      CRQ_ENV_FILE: /data/.env
+      # Optional local AI: Ollama on THIS computer. Not running? CRQ uses its template text.
+      CRQ_OLLAMA_URL: http://host.docker.internal:11434
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # makes the name work on Linux too
+    read_only: true               # the program files can't be changed while it runs
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+volumes:
+  crq-data:

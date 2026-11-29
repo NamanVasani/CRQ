@@ -1,0 +1,34 @@
+# Never put these in the image (S9-T1): secrets, databases, backups, private data, local tools.
+.env
+.env.*
+!.env.example
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+*.sqlite
+*.sqlite3
+backups/
+data/
+exports/
+ml/data/
+ml/models/*.pkl
+ml/models/*.joblib
+.venv
+.venv-*/
+*.pem
+*.key
+# Not needed to run CRQ (smaller image)
+.git
+.github
+.hypothesis/
+.pytest_cache/
+**/__pycache__/
+**/*.pyc
+.DS_Store
+.vscode/
+.idea/
+tests/
+docs/
+analytics/
+site/
