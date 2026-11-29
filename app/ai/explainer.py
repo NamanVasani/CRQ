@@ -26,7 +26,7 @@ from app.config import ITERATIONS
 from app.db.models import CVEIntel, Explanation, Finding, Software
 from app.risk.convergence import format_inr, indian_digits
 
-PROMPT_VERSION = "s8-t3-v1"
+PROMPT_VERSION = "s8-t4-v1"   # S8-T4: the full number guard (earlier rejections are re-checked)
 LANGUAGES = ("en",)
 MAX_SENTENCES = 4
 MAX_CHARS = 700
@@ -103,16 +103,16 @@ def build_facts(org_id, asset_id, cve_id, data=None):
          "text": (f"yes, on the list since {kev_date}" if kev_date else "yes") if kev else "no", "value": None,
          "source": f"CISA KEV, downloaded {feeds.get('kev', 'never')}"},
         {"key": "epss", "name": "Chance of being exploited in the next 30 days (EPSS)",
-         "text": percent(epss) if epss is not None else "not known", "value": epss,
+         "text": percent(epss) if epss is not None else "not known", "value": epss, "kind": "probability",
          "source": f"FIRST EPSS, downloaded {feeds.get('epss', 'never')}"},
         {"key": "cvss", "name": "Severity, out of 10 (CVSS)" + (f" version {cvss_version}" if cvss_version else ""),
-         "text": f"{cvss:.1f}" if cvss is not None else "not known", "value": cvss,
+         "text": f"{cvss:.1f}" if cvss is not None else "not known", "value": cvss, "kind": "plain",
          "source": f"NVD, downloaded {feeds.get('nvd', 'never')}"},
         {"key": "ale", "name": "Expected loss per year for this asset (all its weaknesses together)",
-         "text": inr(asset["ale"]), "value": round(asset["ale"]),
+         "text": inr(asset["ale"]), "value": round(asset["ale"]), "kind": "money",
          "source": f"CRQ risk engine, {ITERATIONS:,} simulated years"},
         {"key": "p95", "name": "Bad-year loss for this asset (P95: 1 year in 20 is worse)",
-         "text": inr(asset["p95"]), "value": round(asset["p95"]), "source": f"CRQ risk engine, {ITERATIONS:,} simulated years"},
+         "text": inr(asset["p95"]), "value": round(asset["p95"]), "kind": "money", "source": f"CRQ risk engine, {ITERATIONS:,} simulated years"},
         {"key": "counted", "name": "This weakness is counted in the ₹ figures",
          "text": "yes" if counted else "no (listed under \"not assessed\")", "value": None, "source": "CRQ"},
     ]
