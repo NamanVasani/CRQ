@@ -1,0 +1,19 @@
+# Caddy: free HTTPS (Let's Encrypt) in front of the public CRQ demo (S9-T3).
+# CRQ_DEMO_DOMAIN comes from demo.env, e.g. crq-demo.duckdns.org
+{$CRQ_DEMO_DOMAIN} {
+	encode gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+	reverse_proxy crq:8002
+	log {
+		output stdout
+		format filter {
+			request>remote_ip delete
+			request>client_ip delete
+			request>headers>Cookie delete
+			request>headers>Authorization delete
+		}
+	}
+}

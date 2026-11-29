@@ -1,0 +1,52 @@
+# The PUBLIC online demo (S9-T3), for a small free server (Oracle Always Free). Guide: docs/deploy/ORACLE_DEMO.md
+# Demo data ONLY: DATA_MODE=demo + CRQ_PUBLIC_DEMO=on (CRQ refuses to start the public demo on real data).
+#   cd deploy/demo && cp demo.env.example demo.env  (edit the domain)  && docker compose --env-file demo.env up -d --build
+# Caddy (free) is the only thing reachable from the internet (ports 80 and 443); it gets a free HTTPS
+# certificate from Let's Encrypt and passes visitors to CRQ, which has NO port of its own on the server.
+services:
+  crq:
+    build: ../..
+    image: crq:demo
+    restart: unless-stopped
+    volumes:
+      - demo-data:/data
+    environment:
+      DATA_MODE: demo
+      CRQ_PUBLIC_DEMO: "on"
+      DEMO_DATABASE_URL: sqlite:////data/demo.db
+      DATABASE_URL: sqlite:////data/real-never-used.db   # must differ from the demo one; never used in demo mode
+      CRQ_DEMO_PASSWORD: ${CRQ_DEMO_PASSWORD:-try-the-crq-demo}
+      CRQ_AI: "off"                         # no AI on the server: template explanations only
+      CRQ_ALLOWED_HOSTS: ${CRQ_DEMO_DOMAIN:?set CRQ_DEMO_DOMAIN in demo.env}
+      CRQ_COOKIE_SECURE: "1"
+      CRQ_PUBLIC_URL: https://${CRQ_DEMO_DOMAIN}
+      FORWARDED_ALLOW_IPS: "*"              # trust Caddy's "the visitor used HTTPS" note; CRQ has no public port
+      SENTRY_DSN: ${SENTRY_DSN:-}           # optional (S9-T4); empty = off
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 1g
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - crq
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      CRQ_DEMO_DOMAIN: ${CRQ_DEMO_DOMAIN:?set CRQ_DEMO_DOMAIN in demo.env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  demo-data:
+  caddy-data:
+  caddy-config:

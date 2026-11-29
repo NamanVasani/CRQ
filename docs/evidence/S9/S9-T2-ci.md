@@ -36,6 +36,17 @@ Run https://github.com/NamanVasani/CRQ/actions/runs/46267385683
 About **6.5 minutes per run**. Private repos get 2,000 free minutes a month, so about 300 runs: plenty.
 Later runs are faster (the browser comes from the cache).
 
+## After the merge: the run on main published the image, privately
+
+Run https://github.com/NamanVasani/CRQ/actions/runs/46268620512: lint ✅ 10 s · test ✅ 4 min 24 s · docker ✅ 1 min 9 s.
+
+```
+pushing manifest for ghcr.io/namanvasani/crq:latest@sha256:3f38a8c0…
+tags: ghcr.io/namanvasani/crq:latest, ghcr.io/namanvasani/crq:sha-78bb7d2b…
+anonymous pull token  → {"code":"UNAUTHORIZED","message":"authentication required"}
+anonymous manifest    → HTTP 403            ← private: strangers can't download it
+```
+
 ## Your check (waiting for Naman)
 
 Open PR #71 → **Checks** tab: lint, test and docker are green. After the merge, the run on main also publishes the

@@ -10,6 +10,8 @@ from app.api import ai, alerts, assessments, audit, auth, backups, exports, find
 from app.auth.middleware import AuthMiddleware
 from app.config import WEB_DIR
 from app.db.seed import seed_assets
+from app.db.session import engine
+from app.demo import public as public_demo
 from app.services.refresh import start_scheduler
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -18,6 +20,8 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(mess
 @asynccontextmanager
 async def lifespan(app):
     seed_assets()
+    if public_demo.enabled():   # S9-T3: the shared demo log-in exists (demo database only, checked in app.config)
+        public_demo.ensure_accounts(engine)
     task = asyncio.create_task(live.live_feed_loop())
     scheduler = start_scheduler()   # daily threat-data refresh (S3-T2)
     yield

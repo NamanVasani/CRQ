@@ -40,6 +40,16 @@ REAL_DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///evergreen.db")
 DEMO_DATABASE_URL = os.getenv("DEMO_DATABASE_URL", f"sqlite:///{ROOT / 'data' / 'demo.db'}")
 DATABASE_URL = resolve_database_url(DATA_MODE, REAL_DATABASE_URL, DEMO_DATABASE_URL)
 
+
+def check_public_demo(mode, public):
+    """S9-T3: the public online demo (CRQ_PUBLIC_DEMO=on) only ever runs on demo data."""
+    if public and mode != "demo":
+        raise ValueError("CRQ_PUBLIC_DEMO=on needs DATA_MODE=demo: the public demo never uses real data")
+
+
+PUBLIC_DEMO = os.getenv("CRQ_PUBLIC_DEMO", "off").strip().lower() in ("on", "1", "true", "yes")
+check_public_demo(DATA_MODE, PUBLIC_DEMO)
+
 # EPSS model v4/v5 still uses FIRST's API v1 path.
 EPSS_URL = "https://api.first.org/data/v1/epss"
 KEV_URL = "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"

@@ -2,6 +2,8 @@
 .env
 .env.*
 !.env.example
+demo.env
+**/demo.env
 *.db
 *.db-wal
 *.db-shm
@@ -32,3 +34,4 @@ tests/
 docs/
 analytics/
 site/
+deploy/

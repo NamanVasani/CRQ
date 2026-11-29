@@ -38,3 +38,6 @@ ml/models/*.txt
 .hypothesis/
 ml/models/*.png
 ml/models/*.csv.gz
+
+# S9-T3: the demo server settings (domain, optional Sentry key)
+demo.env
