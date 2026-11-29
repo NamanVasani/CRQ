@@ -33,7 +33,7 @@ Same as before. For S8-T5 (languages), **you** or a native speaker review the Hi
 
 | Task | What | Who | Status |
 |---|---|---|---|
-| S8-T1 | Daily KEV diff → alerts | Claude builds · you check | ⬜ |
+| S8-T1 | Daily KEV diff → alerts | Claude builds · you check | ✅ built (⏳ your check) |
 | S8-T2 | Telegram and email delivery | Claude builds · you check | ⬜ |
 | S8-T3 | Ollama explainer (local AI) | Claude builds · you check | ⬜ |
 | S8-T4 | Number guard (AI can't invent numbers) | Claude builds · you check | ⬜ |
