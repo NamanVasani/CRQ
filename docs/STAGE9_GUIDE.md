@@ -45,7 +45,7 @@ Same as before. Some steps need **your** accounts (Oracle Cloud, Sentry). Claude
 | S9-T2 | GitHub Actions CI + image publish | Claude builds · you check | ✅ built, CI green (⏳ your check; image stays private) |
 | S9-T3 | Public demo on Oracle Always Free | Claude guides · **you sign up** | ✅ demo mode, HTTPS set-up, nightly reset and guide built (⏳ your Oracle sign-up + deploy: `docs/deploy/ORACLE_DEMO.md`) |
 | S9-T4 | Sentry error reporting | Claude builds · **you sign up** | ✅ built, off until you add `SENTRY_DSN` (⏳ your Sentry sign-up + test error) |
-| S9-T5 | Landing page (GitHub Pages) + video | Together | ⬜ |
+| S9-T5 | Landing page (GitHub Pages) + video | Together | ✅ page built in `site/` (⏳ you: public `crq-site` repo + Pages, the video, the demo link) |
 | S9-T6 | Docs polish + license | Claude writes · **you decide license** | ⬜ |
 
 ## New words in this stage
