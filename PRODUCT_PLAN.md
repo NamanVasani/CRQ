@@ -446,7 +446,7 @@ Time assumes about 20 hours a week.
 - [ ] **S9-T5 · Build the landing page on GitHub Pages** (in a separate small public repo, because Pages is free only for public repos): what CRQ does, screenshots, demo link, install command, a 2-minute video.
   *Done when:* it's live. 🛠 *(Page ready in `site/` with publishing steps; ⏳ Naman: public repo + Pages, video, demo link.)*
 - [ ] **S9-T6 · Polish the documentation:** README, user guide, methodology, model card, security notes and license choice.
-  *Done when:* a friend installs and uses CRQ from the docs alone. 🛠
+  *Done when:* a friend installs and uses CRQ from the docs alone. 🛠 *(README, INSTALL, USER_GUIDE, SECURITY and LICENSE_CHOICES written; ⏳ Naman: license choice and the friend test.)*
 
 **Gate G9:** clean install works · CI is green · the public demo is live · docs are complete.
 
