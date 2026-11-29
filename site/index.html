@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CRQ · Cyber risk in rupees</title>
+  <meta name="description" content="CRQ shows small and mid-size Indian businesses their cyber risk in rupees, and what to fix first within their budget.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="wrap top-row">
+      <span class="brand"><span class="logo">CRQ</span> Cyber Risk Quantification</span>
+      <nav>
+        <a href="#how">How it works</a>
+        <a href="#try">Try it</a>
+        <a href="#install">Install</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="wrap">
+        <h1>Your cyber risk, in <span class="rupee">₹</span>, not in colours.</h1>
+        <p class="lead">CRQ turns your software list and public threat data into an expected yearly loss in rupees,
+          and tells you what to fix first within your budget. Every number can be explained.</p>
+        <div class="actions">
+          <a class="button primary" id="demo-link" href="#try">Try the live demo</a>
+          <a class="button" href="#install">Install it yourself</a>
+        </div>
+        <figure class="shot">
+          <img src="img/dashboard.png" width="1366" height="860"
+               alt="The CRQ dashboard for a made-up company: expected loss per year ₹1.84 crore, bad year ₹2.86 crore, the highest-risk asset and charts">
+          <figcaption>The dashboard with the made-up demo company "Evergreen Infotech Solutions".</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section id="how" class="band">
+      <div class="wrap">
+        <h2>How it works</h2>
+        <ol class="steps">
+          <li><strong>You list what you run.</strong> Assets and software versions, from a CSV file or a simple form,
+            plus a rough "loss if this is hacked" for each.</li>
+          <li><strong>CRQ adds public threat data.</strong> Which weaknesses attackers use right now (CISA KEV),
+            how likely an attack is (FIRST EPSS) and how severe it is (NVD), refreshed every day.</li>
+          <li><strong>CRQ simulates 10,000 years.</strong> The result: expected loss per year, a bad year
+            (1 in 20) and a typical year, per asset and for the whole company, in ₹.</li>
+          <li><strong>You get a plan.</strong> The best fixes for your budget, a PDF report, alerts when something
+            new matters, and plain-language explanations in English, Hindi or Gujarati.</li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="wrap cards">
+      <article class="card">
+        <h3>Explainable</h3>
+        <p>Every ₹ figure shows where it came from. The AI writes plain sentences, and code checks that every number
+          in them is real; if not, a fixed template is used.</p>
+      </article>
+      <article class="card">
+        <h3>Private by default</h3>
+        <p>CRQ runs on your own computer. The AI is a local model (Ollama); your data is never sent to an outside AI service.</p>
+      </article>
+      <article class="card">
+        <h3>Honest about unknowns</h3>
+        <p>"I don't know the version" is never treated as safe. Gaps in your inventory are shown, not hidden.</p>
+      </article>
+      <article class="card">
+        <h3>Built for small teams</h3>
+        <p>Roles, two-factor log-in, an audit log, backups and one-command install. Free to run.</p>
+      </article>
+    </section>
+
+    <section id="try" class="band">
+      <div class="wrap two">
+        <div>
+          <h2>Try it</h2>
+          <p>The live demo uses a <strong>made-up company</strong> only and is reset every night, so click anything.
+            The demo log-in is shown on its log-in page.</p>
+          <p class="demo-status" id="demo-status">The live demo link will appear here soon.</p>
+          <p>A 2-minute video tour is coming soon.</p>
+        </div>
+        <figure class="shot small">
+          <img src="img/login.png" width="1366" height="860" alt="The demo log-in page, with the shared demo log-in filled in">
+        </figure>
+      </div>
+    </section>
+
+    <section id="install" class="wrap">
+      <h2>Install it yourself</h2>
+      <p>With Docker, one command (then open <code>http://127.0.0.1:8002</code>):</p>
+      <pre><code>docker compose up --build</code></pre>
+      <p>Or with Python 3.12:</p>
+      <pre><code>python3.12 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt -c requirements-lock.txt
+.venv/bin/python run.py</code></pre>
+      <p class="note">The source code is not public yet. To get access for a pilot, get in touch.</p>
+    </section>
+  </main>
+
+  <footer class="wrap foot">
+    <p>CRQ advises; it does not scan, attack or change anyone's systems. Threat data: CISA KEV, FIRST EPSS, NVD.
+      Figures in the demo are for a fictional company.</p>
+  </footer>
+</body>
+</html>
