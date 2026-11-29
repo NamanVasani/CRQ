@@ -41,7 +41,7 @@ NOT_MODELLED = [
 ]
 
 
-def report_data(org_id, budget=None, prepared_by=None):
+def report_data(org_id, budget=None, prepared_by=None, language="en"):
     from app.services.assessment import dashboard_payload, engine   # here: assessment imports the engine
     data = dashboard_payload(org_id)
     with Session(engine) as db:
@@ -110,7 +110,7 @@ def report_data(org_id, budget=None, prepared_by=None):
     for asset in sorted(data["assets"], key=lambda a: a["ale"], reverse=True):
         for cve in asset["cves"]:
             if len(plain) < TOP and asset["ale"] > 0:
-                said = explainer.explain(org_id, asset["id"], cve["cve_id"], generate=False, data=data)
+                said = explainer.explain(org_id, asset["id"], cve["cve_id"], language, generate=False, data=data)
                 plain.append({"asset": asset["name"], "cve_id": cve["cve_id"], "text": said["text"], "by": said["source_text"]})
     dates = {"generated_at": utcnow(), "feeds": {s: (f["last_success_at"] or "never downloaded") for s, f in data["feeds"].items()},
              "last_refresh": (data["last_refresh"] or {}).get("finished_at"), "latest_snapshot": latest}

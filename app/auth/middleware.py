@@ -39,7 +39,7 @@ VIEWER_CHANGES = {"/api/auth/logout", "/api/orgs", "/api/orgs/switch", "/api/inv
                   # S8-T2: where YOUR alerts go (your own inbox / Telegram chat)
                   "/api/alerts/channels/email", "/api/alerts/channels/telegram", "/api/alerts/channels/telegram/link",
                   "/api/alerts/channels/telegram/link/check", "/api/alerts/channels/email/test", "/api/alerts/channels/telegram/test",
-                  "/api/ai/explain"}   # S8-T3: asking for a plain-words explanation only reads data
+                  "/api/ai/explain", "/api/ai/language"}   # S8-T3: explaining only reads data; S8-T5: your own language
 
 
 def allowed_hosts():

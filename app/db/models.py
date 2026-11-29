@@ -239,6 +239,8 @@ class User(Base):
     totp_pending: Mapped[str | None] = mapped_column(String, nullable=True)     # set up but not yet confirmed
     totp_enabled_at: Mapped[str | None] = mapped_column(String, nullable=True)
     totp_last_step: Mapped[int | None] = mapped_column(Integer, nullable=True)  # newest code used (no replays)
+    # S8-T5: the language of plain-words explanations: "en", "hi" (Hindi) or "gu" (Gujarati).
+    language: Mapped[str] = mapped_column(String, default="en", server_default="en")
 
 
 class UserSession(Base):

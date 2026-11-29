@@ -26,10 +26,10 @@ from app.config import ITERATIONS
 from app.db.models import CVEIntel, Explanation, Finding, Software
 from app.risk.convergence import format_inr, indian_digits
 
-PROMPT_VERSION = "s8-t4-v1"   # S8-T4: the full number guard (earlier rejections are re-checked)
-LANGUAGES = ("en",)
+PROMPT_VERSION = "s8-t5-v2"   # changes when prompts or checks change, so old cached text is re-made
+LANGUAGES = ("en", "hi", "gu")   # S8-T5
 MAX_SENTENCES = 4
-MAX_CHARS = 700
+MAX_CHARS = 900
 
 
 class NotFound(Exception):
@@ -123,37 +123,103 @@ def fact(facts, key):
     return next(f for f in facts if f["key"] == key)
 
 
+LANGUAGE_NAMES = {"en": "English", "hi": "हिन्दी (Hindi)", "gu": "ગુજરાતી (Gujarati)"}
+
+# Fixed sentences per language. The Hindi and Gujarati wording must be reviewed by a native speaker (S8-T5).
+WORDS = {
+    "en": {
+        "verb": {"affected": "is affected by", "possibly_affected": "may be affected by", "unknown": "may be affected by",
+                 "not_affected": "is not affected by", "hand-typed": "is listed by you as affected by"},
+        "runs": "{asset} runs {software}, which {verb} {cve}.",
+        "unknown": " Its version isn't known, so CRQ can't rule it out.",
+        "kev_since": " Attackers are already using this weakness (on the list since {date}).",
+        "kev_yes": " Attackers are already using this weakness.",
+        "kev_no": " It is not on CISA's list of weaknesses being exploited right now.",
+        "scores": " The chance of it being exploited in the next 30 days is {epss} (EPSS) and its severity is {cvss} out of 10 (CVSS).",
+        "no_scores": " Its exploitation chance and severity are not known yet.",
+        "money": " CRQ estimates this asset's expected loss at {ale} a year, and {p95} in a bad year.",
+        "not_known": "not known", "about": "about", "lakh": "lakh", "crore": "crore",
+    },
+    "hi": {
+        "verb": {"affected": "प्रभावित है", "possibly_affected": "शायद प्रभावित है", "unknown": "प्रभावित हो सकता है",
+                 "not_affected": "प्रभावित नहीं है", "hand-typed": "प्रभावित है (यह आपने खुद दर्ज किया है)"},
+        "runs": "{asset} पर {software} चलता है, जो {cve} से {verb}।",
+        "unknown": " इसका वर्ज़न पता नहीं है, इसलिए CRQ इसे सुरक्षित नहीं मान सकता।",
+        "kev_since": " हमलावर इस कमज़ोरी का अभी इस्तेमाल कर रहे हैं (CISA की सूची में {date} से)।",
+        "kev_yes": " हमलावर इस कमज़ोरी का अभी इस्तेमाल कर रहे हैं।",
+        "kev_no": " यह अभी CISA की उन कमज़ोरियों की सूची में नहीं है जिनका हमलों में इस्तेमाल हो रहा है।",
+        "scores": " अगले 30 दिनों में इसका इस्तेमाल होने की संभावना {epss} (EPSS) है और इसकी गंभीरता 10 में से {cvss} (CVSS) है।",
+        "no_scores": " इसके इस्तेमाल होने की संभावना और गंभीरता अभी पता नहीं है।",
+        "money": " CRQ के अनुमान से इस एसेट का सालाना संभावित नुकसान {ale} है, और किसी बुरे साल में {p95}।",
+        "not_known": "पता नहीं", "about": "लगभग", "lakh": "लाख", "crore": "करोड़",
+    },
+    "gu": {
+        "verb": {"affected": "પ્રભાવિત છે", "possibly_affected": "કદાચ પ્રભાવિત છે", "unknown": "પ્રભાવિત હોઈ શકે છે",
+                 "not_affected": "પ્રભાવિત નથી", "hand-typed": "પ્રભાવિત છે (આ તમે જાતે નોંધ્યું છે)"},
+        "runs": "{asset} પર {software} ચાલે છે, જે {cve} થી {verb}.",
+        "unknown": " તેનું વર્ઝન ખબર નથી, તેથી CRQ તેને સુરક્ષિત માની શકતું નથી.",
+        "kev_since": " હુમલાખોરો આ નબળાઈનો અત્યારે ઉપયોગ કરી રહ્યા છે (CISA ની યાદીમાં {date} થી).",
+        "kev_yes": " હુમલાખોરો આ નબળાઈનો અત્યારે ઉપયોગ કરી રહ્યા છે.",
+        "kev_no": " તે અત્યારે CISA ની હુમલામાં વપરાતી નબળાઈઓની યાદીમાં નથી.",
+        "scores": " આગામી 30 દિવસમાં તેનો ઉપયોગ થવાની શક્યતા {epss} (EPSS) છે અને તેની ગંભીરતા 10 માંથી {cvss} (CVSS) છે.",
+        "no_scores": " તેના ઉપયોગની શક્યતા અને ગંભીરતા હજુ ખબર નથી.",
+        "money": " CRQ ના અંદાજ મુજબ આ એસેટનું વાર્ષિક અપેક્ષિત નુકસાન {ale} છે, અને ખરાબ વર્ષમાં {p95}.",
+        "not_known": "ખબર નથી", "about": "આશરે", "lakh": "લાખ", "crore": "કરોડ",
+    },
+}
+
+
+def localise(value, words):
+    """A fact's text in the chosen language: "not known", "about ₹2.1 lakh" … (digits stay 0–9)."""
+    if value == "not known":
+        return words["not_known"]
+    return value.replace("(about ", f"({words['about']} ").replace(" lakh)", f" {words['lakh']})").replace(" crore)", f" {words['crore']})")
+
+
 def template_text(facts, label, language="en"):
     """Fixed sentences filled with the facts: always correct, used when the AI is off or rejected."""
-    t = {f["key"]: f["text"] for f in facts}
-    asset = t["asset"].split(" (")[0]
-    verb = {"affected": "is affected by", "possibly_affected": "may be affected by",
-            "unknown": "may be affected by", "not_affected": "is not affected by",
-            "hand-typed": "is listed by you as affected by"}[label]
-    first = f"{asset} runs {t['software']}, which {verb} {t['cve']}."
+    w = WORDS[language]
+    t = {f["key"]: localise(f["text"], w) for f in facts}
+    raw = {f["key"]: f["text"] for f in facts}
+    text = w["runs"].format(asset=raw["asset"].split(" (")[0], software=t["software"], verb=w["verb"][label], cve=t["cve"])
     if label == "unknown":
-        first += " Its version isn't known, so CRQ can't rule it out."
-    kev = (f" Attackers are already using this weakness ({t['kev'].removeprefix('yes, ')})." if t["kev"].startswith("yes")
-           else " It is not on CISA's list of weaknesses being exploited right now.")
-    if t["kev"] == "yes":
-        kev = " Attackers are already using this weakness."
-    scores = (f" The chance of it being exploited in the next 30 days is {t['epss']} (EPSS) and its severity is "
-              f"{t['cvss']} out of 10 (CVSS).") if t["epss"] != "not known" or t["cvss"] != "not known" else \
-             " Its exploitation chance and severity are not known yet."
-    money = f" CRQ estimates this asset's expected loss at {t['ale']} a year, and {t['p95']} in a bad year."
-    return first + kev + scores + money
+        text += w["unknown"]
+    if raw["kev"].startswith("yes, on the list since "):
+        text += w["kev_since"].format(date=raw["kev"].removeprefix("yes, on the list since "))
+    else:
+        text += w["kev_yes"] if raw["kev"] == "yes" else w["kev_no"]
+    if raw["epss"] != "not known" or raw["cvss"] != "not known":
+        text += w["scores"].format(epss=t["epss"], cvss=t["cvss"])
+    else:
+        text += w["no_scores"]
+    return text + w["money"].format(ale=t["ale"], p95=t["p95"])
 
 
-SYSTEM = ("You explain cyber-risk findings to the owner of a small Indian business who is not technical. "
-          "Write 2 or 3 short, plain sentences in English. No headings, lists, markdown or greetings. "
-          "Use ONLY the facts given. Copy every number exactly as it is written in the facts; never calculate, "
-          "round, convert or invent a number. If a fact says \"not known\", say it is not known. "
-          "Never say the asset is safe. Say what the weakness means for the business and how urgent it is.")
+WRITE_IN = {
+    "en": "Write 2 or 3 short, plain sentences in English.",
+    "hi": "Write 2 or 3 short, plain sentences in simple everyday Hindi (Devanagari script), as spoken by a shop owner. "
+          "Keep product names and CVE numbers in English letters.",
+    "gu": "Write 2 or 3 short, plain sentences in simple everyday Gujarati (Gujarati script), as spoken by a shop owner. "
+          "Keep product names and CVE numbers in English letters.",
+}
 
 
-def prompt_for(facts):
+def system_for(language="en"):
+    return ("You explain cyber-risk findings to the owner of a small Indian business who is not technical. "
+            + WRITE_IN[language] + " No headings, lists, markdown or greetings. "
+            "Use ONLY the facts given. Copy every number exactly as it is written in the facts; never calculate, "
+            "round, convert or invent a number. If a fact says \"not known\", say it is not known. "
+            "Never say the asset is safe. The expected loss is an AVERAGE per year and the bad-year loss happens about "
+            "1 year in 20: neither is a maximum, so never write \"up to\" before an amount. "
+            "Say what the weakness means for the business and how urgent it is.")
+
+
+SYSTEM = system_for("en")
+
+
+def prompt_for(facts, language="en"):
     lines = "\n".join(f"- {f['name']}: {f['text']}" for f in facts)
-    return f"Facts:\n{lines}\n\nExplain this finding in 2 or 3 plain sentences."
+    return f"Facts:\n{lines}\n\nExplain this finding in 2 or 3 plain sentences in {LANGUAGE_NAMES[language].split(' (')[-1].rstrip(')')}."
 
 
 def tidy(text):
@@ -163,15 +229,38 @@ def tidy(text):
     return re.sub(r"\s+", " ", text).strip()
 
 
+# S8-T5: "up to ₹X" / "₹X तक" / "₹X સુધી" — the ₹ figures are an average and a 1-in-20 year, not a maximum.
+UP_TO = re.compile(r"up to\s*(₹|rs\.?|inr)|₹\s*[\d,.]+\s*(lakh|crore|लाख|करोड़|करोड|લાખ|કરોડ)?\s*(तक|સુધી)", re.IGNORECASE)
+
+
 def review(text, facts):
     """(ok, problems) for AI text: the number guard, plus length and an honesty check."""
     ok, problems = guard.check(text, facts)
     sentences = [s for s in re.split(r"(?<=[.!?।])\s+", text) if s.strip()]
     if len(sentences) > MAX_SENTENCES or len(text) > MAX_CHARS:
         problems.append("too long")
-    if re.search(r"\b(is|are) (safe|secure|not at risk)\b", text, re.IGNORECASE):
+    if re.search(r"\b(is|are) (safe|secure|not at risk)\b|सुरक्षित है|સુરક્ષિત છે", text, re.IGNORECASE):
         problems.append("calls something safe")
+    if UP_TO.search(guard.normalise(text)):
+        problems.append("calls an average or bad-year loss a maximum (\"up to\")")
     return not problems, problems
+
+
+def user_language(user_id):
+    """The language a user chose for explanations (S8-T5); English when not set."""
+    from app.db.models import User
+    with Session(_engine()) as db:
+        user = db.get(User, user_id) if user_id is not None else None
+        return user.language if user is not None and user.language in LANGUAGES else "en"
+
+
+def set_user_language(user_id, language):
+    from app.db.models import User
+    if language not in LANGUAGES:
+        raise NotFound(f"language {language!r} is not available; choose one of {', '.join(LANGUAGES)}")
+    with Session(_engine()) as db:
+        db.get(User, user_id).language = language
+        db.commit()
 
 
 def cache_key(org_id, asset_id, cve_id, language, model, facts):
@@ -205,7 +294,7 @@ def explain(org_id, asset_id, cve_id, language="en", generate=True, scope=None, 
     if not generate:
         return result(template, "template", facts, language, note="no AI explanation saved yet for these numbers")
     try:
-        answer = tidy(ollama.generate(prompt_for(facts), SYSTEM))
+        answer = tidy(ollama.generate(prompt_for(facts, language), system_for(language)))
     except ollama.AIUnavailable as problem:
         return result(template, "template", facts, language, note=str(problem))
     ok, problems = review(answer, facts)

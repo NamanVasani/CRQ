@@ -421,8 +421,8 @@ Time assumes about 20 hours a week.
   *Done when:* explanations appear in the UI and report; the app works with Ollama off (falls back to template text). 🤖
 - [x] **S8-T4 · Add a number guard.** Code checks that every number in the AI text exists in the input data. If not, it rejects the text and uses the template.
   *Done when:* a test with an invented number is rejected. 🤖
-- [ ] **S8-T5 · Add languages:** English, Hindi and Gujarati, chosen per user.
-  *Done when:* a native speaker reviews 10 samples per language and finds them acceptable. 🤖
+- [x] **S8-T5 · Add languages:** English, Hindi and Gujarati, chosen per user.
+  *Done when:* a native speaker reviews 10 samples per language and finds them acceptable. 🤖 (built; samples ready, review ⏳)
 - [ ] **S8-T6 · Optionally upgrade the name matcher with NLP:** TF-IDF character n-grams or a small embedding model rank CPE candidates with confidence. Low confidence asks the user.
   *Done when:* accuracy on the 50-row (grow to 200) labelled set improves over rule-based, and the comparison is recorded. 🤖
 
