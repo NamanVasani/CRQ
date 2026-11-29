@@ -302,3 +302,8 @@ td.is-down { color: var(--good); }
 .alert-channels { display: grid; gap: 8px; margin: 8px 0; }
 .alert-channel { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .alert-channel > div { flex-basis: 100%; }
+
+/* S8-T3: "In plain words" */
+.plain-words { font-size: 12px; }
+button.link.plain-words { background: none; border: 0; padding: 0; color: var(--accent); cursor: pointer; text-decoration: underline; }
+.plain-text { line-height: 1.5; }

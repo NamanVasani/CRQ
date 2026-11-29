@@ -6,7 +6,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
-from app.api import alerts, assessments, audit, auth, backups, exports, findings, inventory, live, orgs, planner, report, risk, routes
+from app.api import ai, alerts, assessments, audit, auth, backups, exports, findings, inventory, live, orgs, planner, report, risk, routes
 from app.auth.middleware import AuthMiddleware
 from app.config import WEB_DIR
 from app.db.seed import seed_assets
@@ -47,5 +47,6 @@ app.include_router(exports.router)
 app.include_router(backups.router)
 app.include_router(audit.router)
 app.include_router(alerts.router)   # S8-T1
+app.include_router(ai.router)       # S8-T3
 # CSS, JavaScript and Chart.js served by CRQ itself, so the dashboard works offline (S1-T12).
 app.mount("/static", StaticFiles(directory=WEB_DIR / "static"), name="static")

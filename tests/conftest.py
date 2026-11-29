@@ -18,6 +18,7 @@ import app.api.exports as exports_api
 import app.api.backups as backups_api
 import app.services.audit as audit_service
 import app.services.delivery as delivery
+import app.ai.ollama as ollama
 import app.auth.middleware as auth_middleware
 import app.auth.ratelimit as ratelimit
 import app.api.findings as findings_api
@@ -64,6 +65,10 @@ def no_internet_and_temp_feed_cache(tmp_path, monkeypatch):
     # S8-T2: Telegram and Brevo are never reached from tests, and their keys never come from the real .env.
     monkeypatch.setattr(delivery, "urlopen", offline)
     for name in ("CRQ_TELEGRAM_BOT_TOKEN", "CRQ_BREVO_API_KEY", "CRQ_BREVO_SENDER", "CRQ_PUBLIC_URL"):
+        monkeypatch.delenv(name, raising=False)
+    # S8-T3: tests never reach a real AI model (Ollama may be running on this computer); they replace it.
+    monkeypatch.setattr(ollama, "urlopen", offline)
+    for name in ("CRQ_AI", "CRQ_AI_MODEL", "CRQ_OLLAMA_URL", "CRQ_AI_TIMEOUT"):
         monkeypatch.delenv(name, raising=False)
 
 

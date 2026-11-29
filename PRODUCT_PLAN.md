@@ -417,7 +417,7 @@ Time assumes about 20 hours a week.
   *Done when:* a fixture with a new KEV entry produces exactly one alert. 🛠
 - [x] **S8-T2 · Send through Telegram and email** (Telegram bot, Brevo free). Users choose a channel, and repeats are suppressed.
   *Done when:* a test message arrives; no duplicates on re-run. 🛠
-- [ ] **S8-T3 · Add the Ollama explainer.** A local small model turns a finding plus its numbers into 2–3 plain sentences. Explanations are cached.
+- [x] **S8-T3 · Add the Ollama explainer.** A local small model turns a finding plus its numbers into 2–3 plain sentences. Explanations are cached.
   *Done when:* explanations appear in the UI and report; the app works with Ollama off (falls back to template text). 🤖
 - [ ] **S8-T4 · Add a number guard.** Code checks that every number in the AI text exists in the input data. If not, it rejects the text and uses the template.
   *Done when:* a test with an invented number is rejected. 🤖
