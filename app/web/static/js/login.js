@@ -59,6 +59,14 @@
     try {
       const status = await (await fetch('/api/auth/status')).json();
       q('#signup-hint').hidden = !status.signup_open;
+      if (status.demo_login) {   // S9-T3: the public online demo (fictional company, reset every night)
+        const form = q('#login-form');
+        form.email.value = status.demo_login.email;
+        form.password.value = status.demo_login.password;
+        q('#demo-hint').textContent = `Public demo with a made-up company (reset every night). Log in as ${status.demo_login.email}, password ${status.demo_login.password}.`;
+        q('#demo-hint').hidden = false;
+        q('#signup-button').hidden = true;
+      }
     } catch (error) { /* logging in still works */ }
   });
 })();

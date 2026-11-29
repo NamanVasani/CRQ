@@ -21,6 +21,7 @@
       </div>
       <!-- method="post" + buttons enabled only once login.js has loaded: a password never ends up in a URL. -->
       <form id="login-form" class="login-form" method="post" action="/login">
+        <p id="demo-hint" class="hint" hidden></p>
         <label>E-mail <input name="email" type="email" autocomplete="username" required maxlength="254"></label>
         <label>Password <input name="password" type="password" autocomplete="current-password" required maxlength="256"></label>
         <label>Invite code (only when creating an account you were invited to) <input name="invite" autocomplete="off" maxlength="200"></label>

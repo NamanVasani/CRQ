@@ -10,6 +10,8 @@ For every request, in this order:
 4. A request that changes data (S7-T2: viewers can't, except their own session / orgs / invites) (POST / PUT / PATCH / DELETE) must send the session's CSRF token in
    the X-CSRF-Token header. The page's own script (static/js/auth.js) adds it; another website can't
    read it, so it can't forge one.
+   S9-T3: in the public online demo (CRQ_PUBLIC_DEMO=on) some changes are switched off for everyone
+   (sign-up, 2FA, alert channels, backups, orgs, invites; see app/demo/public.py).
 5. Security headers on every answer (no framing, no MIME sniffing, a strict Content-Security-Policy).
 
 The logged-in user is put in request.state.user for the routes.
@@ -23,6 +25,7 @@ from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
 from app.auth import accounts
+from app.demo import public as public_demo
 from app.db.session import engine
 
 SESSION_COOKIE = "crq_session"
@@ -102,6 +105,9 @@ class AuthMiddleware:
         origin = headers.get("origin")
         if (websocket or method in UNSAFE_METHODS) and origin is not None and origin != f"{scheme}://{host}":
             return await self.refuse(scope, receive, send, 403, "request from another website refused")
+
+        if public_demo.enabled() and (why := public_demo.blocked(method, path)):   # S9-T3
+            return await self.refuse(scope, receive, send, 403, f"switched off in the public demo: {why}")
 
         extra = security_headers(host, scheme)
         if is_public(path):

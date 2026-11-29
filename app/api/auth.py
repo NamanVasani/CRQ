@@ -28,6 +28,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from sqlalchemy.orm import Session
 
 from app.auth import accounts, orgs, ratelimit, twofactor
+from app.demo import public as public_demo
 from app.auth.middleware import CSRF_COOKIE, PENDING_COOKIE, SESSION_COOKIE
 from app.config import WEB_DIR
 from app.db.models import User
@@ -92,7 +93,10 @@ def login_page():
 @router.get("/api/auth/status")
 def auth_status():
     with Session(engine) as db:
-        return {"signup_open": accounts.signup_open(db)}
+        status = {"signup_open": accounts.signup_open(db)}
+    if (hint := public_demo.login_hint()) is not None:   # S9-T3: the shared demo log-in, fictional data only
+        status["demo_login"] = hint
+    return status
 
 
 @router.post("/api/auth/signup")

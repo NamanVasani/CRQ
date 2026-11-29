@@ -51,7 +51,9 @@ def normal_email(email):
 
 
 def signup_open(db):
-    """Sign-up is allowed for the very first account, or when CRQ_SIGNUP=open."""
+    """Sign-up is allowed for the very first account, or when CRQ_SIGNUP=open. Never in the public demo (S9-T3)."""
+    if os.getenv("CRQ_PUBLIC_DEMO", "off").strip().lower() in ("on", "1", "true", "yes"):
+        return False
     if os.getenv("CRQ_SIGNUP", "closed").strip().lower() == "open":
         return True
     return not db.scalar(select(func.count()).select_from(User))
