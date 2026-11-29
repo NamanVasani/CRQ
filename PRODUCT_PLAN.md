@@ -413,7 +413,7 @@ Time assumes about 20 hours a week.
 
 **Goal:** CRQ becomes something people check weekly, in their own language.
 
-- [ ] **S8-T1 · Run a daily KEV diff:** new KEV entries × each org's findings lead to an alert.
+- [x] **S8-T1 · Run a daily KEV diff:** new KEV entries × each org's findings lead to an alert.
   *Done when:* a fixture with a new KEV entry produces exactly one alert. 🛠
 - [ ] **S8-T2 · Send through Telegram and email** (Telegram bot, Brevo free). Users choose a channel, and repeats are suppressed.
   *Done when:* a test message arrives; no duplicates on re-run. 🛠

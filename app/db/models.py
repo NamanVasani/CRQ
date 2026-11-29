@@ -326,6 +326,35 @@ class AuditEntry(Base):
     detail: Mapped[str] = mapped_column(Text)
 
 
+class KevEntry(Base):
+    """One CVE on CISA's Known Exploited Vulnerabilities list, as CRQ has seen it (S8-T1).
+
+    date_added: CISA's date. first_seen_at: when CRQ's daily diff first found it. Today's list minus
+    these rows = the newly listed CVEs."""
+    __tablename__ = "kev_catalog"
+
+    cve_id: Mapped[str] = mapped_column(String, primary_key=True)
+    date_added: Mapped[str] = mapped_column(String)
+    first_seen_at: Mapped[str] = mapped_column(String)
+
+
+class Alert(Base):
+    """One alert for one organisation (S8-T1): a newly KEV-listed CVE that matches its findings.
+
+    kind: "kev". detail: JSON {"assets": [{"id", "name", "software", "label"}], "date_added"}.
+    The unique key (org_id, kind, cve_id) means an org gets each alert once, however often the job runs."""
+    __tablename__ = "alerts"
+    __table_args__ = (UniqueConstraint("org_id", "kind", "cve_id", name="uq_alerts_org_kind_cve"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    org_id: Mapped[int] = mapped_column(Integer, index=True)
+    kind: Mapped[str] = mapped_column(String)
+    cve_id: Mapped[str] = mapped_column(String)
+    title: Mapped[str] = mapped_column(String)
+    detail: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[str] = mapped_column(String)
+
+
 class FrozenSnapshotError(RuntimeError):
     """Raised when code tries to change or delete a saved assessment."""
 
@@ -386,6 +415,7 @@ def software_view(software):
 @event.listens_for(Asset, "before_insert")
 @event.listens_for(Assessment, "before_insert")
 @event.listens_for(RiskSetting, "before_insert")
+@event.listens_for(Alert, "before_insert")
 def _require_org(mapper, connection, target):
     """S7-T2, fail closed: customer data is never saved without saying which organisation owns it."""
     if target.org_id is None:

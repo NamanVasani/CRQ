@@ -21,6 +21,7 @@
   <script src="/static/js/planner.js" defer></script>
   <script src="/static/js/audit.js" defer></script>
   <script src="/static/js/security.js" defer></script>
+  <script src="/static/js/alerts.js" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -377,6 +378,18 @@
         <button type="submit" class="button button-danger">Turn off two-factor log-in</button>
       </form>
       <div id="twofa-message" class="import-result" role="alert" aria-live="polite"></div>
+    </section>
+
+    <section class="card" id="kev-alerts" aria-label="Exploit alerts">
+      <div class="card-head"><h2>Exploit alerts</h2><p id="kev-alert-count">New attacks on your software</p></div>
+      <p class="hint findings-hint">Every day CRQ compares CISA's list of weaknesses attackers are using now (KEV) with yesterday's.
+        When a newly listed weakness matches your findings, you get ONE alert here. "Version unknown" also alerts: unknown is never treated as safe.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>When</th><th>Weakness</th><th>Your assets</th><th>On CISA's list since</th></tr></thead>
+          <tbody id="kev-alert-rows"></tbody>
+        </table>
+      </div>
     </section>
 
     <section class="card" id="audit" aria-label="Audit log">

@@ -102,8 +102,15 @@ def step_scores():
     return assessment.refresh_risk()
 
 
-# (name, function) in order. Findings (S3-T6) are rebuilt inside "scores", before the risk maths.
-STEPS = [("ranges", step_ranges), ("advisories", step_advisories), ("scores", step_scores)]
+def step_alerts():
+    """S8-T1: today's KEV list (saved by "scores") minus yesterday's → one alert per matching org."""
+    from app.services.alerts import run_kev_alerts
+    return run_kev_alerts()["errors"]
+
+
+# (name, function) in order. Findings (S3-T6) are rebuilt inside "scores", before the risk maths;
+# "alerts" (S8-T1) runs last, so it matches the new KEV entries against the fresh findings.
+STEPS = [("ranges", step_ranges), ("advisories", step_advisories), ("scores", step_scores), ("alerts", step_alerts)]
 
 
 def _engine():

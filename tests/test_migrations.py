@@ -427,3 +427,29 @@ def test_migration_0015_adds_two_factor_and_downgrades_without_losing_accounts(t
     assert row_counts(url) == {"assets": 11, "cve_intel": 5}
     command.upgrade(alembic_config(url), "head")
     assert not schema_differences(url)
+
+
+def test_migration_0016_kev_diff_tables_one_alert_per_org_and_downgrade(tmp_path):
+    """S8-T1: kev_catalog + alerts tables; the database allows one alert per org per CVE; the
+    downgrade removes both tables and keeps everything else."""
+    url = sqlite_url(tmp_path)
+    make_demo_database(url)
+    run_migrations(url)
+    engine = create_engine(url, poolclass=pool.NullPool)
+    insert = ("INSERT INTO alerts (org_id, kind, cve_id, title, detail, created_at) "
+              "VALUES (:org, 'kev', 'CVE-2021-44228', 't', '{}', 'now')")
+    with engine.begin() as conn:
+        conn.execute(text("INSERT INTO kev_catalog (cve_id, date_added, first_seen_at) VALUES ('CVE-2021-44228', '2021-12-10', 'now')"))
+        conn.execute(text(insert), {"org": 1})
+        conn.execute(text(insert), {"org": 2})   # another org may get the same alert
+    with pytest.raises(Exception, match="UNIQUE"):
+        with engine.begin() as conn:
+            conn.execute(text(insert), {"org": 1})
+    assert table_rows(url, "SELECT org_id FROM alerts ORDER BY org_id") == [(1,), (2,)]
+    engine.dispose()
+    command.downgrade(alembic_config(url), "0015")
+    tables = inspect(create_engine(url, poolclass=pool.NullPool)).get_table_names()
+    assert "alerts" not in tables and "kev_catalog" not in tables
+    assert row_counts(url) == {"assets": 11, "cve_intel": 5}
+    command.upgrade(alembic_config(url), "head")
+    assert not schema_differences(url)
