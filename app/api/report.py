@@ -6,6 +6,7 @@ No paid PDF service: the browser makes the PDF.
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 
+from app.ai.explainer import user_language   # S8-T5: "In plain words" in the reader's language
 from app.auth.scope import need
 from app.inventory.validation import parse_amount
 from app.services.report import render_html, report_data
@@ -25,7 +26,7 @@ def report_page(request: Request, budget: str = ""):
     amount, errors = budget_of(budget)
     if errors:
         return HTMLResponse(f"<p>{errors[0]}</p>", status_code=422)
-    return HTMLResponse(render_html(report_data(scope.org_id, amount, scope.email)))
+    return HTMLResponse(render_html(report_data(scope.org_id, amount, scope.email, user_language(scope.user_id))))
 
 
 @router.get("/api/report")
@@ -34,4 +35,4 @@ def report_json(request: Request, budget: str = ""):
     amount, errors = budget_of(budget)
     if errors:
         return JSONResponse({"ok": False, "errors": errors}, status_code=422)
-    return report_data(scope.org_id, amount, scope.email)
+    return report_data(scope.org_id, amount, scope.email, user_language(scope.user_id))

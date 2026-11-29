@@ -199,7 +199,7 @@ FOR_EVERYONE = {"/api/auth/login", "/api/auth/signup", "/api/auth/logout", "/api
                 "/api/auth/login/2fa", "/api/auth/2fa/setup", "/api/auth/2fa/enable", "/api/auth/2fa/disable",   # S7-T9: your own 2FA
                 # S8-T2: where your own alerts go
                 "/api/alerts/channels/email", "/api/alerts/channels/telegram/link", "/api/alerts/channels/telegram/link/check",
-                "/api/ai/explain"}   # S8-T3: reads only
+                "/api/ai/explain", "/api/ai/language"}   # S8-T3: reads only; S8-T5: your own language
 
 
 def invited(owner, role, email):

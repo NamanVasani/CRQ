@@ -15,7 +15,7 @@ def test_dashboard_page_and_seed_file_exist():
 
 def test_public_api_paths():
     assert sorted(app.openapi()["paths"]) == [
-        "/api/ai/explain", "/api/ai/status", "/api/alerts", "/api/alerts/channels", "/api/alerts/channels/email", "/api/alerts/channels/telegram/link",
+        "/api/ai/explain", "/api/ai/language", "/api/ai/status", "/api/alerts", "/api/alerts/channels", "/api/alerts/channels/email", "/api/alerts/channels/telegram/link",
         "/api/alerts/channels/telegram/link/check", "/api/alerts/channels/{channel}", "/api/alerts/channels/{channel}/test", "/api/assessments", "/api/assessments/compare", "/api/assessments/{assessment_id}", "/api/assessments/{assessment_id}/verify", "/api/audit",
         "/api/auth/2fa", "/api/auth/2fa/disable", "/api/auth/2fa/enable", "/api/auth/2fa/setup",
         "/api/auth/login", "/api/auth/login/2fa", "/api/auth/logout", "/api/auth/me", "/api/auth/signup", "/api/auth/status", "/api/backups", "/api/backups/drill",

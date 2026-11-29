@@ -496,3 +496,22 @@ def test_migration_0018_explanations_cache_and_downgrade(tmp_path):
     assert row_counts(url) == {"assets": 11, "cve_intel": 5}
     command.upgrade(alembic_config(url), "head")
     assert not schema_differences(url)
+
+
+def test_migration_0019_user_language_defaults_to_english_and_downgrades(tmp_path):
+    """S8-T5: users.language; existing users get "en"; the downgrade removes it and keeps the accounts."""
+    url = sqlite_url(tmp_path)
+    make_demo_database(url)
+    command.stamp(alembic_config(url), "0001")
+    command.upgrade(alembic_config(url), "0018")
+    engine = create_engine(url, poolclass=pool.NullPool)
+    with engine.begin() as conn:
+        conn.execute(text("INSERT INTO users (id, email, password_hash, created_at) VALUES (1, 'a@b.in', 'x', 'now')"))
+    engine.dispose()
+    command.upgrade(alembic_config(url), "head")
+    assert table_rows(url, "SELECT email, language FROM users") == [("a@b.in", "en")]
+    command.downgrade(alembic_config(url), "0018")
+    assert "language" not in {c["name"] for c in inspect(create_engine(url, poolclass=pool.NullPool)).get_columns("users")}
+    assert table_rows(url, "SELECT email FROM users") == [("a@b.in",)]
+    command.upgrade(alembic_config(url), "head")
+    assert not schema_differences(url)
