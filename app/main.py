@@ -6,6 +6,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
+from app import monitoring
 from app.api import ai, alerts, assessments, audit, auth, backups, exports, findings, inventory, live, orgs, planner, report, risk, routes
 from app.auth.middleware import AuthMiddleware
 from app.config import WEB_DIR
@@ -15,6 +16,7 @@ from app.demo import public as public_demo
 from app.services.refresh import start_scheduler
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+monitoring.init_error_reporting()   # S9-T4: optional Sentry; off unless SENTRY_DSN is set; no personal data
 
 
 @asynccontextmanager
