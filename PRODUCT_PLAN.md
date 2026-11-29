@@ -419,7 +419,7 @@ Time assumes about 20 hours a week.
   *Done when:* a test message arrives; no duplicates on re-run. 🛠
 - [x] **S8-T3 · Add the Ollama explainer.** A local small model turns a finding plus its numbers into 2–3 plain sentences. Explanations are cached.
   *Done when:* explanations appear in the UI and report; the app works with Ollama off (falls back to template text). 🤖
-- [ ] **S8-T4 · Add a number guard.** Code checks that every number in the AI text exists in the input data. If not, it rejects the text and uses the template.
+- [x] **S8-T4 · Add a number guard.** Code checks that every number in the AI text exists in the input data. If not, it rejects the text and uses the template.
   *Done when:* a test with an invented number is rejected. 🤖
 - [ ] **S8-T5 · Add languages:** English, Hindi and Gujarati, chosen per user.
   *Done when:* a native speaker reviews 10 samples per language and finds them acceptable. 🤖
