@@ -26,7 +26,7 @@ from sqlalchemy.orm import Session
 
 from app.clock import utcnow
 from app.config import LOGGER_NAME
-from app.db.models import Alert, Asset, KevEntry, asset_cve_labels
+from app.db.models import Alert, AlertDelivery, Asset, KevEntry, asset_cve_labels
 from app.intel.adapters import read_cache
 from app.intel.versions import UNKNOWN
 
@@ -133,16 +133,20 @@ def run_kev_alerts(catalogue=None, now=None):
     return {"new_kev": new, "alerts": [alert_id for alert_id, *_ in summary], "baseline": baseline, "errors": []}
 
 
-def alert_view(alert):
+def alert_view(alert, sent=0):
     detail = json.loads(alert.detail)
     assets = [{**asset, "label_text": LABEL_WORDS.get(asset["label"], asset["label"])} for asset in detail.get("assets", [])]
     return {"id": alert.id, "kind": alert.kind, "cve_id": alert.cve_id, "title": alert.title, "created_at": alert.created_at,
-            "date_added": detail.get("date_added", ""), "assets": assets,
+            "date_added": detail.get("date_added", ""), "assets": assets, "messages_sent": sent,
             "source": "CISA Known Exploited Vulnerabilities list, matched against your findings by CRQ"}
 
 
 def org_alerts(org_id, limit=100):
     """One organisation's alerts, newest first (S7-T2: never another org's)."""
     with Session(_engine()) as db:
-        rows = db.scalars(select(Alert).where(Alert.org_id == org_id).order_by(Alert.id.desc()).limit(limit))
-        return [alert_view(alert) for alert in rows]
+        rows = db.scalars(select(Alert).where(Alert.org_id == org_id).order_by(Alert.id.desc()).limit(limit)).all()
+        sent = {}
+        for alert_id in db.scalars(select(AlertDelivery.alert_id).where(AlertDelivery.alert_id.in_([a.id for a in rows]),
+                                                                       AlertDelivery.status == "sent")):
+            sent[alert_id] = sent.get(alert_id, 0) + 1   # S8-T2: how many messages went out
+        return [alert_view(alert, sent.get(alert.id, 0)) for alert in rows]

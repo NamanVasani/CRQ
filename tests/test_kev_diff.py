@@ -157,8 +157,8 @@ def test_kev_diff_runs_in_the_daily_job_from_the_saved_kev_list(stored_db, monke
     assert [name for name, _ in refresh.STEPS] == ["alerts"]
 
 
-def test_kev_diff_alerts_step_runs_last_in_the_job():
-    assert [name for name, _ in refresh.STEPS] == ["ranges", "advisories", "scores", "alerts"]
+def test_kev_diff_alerts_step_runs_after_the_scores_in_the_job():
+    assert [name for name, _ in refresh.STEPS] == ["ranges", "advisories", "scores", "alerts", "send"]   # send: S8-T2
 
 
 def test_kev_diff_alerts_api_through_the_app(stored_db):

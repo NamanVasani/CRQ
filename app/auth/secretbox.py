@@ -38,14 +38,20 @@ def env_file():
     return Path(os.getenv("CRQ_ENV_FILE") or ROOT / ".env")
 
 
-def _from_file(path):
+def _from_file(path, wanted=KEY_NAME):
     if not path.is_file():
         return ""
     for line in path.read_text().splitlines():
         name, _, value = line.partition("=")
-        if name.strip() == KEY_NAME and value.strip():
+        if name.strip() == wanted and value.strip():
             return value.strip().strip('"').strip("'")
     return ""
+
+
+def env_setting(name):
+    """A setting (e.g. a bot token, S8-T2) from the environment, else from .env, else "". Read each time,
+    never stored in the database or logged."""
+    return os.getenv(name, "").strip() or _from_file(env_file(), name)
 
 
 def secret_key():

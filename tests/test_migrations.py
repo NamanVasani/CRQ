@@ -453,3 +453,28 @@ def test_migration_0016_kev_diff_tables_one_alert_per_org_and_downgrade(tmp_path
     assert row_counts(url) == {"assets": 11, "cve_intel": 5}
     command.upgrade(alembic_config(url), "head")
     assert not schema_differences(url)
+
+
+def test_migration_0017_alert_delivery_tables_and_downgrade(tmp_path):
+    """S8-T2: alert_channels + alert_deliveries; one delivery per alert per channel; the downgrade
+    removes both tables and keeps the alerts and accounts."""
+    url = sqlite_url(tmp_path)
+    make_demo_database(url)
+    run_migrations(url)
+    engine = create_engine(url, poolclass=pool.NullPool)
+    with engine.begin() as conn:
+        conn.execute(text("INSERT INTO users (id, email, password_hash, created_at) VALUES (1, 'a@b.in', 'x', 'now')"))
+        conn.execute(text("INSERT INTO alerts (id, org_id, kind, cve_id, title, detail, created_at) VALUES (1, 1, 'kev', 'CVE-1', 't', '{}', 'now')"))
+        conn.execute(text("INSERT INTO alert_channels (id, user_id, org_id, channel, destination, created_at) VALUES (1, 1, 1, 'email', 'a@b.in', 'now')"))
+        conn.execute(text("INSERT INTO alert_deliveries (alert_id, channel_id, status, attempts, last_try_at) VALUES (1, 1, 'sent', 1, 'now')"))
+    with pytest.raises(Exception, match="UNIQUE"):
+        with engine.begin() as conn:
+            conn.execute(text("INSERT INTO alert_deliveries (alert_id, channel_id, status, attempts, last_try_at) VALUES (1, 1, 'sending', 1, 'now')"))
+    engine.dispose()
+    command.downgrade(alembic_config(url), "0016")
+    tables = inspect(create_engine(url, poolclass=pool.NullPool)).get_table_names()
+    assert "alert_channels" not in tables and "alert_deliveries" not in tables
+    assert table_rows(url, "SELECT cve_id FROM alerts") == [("CVE-1",)]
+    assert table_rows(url, "SELECT email FROM users") == [("a@b.in",)]
+    command.upgrade(alembic_config(url), "head")
+    assert not schema_differences(url)

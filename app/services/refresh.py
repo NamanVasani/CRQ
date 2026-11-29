@@ -108,9 +108,16 @@ def step_alerts():
     return run_kev_alerts()["errors"]
 
 
+def step_send():
+    """S8-T2: send the alerts that are due by Telegram / e-mail (each one once per channel)."""
+    from app.services.delivery import deliver_pending
+    return deliver_pending()["errors"]
+
+
 # (name, function) in order. Findings (S3-T6) are rebuilt inside "scores", before the risk maths;
-# "alerts" (S8-T1) runs last, so it matches the new KEV entries against the fresh findings.
-STEPS = [("ranges", step_ranges), ("advisories", step_advisories), ("scores", step_scores), ("alerts", step_alerts)]
+# "alerts" (S8-T1) runs after them, so it matches the new KEV entries against the fresh findings; "send" (S8-T2) then delivers them.
+STEPS = [("ranges", step_ranges), ("advisories", step_advisories), ("scores", step_scores), ("alerts", step_alerts),
+         ("send", step_send)]
 
 
 def _engine():

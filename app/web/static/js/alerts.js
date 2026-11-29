@@ -1,4 +1,5 @@
 // Exploit alerts (S8-T1): newly KEV-listed weaknesses that match this organisation's findings.
+// S8-T2: each user chooses where alerts reach them (e-mail, Telegram) and can send a test message.
 // Plain JavaScript; server text goes in with textContent (never as HTML).
 'use strict';
 
@@ -23,7 +24,9 @@
           const line = make('div', '', `${asset.name}${asset.software.length ? ` (${asset.software.join(', ')})` : ''}: ${asset.label_text}`);
           assets.append(line);
         }
-        row.append(make('td', '', new Date(alert.created_at).toLocaleString()), make('td', '', alert.cve_id), assets,
+        const when = make('td', '', new Date(alert.created_at).toLocaleString());
+        if (alert.messages_sent) when.append(make('div', 'hint', `${alert.messages_sent} message${alert.messages_sent === 1 ? '' : 's'} sent`));
+        row.append(when, make('td', '', alert.cve_id), assets,
           make('td', '', alert.date_added || 'not given'));
         body.append(row);
       }
@@ -38,5 +41,68 @@
     } catch (error) { /* the rest of the page still works */ }
   }
 
-  document.addEventListener('DOMContentLoaded', load);
+  const say = text => { q('#alert-channel-message').textContent = text; };
+
+  async function call(method, url, body) {
+    const options = { method, headers: {} };
+    if (body !== undefined) {
+      options.headers['Content-Type'] = 'application/json';
+      options.body = JSON.stringify(body);
+    }
+    const response = await fetch(url, options);
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || data.detail || `failed (${response.status})`);
+    return data;
+  }
+
+  async function loadChannels() {
+    try {
+      const data = await call('GET', '/api/alerts/channels');
+      for (const channel of ['email', 'telegram']) {
+        const mine = data.channels[channel];
+        const ready = data.ready[channel];
+        let status = mine ? (channel === 'email' ? `on: ${mine.destination}` : 'on: your chat is linked') : 'off';
+        if (!ready) status += ' · not set up on this CRQ yet (the owner adds its key to .env)';
+        q(`#${channel}-status`).textContent = status;
+        q(`#${channel}-test`).hidden = !mine || !ready;
+        q(`#${channel}-off`).hidden = !mine;
+      }
+      q('#email-on').hidden = Boolean(data.channels.email);
+      q('#telegram-link').hidden = Boolean(data.channels.telegram) || !data.ready.telegram;
+    } catch (error) { /* the rest of the page still works */ }
+  }
+
+  let linkCode = '';
+
+  async function act(work, done) {
+    try {
+      await work();
+      say(done);
+    } catch (error) {
+      say(error.message);
+    }
+    loadChannels();
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    load();
+    loadChannels();
+    q('#email-on').addEventListener('click', () => act(() => call('PUT', '/api/alerts/channels/email'), 'Alerts will be e-mailed to you.'));
+    for (const channel of ['email', 'telegram']) {
+      q(`#${channel}-test`).addEventListener('click', () => act(() => call('POST', `/api/alerts/channels/${channel}/test`), 'Test message sent. Check that it arrived.'));
+      q(`#${channel}-off`).addEventListener('click', () => act(() => call('DELETE', `/api/alerts/channels/${channel}`), 'Stopped.'));
+    }
+    q('#telegram-link').addEventListener('click', () => act(async () => {
+      const data = await call('POST', '/api/alerts/channels/telegram/link');
+      linkCode = data.code;
+      q('#telegram-bot').textContent = data.bot ? `@${data.bot}` : 'your CRQ bot';
+      q('#telegram-code').textContent = data.message;
+      q('#telegram-steps').hidden = false;
+    }, 'Send the message below to the bot, then press "I sent it".'));
+    q('#telegram-check').addEventListener('click', () => act(async () => {
+      const data = await call('POST', '/api/alerts/channels/telegram/link/check', { code: linkCode });
+      if (!data.linked) throw new Error('CRQ has not seen the message yet. Send it, wait a few seconds, then try again.');
+      q('#telegram-steps').hidden = true;
+    }, 'Telegram linked. Alerts will arrive in that chat.'));
+  });
 })();

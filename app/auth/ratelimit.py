@@ -55,10 +55,11 @@ failed_logins = SlidingWindow(LOGIN_FAILURES_PER_EMAIL)
 login_tries = SlidingWindow(LOGIN_TRIES_PER_IP)
 signup_tries = SlidingWindow(SIGNUPS_PER_IP)
 failed_codes = SlidingWindow(CODE_FAILURES_PER_USER)
+alert_tests = SlidingWindow(5)   # S8-T2: test messages per user (protects the free Telegram / Brevo limits)
 
 
 def reset_all():
     """Forget every count (used by tests)."""
-    for window in (failed_logins, login_tries, signup_tries, failed_codes):
+    for window in (failed_logins, login_tries, signup_tries, failed_codes, alert_tests):
         with window.lock:
             window.hits.clear()
