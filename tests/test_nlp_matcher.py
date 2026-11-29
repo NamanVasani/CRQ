@@ -3,7 +3,6 @@ a hand-labelled set grown to 230 rows. Decision, recorded: automatic NLP matchin
 wrong matches the rules never make); it is kept only as a "did you mean …?" suggestion."""
 import csv
 import sys
-from pathlib import Path
 
 from app.api import findings as findings_api
 from app.api import inventory as inventory_api

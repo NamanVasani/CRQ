@@ -19,7 +19,6 @@ from sqlalchemy.orm import Session
 from app.clock import utcnow
 from app.config import LOGGER_NAME
 from app.db.models import Job
-from app.db.session import engine
 from app.services import assessment
 
 log = logging.getLogger(LOGGER_NAME)

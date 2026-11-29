@@ -5,10 +5,9 @@ The model is ALWAYS replaced here (FakeModel); conftest makes the real Ollama un
 Demo data (org 1): Logistics Customer Portal (EIS-WEB-01) lists CVE-2021-44228; fixed intel gives
 EPSS 0.20 (20.0%) and CVSS 7.5 to every CVE, not in KEV.
 """
-import json
 
 import pytest
-from sqlalchemy import func, select, text
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 import app.ai.explainer as explainer
@@ -19,7 +18,7 @@ from app.db.models import Explanation
 from app.main import app
 from app.services.assessment import dashboard_payload
 from tests.asgi_client import Client
-from tests.fake_request import OWNER, VIEWER, as_user
+from tests.fake_request import OWNER, as_user
 
 WEB, LOG4SHELL = "EIS-WEB-01", "CVE-2021-44228"
 

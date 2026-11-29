@@ -1,6 +1,5 @@
 """S6-T4: the metrics and the three baselines (CVSS only, logistic regression, EPSS on the prediction date)."""
 import numpy as np
-import pandas as pd
 import pytest
 
 from ml import baselines, metrics, pipeline

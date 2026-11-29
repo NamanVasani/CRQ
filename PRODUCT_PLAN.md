@@ -437,8 +437,8 @@ Time assumes about 20 hours a week.
 
 - [x] **S9-T1 · Write a Dockerfile and docker-compose:** port 8002, a data volume, health check, and a non-root user.
   *Done when:* `docker compose up` works on a clean machine. 🛠 *(Built and tested in a container without a host port; ⏳ Naman's own `docker compose up` check.)*
-- [ ] **S9-T2 · Set up GitHub Actions** for lint, tests and Docker image builds on every push, and publish to GitHub Container Registry.
-  *Done when:* the badge is green and the image can be pulled (publicly only once the code is made public, since the image contains the source). 🛠
+- [x] **S9-T2 · Set up GitHub Actions** for lint, tests and Docker image builds on every push, and publish to GitHub Container Registry.
+  *Done when:* the badge is green and the image can be pulled (publicly only once the code is made public, since the image contains the source). 🛠 *(CI green on PR #71; image published privately from main; ⏳ Naman's check.)*
 - [ ] **S9-T3 · Deploy a public demo on Oracle Always Free:** demo mode only (never real customer data), HTTPS through a free method, nightly reset.
   *Done when:* the demo URL works and resets nightly. 🛠
 - [ ] **S9-T4 · Connect Sentry** (free plan) with error reporting. No personal data is sent.
