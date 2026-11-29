@@ -521,3 +521,17 @@ def test_browser_totp_set_up_log_out_and_log_in_with_a_code(server, page):
     page.click("#code-button")
     page.wait_for_url(server + "/")
     expect(page.locator("#user-email")).to_have_text(BROWSER_EMAIL)
+
+
+def test_browser_explainer_plain_words_with_the_ai_off(server, page):
+    """S8-T3: "In plain words" on a CVE opens the panel with template text and the facts' sources
+    (the local AI is unreachable in tests, so the app falls back and keeps working)."""
+    expect = playwright_api.expect
+    page.goto(server)
+    row = page.locator("#assets tr", has_text="Logistics Customer Portal")
+    row.get_by_role("button", name="In plain words").first.click()
+    panel = page.locator("#explain-panel")
+    expect(panel).to_contain_text("In plain words: CVE-2021-44228")
+    expect(panel).to_contain_text("Logistics Customer Portal runs Apache Log4j 2.14.1")
+    expect(panel).to_contain_text("Template text")
+    expect(panel).to_contain_text("FIRST EPSS")

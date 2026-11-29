@@ -478,3 +478,21 @@ def test_migration_0017_alert_delivery_tables_and_downgrade(tmp_path):
     assert table_rows(url, "SELECT email FROM users") == [("a@b.in",)]
     command.upgrade(alembic_config(url), "head")
     assert not schema_differences(url)
+
+
+def test_migration_0018_explanations_cache_and_downgrade(tmp_path):
+    """S8-T3: a new, empty explanations table (cache); the downgrade drops it and keeps everything else."""
+    url = sqlite_url(tmp_path)
+    make_demo_database(url)
+    run_migrations(url)
+    engine = create_engine(url, poolclass=pool.NullPool)
+    with engine.begin() as conn:
+        conn.execute(text("INSERT INTO explanations (key, org_id, asset_id, cve_id, language, model, source, text, facts, created_at) "
+                          "VALUES ('k', 1, 'A-0', 'CVE-1', 'en', 'm', 'ai', 'words', '[]', 'now')"))
+    assert table_rows(url, "SELECT source, text FROM explanations") == [("ai", "words")]
+    engine.dispose()
+    command.downgrade(alembic_config(url), "0017")
+    assert "explanations" not in inspect(create_engine(url, poolclass=pool.NullPool)).get_table_names()
+    assert row_counts(url) == {"assets": 11, "cve_intel": 5}
+    command.upgrade(alembic_config(url), "head")
+    assert not schema_differences(url)

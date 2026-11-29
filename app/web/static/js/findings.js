@@ -35,7 +35,10 @@
     if (e.crq_model) add('Second opinion (CRQ model, S6)', `${e.crq_model.text}. ${e.crq_model.source}`);
     if (e.lambda) add(`Yearly rate λ${e.lambda.version ? ` (rule ${e.lambda.version})` : ''}`, e.lambda.text);
     add('Checked', e.checked_at ? new Date(e.checked_at).toLocaleString() : '');
-    box.append(head, list);
+    const plain = make('button', 'button button-small plain-words', 'Explain in plain words');   // S8-T3
+    plain.type = 'button';
+    plain.dataset.plainWords = `${finding.asset_id}|${finding.cve_id}`;
+    box.append(head, list, plain);
     box.hidden = false;
     box.scrollIntoView({ block: 'nearest' });
   }

@@ -198,7 +198,8 @@ def all_routes():
 FOR_EVERYONE = {"/api/auth/login", "/api/auth/signup", "/api/auth/logout", "/api/orgs", "/api/orgs/switch", "/api/invites/accept",
                 "/api/auth/login/2fa", "/api/auth/2fa/setup", "/api/auth/2fa/enable", "/api/auth/2fa/disable",   # S7-T9: your own 2FA
                 # S8-T2: where your own alerts go
-                "/api/alerts/channels/email", "/api/alerts/channels/telegram/link", "/api/alerts/channels/telegram/link/check"}
+                "/api/alerts/channels/email", "/api/alerts/channels/telegram/link", "/api/alerts/channels/telegram/link/check",
+                "/api/ai/explain"}   # S8-T3: reads only
 
 
 def invited(owner, role, email):

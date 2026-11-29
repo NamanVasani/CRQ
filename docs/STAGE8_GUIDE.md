@@ -35,7 +35,7 @@ Same as before. For S8-T5 (languages), **you** or a native speaker review the Hi
 |---|---|---|---|
 | S8-T1 | Daily KEV diff → alerts | Claude builds · you check | ✅ built (⏳ your check) |
 | S8-T2 | Telegram and email delivery | Claude builds · you check | ✅ built (⏳ your bot/Brevo keys + phone check) |
-| S8-T3 | Ollama explainer (local AI) | Claude builds · you check | ⬜ |
+| S8-T3 | Ollama explainer (local AI) | Claude builds · you check | ✅ built (⏳ your check) |
 | S8-T4 | Number guard (AI can't invent numbers) | Claude builds · you check | ⬜ |
 | S8-T5 | English, Hindi, Gujarati | Claude builds · **native speaker reviews** | ⬜ |
 | S8-T6 | Optional: smarter name matching (NLP) | Claude builds · you check | ⬜ |

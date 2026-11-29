@@ -104,10 +104,18 @@ def report_data(org_id, budget=None, prepared_by=None):
         "The CRQ machine-learning score is shown next to EPSS for information only"
         + (" and is switched ON as a λ input (CRQ_ML_MODEL=lambda)." if mlscore.lambda_used() else "; it does not change any ₹ figure."),
     ]
+    # S8-T3: the top weaknesses in plain words (saved local-AI text, else the template; never waits for the AI)
+    from app.ai import explainer
+    plain = []
+    for asset in sorted(data["assets"], key=lambda a: a["ale"], reverse=True):
+        for cve in asset["cves"]:
+            if len(plain) < TOP and asset["ale"] > 0:
+                said = explainer.explain(org_id, asset["id"], cve["cve_id"], generate=False, data=data)
+                plain.append({"asset": asset["name"], "cve_id": cve["cve_id"], "text": said["text"], "by": said["source_text"]})
     dates = {"generated_at": utcnow(), "feeds": {s: (f["last_success_at"] or "never downloaded") for s, f in data["feeds"].items()},
              "last_refresh": (data["last_refresh"] or {}).get("finished_at"), "latest_snapshot": latest}
     return {"org": data["company"], "prepared_by": prepared_by, "data_mode": data["data_mode"], "summary": summary,
-            "top_assets": top_assets, "top_findings": top_findings, "top_scenarios": top_scenarios,
+            "top_assets": top_assets, "top_findings": top_findings, "plain_words": plain, "top_scenarios": top_scenarios,
             "fix_options": len(options), "budget": budget, "plan": plan, "not_assessed": not_assessed,
             "assumptions": assumptions, "data_dates": dates}
 
@@ -186,6 +194,11 @@ def render_html(report):
       (lambda f: f"{f['cve_id']} · {f['software']} on {f['asset']}", False), (lambda f: f['label'].replace('_', ' '), False),
       (lambda f: f['lambda_text'], False)]) + '</tbody></table>') if report['top_findings'] else ''}
 </section>
+
+{('<section><h2>In plain words</h2><p class="small">The biggest weaknesses explained in everyday language. '
+    'Every number comes from CRQ\'s own data (see the tables above).</p>'
+    + ''.join(f'<p><strong>{e(p["cve_id"])} on {e(p["asset"])}.</strong> {e(p["text"])} <em class="small">({e(p["by"])})</em></p>'
+              for p in report['plain_words']) + '</section>') if report.get('plain_words') else ''}
 
 <section>
   <h2>3. Fix plan</h2>

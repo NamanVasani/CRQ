@@ -105,7 +105,14 @@ function explainable(node, key) {   // S4-T7: click → "explain this number"
   return window.crqExplain ? window.crqExplain(node, key) : node;
 }
 
-function cveChip(cve) {
+function plainWordsButton(assetId, cveId) {   // S8-T3: "In plain words" (local AI or template text)
+  const button = el('button', 'link plain-words', 'In plain words');
+  button.type = 'button';
+  button.dataset.plainWords = `${assetId}|${cveId}`;
+  return button;
+}
+
+function cveChip(cve, assetId) {
   const chip = el('span', 'cve');
   chip.append(el('code', '', cve.cve_id));
   if (cve.kev) chip.append(el('span', 'kev', 'KEV'));
@@ -118,6 +125,7 @@ function cveChip(cve) {
     model.title = cve.crq_model.source;
     chip.append(model);
   }
+  if (assetId) chip.append(plainWordsButton(assetId, cve.cve_id));
   return chip;
 }
 
@@ -131,7 +139,7 @@ function renderAssets(data) {
     name.append(el('div', 'asset-name', asset.name), el('div', 'asset-type', asset.asset_type), el('div', 'asset-meta', exposure));
     const cves = el('td');
     const list = el('div', 'cves');
-    if (asset.cves.length) asset.cves.forEach(cve => list.append(cveChip(cve)));
+    if (asset.cves.length) asset.cves.forEach(cve => list.append(cveChip(cve, asset.id)));
     else list.append(el('span', 'none', 'None listed'));
     cves.append(list);
     const alerts = asset.flags.length;

@@ -389,6 +389,26 @@ class AlertDelivery(Base):
     error: Mapped[str | None] = mapped_column(Text, nullable=True)
 
 
+class Explanation(Base):
+    """A cached plain-words explanation of one asset × CVE (S8-T3), for one org and language.
+
+    key: SHA-256 of (prompt version, model, language, org, the facts). source: "ai" (local model, its
+    numbers checked) or "template" (the AI text was rejected, see note). facts: the inputs with sources."""
+    __tablename__ = "explanations"
+
+    key: Mapped[str] = mapped_column(String, primary_key=True)
+    org_id: Mapped[int] = mapped_column(Integer, index=True)
+    asset_id: Mapped[str] = mapped_column(String)
+    cve_id: Mapped[str] = mapped_column(String)
+    language: Mapped[str] = mapped_column(String)
+    model: Mapped[str] = mapped_column(String)
+    source: Mapped[str] = mapped_column(String)
+    text: Mapped[str] = mapped_column(Text)
+    facts: Mapped[str] = mapped_column(Text)
+    note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[str] = mapped_column(String)
+
+
 class FrozenSnapshotError(RuntimeError):
     """Raised when code tries to change or delete a saved assessment."""
 
@@ -450,6 +470,7 @@ def software_view(software):
 @event.listens_for(Assessment, "before_insert")
 @event.listens_for(RiskSetting, "before_insert")
 @event.listens_for(Alert, "before_insert")
+@event.listens_for(Explanation, "before_insert")
 def _require_org(mapper, connection, target):
     """S7-T2, fail closed: customer data is never saved without saying which organisation owns it."""
     if target.org_id is None:
