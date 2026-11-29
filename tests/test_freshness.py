@@ -4,7 +4,6 @@ Feeds are replaced by stand-ins (no internet). Times are fixed so they can be co
 """
 import asyncio
 
-import pytest
 from sqlalchemy import create_engine, pool
 from sqlalchemy.orm import Session
 

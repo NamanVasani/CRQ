@@ -6,7 +6,6 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 from fastapi import HTTPException
-from sqlalchemy.orm import Session
 
 import app.api.backups as backups_api
 import app.api.inventory as inventory_api

@@ -1,5 +1,4 @@
 """S2-T1: inventory tables (assets, software, asset_software) and the ₹ loss range."""
-import json
 from types import SimpleNamespace
 
 import pytest

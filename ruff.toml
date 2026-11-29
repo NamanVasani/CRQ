@@ -1,0 +1,8 @@
+# S9-T2 lint (ruff, free and open source): run by CI before the tests.
+# Rules: Python syntax errors (E9) and Pyflakes (F: unused imports, undefined names, broken f-strings …).
+target-version = "py312"
+line-length = 160
+extend-exclude = ["*.ipynb"]   # generated evidence notebooks; their code is checked by their own tests
+
+[lint]
+select = ["E9", "F"]

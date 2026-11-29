@@ -96,10 +96,10 @@ This notebook runs three **reference cases** with 1,000 → 100,000 simulated ye
 
 Built by `docs/build_convergence_notebook.py` (no Jupyter or matplotlib needed; charts are plain SVG). Seed 1, no database, no internet.
 """)
-    code(f"""
+    code("""
 import sys; sys.path.insert(0, '../../..')   # the CRQ folder, when opened from docs/evidence/S4
 from app.risk.convergence import REFERENCE_CASES, SIZES, format_inr, study
-curves = study()   # {{case: [{{'years', 'ale', 'ale_error'}}, ...]}}
+curves = study()   # {case: [{'years', 'ale', 'ale_error'}, ...]}
 SIZES
 """, [{"output_type": "execute_result", "execution_count": 1, "metadata": {}, "data": {"text/plain": [repr(SIZES)]}}])
     code(inspect.getsource(svg_chart), [])

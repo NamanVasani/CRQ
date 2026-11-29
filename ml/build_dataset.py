@@ -11,7 +11,6 @@ Outputs (ignored by Git, rebuilt by this script):
 The build is deterministic: the same raw files always give the same tables.
 """
 import argparse
-import csv
 import gzip
 import io
 import json
