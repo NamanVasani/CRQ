@@ -17,6 +17,7 @@ import app.api.planner as planner_api
 import app.api.exports as exports_api
 import app.api.backups as backups_api
 import app.services.audit as audit_service
+import app.services.delivery as delivery
 import app.auth.middleware as auth_middleware
 import app.auth.ratelimit as ratelimit
 import app.api.findings as findings_api
@@ -60,6 +61,10 @@ def no_internet_and_temp_feed_cache(tmp_path, monkeypatch):
     monkeypatch.delenv("CRQ_SECRET_KEY", raising=False)
     monkeypatch.setenv("CRQ_ENV_FILE", str(tmp_path / "test.env"))
     monkeypatch.setenv("CRQ_BACKUP_DIR", str(tmp_path / "crq-backups"))   # S7-T7: never data/ or backups/
+    # S8-T2: Telegram and Brevo are never reached from tests, and their keys never come from the real .env.
+    monkeypatch.setattr(delivery, "urlopen", offline)
+    for name in ("CRQ_TELEGRAM_BOT_TOKEN", "CRQ_BREVO_API_KEY", "CRQ_BREVO_SENDER", "CRQ_PUBLIC_URL"):
+        monkeypatch.delenv(name, raising=False)
 
 
 def fixed_intel(cve_ids):

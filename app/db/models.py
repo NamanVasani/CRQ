@@ -355,6 +355,40 @@ class Alert(Base):
     created_at: Mapped[str] = mapped_column(String)
 
 
+ALERT_CHANNELS = ("telegram", "email")
+
+
+class AlertChannel(Base):
+    """Where one user wants one org's alerts (S8-T2): "telegram" (destination = chat id) or "email"
+    (destination = their log-in address). Tokens and keys are never stored: they live in .env."""
+    __tablename__ = "alert_channels"
+    __table_args__ = (UniqueConstraint("user_id", "org_id", "channel", name="uq_alert_channels_user_org_channel"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id", ondelete="CASCADE"))
+    org_id: Mapped[int] = mapped_column(Integer)
+    channel: Mapped[str] = mapped_column(String)
+    destination: Mapped[str] = mapped_column(String)
+    created_at: Mapped[str] = mapped_column(String)
+
+
+class AlertDelivery(Base):
+    """One alert sent (or being sent) to one channel (S8-T2). Written BEFORE sending; the unique key
+    (alert_id, channel_id) means no alert is ever sent twice to the same place.
+    status: "sending" → "sent" or "failed" (failed ones are retried up to MAX_ATTEMPTS)."""
+    __tablename__ = "alert_deliveries"
+    __table_args__ = (UniqueConstraint("alert_id", "channel_id", name="uq_alert_deliveries_alert_channel"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    alert_id: Mapped[int] = mapped_column(Integer, ForeignKey("alerts.id", ondelete="CASCADE"))
+    channel_id: Mapped[int] = mapped_column(Integer, ForeignKey("alert_channels.id", ondelete="CASCADE"))
+    status: Mapped[str] = mapped_column(String)
+    attempts: Mapped[int] = mapped_column(Integer)
+    last_try_at: Mapped[str] = mapped_column(String)
+    sent_at: Mapped[str | None] = mapped_column(String, nullable=True)
+    error: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+
 class FrozenSnapshotError(RuntimeError):
     """Raised when code tries to change or delete a saved assessment."""
 

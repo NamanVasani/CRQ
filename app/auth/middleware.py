@@ -35,7 +35,10 @@ PUBLIC_PREFIXES = ("/static/",)
 # S7-T2: changes any logged-in person may make (their own session, orgs and invites). Every other change
 # needs the analyst or owner role; viewers are refused here already, before the route even reads the body.
 VIEWER_CHANGES = {"/api/auth/logout", "/api/orgs", "/api/orgs/switch", "/api/invites/accept",
-                  "/api/auth/2fa/setup", "/api/auth/2fa/enable", "/api/auth/2fa/disable"}   # S7-T9: your own 2FA
+                  "/api/auth/2fa/setup", "/api/auth/2fa/enable", "/api/auth/2fa/disable",   # S7-T9: your own 2FA
+                  # S8-T2: where YOUR alerts go (your own inbox / Telegram chat)
+                  "/api/alerts/channels/email", "/api/alerts/channels/telegram", "/api/alerts/channels/telegram/link",
+                  "/api/alerts/channels/telegram/link/check", "/api/alerts/channels/email/test", "/api/alerts/channels/telegram/test"}
 
 
 def allowed_hosts():

@@ -297,3 +297,8 @@ td.is-down { color: var(--good); }
 #twofa-qr { display: block; background: #fff; padding: 4px; border-radius: 6px; margin: 8px 0; }
 #twofa-secret { font-size: 1.05rem; letter-spacing: 0.05em; word-break: break-all; }
 .recovery-codes { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; columns: 2; max-width: 28rem; }
+
+/* S8-T2: where alerts reach you (Exploit alerts card) */
+.alert-channels { display: grid; gap: 8px; margin: 8px 0; }
+.alert-channel { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.alert-channel > div { flex-basis: 100%; }

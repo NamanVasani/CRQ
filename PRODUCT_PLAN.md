@@ -415,7 +415,7 @@ Time assumes about 20 hours a week.
 
 - [x] **S8-T1 · Run a daily KEV diff:** new KEV entries × each org's findings lead to an alert.
   *Done when:* a fixture with a new KEV entry produces exactly one alert. 🛠
-- [ ] **S8-T2 · Send through Telegram and email** (Telegram bot, Brevo free). Users choose a channel, and repeats are suppressed.
+- [x] **S8-T2 · Send through Telegram and email** (Telegram bot, Brevo free). Users choose a channel, and repeats are suppressed.
   *Done when:* a test message arrives; no duplicates on re-run. 🛠
 - [ ] **S8-T3 · Add the Ollama explainer.** A local small model turns a finding plus its numbers into 2–3 plain sentences. Explanations are cached.
   *Done when:* explanations appear in the UI and report; the app works with Ollama off (falls back to template text). 🤖
