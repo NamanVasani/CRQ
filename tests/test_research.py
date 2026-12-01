@@ -54,3 +54,14 @@ def test_pilot_guide_keeps_data_local_and_uses_the_anonymiser():
     assert "python -m app.inventory.anonymise" in guide and "stays on their laptop" in guide
     assert "http://127.0.0.1:8002" in guide
     assert len(re.findall(r"^## Pilot \d$", (RESEARCH / "pilots.md").read_text(), re.M)) == 3
+
+
+def test_pilot_problem_template_is_private_and_scored():
+    template = (ROOT / ".github" / "ISSUE_TEMPLATE" / "pilot_problem.md").read_text()
+    assert "never names" in template and "never real data" in template and "hurt × often" in template
+    assert not EMAIL.search(template) and not PHONE.search(template)
+
+
+def test_fixes_evidence_is_honest_until_pilots_exist():
+    text = (EVIDENCE / "S10-T3-fixes.md").read_text()
+    assert "blocked" in text and text.count("| ⏳ |") == 5
