@@ -81,3 +81,12 @@ def test_linkedin_numbers_come_from_the_evidence():
 def test_linkedin_drafts_are_not_marked_posted():
     assert "Claude never posts" in (RESEARCH / "linkedin_drafts.md").read_text()
     assert (EVIDENCE / "S10-T4-posts.md").read_text().count("| ⏳ |") == 3
+
+
+def test_decision_lists_options_and_no_payment_code_exists():
+    text = (RESEARCH / "decision.md").read_text()
+    for option in ("A · Charge (Razorpay)", "B · Keep it free", "C · Open source", "D · Portfolio", "E · Continue later"):
+        assert option in text
+    assert "**Chosen option(s):** _" in text   # Naman's choice, not Claude's
+    code = "\n".join(p.read_text() for p in (ROOT / "app").rglob("*.py"))
+    assert "rzp_live_" not in code and "rzp_test_" not in code
