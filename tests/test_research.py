@@ -16,7 +16,7 @@ def _files():
 
 
 def test_research_files_exist():
-    for name in ("README.md", "interview_questions.md", "interviews.md"):
+    for name in ("README.md", "interview_questions.md", "interviews.md", "pilot_guide.md", "pilots.md"):
         assert (RESEARCH / name).is_file(), name
 
 
@@ -47,3 +47,10 @@ def test_interview_notes_have_ten_slots_and_roles_only():
     text = (RESEARCH / "interviews.md").read_text()
     assert len(re.findall(r"^## Interview \d+$", text, re.M)) == 10
     assert text.count("**Role:**") == 10
+
+
+def test_pilot_guide_keeps_data_local_and_uses_the_anonymiser():
+    guide = (RESEARCH / "pilot_guide.md").read_text()
+    assert "python -m app.inventory.anonymise" in guide and "stays on their laptop" in guide
+    assert "http://127.0.0.1:8002" in guide
+    assert len(re.findall(r"^## Pilot \d$", (RESEARCH / "pilots.md").read_text(), re.M)) == 3
