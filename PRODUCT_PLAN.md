@@ -465,7 +465,7 @@ Time assumes about 20 hours a week.
 - [ ] **S10-T4 · Publish 3 LinkedIn posts:** the EDA findings, the ML model vs EPSS, and the CRQ launch.
   *Done when:* they're posted. *(3 drafts with numbers from the evidence are ready; ⏳ Naman: rewrite, add links, post.)*
 - [ ] **S10-T5 · Decide on payment.** Only if a pilot wants to pay, set up Razorpay (₹0 setup; a % fee per payment).
-  *Done when:* a decision is recorded.
+  *Done when:* a decision is recorded. *(Options and evidence table ready in `docs/research/decision.md`; no payment set up; ⏳ Naman decides. Gate G10 not passed.)*
 
 **Gate G10:** at least 2 real users have used CRQ · feedback recorded · next-step decision made.
 

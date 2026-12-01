@@ -39,7 +39,7 @@ Even if nobody pays, "I interviewed 10 IT auditors and changed my product based 
 | S10-T2 | 2–3 pilot users | **You** · Claude supports setup | ✅ pilot guide, feedback form and CSV anonymiser ready (⏳ your 2–3 pilots: `docs/research/pilots.md`) |
 | S10-T3 | Fix the top 5 pilot problems | Claude builds · you check (PRs) | ⛔ blocked: no pilot problems yet (issue template + ranking rule ready; ⏳ pilots first) |
 | S10-T4 | 3 LinkedIn posts | **You** · Claude helps draft | ✅ 3 drafts ready (⏳ you post them: `docs/research/linkedin_drafts.md`) |
-| S10-T5 | Payment decision | **You decide** | ⬜ |
+| S10-T5 | Payment decision | **You decide** | ✅ options and evidence table ready (⏳ your decision: `docs/research/decision.md`; no payment set up) |
 
 ## New words in this stage
 
