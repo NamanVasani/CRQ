@@ -17,3 +17,4 @@ This folder holds what real people told us about CRQ: interviews, pilots and the
 | [`interviews.md`](interviews.md) | S10-T1 | Naman, after each interview |
 | [`pilot_guide.md`](pilot_guide.md) | S10-T2 | Claude (ready) |
 | [`pilots.md`](pilots.md) | S10-T2 | Naman, during each pilot |
+| [`linkedin_drafts.md`](linkedin_drafts.md) | S10-T4 | Claude drafts · Naman rewrites and posts |

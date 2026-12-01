@@ -65,3 +65,19 @@ def test_pilot_problem_template_is_private_and_scored():
 def test_fixes_evidence_is_honest_until_pilots_exist():
     text = (EVIDENCE / "S10-T3-fixes.md").read_text()
     assert "blocked" in text and text.count("| ⏳ |") == 5
+
+
+def test_linkedin_numbers_come_from_the_evidence():
+    drafts = (RESEARCH / "linkedin_drafts.md").read_text()
+    eda = (ROOT / "docs" / "evidence" / "S5" / "S5-T2-eda.md").read_text()
+    model = (ROOT / "docs" / "evidence" / "S6" / "S6-T6-evaluation.md").read_text()
+    post1, post2 = drafts.split("## Post 2")[0].split("## Post 1")[1], drafts.split("## Post 2")[1].split("## Post 3")[0]
+    for number in ("413,855", "0.44%", "54%", "0.90%", "99%", "89%"):
+        assert number in post1 and number in eda, number
+    for number in ("0.054", "0.047", "2–3×"):
+        assert number in post2 and number in model, number
+
+
+def test_linkedin_drafts_are_not_marked_posted():
+    assert "Claude never posts" in (RESEARCH / "linkedin_drafts.md").read_text()
+    assert (EVIDENCE / "S10-T4-posts.md").read_text().count("| ⏳ |") == 3

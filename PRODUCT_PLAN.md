@@ -463,7 +463,7 @@ Time assumes about 20 hours a week.
 - [ ] **S10-T3 · Fix the top problems the pilots found.**
   *Done when:* the top 5 issues are closed. *(⛔ Blocked until pilots report problems; issue template and ranking rule ready. No problems were invented.)*
 - [ ] **S10-T4 · Publish 3 LinkedIn posts:** the EDA findings, the ML model vs EPSS, and the CRQ launch.
-  *Done when:* they're posted.
+  *Done when:* they're posted. *(3 drafts with numbers from the evidence are ready; ⏳ Naman: rewrite, add links, post.)*
 - [ ] **S10-T5 · Decide on payment.** Only if a pilot wants to pay, set up Razorpay (₹0 setup; a % fee per payment).
   *Done when:* a decision is recorded.
 
