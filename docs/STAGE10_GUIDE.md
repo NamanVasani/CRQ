@@ -35,7 +35,7 @@ Even if nobody pays, "I interviewed 10 IT auditors and changed my product based 
 
 | Task | What | Who | Status |
 |---|---|---|---|
-| S10-T1 | Interview 10 people | **You** · Claude prepares questions | ⬜ |
+| S10-T1 | Interview 10 people | **You** · Claude prepares questions | ✅ script + notes template ready (⏳ your 10 interviews: `docs/research/interviews.md`) |
 | S10-T2 | 2–3 pilot users | **You** · Claude supports setup | ⬜ |
 | S10-T3 | Fix the top 5 pilot problems | Claude builds · you check (PRs) | ⬜ |
 | S10-T4 | 3 LinkedIn posts | **You** · Claude helps draft | ⬜ |
