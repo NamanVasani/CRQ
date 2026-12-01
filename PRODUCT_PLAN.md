@@ -457,7 +457,7 @@ Time assumes about 20 hours a week.
 **Goal:** prove real people need it. This is what turns a project into a product and a CV standout.
 
 - [ ] **S10-T1 · Interview 10 people:** CAs, IT auditors, IT heads of small companies. Ask about pain, current method (Excel?) and willingness to pay.
-  *Done when:* notes for all 10 are in `docs/research/`.
+  *Done when:* notes for all 10 are in `docs/research/`. *(Interview script and a privacy-safe notes template are ready; ⏳ Naman: the 10 interviews.)*
 - [ ] **S10-T2 · Get 2–3 pilot users** who run CRQ on their own (or anonymised) data.
   *Done when:* each pilot produces one report and gives feedback.
 - [ ] **S10-T3 · Fix the top problems the pilots found.**

@@ -1,0 +1,49 @@
+"""S10: the research notes stay private (roles only, no contact details or secrets) and every local link works."""
+import re
+
+from app.config import ROOT
+
+RESEARCH = ROOT / "docs" / "research"
+EVIDENCE = ROOT / "docs" / "evidence" / "S10"
+
+EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
+PHONE = re.compile(r"(?<!\d)(?:\+91[\s-]?)?[6-9]\d{4}[\s-]?\d{5}(?!\d)")
+SECRET = re.compile(r"(?i)(api[_-]?key|secret|password|token)\s*[:=]\s*\S{8,}|rzp_(live|test)_\w+|ghp_\w+")
+
+
+def _files():
+    return sorted(RESEARCH.glob("*.md")) + sorted(EVIDENCE.glob("*.md"))
+
+
+def test_research_files_exist():
+    for name in ("README.md", "interview_questions.md", "interviews.md"):
+        assert (RESEARCH / name).is_file(), name
+
+
+def test_research_has_no_contact_details_or_secrets():
+    for path in _files():
+        text = path.read_text()
+        assert not EMAIL.search(text), f"{path.name}: e-mail address"
+        assert not PHONE.search(text), f"{path.name}: phone number"
+        assert not SECRET.search(text), f"{path.name}: looks like a secret"
+
+
+def test_privacy_checks_catch_bad_text():
+    assert EMAIL.search("write to someone@example.com")
+    assert PHONE.search("call +91 98765 43210") and PHONE.search("9876543210")
+    assert not PHONE.search("652 tests, 15 clients, ₹2,00,000")
+    assert SECRET.search("key rzp_test_abcdef123")
+
+
+def test_research_local_links_work():
+    for path in _files():
+        for target in re.findall(r"\]\(([^)\s]+)\)", path.read_text()):
+            if re.match(r"[a-z]+:", target) or target.startswith("#"):
+                continue
+            assert (path.parent / target.split("#")[0]).exists(), f"{path.name}: broken link {target}"
+
+
+def test_interview_notes_have_ten_slots_and_roles_only():
+    text = (RESEARCH / "interviews.md").read_text()
+    assert len(re.findall(r"^## Interview \d+$", text, re.M)) == 10
+    assert text.count("**Role:**") == 10
