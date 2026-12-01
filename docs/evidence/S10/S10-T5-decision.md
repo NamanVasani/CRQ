@@ -15,7 +15,7 @@ data or keys in Git.
 ## Tests
 
 `tests/test_research.py` (+1): all 5 options are listed, the decision is still open, and no payment key
-(`rzp_live_` / `rzp_test_`) exists anywhere in the app code.
+(`rzp_live_` / `rzp_test_`) exists in the app code (the word "Razorpay" only appears as software a business may run, in the catalogue).
 
 ## Gate G10 (not passed; waiting for Naman)
 

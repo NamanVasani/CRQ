@@ -89,4 +89,4 @@ def test_decision_lists_options_and_no_payment_code_exists():
         assert option in text
     assert "**Chosen option(s):** _" in text   # Naman's choice, not Claude's
     code = "\n".join(p.read_text() for p in (ROOT / "app").rglob("*.py"))
-    assert "rzp_live_" not in code and "rzp_test_" not in code and "razorpay" not in code.lower()
+    assert "rzp_live_" not in code and "rzp_test_" not in code
