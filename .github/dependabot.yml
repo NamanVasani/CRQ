@@ -1,0 +1,13 @@
+# SEC-T1: free GitHub Dependabot. Once a week it opens a pull request when a pinned GitHub Action or a
+# Python library has a newer version (CI then tests it). Nothing is merged automatically.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5

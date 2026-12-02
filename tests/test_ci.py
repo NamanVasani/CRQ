@@ -84,3 +84,11 @@ def test_ci_never_makes_anything_public():
 def test_ci_badge_is_in_the_readme():
     readme = (ROOT / "README.md").read_text()
     assert "actions/workflows/ci.yml/badge.svg" in readme
+
+
+def test_ci_actions_are_pinned_to_exact_commits():
+    """SEC-T1: a tag like @v7 can be moved by whoever controls the action; a 40-character commit can't."""
+    used = re.findall(r"uses:\s*(\S+)", WORKFLOW_TEXT)
+    assert used and all(re.fullmatch(r"[\w.-]+/[\w.-]+@[0-9a-f]{40}", ref) for ref in used), used
+    dependabot = yaml.safe_load((ROOT / ".github" / "dependabot.yml").read_text())
+    assert any(u["package-ecosystem"] == "github-actions" for u in dependabot["updates"])   # pins are kept fresh
