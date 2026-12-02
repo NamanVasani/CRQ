@@ -23,7 +23,7 @@
     body.replaceChildren();
     if (!options.length) {
       const row = make('tr');
-      const cell = make('td', 'empty', 'No fix options yet. Add one below.');
+      const cell = make('td', 'empty', 'No fix options yet → type a fix and its cost below, then click "+ Add fix option".');
       cell.colSpan = 4;
       row.append(cell);
       body.append(row);

@@ -57,7 +57,7 @@
     body.replaceChildren();
     if (!data.findings.length) {
       const row = make('tr');
-      const cell = make('td', 'empty', 'No affected, possible or unknown findings. Software without range data yet is listed below.');
+      const cell = make('td', 'empty', 'No affected, possible or unknown findings yet. If this is empty, add your software and versions in My assets; software CRQ could not check is listed below.');
       cell.colSpan = 4;
       row.append(cell);
       body.append(row);
