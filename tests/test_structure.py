@@ -18,7 +18,7 @@ def test_public_api_paths():
         "/api/ai/explain", "/api/ai/language", "/api/ai/status", "/api/alerts", "/api/alerts/channels", "/api/alerts/channels/email", "/api/alerts/channels/telegram/link",
         "/api/alerts/channels/telegram/link/check", "/api/alerts/channels/{channel}", "/api/alerts/channels/{channel}/test", "/api/assessments", "/api/assessments/compare", "/api/assessments/{assessment_id}", "/api/assessments/{assessment_id}/verify", "/api/audit",
         "/api/auth/2fa", "/api/auth/2fa/disable", "/api/auth/2fa/enable", "/api/auth/2fa/setup",
-        "/api/auth/login", "/api/auth/login/2fa", "/api/auth/logout", "/api/auth/me", "/api/auth/signup", "/api/auth/status", "/api/backups", "/api/backups/drill",
+        "/api/auth/login", "/api/auth/login/2fa", "/api/auth/logout", "/api/auth/me", "/api/auth/password", "/api/auth/signup", "/api/auth/status", "/api/backups", "/api/backups/drill",
         "/api/dashboard", "/api/export/{name}", "/api/findings", "/api/findings/{finding_id}", "/api/inventory", "/api/inventory/assets", "/api/inventory/assets/{asset_id}",
         "/api/inventory/catalogue", "/api/inventory/catalogue/{entry_id}/versions",
         "/api/inventory/import", "/api/inventory/quality", "/api/inventory/questionnaire", "/api/inventory/software",

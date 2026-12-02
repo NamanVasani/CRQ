@@ -142,6 +142,11 @@ def reset_member_two_factor(request: Request, user_id: int):
     with Session(engine) as db:
         if orgs.role_of(db, user_id, scope.org_id) is None:
             return failed(["member not found"], 404)   # the same answer for people in other orgs
+        # SEC-T1: 2FA protects the whole account, in every org. An owner of org B must not be able to switch
+        # it off for someone who is also in org A (e.g. A's owner who once accepted an invite to B).
+        if any(orgs.role_of(db, scope.user_id, org["id"]) != "owner" for org in orgs.user_orgs(db, user_id)):
+            return failed(["this person is also in another organisation you don't own; an owner of every "
+                           "organisation they belong to must do this (or they use a recovery code)"], 403)
         member = db.get(User, user_id)
         was_on = twofactor.is_on(member)
         twofactor.switch_off(db, member)

@@ -23,6 +23,7 @@ UNSAFE = {"POST", "PUT", "PATCH", "DELETE"}
 # (path, or path prefix ending in "/") whose changes are switched off in the public demo, and why.
 BLOCKED = (
     ("/api/auth/signup", "new accounts"),
+    ("/api/auth/password", "changing the password (it would lock the shared demo log-in)"),
     ("/api/auth/2fa", "two-factor log-in (it would lock the shared demo log-in)"),
     ("/api/auth/2fa/", "two-factor log-in (it would lock the shared demo log-in)"),
     ("/api/alerts/channels", "sending alerts by Telegram or e-mail"),

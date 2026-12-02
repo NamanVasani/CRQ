@@ -13,6 +13,8 @@ For every request, in this order:
    S9-T3: in the public online demo (CRQ_PUBLIC_DEMO=on) some changes are switched off for everyone
    (sign-up, 2FA, alert channels, backups, orgs, invites; see app/demo/public.py).
 5. Security headers on every answer (no framing, no MIME sniffing, a strict Content-Security-Policy).
+6. SEC-T1: a request body may be at most MAX_BODY_BYTES (2 MB), checked BEFORE the log-in check, so nobody
+   (logged in or not) can fill the server's memory with one huge request. The CSV import has its own 1 MB limit.
 
 The logged-in user is put in request.state.user for the routes.
 """
@@ -33,12 +35,14 @@ CSRF_COOKIE = "crq_csrf"
 PENDING_COOKIE = "crq_2fa"   # S7-T9: half logged in (password right, 2FA code missing); opens nothing
 CSRF_HEADER = "x-csrf-token"
 UNSAFE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
+MAX_BODY_BYTES = 2_000_000   # SEC-T1: the largest request body CRQ reads (JSON or CSV)
 PUBLIC_PATHS = {"/login", "/api/auth/login", "/api/auth/login/2fa", "/api/auth/signup", "/api/auth/status", "/health/live", "/health/ready"}
 PUBLIC_PREFIXES = ("/static/",)
 # S7-T2: changes any logged-in person may make (their own session, orgs and invites). Every other change
 # needs the analyst or owner role; viewers are refused here already, before the route even reads the body.
 VIEWER_CHANGES = {"/api/auth/logout", "/api/orgs", "/api/orgs/switch", "/api/invites/accept",
                   "/api/auth/2fa/setup", "/api/auth/2fa/enable", "/api/auth/2fa/disable",   # S7-T9: your own 2FA
+                  "/api/auth/password",   # SEC-T1: your own password
                   # S8-T2: where YOUR alerts go (your own inbox / Telegram chat)
                   "/api/alerts/channels/email", "/api/alerts/channels/telegram", "/api/alerts/channels/telegram/link",
                   "/api/alerts/channels/telegram/link/check", "/api/alerts/channels/email/test", "/api/alerts/channels/telegram/test",
@@ -109,6 +113,11 @@ class AuthMiddleware:
         if public_demo.enabled() and (why := public_demo.blocked(method, path)):   # S9-T3
             return await self.refuse(scope, receive, send, 403, f"switched off in the public demo: {why}")
 
+        if not websocket:
+            receive = await self.limited_body(headers, receive)
+            if receive is None:
+                return await self.refuse(scope, receive, send, 413, f"request is bigger than {MAX_BODY_BYTES // 1_000_000} MB")
+
         extra = security_headers(host, scheme)
         if is_public(path):
             return await self.app(scope, receive, self.with_headers(send, extra))
@@ -126,6 +135,32 @@ class AuthMiddleware:
             return await self.refuse(scope, receive, send, 403, f"your role ({user.get('role') or 'none'}) can't change data")
         scope.setdefault("state", {})["user"] = user
         await self.app(scope, receive, self.with_headers(send, extra))
+
+    @staticmethod
+    async def limited_body(headers, receive):
+        """SEC-T1: read the body up to MAX_BODY_BYTES and hand it on; None when it is bigger.
+
+        A too-big Content-Length is refused without reading anything. Otherwise the body is read in pieces
+        and refused as soon as it passes the limit (a wrong or missing Content-Length can't get round it)."""
+        length = headers.get("content-length")
+        if length is not None and (not length.strip().isdigit() or int(length) > MAX_BODY_BYTES):
+            return None
+        chunks, size = [], 0
+        while True:
+            message = await receive()
+            if message["type"] != "http.request":
+                chunks.append(message)
+                break
+            size += len(message.get("body", b""))
+            if size > MAX_BODY_BYTES:
+                return None
+            chunks.append(message)
+            if not message.get("more_body"):
+                break
+
+        async def replay():
+            return chunks.pop(0) if chunks else await receive()
+        return replay
 
     @staticmethod
     def with_headers(send, extra):

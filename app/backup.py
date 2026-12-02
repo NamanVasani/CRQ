@@ -109,6 +109,7 @@ def create(source=None, folder=None, keep=KEEP, now=None):
     source = Path(source or live_database())
     folder = Path(folder or backup_dir())
     folder.mkdir(parents=True, exist_ok=True)
+    folder.chmod(0o700)   # SEC-T1: a backup holds every org's data; only you (the computer user) may open it
     stamp = (now or datetime.now(timezone.utc)).strftime("%Y%m%d-%H%M%S")
     target, number = folder / f"crq-{stamp}.db", 1
     while target.exists():
@@ -121,6 +122,8 @@ def create(source=None, folder=None, keep=KEEP, now=None):
         target.unlink()
         raise RuntimeError(f"the new backup failed SQLite's integrity check: {meta['fingerprint']['integrity']}")
     manifest_path(target).write_text(json.dumps(meta, indent=1))
+    for path in (target, manifest_path(target)):
+        path.chmod(0o600)   # SEC-T1: readable by you only, not by other users of this computer
     meta["deleted"] = rotate(folder, keep)
     return meta
 

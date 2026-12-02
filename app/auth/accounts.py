@@ -166,3 +166,17 @@ def end_session(db, token):
     if token:
         db.execute(delete(UserSession).where(UserSession.token_hash == token_hash(token)))
         db.commit()
+
+
+def change_password(db, user, current, new):
+    """SEC-T1: change your own password; the current one is required. Every session of the account ends
+    (someone who knew the old password is logged out everywhere). Returns errors (empty when done). Commits."""
+    if not check_password(user, current):
+        return ["the current password is wrong"]
+    errors = check_new_account(user.email, new)
+    if errors:
+        return errors
+    user.password_hash = hasher.hash(new)
+    db.execute(delete(UserSession).where(UserSession.user_id == user.id))
+    db.commit()
+    return []
