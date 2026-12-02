@@ -81,12 +81,18 @@ def lookup_user(token):
 
 
 def security_headers(host, scheme):
+    """SEC-T1: no 'unsafe-inline' for styles either (CRQ has no inline styles; Chart.js sets sizes through the DOM,
+    which CSP allows). HSTS only over HTTPS: on plain http://127.0.0.1 it would be ignored or, worse, stick."""
     socket_scheme = "wss" if scheme == "https" else "ws"
-    policy = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
+    policy = ("default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; "
               f"connect-src 'self' {socket_scheme}://{host}; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'")
-    return [(b"x-content-type-options", b"nosniff"), (b"x-frame-options", b"DENY"),
-            (b"referrer-policy", b"same-origin"), (b"content-security-policy", policy.encode()),
-            (b"cache-control", b"no-store")]
+    headers = [(b"x-content-type-options", b"nosniff"), (b"x-frame-options", b"DENY"),
+               (b"referrer-policy", b"same-origin"), (b"content-security-policy", policy.encode()),
+               (b"cross-origin-opener-policy", b"same-origin"), (b"permissions-policy", b"camera=(), microphone=(), geolocation=()"),
+               (b"cache-control", b"no-store")]
+    if scheme == "https":
+        headers.append((b"strict-transport-security", b"max-age=31536000"))
+    return headers
 
 
 class AuthMiddleware:
@@ -176,8 +182,11 @@ class AuthMiddleware:
         if scope["type"] == "websocket":
             return await send({"type": "websocket.close", "code": 4400 + (status % 100)})
         body = json.dumps({"ok": False, "error": message}).encode()
+        # SEC-T1: refusals carry the same protective headers as every other answer
+        protect = [h for h in security_headers("", scope.get("scheme", "http")) if h[0] != b"content-security-policy"]
         await send({"type": "http.response.start", "status": status,
-                    "headers": [(b"content-type", b"application/json"), (b"content-length", str(len(body)).encode())]})
+                    "headers": [(b"content-type", b"application/json"), (b"content-length", str(len(body)).encode()),
+                                (b"content-security-policy", b"default-src 'none'; frame-ancestors 'none'"), *protect]})
         await send({"type": "http.response.body", "body": body})
 
     @staticmethod
