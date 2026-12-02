@@ -35,6 +35,14 @@ Critical, internet-facing asset, one affected CVE in KEV with EPSS 0.80:
 λ = 1.2 (critical) × 1.5 (internet-facing) × 2.5 (KEV) × 0.80 (success chance from EPSS, heuristic) = 3.6 per year
 ```
 
+### Ceiling: what many CVEs do
+
+The success chance is cut at 95%, so λ can never be more than base × internet × KEV × 0.95 (e.g. 4.275 a year for a
+critical, internet-facing asset with a KEV CVE). Many CVEs on one product reach that ceiling quickly: CVEs are
+combined as independent doors, and a single CVE with EPSS ≈ 1 is enough. See
+[RISK-T1](evidence/RISK/RISK-T1-wiki-figure.md) for a real example and the options for a v2 rule
+(tests: `tests/test_loss_figure.py`).
+
 ## Override
 
 The customer knows their own history better than any rule. `PUT /api/risk/lambda/{asset_id}` with `{"value": 0.25, "reason": "two incidents in 8 years"}` replaces λ for that asset (0 to 365); `{"value": null}` goes back to the rule. The explanation then says "overridden by the user to 0.25 (reason)", and the rule's own value is still shown next to it.

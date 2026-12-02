@@ -178,6 +178,7 @@ Being honest about these is part of the method.
 | 10 | **10,000 simulated years** | Average and P95 are stable to well under 1%; extreme tails (the curve's last point) are noisier | Stage 4 reports the simulation error |
 | 11 | **Only listed CVEs** | Unknown or unlisted weaknesses are not included | Stage 3 adds version-based CVE matching |
 | 12 | **Demo mode** numbers move because of **simulated** events | They are not real threat activity; the dashboard shows "DEMO DATA" | Real mode is the default |
+| 13 | **Many CVEs on one product push λ to its ceiling.** 1 − Π(1 − EPSS) treats each CVE as an independent door, and one CVE with EPSS ≈ 1 already gives the 95% cap; λ above 1 means several full breaches of the same asset a year | On the real data 5 of 11 assets sit on the ceiling (e.g. an internal wiki at 1.4 breaches a year, ₹6.9 crore) | Options for a λ rule v2 in [RISK-T1](evidence/RISK/RISK-T1-wiki-figure.md); Naman decides. Until then, use the λ override where you know your history |
 
 ---
 
