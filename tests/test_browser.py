@@ -23,6 +23,12 @@ playwright_api = pytest.importorskip("playwright.sync_api", reason="Playwright i
 BROWSER_EMAIL, BROWSER_PASSWORD = "browser@example.in", "browser test password"
 
 
+def open_module(page, name):
+    """UX-T1: the dashboard shows one module at a time; click its entry in the menu."""
+    page.click(f"#modules-nav a[data-module-link={name}]")
+    playwright_api.expect(page.locator(f"#mod-{name}")).to_be_visible()
+
+
 @pytest.fixture
 def server(stored_db, monkeypatch):
     monkeypatch.setattr(live, "engine", stored_db)
@@ -71,6 +77,7 @@ def page(server):
 def test_browser_add_edit_delete_asset(server, page):
     expect = playwright_api.expect
     page.goto(server)
+    open_module(page, "assets")
     rows = page.locator("#inventory-rows tr")
     expect(rows).to_have_count(11)
 
@@ -119,6 +126,7 @@ def test_browser_questionnaire_adds_self_reported_asset(server, page):
     """S2-T4: answering one question in the browser adds a self-reported asset."""
     expect = playwright_api.expect
     page.goto(server)
+    open_module(page, "assets")
     expect(page.locator("#inventory-rows tr")).to_have_count(11)
     expect(page.locator("#quality-coverage")).to_have_text("Coverage 100%")     # S2-T5 panel
     page.locator("#questionnaire summary").click()
@@ -139,6 +147,7 @@ def test_browser_software_table_flow(server, page):
     """S2-T6: add rows from the catalogue, with "I don't know" and by hand; edit one, delete one."""
     expect = playwright_api.expect
     page.goto(server)
+    open_module(page, "assets")
     rows = page.locator("#sw-rows tr")
     expect(rows).to_have_count(12)
     expect(page.locator("#quality-summary")).to_contain_text('(0 "I don\'t know", 0 left blank)')
@@ -201,6 +210,7 @@ def test_browser_software_table_flow(server, page):
 def test_browser_software_table_needs_a_version_choice(server, page):
     expect = playwright_api.expect
     page.goto(server)
+    open_module(page, "assets")
     # Wait until the asset list has loaded (on a busy computer the click could come first: seen once in S7-T1).
     expect(page.locator("#sw-asset-filter option")).to_have_count(12)
     page.click("#sw-add")
@@ -229,6 +239,7 @@ def test_browser_click_a_finding_shows_its_evidence(server, stored_db, page):
         assessment.recalculate_risk(db)
     expect = playwright_api.expect
     page.goto(server)
+    open_module(page, "weaknesses")
     row = page.locator("#finding-rows tr", has_text="CVE-2021-44228")
     expect(row).to_contain_text("Affected")
     expect(page.locator("#finding-counts")).to_contain_text("1 affected")
@@ -249,6 +260,7 @@ def test_browser_scenarios_card_shows_defaults_and_edits(server, page):
     """S4-T2: five non-CVE scenarios, labelled "Default"; editing one marks it "Your values"."""
     expect = playwright_api.expect
     page.goto(server)
+    open_module(page, "money")
     rows = page.locator("#scenario-rows tr")
     expect(rows).to_have_count(5)
     phishing = page.locator("#scenario-rows tr[data-key=phishing]")
@@ -269,6 +281,7 @@ def test_browser_controls_mfa_lowers_stolen_password(server, page):
     """S4-T3: ticking MFA applies × 0.3 to the stolen-password scenario, shown on the scenario row."""
     expect = playwright_api.expect
     page.goto(server)
+    open_module(page, "protections")
     stolen = page.locator("#scenario-rows tr[data-key=stolen_credentials]")
     expect(stolen).to_contain_text("0.3")
     mfa = page.locator("#controls-list li[data-key=mfa]")
@@ -287,6 +300,7 @@ def test_browser_snapshot_saved_and_rechecked(server, page):
     """S4-T4: save two snapshots; both are listed newest first and each re-check gives the same numbers."""
     expect = playwright_api.expect
     page.goto(server)
+    open_module(page, "history")
     expect(page.locator("#assessment-rows")).to_contain_text("No snapshots yet")
     page.locator("#save-assessment").click()
     expect(page.locator("#assessment-message")).to_contain_text("Saved snapshot #1")
@@ -314,61 +328,75 @@ def test_browser_sensitivity_tornado_appears_for_a_snapshot(server, page):
     expect = playwright_api.expect
     page.set_viewport_size({"width": 1200, "height": 900})
     page.goto(server)
+    open_module(page, "history")
     expect(page.locator("#tornado-note")).to_contain_text("Save a snapshot")
     page.locator("#save-assessment").click()
-    expect(page.locator("#tornado-box")).to_be_visible()
     expect(page.locator("#tornado-note")).to_contain_text("Top:")
+    open_module(page, "money")
+    expect(page.locator("#tornado-box")).to_be_visible()
     expect(page.locator("#tornado-title")).to_contain_text("Snapshot #1")
+    open_module(page, "history")
     page.locator("#assessment-rows tr").first.get_by_role("button", name="Tornado").click()
+    expect(page.locator("#tornado-box")).to_be_visible()   # the button opens Money at risk at the chart
     expect(page.locator("#tornado-title")).to_contain_text("Snapshot #1")
     if os.getenv("CRQ_EVIDENCE_SHOTS"):
         page.locator("#sensitivity").screenshot(path=os.path.join(os.environ["CRQ_EVIDENCE_SHOTS"], "S4-T6-sensitivity.png"))
 
 
 def test_browser_explain_every_number(server, page):
-    """S4-T7: every ₹ figure on the dashboard is clickable and opens an explanation; none is left out."""
+    """S4-T7: every ₹ figure on the dashboard is clickable and opens an explanation; none is left out.
+    UX-T1: one module is shown at a time, so every module is opened and checked in turn."""
     expect = playwright_api.expect
     page.set_viewport_size({"width": 1300, "height": 900})
     page.goto(server)
+    open_module(page, "history")
     page.locator("#save-assessment").click()
     expect(page.locator("#assessment-rows tr")).to_have_count(1)
-    expect(page.locator("#tornado-box")).to_be_visible()
+    expect(page.locator("#tornado-note")).to_contain_text("Top:")
     expect(page.locator("#inventory-rows tr")).to_have_count(11)
-    unexplained = page.evaluate("""() => {
-        const skip = '#explain-panel, .hint, footer, label, input, option, #tornado-note, .findings-hint, #controls, #questionnaire, #import-result';
-        const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-        const bad = [];
-        let seen = 0;
-        while (walker.nextNode()) {
-            const node = walker.currentNode;
-            const parent = node.parentElement;
-            if (!/₹\\s?\\d/.test(node.textContent) || !parent || parent.closest(skip) || parent.offsetParent === null) continue;
-            seen += 1;
-            if (!parent.closest('[data-explain]')) bad.push(node.textContent.trim());
-        }
-        return {bad, seen};
-    }""")
-    assert unexplained["bad"] == [] and unexplained["seen"] > 40, unexplained
-    figures = page.locator("[data-explain]")
-    count = figures.count()
-    assert count > 40   # 3 KPIs + top asset + 22 asset cells + 16 scenario figures + 3 snapshot + tornado + 11 inventory
     panel = page.locator("#explain-panel")
-    for index in range(count):
-        figure = figures.nth(index)
-        if not figure.is_visible():
-            continue
-        figure.scroll_into_view_if_needed()
-        figure.click()
-        expect(panel).to_be_visible()
-        expect(panel).to_contain_text("Formula")
-        expect(panel).not_to_contain_text("Could not explain")
-        page.locator("#explain-close").click()
-        expect(panel).to_be_hidden()
+    seen_total, clicked = 0, 0
+    for module in ("home", "assets", "weaknesses", "money", "protections", "plan", "history", "alerts", "team", "glossary"):
+        open_module(page, module)
+        if module == "money":
+            expect(page.locator("#tornado-box")).to_be_visible()
+        unexplained = page.evaluate("""() => {
+            const skip = '#explain-panel, .hint, footer, label, input, option, #tornado-note, .findings-hint, #controls, #questionnaire, #import-result, .help-box, .glossary';
+            const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+            const bad = [];
+            let seen = 0;
+            while (walker.nextNode()) {
+                const node = walker.currentNode;
+                const parent = node.parentElement;
+                if (!/₹\\s?\\d/.test(node.textContent) || !parent || parent.closest(skip) || parent.offsetParent === null) continue;
+                seen += 1;
+                if (!parent.closest('[data-explain]')) bad.push(node.textContent.trim());
+            }
+            return {bad, seen};
+        }""")
+        assert unexplained["bad"] == [], (module, unexplained)
+        seen_total += unexplained["seen"]
+        figures = page.locator(f"#mod-{module} [data-explain]")
+        for index in range(figures.count()):
+            figure = figures.nth(index)
+            if not figure.is_visible():
+                continue
+            figure.scroll_into_view_if_needed()
+            figure.click()
+            expect(panel).to_be_visible()
+            expect(panel).to_contain_text("Formula")
+            expect(panel).not_to_contain_text("Could not explain")
+            page.locator("#explain-close").click()
+            expect(panel).to_be_hidden()
+            clicked += 1
+    assert seen_total > 40 and clicked > 40, (seen_total, clicked)
+    open_module(page, "money")
     page.locator("#kpi-ale").click()
     expect(panel).to_contain_text("sum of every asset's expected loss")
     if os.getenv("CRQ_EVIDENCE_SHOTS"):
         page.screenshot(path=os.path.join(os.environ["CRQ_EVIDENCE_SHOTS"], "S4-T7-explain-company.png"))
         page.locator("#explain-close").click()
+        open_module(page, "weaknesses")
         page.locator("#assets tr").first.locator("[data-explain]").first.click()
         expect(panel).to_contain_text("hand check")
         page.screenshot(path=os.path.join(os.environ["CRQ_EVIDENCE_SHOTS"], "S4-T7-explain-asset.png"))
@@ -393,6 +421,7 @@ def test_browser_isolation_owner_sees_people_and_makes_an_invite(server, page):
     """S7-T2: the owner's People card lists members and makes a one-time invite code; a viewer can't see it."""
     expect = playwright_api.expect
     page.goto(server)
+    open_module(page, "team")
     expect(page.locator("#user-role")).to_have_text("owner")
     expect(page.locator("#member-rows")).to_contain_text(BROWSER_EMAIL)
     page.locator("#invite-form select[name=role]").select_option("viewer")
@@ -415,6 +444,7 @@ def test_browser_planner_picks_fixes_within_the_budget(server, page):
     """S7-T3: add two fix options, enter a budget, see "Spend ₹… → reduce expected loss by ₹…" and the assumptions."""
     expect = playwright_api.expect
     page.goto(server)
+    open_module(page, "plan")
     form = page.locator("#plan-option-form")
     for name, cost, label in (("Patch Log4j on the portal", "40,000", "CVE-2021-44228 on Logistics Customer Portal"),
                               ("Patch the VPN", "60,000", "CVE-2023-4966 on")):
@@ -453,10 +483,13 @@ def test_browser_compare_two_snapshots_shows_change_per_asset(server, page):
     """S7-T5: save a snapshot, add patching, save again, compare: the ₹ change per asset and why."""
     expect = playwright_api.expect
     page.goto(server)
+    open_module(page, "history")
     page.locator("#save-assessment").click()
     expect(page.locator("#assessment-message")).to_contain_text("Saved snapshot #1")
+    open_module(page, "protections")
     page.locator("#controls-list li[data-key=patching] input[type=checkbox]").check()
     expect(page.locator("#controls-list li[data-key=patching]")).to_contain_text("applied")
+    open_module(page, "history")
     page.locator("#save-assessment").click()
     expect(page.locator("#assessment-message")).to_contain_text("Saved snapshot #2")
     page.locator("#compare-form button[type=submit]").click()
@@ -470,6 +503,7 @@ def test_browser_backup_made_and_drilled_from_the_screen(server, page):
     """S7-T7: the installation owner makes a backup; it is restored on a copy and listed as drilled."""
     expect = playwright_api.expect
     page.goto(server)
+    open_module(page, "team")
     page.click("#make-backup")
     expect(page.locator("#people-message")).to_contain_text("restore drill passed")
     expect(page.locator("#backup-list li")).to_have_count(1)
@@ -480,10 +514,12 @@ def test_browser_audit_edit_an_asset_then_see_it_in_the_log(server, page):
     """S7-T8: edit an asset, then the audit log shows who changed what."""
     expect = playwright_api.expect
     page.goto(server)
+    open_module(page, "assets")
     page.locator("#inventory-rows tr", has_text="Sales CRM").get_by_role("button", name="Edit").click()
     page.locator("#asset-form [name=owner]").fill("Meera")
     page.locator("#asset-form button[type=submit]").click()
     expect(page.locator("#asset-form")).to_be_hidden()
+    open_module(page, "team")
     page.click("#audit-refresh")
     first = page.locator("#audit-rows tr").first
     expect(first).to_contain_text("asset.edit")
@@ -528,6 +564,7 @@ def test_browser_explainer_plain_words_with_the_ai_off(server, page):
     (the local AI is unreachable in tests, so the app falls back and keeps working)."""
     expect = playwright_api.expect
     page.goto(server)
+    open_module(page, "weaknesses")
     row = page.locator("#assets tr", has_text="Logistics Customer Portal")
     row.get_by_role("button", name="In plain words").first.click()
     panel = page.locator("#explain-panel")
@@ -535,3 +572,90 @@ def test_browser_explainer_plain_words_with_the_ai_off(server, page):
     expect(panel).to_contain_text("Logistics Customer Portal runs Apache Log4j 2.14.1")
     expect(panel).to_contain_text("Template text")
     expect(panel).to_contain_text("FIRST EPSS")
+
+
+MODULES = ("home", "assets", "weaknesses", "money", "protections", "plan", "history", "alerts", "team", "glossary")
+
+
+def test_browser_modules_each_has_help_and_content(server, page):
+    """UX-T1: every module opens from the menu, starts with a "What is this? / What should I do here?" box and
+    shows content (or an empty state that says what to do). Refresh keeps the module; ⓘ links open the glossary."""
+    expect = playwright_api.expect
+    page.set_viewport_size({"width": 1300, "height": 900})
+    page.goto(server)
+    expect(page.locator("#mod-home")).to_be_visible()   # no address: Start here
+    shots = os.getenv("CRQ_EVIDENCE_SHOTS")
+    for module in MODULES:
+        open_module(page, module)
+        expect(page).to_have_url(f"{server}/#{module}")
+        assert page.locator(".module:visible").count() == 1
+        box = page.locator(f"#mod-{module} .help-box")
+        expect(box).to_contain_text("What is this?")
+        expect(box).to_contain_text("What should I do here?")
+        cards = page.locator(f"#mod-{module} .card:visible")
+        assert cards.count() >= 1, module
+        assert len(page.locator(f"#mod-{module}").inner_text()) > 400, module
+        expect(page.locator(f"#modules-nav a[data-module-link={module}]")).to_have_attribute("aria-current", "page")
+        if shots:
+            page.wait_for_timeout(300)
+            page.screenshot(path=os.path.join(shots, f"UX-T1-{module}.png"), full_page=True)
+    page.reload()   # hash routing: refresh keeps the module
+    expect(page.locator("#mod-glossary")).to_be_visible()
+    open_module(page, "money")
+    page.locator("#mod-money .help-box a.info[href='#term-monte-carlo']").click()
+    expect(page.locator("#mod-glossary")).to_be_visible()
+    expect(page.locator("#term-monte-carlo")).to_be_in_viewport()
+    for term in ("cve", "kev", "epss", "cvss", "lambda", "p95", "snapshot"):
+        expect(page.locator(f"#term-{term}")).to_have_count(1)
+    page.goto(server + "/#security")   # an old card address opens the module that holds it
+    expect(page.locator("#mod-team")).to_be_visible()
+    # Empty states say what to do next.
+    open_module(page, "history")
+    expect(page.locator("#assessment-rows")).to_contain_text("click \"Save a snapshot now\"")
+    open_module(page, "plan")
+    expect(page.locator("#plan-options")).to_contain_text("No fix options yet →")
+
+
+def test_browser_getting_started_checklist_ticks_itself(server, page):
+    """UX-T1: the Start here checklist ticks steps from real data (demo assets exist; snapshot and controls don't yet)."""
+    expect = playwright_api.expect
+    page.goto(server)
+    expect(page.locator("#home-ale")).to_contain_text("₹")
+    expect(page.locator("#home-top li")).to_have_count(3)
+    step = lambda key: page.locator(f"#checklist li[data-step='{key}']")
+    expect(step("assets")).to_have_attribute("data-done", "true")
+    for key in ("controls", "snapshot", "2fa", "alerts"):
+        expect(step(key)).to_have_attribute("data-done", "false")
+    expect(page.locator("#checklist-progress")).to_have_text("1 of 5 steps done")
+    step("snapshot").get_by_role("link").click()
+    expect(page.locator("#mod-history")).to_be_visible()
+    page.locator("#save-assessment").click()
+    expect(page.locator("#assessment-message")).to_contain_text("Saved snapshot #1")
+    open_module(page, "protections")
+    page.locator("#controls-list li[data-key=mfa] input[type=checkbox]").check()
+    expect(page.locator("#controls-list li[data-key=mfa]")).to_contain_text("applied")
+    open_module(page, "home")
+    expect(step("snapshot")).to_contain_text("Done ✓")
+    expect(step("controls")).to_contain_text("Done ✓")
+    expect(page.locator("#checklist-progress")).to_have_text("3 of 5 steps done")
+
+
+def test_browser_modules_work_on_a_phone_and_by_keyboard(server, page):
+    """UX-T1: at 390 px the menu sits on top, nothing scrolls sideways, and Tab + Enter opens a module."""
+    expect = playwright_api.expect
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.goto(server)
+    for module in MODULES:
+        open_module(page, module)
+        width = page.evaluate("document.documentElement.scrollWidth")
+        assert width <= 390, (module, width)
+    nav_box = page.locator("#modules-nav").bounding_box()
+    main_box = page.locator("#main").bounding_box()
+    assert nav_box["y"] < main_box["y"]   # menu above the content
+    if os.getenv("CRQ_EVIDENCE_SHOTS"):
+        open_module(page, "home")
+        page.screenshot(path=os.path.join(os.environ["CRQ_EVIDENCE_SHOTS"], "UX-T1-phone-home.png"))
+    page.locator("#modules-nav a[data-module-link=plan]").focus()
+    page.keyboard.press("Enter")
+    expect(page.locator("#mod-plan")).to_be_visible()
+    expect(page.locator("#mod-plan-title")).to_be_focused()   # focus moves to the new module's heading

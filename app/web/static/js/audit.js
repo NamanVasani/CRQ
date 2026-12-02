@@ -32,7 +32,7 @@
       }
       if (!data.entries.length) {
         const row = make('tr');
-        const cell = make('td', 'empty', 'Nothing recorded yet.');
+        const cell = make('td', 'empty', 'Nothing recorded yet. Changes you make (for example adding an asset) will appear here.');
         cell.colSpan = 5;
         row.append(cell);
         body.append(row);

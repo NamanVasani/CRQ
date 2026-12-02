@@ -33,7 +33,7 @@
       q('#kev-alert-count').textContent = data.alerts.length ? `${data.alerts.length} alert${data.alerts.length === 1 ? '' : 's'}` : 'New attacks on your software';
       if (!data.alerts.length) {
         const row = make('tr');
-        const cell = make('td', 'empty', 'No alerts yet. CRQ checks once a day.');
+        const cell = make('td', 'empty', 'No alerts yet: good news. CRQ checks once a day; choose below where alerts should reach you.');
         cell.colSpan = 4;
         row.append(cell);
         body.append(row);

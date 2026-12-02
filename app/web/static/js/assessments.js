@@ -23,7 +23,7 @@
     body.replaceChildren();
     if (!list.length) {
       const row = make('tr');
-      const cell = make('td', 'empty', 'No snapshots yet. Save one to start your risk history.');
+      const cell = make('td', 'empty', 'No snapshots yet → click "Save a snapshot now" above to start your risk history.');
       cell.colSpan = 7;
       row.append(cell);
       body.append(row);

@@ -232,7 +232,7 @@ footer { color: var(--faint); font-size: 12.5px; text-align: center; padding-top
 /* S3-T6: findings and their evidence */
 .findings-hint { padding: 0 20px 8px; }
 .finding-row { cursor: pointer; }
-.finding-row:hover, .finding-row:focus { background: var(--surface-2); outline: none; }
+.finding-row:hover, .finding-row:focus { background: var(--surface-2); }
 .label { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
 .label.is-affected { color: var(--bad); background: var(--bad-bg); }
 .label.is-possibly_affected { color: var(--warn); background: var(--warn-bg); }
@@ -267,7 +267,7 @@ footer { color: var(--faint); font-size: 12.5px; text-align: center; padding-top
 
 /* S4-T7: "explain this number" — every ₹ figure is underlined and opens the panel */
 [data-explain] { cursor: pointer; text-decoration: underline dotted var(--faint); text-underline-offset: 3px; }
-[data-explain]:hover, [data-explain]:focus-visible { text-decoration-color: var(--accent); outline: none; color: var(--accent); }
+[data-explain]:hover, [data-explain]:focus-visible { text-decoration-color: var(--accent); color: var(--accent); }
 .explain-panel { position: fixed; top: 0; right: 0; bottom: 0; width: min(560px, 100vw); overflow-y: auto; z-index: 20;
   background: var(--surface); border-left: 1px solid var(--border); box-shadow: -4px 0 16px rgba(0, 0, 0, 0.12); padding: 16px 20px; }
 .explain-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -307,3 +307,58 @@ td.is-down { color: var(--good); }
 .plain-words { font-size: 12px; }
 button.link.plain-words { background: none; border: 0; padding: 0; color: var(--accent); cursor: pointer; text-decoration: underline; }
 .plain-text { line-height: 1.5; }
+
+/* ---------- modules (UX-T1): a left menu, one module at a time, plain-language help ---------- */
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.skip-link { position: absolute; left: 8px; top: -60px; z-index: 50; padding: 8px 14px; border-radius: 8px; background: var(--surface); }
+.skip-link:focus { top: 8px; }
+.layout { display: grid; grid-template-columns: 230px minmax(0, 1fr); align-items: start; }
+.layout { min-height: calc(100vh - 70px); }
+.modules-nav { align-self: stretch; padding: 20px 12px; border-right: 1px solid var(--border); background: var(--surface); }
+.modules-nav ul { position: sticky; top: 20px; }
+.modules-nav ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.modules-nav a { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 8px; color: var(--text); text-decoration: none; font-weight: 550; }
+.modules-nav a:hover { background: var(--surface-2); }
+.modules-nav a[aria-current="page"] { background: var(--accent); color: #fff; }
+@media (prefers-color-scheme: dark) { .modules-nav a[aria-current="page"] { color: #0f1216; } }
+.nav-num { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; font-size: 12px; background: var(--surface-2); color: var(--muted); flex: none; }
+.modules-nav a[aria-current="page"] .nav-num { background: rgba(255, 255, 255, .25); color: inherit; }
+.module { display: grid; gap: 20px; min-width: 0; }
+.module-title { font-size: 22px; font-weight: 700; }
+.module-title:focus { outline: none; }
+.help-box { padding: 14px 18px; border-radius: var(--radius); border: 1px solid var(--accent); background: var(--surface-2); display: grid; gap: 4px; }
+.help-box h3 { font-size: 13px; font-weight: 700; color: var(--accent); }
+.help-box p + h3 { margin-top: 6px; }
+.info { display: inline-grid; place-items: center; min-width: 20px; min-height: 20px; font-size: 13px; font-weight: 400; text-decoration: none; color: var(--accent); cursor: help; vertical-align: baseline; }
+.home-figures { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; padding: 8px 20px; }
+.home-figure { display: grid; gap: 4px; }
+.home-figure .kpi-label { color: var(--muted); font-size: 13px; font-weight: 600; }
+.home-figure .kpi-value { font-size: 30px; font-weight: 700; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.home-figure.is-primary .kpi-value { color: var(--accent); }
+.home-top { margin: 6px 0 10px; padding-left: 22px; display: grid; gap: 6px; }
+.checklist { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 8px; }
+.checklist .step { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; }
+.step-tick { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--faint); flex: none; }
+.step[data-done="true"] .step-tick { background: var(--good); border-color: var(--good); }
+.step-state { margin-left: auto; font-size: 12px; font-weight: 650; color: var(--warn); }
+.step[data-done="true"] .step-state { color: var(--good); }
+.step a { font-weight: 600; }
+.download-list { margin: 6px 0 0; padding-left: 20px; display: grid; gap: 4px; }
+.glossary { margin: 0; padding: 16px 20px; display: grid; grid-template-columns: minmax(140px, 240px) minmax(0, 1fr); gap: 10px 20px; }
+.glossary dt { font-weight: 700; scroll-margin-top: 80px; }
+.glossary dt:target, .glossary dt:focus { color: var(--accent); }
+.glossary dd { margin: 0; color: var(--muted); }
+.live-events { min-width: 0; }
+@media (max-width: 800px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .modules-nav ul { position: static; }
+  .modules-nav { padding: 8px; border-right: 0; border-bottom: 1px solid var(--border); overflow-x: auto; }
+  .modules-nav ul { display: flex; gap: 4px; width: max-content; }
+  .modules-nav a { padding: 8px 10px; white-space: nowrap; font-size: 14px; }
+  .glossary { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .glossary dd { margin-bottom: 10px; }
+  .home-figures { grid-template-columns: minmax(0, 1fr); }
+}
+.user-box { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; max-width: 100%; }
+.topbar-status { min-width: 0; max-width: 100%; }
+.last-refresh { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
