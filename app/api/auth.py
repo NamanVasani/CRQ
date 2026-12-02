@@ -18,6 +18,10 @@ POST /api/auth/2fa/setup    a new secret: QR code (drawn locally) + the secret a
 POST /api/auth/2fa/enable   {"code"} the first code from the app → 2FA on + 10 recovery codes (shown once)
 POST /api/auth/2fa/disable  {"password", "code"} → 2FA off
 
+SEC-T1:
+POST /api/auth/password     {"current", "new"} → your new password; all your sessions end and this browser
+                            gets a fresh one (wrong current passwords count like wrong log-ins)
+
 Log-in and sign-up only accept JSON (Content-Type: application/json): a plain HTML form on
 another website can't send that, which blocks "login CSRF".
 """
@@ -293,3 +297,24 @@ def two_factor_disable(request: Request, data: dict = Body(...)):
         twofactor.switch_off(db, account)
         record_for_each_org(db, account, "account.2fa_off", {"ip": ip, "code": used})
         return {"ok": True, "enabled": False}
+
+
+@router.post("/api/auth/password")
+def change_password(request: Request, data: dict = Body(...)):
+    """SEC-T1: change your own password (the current one is required)."""
+    ip = client_ip(request)
+    data = data if isinstance(data, dict) else {}
+    with Session(engine) as db:
+        account = need_account(request, db)
+        if wait := max(ratelimit.login_tries.wait_seconds(ip), ratelimit.failed_logins.wait_seconds(account.email)):
+            return too_many(wait)
+        ratelimit.login_tries.add(ip)
+        errors = accounts.change_password(db, account, data.get("current"), data.get("new"))
+        if errors == ["the current password is wrong"]:
+            ratelimit.failed_logins.add(account.email)
+            return JSONResponse({"ok": False, "errors": errors}, status_code=403)
+        if errors:
+            return JSONResponse({"ok": False, "errors": errors}, status_code=422)
+        record_for_each_org(db, account, "account.password_change", {"ip": ip})
+        token, csrf, _ = accounts.start_session(db, account)
+        return logged_in_response(request, {"ok": True, "email": account.email}, 200, token, csrf)
