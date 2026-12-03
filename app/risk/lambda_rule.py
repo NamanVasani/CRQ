@@ -1,4 +1,4 @@
-"""The λ (lambda) rule v1: how many successful attacks per year CRQ expects on one asset (S4-T1).
+"""The λ (lambda) rule v2: how often CRQ expects a successful break-in on one asset (S4-T1, v2 in RISK-T2).
 
 Written down openly, with a version number, and explained in docs/lambda_rule.md. Every factor
 says where it comes from. The user can replace the result for an asset (an "override").
@@ -8,7 +8,17 @@ says where it comes from. The user can replace the result for an asset (an "over
 - base rate: attack attempts per year by criticality tier (CRQ default, carried over from the demo);
 - internet factor ×1.5 when the asset is reachable from the internet;
 - KEV factor ×2.5 when any counted CVE is in CISA's Known Exploited Vulnerabilities list;
-- chance an attempt succeeds = 1 - Π(1 - weight × EPSS) over the counted CVEs, kept between 1% and 95%.
+- chance an attempt succeeds = 1 - Π(1 - weight × EPSS), kept between 1% and 95%.
+
+v2 (RISK-T2, options B + D of docs/evidence/RISK/RISK-T1-wiki-figure.md):
+- B, each product counts once: a product's chance is 1 - Π(1 - weight × EPSS) over ITS CVEs, and the asset
+  combines its products the same way, 1 - Π(1 - product chance). A CVE is never added twice or summed.
+  (Multiplying "chance of no success" per product and then across products gives exactly the same number
+  as one 1 - Π over the asset's distinct CVEs, so the code computes it that way.)
+- D, at most one successful break-in per asset per year: the simulation no longer draws a Poisson COUNT of
+  breaches (λ = 4.3 used to mean 4 or 5 full losses of the same system in a year). It draws whether the
+  asset is broken into this year, with chance  P = 1 - e^(-λ)  (always below 1; the chance a Poisson
+  process with rate λ happens at least once). λ itself, the override and the controls work as before.
 
 HEURISTIC: EPSS is the chance a CVE is exploited in the NEXT 30 DAYS, not per year. v1 does not
 convert it to a yearly figure; it uses it as "how likely one attack attempt succeeds". That choice
@@ -19,7 +29,7 @@ counts half); hand-typed CVEs of software CRQ can't check yet count 1.0 (as befo
 """
 import math
 
-RULE_VERSION = "lambda-v1"
+RULE_VERSION = "lambda-v2"
 
 BASE_RATE = {"critical": 1.2, "high": 0.6, "medium": 0.2}
 INTERNET_FACTOR = 1.5
@@ -34,6 +44,7 @@ SOURCES = {
     "kev_factor": "CRQ default: CISA KEV means attackers already use this CVE in real attacks. Rule of thumb.",
     "epss": "FIRST EPSS: chance of exploitation in the next 30 days (heuristic use, see note).",
     "weight": "CRQ rule v1: affected counts 1.0, possibly affected 0.5, hand-typed CVEs 1.0.",
+    "probability": "CRQ rule v2 (RISK-T2): at most one successful break-in per asset per year; chance = 1 - e^(-λ).",
 }
 CRQ_MODEL_NOTE = ("S6-T7 optional input is ON (CRQ_ML_MODEL=lambda): each CVE uses the higher of EPSS and the "
                   "CRQ model's chance; heuristic. Off by default.")
@@ -43,7 +54,8 @@ HEURISTIC_NOTE = ("Heuristic: EPSS is a 30-day chance, not a yearly one. CRQ v1 
 RULE = {
     "version": RULE_VERSION,
     "formula": "λ = base rate (criticality) × internet factor × KEV factor × (1 - Π(1 - weight × EPSS)), "
-               f"success chance kept between {SUCCESS_MIN:.0%} and {SUCCESS_MAX:.0%}",
+               f"success chance kept between {SUCCESS_MIN:.0%} and {SUCCESS_MAX:.0%}; each product counted once; "
+               "chance of a break-in this year = 1 - e^(-λ) (at most one per asset per year)",
     "base_rate": BASE_RATE, "internet_factor": INTERNET_FACTOR, "kev_factor": KEV_FACTOR, "label_weight": LABEL_WEIGHT,
     "sources": SOURCES, "heuristic_note": HEURISTIC_NOTE, "document": "docs/lambda_rule.md",
 }
@@ -60,6 +72,11 @@ def check_override(value):
     return float(value)
 
 
+def annual_probability(lam):
+    """v2: the chance of at least one successful break-in in a year, 1 - e^(-λ). Between 0 and 1 (below 1 for any finite λ)."""
+    return float(-math.expm1(-max(0.0, float(lam))))
+
+
 def success_chance(weighted_epss):
     return float(min(max(1 - math.prod(1 - p for p in weighted_epss), SUCCESS_MIN), SUCCESS_MAX))
 
@@ -69,8 +86,9 @@ def asset_lambda(asset, cve_labels, intel, risk_multiplier=1.0, controls=None):
 
     cve_labels: {cve_id: "affected" | "possibly_affected" | "hand-typed"} (app.db.models.asset_cve_labels).
     controls: the "cve" entry of app.risk.controls.control_factors ({"lambda": x, "applied": [...]}), S4-T3.
-    Returns {"version", "tef", "vulnerability", "lef", "rule_lef", "override", "steps", "cves", "text", "note"}.
+    Returns {"version", "tef", "vulnerability", "lef", "probability", "rule_lef", "override", "steps", "cves", "text", "note"}.
     lef is the λ actually used: the override when the user set one, else the rule's value.
+    probability (v2) = 1 - e^(-lef): the chance this asset is broken into at least once this year.
     """
     known = [cve for cve in cve_labels if cve in intel]
     weighted = [LABEL_WEIGHT[cve_labels[cve]] * intel[cve].epss for cve in known]
@@ -106,8 +124,10 @@ def asset_lambda(asset, cve_labels, intel, risk_multiplier=1.0, controls=None):
     text = f"λ = {' × '.join(parts)} = {rule_lef:.3g} per year"
     if override is not None:
         text += f"; overridden by the user to {override:g} ({getattr(asset, 'lambda_override_reason', None) or 'no reason given'})"
+    probability = annual_probability(lef)
+    text += f"; chance of a successful break-in this year = 1 - e^(-{lef:.3g}) = {probability:.1%} (at most once a year)"
     return {
-        "version": RULE_VERSION, "tef": tef, "vulnerability": vulnerability, "lef": lef, "rule_lef": rule_lef,
+        "version": RULE_VERSION, "tef": tef, "vulnerability": vulnerability, "lef": lef, "probability": probability, "rule_lef": rule_lef,
         "override": override, "steps": steps, "text": text, "note": HEURISTIC_NOTE,
         "cves": [finding_lambda(asset, cve_labels[cve], intel[cve], controls) | {"cve_id": cve} for cve in known],
     }

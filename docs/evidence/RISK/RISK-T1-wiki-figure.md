@@ -2,6 +2,12 @@
 
 **Date:** 2 December 2026 · **Branch:** `fix-loss-figure` · **Maths changed:** no · **Frozen snapshots changed:** no
 
+> **Status (4 December 2026): resolved in [RISK-T2](RISK-T2-realistic-figures.md).** Naman chose **B + D** as
+> λ rule v2 (each product counted once; at most one break-in per asset per year, chance 1 − e^−λ) plus a
+> **turnover cap** (one incident ≤ 50% of turnover when the band is known; "please check" above ₹10 crore when
+> not). The wiki now shows ≈ ₹3.7 crore a year instead of ₹6.9 crore; org 1 in total ≈ ₹53 crore (no band)
+> instead of ₹193 crore. Option A (re-entering the migrated loss ranges) is still Naman's to do.
+
 The AI explainer said the asset **Engineering Knowledge Base** (EIS-WIKI-01, Confluence 8.4.1, internal only)
 has an expected loss of **₹6,92,25,695 per year**. That looks far too big for one internal wiki, so we traced
 every step on a **copy** of the real database (the real `evergreen.db` was only read, never written).

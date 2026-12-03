@@ -52,7 +52,9 @@ def test_wiki_expected_loss_by_hand():
     primary   = PERT mean(60,67,750 / 2,42,71,000 / 6,06,77,500) = 2,73,04,875
     secondary = 2,42,71,000 × PERT mean(0.1 / 0.4 / 1.2) = 2,42,71,000 × 0.48333… = 1,17,30,983
     one incident = (2,73,04,875 + 1,17,30,983) × 1.24 = ₹4,84,04,464
-    ALE = 1.425 × 4,84,04,464 = ₹6,89,76,362 (about ₹6.9 crore), give or take the simulation's ± error.
+    v1 (Poisson): ALE = 1.425 × 4,84,04,464 = ₹6,89,76,362 (about ₹6.9 crore).
+    v2 (RISK-T2, at most one break-in a year): ALE = (1 - e^-1.425) × 4,84,04,464 = 0.7595 × … = ₹3,67,62,781 (≈ ₹3.7 crore),
+    give or take the simulation's ± error.
     """
     scale = severity_scale([c for _, _, c in WIKI_CVES.values()])
     assert math.isclose(scale, 1.24)
@@ -60,7 +62,9 @@ def test_wiki_expected_loss_by_hand():
     secondary = WIKI_RANGE[1] * pert_mean(*SECONDARY_SHARE)
     assert math.isclose(primary, 27_304_875) and math.isclose(secondary, 11_730_983.33, rel_tol=1e-9)
     by_hand = 1.425 * (primary + secondary) * scale
-    assert math.isclose(by_hand, 68_976_362, rel_tol=1e-6)
+    assert math.isclose(by_hand, 68_976_362, rel_tol=1e-6)   # the old v1 figure, kept as the record of RISK-T1
+    by_hand = (1 - math.exp(-1.425)) * (primary + secondary) * scale
+    assert math.isclose(by_hand, 36_762_781, rel_tol=1e-6)
     result = quantify_risk(wiki(), intel_of(WIKI_CVES))
     assert abs(result["ale"] - by_hand) < 3 * result["ale_error"]
 

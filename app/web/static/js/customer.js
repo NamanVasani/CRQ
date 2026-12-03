@@ -74,7 +74,10 @@
     const run = ++businessRun;
     const rows = q('#biz-rows');
     let data;
-    try { data = await getJson('/api/inventory'); } catch { return; }
+    try {
+      // RISK-T2: the sizes follow the turnover band, which may have just changed, so read them again.
+      [data, sizes] = await Promise.all([getJson('/api/inventory'), getJson('/api/v2/business/questions').then(r => r.sizes).catch(() => sizes)]);
+    } catch { return; }
     if (run !== businessRun) return;
     rows.replaceChildren();
     q('#biz-count').textContent = data.assets.length ? `${data.assets.length} thing(s)` : '';
@@ -94,6 +97,7 @@
       if (size === null) sizeCell.append(make('span', 'hint', 'Not sure yet'));
       else if (size === 'custom') sizeCell.append(make('span', 'biz-size', `about ${rupees(asset.loss_likely_inr)}`));
       else sizeCell.append(make('span', 'biz-size', SIZE_WORDS[size]), make('span', 'hint', ` · about ${rupees(asset.loss_likely_inr)}`));
+      if (asset.loss_note) sizeCell.append(make('div', 'hint loss-note', asset.loss_note));   // RISK-T2: capped / please check
       const remove = make('button', 'button button-small', 'Remove');
       remove.type = 'button';
       remove.setAttribute('aria-label', `Remove ${asset.name}`);
@@ -130,7 +134,11 @@
     box.hidden = true;
     box.append(make('legend', '', wizard.loss_question));
     const list = make('div', 'biz-choices');
-    for (const size of wizard.sizes) list.append(radio(`loss-${questionId}`, size.key, `${size.label}: ${size.words}`, size.key === 'medium'));
+    for (const size of wizard.sizes) {
+      const choice = radio(`loss-${questionId}`, size.key, `${size.label}: ${size.words}`, size.key === 'medium');
+      choice.querySelector('span').dataset.size = size.key;
+      list.append(choice);
+    }
     const own = radio(`loss-${questionId}`, 'custom', 'My own amount:');
     const amount = make('input');
     Object.assign(amount, { name: `amount-${questionId}`, inputMode: 'numeric', placeholder: 'e.g. 3,00,000' });
@@ -151,12 +159,21 @@
     const turnover = make('fieldset', 'biz-step');
     turnover.dataset.step = 'turnover';
     turnover.append(make('legend', '', 'About how much does your business earn in a year (turnover)?'),
-                    make('p', 'hint', 'Used only to judge whether your risk is Low, Medium or High for a business of your size. Optional.'));
+                    make('p', 'hint', 'Used to judge whether your risk is Low, Medium or High for a business of your size, and to keep loss sizes realistic. Optional.'));
     const bandList = make('div', 'biz-choices');
     for (const band of prof.bands) bandList.append(radio('turnover', band.key, band.label, prof.turnover_band === band.key));
     bandList.append(radio('turnover', '', 'Prefer not to say', !prof.turnover_band));
     turnover.append(bandList);
     holder.append(turnover);
+    // RISK-T2: the loss sizes follow the turnover answer (Small 0.5%, Medium 2%, Large 5% of turnover).
+    bandList.addEventListener('change', () => {
+      const band = bandList.querySelector('[name="turnover"]:checked')?.value || '';
+      const choices = wizard.sizes_by_band?.[band] || wizard.sizes;
+      for (const span of holder.querySelectorAll('span[data-size]')) {
+        const size = choices.find(item => item.key === span.dataset.size);
+        if (size) span.textContent = `${size.label}: ${size.words}`;
+      }
+    });
     for (const question of questions.questions) {
       const step = make('fieldset', 'biz-step');
       step.dataset.step = question.id;

@@ -9,7 +9,9 @@ The customer lists FIX OPTIONS: a name, a one-time cost in ₹, and what it fixe
    per scenario, from a seed that depends only on the asset / scenario and the planner seed, never on
    λ. A fix changes λ (how often) or a cost factor, and the same random years are re-used, so a
    difference between "before" and "after" comes from the fix, not from luck.
-   - number of attacks in a year = Poisson(λ) read from the SAME uniform number u (inverse CDF);
+   - asset break-ins in a year (λ rule v2, RISK-T2): 1 when u > e^(-λ), else 0 (chance 1 - e^(-λ), at most
+     once a year) from the SAME uniform number u; scenarios: Poisson(λ) read from the same u (inverse CDF);
+   - an asset's incident cost is cut at the turnover cap when the band is known (as in the engine);
    - cost of an attack = severity scale × the SAME PERT draw (PERT scales linearly).
 2. Each option alone: reduction = expected loss before − expected loss with only that option.
 3. Best set within the budget: 0/1 KNAPSACK (dynamic programming over the exact rupee costs, keeping
@@ -38,9 +40,9 @@ from app.risk import controls as control_model
 from app.risk import scenarios as scenario_model
 from app.risk.engine import SECONDARY_SHARE, pert, severity_scale
 from app.risk.lambda_rule import asset_lambda
-from app.risk.snapshot import engine_asset
+from app.risk.snapshot import engine_asset, inputs_loss_cap
 
-PLANNER_VERSION = "planner-v1"
+PLANNER_VERSION = "planner-v2"   # RISK-T2: λ rule v2 and the turnover cap
 SETTING_KEY = "planner:options"
 PLANNER_SEED = 7
 MAX_OPTIONS = 30
@@ -71,6 +73,11 @@ def poisson_counts(uniforms, lam):
         if pmf == 0 and cdf >= 1 - 1e-15:
             break
     return counts
+
+
+def breach_counts(uniforms, lam):
+    """λ rule v2: 1 break-in in the years where u > e^(-λ) (chance 1 - e^(-λ)), else 0. A smaller λ never adds one."""
+    return (uniforms > math.exp(-max(0.0, lam))).astype(np.int64)
 
 
 class Draws:
@@ -120,12 +127,14 @@ def simulate(inputs, draws):
     intel = {cve: SimpleNamespace(**values) for cve, values in inputs["intel"].items()}
     factors = control_model.control_factors(inputs["controls"])
     assets, everything = {}, np.zeros(draws.iterations)
+    cap = inputs_loss_cap(inputs)
     for item in inputs["assets"]:
         engine_item = engine_asset(item)
         rate = asset_lambda(engine_item, item["cves"], intel, controls=factors.get("cve"))
         scale = severity_scale([intel[c].cvss for c in item["cves"] if c in intel and intel[c].cvss is not None])
         uniforms, cost = draws.asset(item)
-        losses = poisson_counts(uniforms, rate["lef"]) * cost * scale
+        incident = cost * scale if cap is None else np.minimum(cost * scale, cap)
+        losses = breach_counts(uniforms, rate["lef"]) * incident
         assets[item["id"]] = float(losses.mean())
         everything += losses
     scenarios = {}

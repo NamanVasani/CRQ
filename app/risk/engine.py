@@ -8,6 +8,12 @@ rejected with a ValueError instead of producing impossible losses.
 Since S2-T1 the loss is the asset's own ₹ range (low / likely / high) instead of one US-dollar
 number with fixed 0.25x / 2.5x multipliers. An asset with no estimate yet (all three None) has zero
 loss; the data-quality panel (S2-T5) shows it as missing.
+
+RISK-T2 (λ rule v2 + turnover cap):
+- each simulated year an asset is broken into AT MOST ONCE, with chance 1 - e^(-λ) (no Poisson count);
+- loss_cap (₹ or None): when the turnover band is known, the most one incident may cost. Each simulated
+  incident (primary + follow-on) is cut at the cap, so no simulated year of one asset ever loses more than
+  the cap; the random years are the same with and without it, so the cap can only lower a year's loss. Stored amounts are never changed; the cap applies only while calculating.
 """
 import hashlib
 import json
@@ -17,7 +23,7 @@ import numpy as np
 
 from app.config import ITERATIONS
 from app.db.models import asset_cve_labels, asset_cves
-from app.risk.lambda_rule import LABEL_WEIGHT, asset_lambda
+from app.risk.lambda_rule import LABEL_WEIGHT, annual_probability, asset_lambda
 
 
 # Secondary loss (fines, lost customers, clean-up) per attack, as shares of the severity-scaled likely loss:
@@ -69,7 +75,15 @@ def loss_range(asset):
     return tuple(float(value) for value in values)
 
 
-def simulate_annual_losses(asset, intel, risk_multiplier=1.0, controls=None, seed=0, iterations=ITERATIONS):
+def check_cap(cap):
+    if cap is None:
+        return None
+    if isinstance(cap, bool) or not isinstance(cap, (int, float)) or not math.isfinite(cap) or cap < 0:
+        raise ValueError(f"loss cap must be a finite ₹ amount of 0 or more, got {cap!r}")
+    return float(cap)
+
+
+def simulate_annual_losses(asset, intel, risk_multiplier=1.0, controls=None, seed=0, iterations=ITERATIONS, loss_cap=None):
     """Simulate ITERATIONS years for one asset.
 
     Returns (factors, annual_loss): the TEF / vulnerability / LEF used, and one total loss per
@@ -78,6 +92,7 @@ def simulate_annual_losses(asset, intel, risk_multiplier=1.0, controls=None, see
     seed (S4-T4) and iterations (S4-T5) join the fingerprint only when not the defaults, so the
     everyday numbers stay exactly as they were.
     """
+    loss_cap = check_cap(loss_cap)
     low, likely, high = loss_range(asset)
     cves = asset_cves(asset)
     labels = asset_cve_labels(asset)
@@ -95,14 +110,21 @@ def simulate_annual_losses(asset, intel, risk_multiplier=1.0, controls=None, see
         inputs += (extra, rate["override"]) + ((control,) if control != 1.0 else ())
     if seed or iterations != ITERATIONS:
         inputs += ({"seed": seed, "iterations": iterations},)
+    # The turnover cap is NOT part of the seed: with and without it the same random years are used, so the cap
+    # can only lower a year's loss, never change it by luck (common random numbers).
     fingerprint = json.dumps(inputs)
     seed = int(hashlib.sha256((asset.id + fingerprint).encode()).hexdigest()[:16], 16)
     rng = np.random.default_rng(seed)
     primary = pert(rng, low * scale, likely * scale, high * scale, iterations)
     impact = likely * scale
     secondary = pert(rng, *(impact * share for share in SECONDARY_SHARE), iterations)
-    annual_loss = rng.poisson(lef, iterations) * (primary + secondary)
-    return {"tef": tef, "vulnerability": vulnerability, "lef": lef, "lambda": rate}, annual_loss
+    incident = primary + secondary
+    if loss_cap is not None:
+        incident = np.minimum(incident, loss_cap)
+    probability = annual_probability(lef)   # λ rule v2: at most one break-in per asset per year
+    annual_loss = (rng.random(iterations) < probability) * incident
+    return {"tef": tef, "vulnerability": vulnerability, "lef": lef, "probability": probability, "lambda": rate,
+            "loss_cap": loss_cap}, annual_loss
 
 
 def mc_error(annual_loss):
@@ -130,8 +152,8 @@ def summarize_losses(annual_loss):
     }
 
 
-def quantify_risk(asset, intel, risk_multiplier=1.0, controls=None):
-    factors, annual_loss = simulate_annual_losses(asset, intel, risk_multiplier, controls)
+def quantify_risk(asset, intel, risk_multiplier=1.0, controls=None, loss_cap=None):
+    factors, annual_loss = simulate_annual_losses(asset, intel, risk_multiplier, controls, loss_cap=loss_cap)
     return {
         **summarize_losses(annual_loss),
         "tef": round(factors["tef"], 4),

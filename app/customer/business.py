@@ -11,6 +11,9 @@ Loss question per asset: "If this stopped or leaked, what would it cost you?"
   Large  = about ₹25 lakh   (range ₹6.25 lakh to ₹75 lakh)
   Custom = the owner's own ₹ figure X as the likely cost, range X/4 to 3X (the same shape as the presets)
   Not sure = no estimate yet (the data-quality list asks for it later).
+RISK-T2: when the turnover band is known (My Business asks it first), the sizes follow the business:
+  Small = 0.5%, Medium = 2%, Large = 5% of the band's turnover, same range X/4 to 3X (so at most 15% of
+  turnover; the engine also caps any incident at 50% of turnover). Without a band the fixed ₹ sizes above stay.
 CRQ rules of thumb for Indian SMEs (see docs/v2_customer_rules.md): Small ≈ a few days of lost
 sales or a small clean-up; Medium ≈ weeks of disruption, an IT firm's recovery work, unhappy customers;
 Large ≈ a serious data leak or ransomware with long downtime, legal and customer costs.
@@ -26,6 +29,7 @@ from app.inventory.validation import parse_amount
 
 LOW_SHARE, HIGH_MULTIPLE = 0.25, 3
 PRESETS = {"small": 1_00_000, "medium": 5_00_000, "large": 25_00_000}
+TURNOVER_SHARES = {"small": 0.005, "medium": 0.02, "large": 0.05}   # RISK-T2: share of the band's turnover
 SIZE_WORDS = {"small": "Small", "medium": "Medium", "large": "Large"}
 MAX_CUSTOM = 1_000_00_00_000   # ₹1,000 crore: anything bigger is a typing mistake
 
@@ -101,34 +105,53 @@ def loss_range(likely):
             "loss_high_inr": round(likely * HIGH_MULTIPLE, 2)}
 
 
-def size_of(asset):
-    """"small" / "medium" / "large" when the asset's loss matches a preset, "custom", or None (no estimate)."""
+def presets(band=None):
+    """{size: likely ₹}: shares of the band's turnover when known (RISK-T2), else the fixed ₹ sizes."""
+    from app.customer.profile import TURNOVER_BANDS
+    if band in TURNOVER_BANDS:
+        turnover = TURNOVER_BANDS[band][1]
+        return {key: round(turnover * share) for key, share in TURNOVER_SHARES.items()}
+    return dict(PRESETS)
+
+
+def size_of(asset, band=None):
+    """"small" / "medium" / "large" when the asset's loss matches a preset (fixed, or of this band), "custom", or None."""
     likely = asset.get("loss_likely_inr")
     if likely is None:
         return None
-    for key, value in PRESETS.items():
-        if abs(likely - value) < 1 and loss_range(value)["loss_low_inr"] == asset.get("loss_low_inr"):
-            return key
+    for table in (presets(band), PRESETS):
+        for key, value in table.items():
+            if abs(likely - value) < 1 and loss_range(value)["loss_low_inr"] == asset.get("loss_low_inr"):
+                return key
     return "custom"
 
 
-def public_questions():
+def size_choices(band=None):
     from app.customer.profile import rupees
+    return [{"key": key, "label": SIZE_WORDS[key], "likely_inr": value,
+             "words": f"about {rupees(value)} (between {rupees(value * LOW_SHARE)} and {rupees(value * HIGH_MULTIPLE)})"}
+            for key, value in presets(band).items()]
+
+
+def public_questions(band=None):
+    from app.customer.profile import TURNOVER_BANDS
     return {"questions": [{"id": q["id"], "question": q["question"], "creates": q["asset"]["name"],
                            "choices": [{"value": value, "label": label} for value, label, _ in q["choices"]]}
                           for q in QUESTIONS],
             "loss_question": LOSS_QUESTION,
-            "sizes": [{"key": key, "label": SIZE_WORDS[key], "likely_inr": value,
-                       "words": f"about {rupees(value)} (between {rupees(value * LOW_SHARE)} and {rupees(value * HIGH_MULTIPLE)})"}
-                      for key, value in PRESETS.items()]}
+            "sizes": size_choices(band),
+            # RISK-T2: the wizard asks the turnover first; the size words follow the answer ("" = not given)
+            "sizes_by_band": {key: size_choices(key) for key in ("", *TURNOVER_BANDS)},
+            "sizes_rule": ("Sizes follow your turnover: Small 0.5%, Medium 2%, Large 5% of it." if band
+                           else "Fixed sizes for a typical small business. Add your turnover for sizes that fit your business.")}
 
 
-def check_loss(loss, errors):
-    """None (not sure) or the ₹ range for a size key / {"custom": amount}."""
+def check_loss(loss, errors, band=None):
+    """None (not sure) or the ₹ range for a size key / {"custom": amount}. Sizes follow the turnover band when known."""
     if loss in (None, "", "unsure"):
         return None
     if isinstance(loss, str) and loss in PRESETS:
-        return loss_range(PRESETS[loss])
+        return loss_range(presets(band)[loss])
     if isinstance(loss, dict) and "custom" in loss:
         amount = parse_amount("cost", loss["custom"], errors)
         if amount is None:
@@ -150,6 +173,8 @@ def apply_wizard(db, org_id, data):
     if not isinstance(data, dict) or not isinstance(data.get("answers", {}), dict) or not isinstance(data.get("losses", {}), dict):
         return {"ok": False, "created": [], "skipped": [], "errors": ["send {answers: {...}, losses: {...}}"], "warnings": []}
     answers, losses = data.get("answers") or {}, data.get("losses") or {}
+    from app.customer.profile import org_band
+    band = org_band(db, org_id)
     errors, warnings, planned, skipped = [], [], [], []
     for question_id, value in answers.items():
         question = BY_ID.get(question_id)
@@ -168,7 +193,7 @@ def apply_wizard(db, org_id, data):
             skipped.append(name)
             continue
         loss_errors = []
-        loss = check_loss(losses.get(question_id), loss_errors)
+        loss = check_loss(losses.get(question_id), loss_errors, band)
         errors += [f"{name}: {e}" for e in loss_errors]
         vendor, product, version = software
         asset = {**question["asset"], **(loss or {}),

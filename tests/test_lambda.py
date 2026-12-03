@@ -34,9 +34,11 @@ def body(response):
 def test_lambda_reference_case_by_hand():
     """critical (1.2) × internet (1.5) × KEV (2.5) × EPSS 0.8 = 3.6 attacks per year."""
     result = asset_lambda(asset(), {"CVE-1": "affected"}, {"CVE-1": intel(0.8, kev=True)})
-    assert result["version"] == RULE_VERSION == "lambda-v1"
+    assert result["version"] == RULE_VERSION == "lambda-v2"
     assert math.isclose(result["tef"], 4.5) and math.isclose(result["vulnerability"], 0.8) and math.isclose(result["lef"], 3.6)
-    assert result["text"] == "λ = 1.2 (critical) × 1.5 (internet-facing) × 2.5 (KEV) × 0.80 (success chance from EPSS, heuristic) = 3.6 per year"
+    assert result["text"] == ("λ = 1.2 (critical) × 1.5 (internet-facing) × 2.5 (KEV) × 0.80 (success chance from EPSS, heuristic) = 3.6 per year"
+                              "; chance of a successful break-in this year = 1 - e^(-3.6) = 97.3% (at most once a year)")
+    assert math.isclose(result["probability"], 1 - math.exp(-3.6))   # λ rule v2 (RISK-T2)
     assert [step["value"] for step in result["steps"]] == [1.2, 1.5, 2.5, 0.8]
     assert all(step["source"] for step in result["steps"])
 
@@ -84,7 +86,7 @@ def test_lambda_per_finding_sentence():
 
 def test_lambda_override_api(stored_db):
     before = risk_api.asset_lambda_api(OWNER, "EIS-WEB-01")
-    assert before["override"] is None and before["version"] == "lambda-v1"
+    assert before["override"] is None and before["version"] == "lambda-v2"
     result = risk_api.set_lambda_override(OWNER, "EIS-WEB-01", {"value": 0.25, "reason": "two incidents in 8 years"})
     assert result["ok"] and result["lef"] == 0.25 and "two incidents in 8 years" in result["text"]
     with Session(stored_db) as db:
@@ -104,7 +106,7 @@ def test_lambda_shown_on_each_finding(stored_db):
         assessment.recalculate_risk(db)
     found = [f for f in findings_api.findings(OWNER)["findings"] if f["cve_id"] == "CVE-2021-44228"][0]
     assert found["evidence"]["lambda"]["text"].startswith("λ = ")
-    assert "internet-facing" in found["evidence"]["lambda"]["text"] and found["evidence"]["lambda"]["version"] == "lambda-v1"
+    assert "internet-facing" in found["evidence"]["lambda"]["text"] and found["evidence"]["lambda"]["version"] == "lambda-v2"
     assert findings_api.finding(OWNER, found["id"])["evidence"]["lambda"] == found["evidence"]["lambda"]
 
 

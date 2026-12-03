@@ -3,7 +3,7 @@
 - format_inr(value, error): "₹12.4 lakh ± 0.2 lakh". The number is rounded to the precision the ±
   allows, so nobody reads false precision into it (₹12,43,817 suggests we know it to the rupee).
 - REFERENCE_CASES: fixed inputs for checking the engine. Two have an exact answer worked out by hand
-  (the average of a Poisson × PERT loss is λ × PERT average), one is a small mixed company.
+  (λ rule v2: the average loss is (1 - e^-λ) × PERT average, at most one incident a year), one is a small mixed company.
 - study(): runs each case with more and more simulated years and reports ALE ± error for each,
   so the curves can be seen to flatten (docs/evidence/S4/S4-T5-convergence.ipynb).
 """
@@ -57,8 +57,9 @@ def asset(asset_id, tier, internet, low, likely, high, cves):
 #   λ = 1.2 × 1.5 × 2.5 × 0.8 = 3.6; severity scale = 0.75 + 10 / 20 = 1.25
 #   primary average   = 1.25 × (1.25L + 4 × 5L + 12.5L) / 6        = ₹7,03,125
 #   secondary average = (0.1 + 4 × 0.4 + 1.2) / 6 × 1.25 × 5L       = ₹3,02,083.33
-#   ALE = 3.6 × (7,03,125 + 3,02,083.33)                             = ₹36,18,750
-LOG4SHELL_EXPECTED = 3.6 * (1.25 * (125_000 + 4 * 500_000 + 1_250_000) / 6 + (0.1 + 1.6 + 1.2) / 6 * 1.25 * 500_000)
+#   v1 (Poisson): ALE = 3.6 × (7,03,125 + 3,02,083.33)               = ₹36,18,750
+#   v2 (RISK-T2): ALE = (1 - e^-3.6) × (7,03,125 + 3,02,083.33)      = ₹9,77,742 (0.9727 × ₹10,05,208)
+LOG4SHELL_EXPECTED = -math.expm1(-3.6) * (1.25 * (125_000 + 4 * 500_000 + 1_250_000) / 6 + (0.1 + 1.6 + 1.2) / 6 * 1.25 * 500_000)
 # Hand-checked: the phishing scenario default, 0.6 × (50,000 + 4 × 2,00,000 + 10,00,000) / 6 = ₹1,85,000.
 PHISHING_EXPECTED = 0.6 * (50_000 + 4 * 200_000 + 1_000_000) / 6
 

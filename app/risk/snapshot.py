@@ -17,6 +17,7 @@ import numpy as np
 from sqlalchemy import func, select
 
 from app import mlscore
+from app.customer import profile
 from app.clock import utcnow
 from app.config import ITERATIONS
 from app.db.models import Assessment, Asset, CVEIntel, FeedStatus, Finding, asset_cve_labels
@@ -26,7 +27,7 @@ from app.risk.engine import portfolio_summary, simulate_annual_losses, summarize
 from app.risk.lambda_rule import RULE_VERSION
 from app.risk.settings import read_settings
 
-ENGINE_VERSION = "crq-engine-v2"
+ENGINE_VERSION = "crq-engine-v3"   # v3 (RISK-T2): at most one break-in per asset a year, turnover cap
 MODEL_VERSION = f"{ENGINE_VERSION} ({RULE_VERSION}, {scenario_model.SCENARIO_VERSION}, {control_model.CONTROLS_VERSION})"
 DEFAULT_SEED = 1
 ALLOWED_ITERATIONS = (10_000, 100_000)
@@ -53,7 +54,13 @@ def collect_inputs(db, org_id):
             intel[cve] |= {"raw_epss": row.raw_epss, "crq_model": row.crq_model}
     return {"assets": assets, "intel": intel,
             "scenarios": read_settings(db, org_id, scenario_model.PREFIX),
-            "controls": read_settings(db, org_id, control_model.PREFIX)}
+            "controls": read_settings(db, org_id, control_model.PREFIX),
+            "profile": {"turnover_band": profile.org_band(db, org_id)}}   # RISK-T2: the turnover cap
+
+
+def inputs_loss_cap(inputs):
+    """The turnover cap of a run's inputs (None for runs saved before RISK-T2, which had no profile)."""
+    return profile.loss_cap((inputs.get("profile") or {}).get("turnover_band"))
 
 
 def data_dates(db, org_id):
@@ -82,8 +89,10 @@ def simulate(inputs, seed=DEFAULT_SEED, iterations=ITERATIONS):
     intel = {cve: SimpleNamespace(**values) for cve, values in inputs["intel"].items()}
     factors = control_model.control_factors(inputs["controls"])
     losses, lambdas = {}, {}
+    cap = inputs_loss_cap(inputs)
     for item in inputs["assets"]:
-        info, annual = simulate_annual_losses(engine_asset(item), intel, controls=factors.get("cve"), seed=seed, iterations=iterations)
+        info, annual = simulate_annual_losses(engine_asset(item), intel, controls=factors.get("cve"), seed=seed,
+                                              iterations=iterations, loss_cap=cap)
         losses[item["id"]], lambdas[item["id"]] = annual, info["lambda"]
     scenarios = scenario_model.scenario_results(inputs["scenarios"], factors, seed=seed, iterations=iterations, keep_losses=True)
     return losses, lambdas, scenarios
