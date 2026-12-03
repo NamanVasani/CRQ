@@ -520,3 +520,7 @@ label.check { display: inline-flex; align-items: center; gap: 8px; min-height: 4
 .inv-toolbar, .form-actions { flex-wrap: wrap; }
 .button { max-width: 100%; white-space: normal; text-align: center; }
 input[type="file"] { max-width: 100%; }
+.questions { grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); }
+.form-grid { grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr)); }
+select, input:not([type="checkbox"]):not([type="radio"]) { max-width: 100%; }
+.label { white-space: normal; }
