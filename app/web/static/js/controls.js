@@ -60,7 +60,7 @@
       .map(([target, why]) => `${target.replace('_', ' ')} (${why})`).join('; ')}.`;
   }
 
-  document.addEventListener('DOMContentLoaded', () => {
-    fetch('/api/risk/controls').then(response => response.json()).then(render).catch(() => {});
-  });
+  const load = () => fetch('/api/risk/controls').then(response => response.json()).then(render).catch(() => {});
+  document.addEventListener('DOMContentLoaded', load);
+  document.addEventListener('crq:controls-changed', load);   // V2-P2: Security Habits and the Action Plan answer them too
 })();

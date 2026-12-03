@@ -24,6 +24,7 @@
   <script src="/static/js/security.js" defer></script>
   <script src="/static/js/alerts.js" defer></script>
   <script src="/static/js/customer.js" defer></script>
+  <script src="/static/js/actionplan.js" defer></script>
   <script src="/static/js/modules.js" defer></script>
 </head>
 <body>
@@ -55,6 +56,8 @@
     <ul>
       <li><a href="#home" data-module-link="home"><span class="nav-num" aria-hidden="true">1</span>Dashboard</a></li>
       <li><a href="#business" data-module-link="business"><span class="nav-num" aria-hidden="true">2</span>My Business</a></li>
+      <li><a href="#actions" data-module-link="actions"><span class="nav-num" aria-hidden="true">3</span>Action Plan</a></li>
+      <li><a href="#habits" data-module-link="habits"><span class="nav-num" aria-hidden="true">4</span>Security Habits</a></li>
       <li class="nav-group" aria-hidden="true">Expert view</li>
       <li><a href="#assets" data-module-link="assets"><span class="nav-num" aria-hidden="true">·</span>My assets</a></li>
       <li><a href="#weaknesses" data-module-link="weaknesses"><span class="nav-num" aria-hidden="true">·</span>Weaknesses found</a></li>
@@ -101,7 +104,7 @@
       <div class="card-body">
         <ol id="checklist" class="checklist">
           <li data-step="assets" class="step"><span class="step-tick" aria-hidden="true"></span><a href="#business">Tell CRQ about your business</a> <span class="step-where hint">in My Business</span> <span class="step-state">To do</span></li>
-          <li data-step="controls" class="step"><span class="step-tick" aria-hidden="true"></span><a href="#protections">Answer the protections (controls) questions</a> <span class="step-where hint">in My protections</span> <span class="step-state">To do</span></li>
+          <li data-step="controls" class="step"><span class="step-tick" aria-hidden="true"></span><a href="#habits">Answer the security habits questions</a> <span class="step-where hint">in Security Habits</span> <span class="step-state">To do</span></li>
           <li data-step="snapshot" class="step"><span class="step-tick" aria-hidden="true"></span><a href="#history">Save a snapshot</a> <span class="step-where hint">in History &amp; reports</span> <span class="step-state">To do</span></li>
           <li data-step="2fa" class="step"><span class="step-tick" aria-hidden="true"></span><a href="#team">Turn on two-factor log-in (2FA)</a> <span class="step-where hint">in Team &amp; security</span> <span class="step-state">To do</span></li>
           <li data-step="alerts" class="step"><span class="step-tick" aria-hidden="true"></span><a href="#alerts">Set up alerts (e-mail or Telegram)</a> <span class="step-where hint">in Alerts</span> <span class="step-state">To do</span></li>
@@ -155,6 +158,58 @@
         </form>
         <div id="biz-upload-result" class="import-result" role="status" aria-live="polite"></div>
       </div>
+    </section>
+    </section>
+
+    <section class="module customer" id="mod-actions" data-module="actions" aria-labelledby="mod-actions-title" hidden>
+      <h2 class="module-title" id="mod-actions-title" tabindex="-1">Action Plan</h2>
+      <div class="help-box" role="note">
+        <h3>What is this?</h3>
+        <p>Your to-do list for staying safe, best first. Each task shows what it costs, how long it takes and how much money it saves you a year on average. CRQ builds it from the weaknesses it found in your software and the habits you don't have yet.</p>
+        <h3>What should I do here?</h3>
+        <p>Do the tasks from the top. When one is done, click "Mark done". Have a fixed budget? Type it in the box and CRQ marks the tasks that give the most for that money.</p>
+      </div>
+    <section class="card" id="action-card" aria-label="Your to-do list">
+      <div class="card-head"><h2>Your to-do list</h2><p id="action-count"></p></div>
+      <form id="action-budget-form" class="inv-toolbar">
+        <label>My budget (optional) ₹ <input name="budget" inputmode="numeric" placeholder="e.g. 50,000"></label>
+        <button type="submit" class="button">Show what fits</button>
+        <button type="button" id="action-budget-clear" class="button button-small" hidden>Clear budget</button>
+      </form>
+      <p id="action-budget-result" class="kpi-sub" role="status" aria-live="polite"></p>
+      <div class="table-wrap">
+        <table class="action-table">
+          <thead><tr><th>#</th><th>Task</th><th>Cost</th><th>Time</th><th>Saves a year</th><th></th></tr></thead>
+          <tbody id="action-rows"><tr><td colspan="6">Loading…</td></tr></tbody>
+        </table>
+      </div>
+      <div id="action-message" class="import-result" role="status" aria-live="polite"></div>
+      <p class="hint findings-hint">Costs and times are typical for a small business (your IT person may quote differently). "Saves a year" is the average money you would stop losing each year.</p>
+    </section>
+    <section class="card" id="action-done-card" aria-label="Done">
+      <div class="card-head"><h2>Done</h2><p id="action-done-count"></p></div>
+      <ul id="action-done" class="action-done"></ul>
+    </section>
+    </section>
+
+    <section class="module customer" id="mod-habits" data-module="habits" aria-labelledby="mod-habits-title" hidden>
+      <h2 class="module-title" id="mod-habits-title" tabindex="-1">Security Habits</h2>
+      <div class="help-box" role="note">
+        <h3>What is this?</h3>
+        <p>Simple yes/no questions about how your business works day to day: passwords, backups, updates, staff. Good habits stop most attacks and lower the money you could lose.</p>
+        <h3>What should I do here?</h3>
+        <p>Answer each question honestly: say yes only if you really do it today. Your score and your risk update straight away. Every "no" is a chance to improve.</p>
+      </div>
+    <section class="card habits-score-card" aria-label="Your habits score">
+      <p class="kpi-label">Your security habits score</p>
+      <p id="habits-score" class="risk-level">–</p>
+      <p id="habits-saved" class="dash-loss"></p>
+      <p id="habits-rule" class="hint"></p>
+    </section>
+    <section class="card" id="habits-card" aria-label="Habits questions">
+      <div class="card-head"><h2>Your habits</h2><p>Changes are saved as you answer</p></div>
+      <ol id="habits-list" class="habits-list"></ol>
+      <div id="habits-message" class="import-result" role="status" aria-live="polite"></div>
     </section>
     </section>
 
