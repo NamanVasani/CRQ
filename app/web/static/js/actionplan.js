@@ -64,11 +64,14 @@
     changed();
   }
 
+  let actionsRun = 0;   // only the newest answer is drawn (quick changes can answer out of order)
   async function loadActions() {
+    const run = ++actionsRun;
     const rows = q('#action-rows');
     const url = budget ? `/api/v2/actions?budget=${encodeURIComponent(budget)}` : '/api/v2/actions';
     let data;
     try { data = await (await fetch(url)).json(); } catch { return; }
+    if (run !== actionsRun) return;
     const result = q('#action-budget-result');
     if (!data.ok) { result.textContent = (data.errors || []).join(' · '); return; }
     rows.replaceChildren();
@@ -134,15 +137,26 @@
     list.replaceChildren(...data.questions.map(habitRow));
   }
 
+  let habitsRun = 0;
   async function loadHabits() {
-    try { renderHabits(await (await fetch('/api/v2/habits')).json()); } catch { /* shown on the next load */ }
+    const run = ++habitsRun;
+    let data;
+    try { data = await (await fetch('/api/v2/habits')).json(); } catch { return; }
+    if (run === habitsRun) renderHabits(data);
   }
 
-  async function saveHabit(key, answer) {
+  // Answers are sent one after the other, so quick clicks are saved and drawn in the order they were made.
+  let saving = Promise.resolve();
+  function saveHabit(key, answer) {
+    saving = saving.then(() => sendHabit(key, answer)).catch(() => {});
+  }
+
+  async function sendHabit(key, answer) {
     const result = await send('/api/v2/habits', 'PUT', { answers: { [key]: answer } });
     const message = q('#habits-message');
     if (!result.ok) { message.textContent = (result.errors || []).join(' · '); loadHabits(); return; }
     message.textContent = 'Saved.';
+    habitsRun += 1;   // this answer is newer than any load still on its way
     renderHabits(result);
     q(`#habits-list li[data-key="${key}"] input[value="${answer ? 'yes' : 'no'}"]`)?.focus();
     controlsChanged();

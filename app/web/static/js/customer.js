@@ -29,9 +29,12 @@
   const errorsOf = result => (result.errors || []).map(e => (typeof e === 'string' ? e : `${e.row ? `row ${e.row}: ` : ''}${e.message}`));
 
   // ---------- Dashboard ----------
+  let summaryRun = 0;   // only the newest answer is drawn (quick changes can answer out of order)
   async function loadSummary() {
+    const run = ++summaryRun;
     let data;
     try { data = await getJson('/api/v2/summary'); } catch { return; }
+    if (run !== summaryRun) return;
     if (!data || !data.level) return;
     const level = q('#dash-level');
     level.textContent = `${data.level} risk`;
@@ -66,10 +69,13 @@
     return preset ? preset.key : 'custom';
   }
 
+  let businessRun = 0;
   async function loadBusiness() {
+    const run = ++businessRun;
     const rows = q('#biz-rows');
     let data;
     try { data = await getJson('/api/inventory'); } catch { return; }
+    if (run !== businessRun) return;
     rows.replaceChildren();
     q('#biz-count').textContent = data.assets.length ? `${data.assets.length} thing(s)` : '';
     if (!data.assets.length) {

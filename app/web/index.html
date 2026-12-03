@@ -25,6 +25,7 @@
   <script src="/static/js/alerts.js" defer></script>
   <script src="/static/js/customer.js" defer></script>
   <script src="/static/js/actionplan.js" defer></script>
+  <script src="/static/js/reports.js" defer></script>
   <script src="/static/js/modules.js" defer></script>
 </head>
 <body>
@@ -58,6 +59,8 @@
       <li><a href="#business" data-module-link="business"><span class="nav-num" aria-hidden="true">2</span>My Business</a></li>
       <li><a href="#actions" data-module-link="actions"><span class="nav-num" aria-hidden="true">3</span>Action Plan</a></li>
       <li><a href="#habits" data-module-link="habits"><span class="nav-num" aria-hidden="true">4</span>Security Habits</a></li>
+      <li><a href="#alerts" data-module-link="alerts"><span class="nav-num" aria-hidden="true">5</span>Alerts</a></li>
+      <li><a href="#reports" data-module-link="reports"><span class="nav-num" aria-hidden="true">6</span>Reports &amp; Compliance</a></li>
       <li class="nav-group" aria-hidden="true">Expert view</li>
       <li><a href="#assets" data-module-link="assets"><span class="nav-num" aria-hidden="true">·</span>My assets</a></li>
       <li><a href="#weaknesses" data-module-link="weaknesses"><span class="nav-num" aria-hidden="true">·</span>Weaknesses found</a></li>
@@ -65,7 +68,6 @@
       <li><a href="#protections" data-module-link="protections"><span class="nav-num" aria-hidden="true">·</span>My protections</a></li>
       <li><a href="#plan" data-module-link="plan"><span class="nav-num" aria-hidden="true">·</span>Plan &amp; budget</a></li>
       <li><a href="#history" data-module-link="history"><span class="nav-num" aria-hidden="true">·</span>History &amp; reports</a></li>
-      <li><a href="#alerts" data-module-link="alerts"><span class="nav-num" aria-hidden="true">·</span>Alerts</a></li>
       <li><a href="#team" data-module-link="team"><span class="nav-num" aria-hidden="true">·</span>Team &amp; security</a></li>
       <li><a href="#glossary" data-module-link="glossary"><span class="nav-num" aria-hidden="true">?</span>Glossary</a></li>
     </ul>
@@ -544,27 +546,22 @@
     </section>
     </section>
 
-    <section class="module" id="mod-alerts" data-module="alerts" aria-labelledby="mod-alerts-title" hidden>
+    <section class="module customer" id="mod-alerts" data-module="alerts" aria-labelledby="mod-alerts-title" hidden>
       <h2 class="module-title" id="mod-alerts-title" tabindex="-1">Alerts</h2>
       <div class="help-box" role="note">
         <h3>What is this?</h3>
-        <p>CRQ checks every day whether attackers have started using a weakness in your software (the KEV <a class="info" href="#term-kev" title="KEV: A list kept by CISA (a US government agency) of weaknesses that attackers are really using right now." aria-label="What does KEV mean?">ⓘ</a> list). If so, you get one alert.</p>
+        <p>CRQ checks every day whether attackers have started using a weakness in the software YOU use. If they have, you get one alert here, in plain words, with what to do.</p>
         <h3>What should I do here?</h3>
-        <p>Choose where alerts should reach you: your e-mail or Telegram. Then send a test message to make sure it arrives.</p>
+        <p>Choose where alerts should reach you (your e-mail or Telegram) and send a test message. When an alert comes, do what it says the same day.</p>
       </div>
-    <section class="card" id="kev-alerts" aria-label="Exploit alerts">
-      <div class="card-head"><h2>Exploit alerts (KEV) <a class="info" href="#term-kev" title="KEV: A list kept by CISA (a US government agency) of weaknesses that attackers are really using right now." aria-label="What does KEV mean?">ⓘ</a></h2><p id="kev-alert-count">New attacks on your software</p></div>
-      <p class="hint findings-hint">Every day CRQ compares CISA's list of weaknesses attackers are using now (KEV) with yesterday's.
-        When a newly listed weakness matches your findings, you get ONE alert here. "Version unknown" also alerts: unknown is never treated as safe.</p>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>When</th><th>Weakness</th><th>Your assets</th><th>On CISA's list since</th></tr></thead>
-          <tbody id="kev-alert-rows"></tbody>
-        </table>
-      </div>
-      <h3>Where should alerts reach you?</h3>
-      <p class="hint">Your own choice, for this organisation. Messages carry only the weakness (CVE), the asset names and a link
-        to CRQ: never ₹ figures or reports. Each alert is sent once.</p>
+    <section class="card" id="plain-alerts" aria-label="Your alerts">
+      <div class="card-head"><h2>Your alerts</h2><p id="plain-alert-count"></p></div>
+      <ul id="plain-alert-list" class="plain-alerts"><li>Loading…</li></ul>
+    </section>
+    <section class="card" id="alert-channels-card" aria-label="Where alerts reach you">
+      <div class="card-head"><h2>Where should alerts reach you?</h2><p>E-mail or Telegram, your choice</p></div>
+      <p class="hint findings-hint">Your own choice, for this business. A message says only which software is under attack, which of your
+        things use it and a link to CRQ: never money figures or reports. Each alert is sent once.</p>
       <div id="alert-channels" class="alert-channels">
         <div class="alert-channel">
           <strong>E-mail</strong> <span id="email-status" class="hint"></span>
@@ -586,10 +583,53 @@
       </div>
       <div id="alert-channel-message" class="import-result" role="status" aria-live="polite"></div>
     </section>
-    <aside class="card live-events" aria-label="Live events">
+    <section class="card advanced-only" id="kev-alerts" aria-label="Exploit alerts">
+      <div class="card-head"><h2>Exploit alerts (KEV) <a class="info" href="#term-kev" title="KEV: A list kept by CISA (a US government agency) of weaknesses that attackers are really using right now." aria-label="What does KEV mean?">ⓘ</a></h2><p id="kev-alert-count">New attacks on your software</p></div>
+      <p class="hint findings-hint">Every day CRQ compares CISA's list of weaknesses attackers are using now (KEV) with yesterday's.
+        When a newly listed weakness matches your findings, you get ONE alert here. "Version unknown" also alerts: unknown is never treated as safe.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>When</th><th>Weakness</th><th>Your assets</th><th>On CISA's list since</th></tr></thead>
+          <tbody id="kev-alert-rows"></tbody>
+        </table>
+      </div>
+    </section>
+    <aside class="card live-events advanced-only" aria-label="Live events">
       <div class="card-head"><h2>Live events</h2><p id="alert-count"></p></div>
       <div id="alerts" class="alerts" aria-live="polite"></div>
     </aside>
+    </section>
+
+    <section class="module customer" id="mod-reports" data-module="reports" aria-labelledby="mod-reports-title" hidden>
+      <h2 class="module-title" id="mod-reports-title" tabindex="-1">Reports &amp; Compliance</h2>
+      <div class="help-box" role="note">
+        <h3>What is this?</h3>
+        <p>A 1-page summary to print or share, your progress over time, and how ready you are for India's data protection law (DPDP Act 2023), CERT-In's rules and the ISO 27001 standard, based on your Security Habits answers.</p>
+        <h3>What should I do here?</h3>
+        <p>Save today's check once a month to see your progress. Open the 1-page summary and use "Print / Save as PDF" to share it. To raise a readiness bar, answer "yes" to more Security Habits (by really doing them).</p>
+      </div>
+    <section class="card" id="owner-summary-card" aria-label="1-page summary">
+      <div class="card-head"><h2>1-page summary for the owner</h2><p>Print it or save it as a PDF</p></div>
+      <div class="card-body">
+        <p>Your risk level, expected loss, biggest risk, top 5 tasks, habits score, progress and readiness on one page.</p>
+        <p><a id="owner-summary-link" class="button button-primary" href="/summary">Open the 1-page summary</a></p>
+      </div>
+    </section>
+    <section class="card" id="progress-card" aria-label="Progress over time">
+      <div class="card-head"><h2>Progress over time</h2><button type="button" id="progress-save" class="button">Save today's check</button></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Check saved</th><th>Expected loss a year</th><th>Change</th></tr></thead>
+          <tbody id="progress-rows"></tbody>
+        </table>
+      </div>
+      <div id="progress-message" class="import-result" role="status" aria-live="polite"></div>
+    </section>
+    <section class="card" id="compliance-card" aria-label="Compliance readiness">
+      <div class="card-head"><h2>Compliance readiness</h2><p>From your Security Habits answers</p></div>
+      <ul id="compliance-list" class="compliance-list"></ul>
+      <p id="compliance-disclaimer" class="hint findings-hint"></p>
+    </section>
     </section>
 
     <section class="module" id="mod-team" data-module="team" aria-labelledby="mod-team-title" hidden>

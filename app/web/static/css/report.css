@@ -29,3 +29,4 @@ footer { margin-top: 18px; color: var(--muted); font-size: 8.5pt; border-top: 1p
 section, tr { break-inside: avoid; }
 h2 { break-after: avoid; }
 @media print { .no-print { display: none; } .report { padding: 0; max-width: none; } }
+meter { width: 140px; height: 12px; vertical-align: middle; }

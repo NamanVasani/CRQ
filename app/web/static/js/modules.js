@@ -75,7 +75,7 @@
     route(false);
     // 2FA and alert channels change inside their own cards; re-check when the person comes back to Start here.
     document.addEventListener('click', event => {
-      if (event.target.closest('#security, #kev-alerts')) setTimeout(refreshChecklist, 1500);
+      if (event.target.closest('#security, #kev-alerts, #alert-channels-card')) setTimeout(refreshChecklist, 1500);
     });
   });
 })();

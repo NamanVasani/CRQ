@@ -400,3 +400,13 @@ button.link.plain-words { background: none; border: 0; padding: 0; color: var(--
 .habit-answers { display: flex; gap: 18px; margin: 6px 0 2px; }
 .habit-answers label { display: flex; gap: 6px; align-items: center; }
 #action-budget-form, #action-budget-result, #action-message, #habits-message { margin-left: 20px; margin-right: 20px; }
+/* V2-P3: Alerts, Reports & Compliance */
+.plain-alerts { list-style: none; margin: 0; padding: 0 20px 16px; }
+.plain-alerts > li { padding: 12px 0; border-bottom: 1px solid var(--border); }
+.plain-alerts .alert-todo { margin: 4px 0; font-weight: 600; }
+.compliance-list { list-style: none; margin: 0; padding: 0 20px 8px; }
+.compliance-list > li { padding: 12px 0; border-bottom: 1px solid var(--border); }
+.compliance-list meter, .progress-meter { width: min(260px, 60%); height: 14px; vertical-align: middle; }
+.compliance-head { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+.compliance-head strong { min-width: 220px; }
+#progress-message { margin: 0 20px; }

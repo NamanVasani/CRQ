@@ -9,14 +9,18 @@ GET  /api/v2/actions?budget=…     V2-P2 Action Plan: ranked to-do list (task, 
 PUT  /api/v2/actions/done         {"key", "done": true/false}: tick a task off or put it back (analyst)
 GET  /api/v2/habits               V2-P2 Security Habits: 14 yes/no questions, score /100, ₹ per yes
 PUT  /api/v2/habits               {"answers": {key: true/false}} (analyst)
+GET  /api/v2/alerts               V2-P3 this organisation's alerts in plain words (CVE ID kept for Details)
+GET  /api/v2/reports              V2-P3 progress over time (saved checks) and compliance readiness bars
+GET  /summary                     V2-P3 the 1-page owner summary, print-ready (browser "Save as PDF")
 Every route reads and changes only the logged-in user's organisation; changes are in the audit log.
 """
 from fastapi import APIRouter, Body, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from sqlalchemy.orm import Session
 
 from app.auth.scope import need
-from app.customer import actions, business, habits, profile, summary
+from app.customer import actions, business, compliance, habits, owner_report, profile, summary
+from app.customer.alerts import plain_alerts
 from app.inventory.validation import parse_amount
 from app.db.session import engine
 from app.risk.settings import read_settings, write_setting
@@ -24,6 +28,7 @@ from app.services import audit
 from app.services.assessment import recalculate_risk
 
 router = APIRouter(prefix="/api/v2")
+page_router = APIRouter()   # /summary (a page, not JSON)
 
 
 @router.get("/summary")
@@ -130,3 +135,26 @@ def habits_save(request: Request, data: dict = Body(...)):
         view = habits.habits_view(db, scope.org_id)
     audit.record(scope, "habits.change", "security habits", {"answers": answers})
     return {"ok": True, **view}
+
+
+# ---------- V2-P3: Alerts, Reports & Compliance ----------
+@router.get("/alerts")
+def alerts_plain(request: Request):
+    scope = need(request)
+    return {"alerts": plain_alerts(scope.org_id)}
+
+
+@router.get("/reports")
+def reports(request: Request):
+    scope = need(request)
+    with Session(engine) as db:
+        answers = habits.answers_of(db, scope.org_id)
+        return {"progress": owner_report.progress(db, scope.org_id), "compliance": compliance.readiness(answers)}
+
+
+@page_router.get("/summary", include_in_schema=False)
+def owner_summary(request: Request):
+    scope = need(request)
+    with Session(engine) as db:
+        data = owner_report.owner_data(db, scope.org_id, scope.email)
+    return HTMLResponse(owner_report.render(data))
