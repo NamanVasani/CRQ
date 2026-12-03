@@ -758,14 +758,14 @@ def test_browser_v2_action_plan_budget_details_and_mark_done(server, page):
     expect = playwright_api.expect
     page.goto(server)
     open_module(page, "actions")
-    rows = page.locator("#action-rows tr")
+    rows = page.locator("#action-rows > li")   # UI-W2: task cards
     expect(rows.first).to_contain_text("₹")
     count = rows.count()
     assert count >= 6
-    log4j = page.locator("#action-rows tr", has_text="Log4j")
+    log4j = page.locator("#action-rows > li", has_text="Log4j")
     expect(log4j.locator(".action-details")).to_be_hidden()
     expect(log4j.locator("code", has_text="CVE-2021-44228")).to_be_hidden()   # hidden until Details
-    log4j.get_by_role("button", name="Details").click()
+    log4j.get_by_role("button", name="Details for your IT person").click()
     expect(log4j.locator("code", has_text="CVE-2021-44228")).to_be_visible()
     page.locator("#action-budget-form input[name=budget]").fill("20,000")
     page.locator("#action-budget-form button[type=submit]").click()
@@ -775,13 +775,13 @@ def test_browser_v2_action_plan_budget_details_and_mark_done(server, page):
         page.screenshot(path=os.path.join(os.environ["CRQ_EVIDENCE_SHOTS"], "V2-P2-action-plan.png"), full_page=True)
     page.locator("#action-budget-clear").click()
     expect(page.locator("#action-budget-result")).to_have_text("")
-    mfa = page.locator("#action-rows tr", has_text="2-step login")
+    mfa = page.locator("#action-rows > li", has_text="2-step login")
     mfa.get_by_role("button", name=re.compile("^Mark done")).click()
     expect(page.locator("#action-message")).to_contain_text("Done: Turn on 2-step login")
     expect(page.locator("#action-done")).to_contain_text("2-step login")
     expect(rows).to_have_count(count - 1)
     open_module(page, "habits")
-    expect(page.locator("#habits-list li[data-key=mfa] input[value=yes]")).to_be_checked()
+    expect(page.locator("#habits-list li[data-key=mfa] button[data-answer=yes]")).to_have_attribute("aria-pressed", "true")
     open_module(page, "actions")
     page.get_by_role("button", name=re.compile("^Undo: Turn on 2-step login")).click()
     expect(rows).to_have_count(count)
@@ -797,10 +797,10 @@ def test_browser_v2_security_habits_score_and_rupees(server, page):
     expect(page.locator("#habits-list > li")).to_have_count(14)
     mfa = page.locator("#habits-list li[data-key=mfa]")
     expect(mfa).to_contain_text("would save about ₹")
-    mfa.get_by_label("Yes").check()
+    mfa.get_by_role("button", name="Yes").click()   # UI-W2: Yes / No / Not sure buttons
     expect(page.locator("#habits-score")).to_have_text("7 / 100")
     expect(page.locator("#habits-list li[data-key=mfa]")).to_contain_text("This saves you about ₹")
-    page.locator("#habits-list li[data-key=logs]").get_by_label("Yes").check()
+    page.locator("#habits-list li[data-key=logs]").get_by_role("button", name="Yes").click()
     expect(page.locator("#habits-score")).to_have_text("14 / 100")
     expect(page.locator("#habits-list li[data-key=logs]")).to_contain_text("not counted in ₹ yet")
     expect(page.locator("#habits-saved")).to_contain_text("save you about ₹")
@@ -852,8 +852,8 @@ def test_browser_v2_reports_progress_compliance_and_one_page_summary(server, pag
     expect(page.locator("#compliance-disclaimer")).to_contain_text("not a certification")
     open_module(page, "habits")
     for key in ("report_6h", "logs", "incident_plan"):
-        page.locator(f"#habits-list li[data-key={key}]").get_by_label("Yes").check()
-        expect(page.locator(f"#habits-list li[data-key={key}] input[value=yes]")).to_be_checked()
+        page.locator(f"#habits-list li[data-key={key}]").get_by_role("button", name="Yes").click()
+        expect(page.locator(f"#habits-list li[data-key={key}] button[data-answer=yes]")).to_have_attribute("aria-pressed", "true")
     expect(page.locator("#habits-score")).to_have_text("21 / 100")   # all three answers saved
     open_module(page, "alerts")
     expect(page.locator("#compliance-list li[data-key=certin]")).to_contain_text("50% · Partly ready")
@@ -923,6 +923,7 @@ def test_browser_v2_settings_change_password_button(server, page):
     expect = playwright_api.expect
     page.goto(server)
     open_module(page, "settings")
+    page.locator("#password-open").click()   # UI-W2: the form is in a dialog
     form = page.locator("#password-form")
     form.locator("[name=current]").fill(BROWSER_PASSWORD)
     form.locator("[name=new]").fill("a brand new password")
@@ -936,6 +937,7 @@ def test_browser_v2_settings_change_password_button(server, page):
     form.locator("[name=current]").fill(BROWSER_PASSWORD)
     form.get_by_role("button", name="Change password").click()
     expect(page.locator("#password-message")).to_contain_text("Password changed.")
+    page.locator("#password-close").click()
     expect(page.locator("#security")).to_be_visible()   # 2FA, alert channels, team and downloads are here too
     expect(page.locator("#alert-channels-card")).to_be_visible()
     expect(page.locator("#people")).to_be_visible()

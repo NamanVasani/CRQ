@@ -1,7 +1,8 @@
 // Customer UI v2 (V2-P4): Settings. The "Advanced view" switch (off by default, remembered in this browser
 // only) shows or hides everything marked .advanced-only: the expert modules (maths, CVE lists, loss curve,
 // tornado, planner, snapshots, audit log, glossary). Also the change-password form (POST /api/auth/password).
-// Plain JavaScript; server text via textContent only.
+// UI-W2: the business profile (name + turnover band), the password form in a dialog, the 2-step login status and an
+// honest "Delete my account" dialog (not automated yet). Plain JavaScript; server text via textContent only.
 'use strict';
 
 (() => {
@@ -48,7 +49,75 @@
     }
   }
 
+  // ---------- Business profile ----------
+  const send = async (url, method, body) => {
+    const response = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    let data = {};
+    try { data = await response.json(); } catch { data = {}; }
+    if (response.status === 403) data = { ok: false, errors: ['Your role can only look, not change this. Ask an owner.'] };
+    return data;
+  };
+  let profileName = '';
+  let profileDirty = false;   // never overwrite what the person is typing with a reload
+  async function loadProfile() {
+    let prof;
+    let me;
+    try { [prof, me] = await Promise.all([(await fetch('/api/v2/profile')).json(), (await fetch('/api/v2/summary')).json()]); } catch { return; }
+    const form = q('#profile-form');
+    const select = q('#profile-band');
+    profileName = me.company || '';
+    if (profileDirty) return;
+    select.replaceChildren(...prof.bands.map(band => new Option(band.label, band.key)), new Option('Prefer not to say', ''));
+    select.value = prof.turnover_band || '';
+    form.elements.name.value = profileName;
+  }
+
+  async function saveProfile(event) {
+    event.preventDefault();
+    const form = event.target;
+    const message = q('#profile-message');
+    const problems = [];
+    const name = form.elements.name.value.trim();
+    if (!name) { message.textContent = 'Give your business a name.'; return; }
+    if (name !== profileName) {
+      const renamed = await send('/api/orgs/current', 'PUT', { name });
+      if (renamed.ok) { profileName = renamed.name; const title = q('#company'); if (title) title.textContent = renamed.name; }
+      else problems.push(...(renamed.errors || ['Could not rename the business.']));
+    }
+    const band = await send('/api/v2/profile', 'PUT', { turnover_band: form.elements.turnover_band.value || null });
+    if (band.ok === false) problems.push(...(band.errors || ['Could not save the turnover.']));
+    message.textContent = problems.length ? problems.join(' · ') : 'Saved. Your risk numbers were updated.';
+    if (!problems.length) profileDirty = false;
+    if (!problems.length || band.ok !== false) document.dispatchEvent(new Event('crq:inventory-changed'));
+  }
+
+  async function twoFactorStatus() {
+    const badge = q('#account-2fa');
+    try {
+      const data = await (await fetch('/api/auth/2fa')).json();
+      badge.textContent = data.enabled ? 'On' : 'Off';
+      badge.className = `status ${data.enabled ? 'is-good' : 'is-warn'}`;
+    } catch { badge.textContent = 'Unknown'; }
+  }
+
+  function dialog(openId, dialogId, closeId) {
+    const box = q(dialogId);
+    const opener = q(openId);
+    opener.addEventListener('click', () => box.showModal());
+    q(closeId).addEventListener('click', () => box.close());
+    box.addEventListener('close', () => opener.focus());
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
+    q('#profile-form').addEventListener('submit', saveProfile);
+    q('#profile-form').addEventListener('input', () => { profileDirty = true; });
+    q('#profile-form').addEventListener('change', () => { profileDirty = true; });
+    dialog('#password-open', '#password-dialog', '#password-close');
+    dialog('#delete-account', '#delete-dialog', '#delete-close');
+    loadProfile();
+    twoFactorStatus();
+    document.addEventListener('click', event => { if (event.target.closest('#security')) setTimeout(twoFactorStatus, 1500); });
+    window.addEventListener('hashchange', () => { if (location.hash === '#settings') { loadProfile(); twoFactorStatus(); } });
     const box = q('#advanced-toggle');
     box.checked = isOn();
     box.addEventListener('change', () => setAdvanced(box.checked));

@@ -9,6 +9,9 @@ Score = yes answers ÷ 14 × 100, rounded (every habit weighs the same: simple t
 ₹ per habit: the expected loss with the habit minus without it, using the planner's fixed random years
 (app.risk.planner.simulate with the same draws), so the difference comes from the habit, not from luck.
 Stored: control answers in "controls:answers" (as before); the other habits in "habits:answers".
+UI-W2: a third answer, "Not sure" ("unsure"): stored as no (it does not count for the score or the ₹ model,
+because CRQ cannot assume a protection it is not sure of) and remembered in "habits:unsure", so the screen shows
+"Not sure" and the owner can come back to it.
 """
 import copy
 import hashlib
@@ -50,6 +53,10 @@ def answers_of(db, org_id):
     return {key: bool(controls.get(key) if kind == "control" else habits.get(key)) for key, kind in KINDS.items()}
 
 
+def unsure_of(db, org_id):
+    return set(read_settings(db, org_id, PREFIX).get("unsure", []))
+
+
 def score(answers):
     return round(100 * sum(1 for key in KINDS if answers.get(key)) / len(KINDS))
 
@@ -74,35 +81,50 @@ def rupee_effects(inputs):
 
 def habits_view(db, org_id):
     answers = answers_of(db, org_id)
+    unsure = unsure_of(db, org_id)
     effects = rupee_effects(collect_inputs(db, org_id))
     rows = []
     for key, question, kind in QUESTIONS:
-        row = {"key": key, "question": question, "kind": kind, "answer": answers[key], "saved_inr": None}
+        state = "yes" if answers[key] else "unsure" if key in unsure else "no"
+        row = {"key": key, "question": question, "kind": kind, "answer": answers[key], "state": state, "saved_inr": None}
         if kind == "control":
             row["saved_inr"] = effects[key]
         rows.append(row)
     return {"questions": rows, "score": score(answers), "out_of": 100, "yes": sum(answers.values()), "total": len(QUESTIONS),
             "saved_by_yes_inr": round(sum(r["saved_inr"] for r in rows if r["answer"] and r["saved_inr"]), 2),
-            "rule": "Score = your yes answers out of 14, as a number out of 100. Each habit counts the same."}
+            "unsure": sum(1 for r in rows if r["state"] == "unsure"),
+            "rule": "Score = your yes answers out of 14, as a number out of 100. Each habit counts the same. "
+                    "\"Not sure\" counts as no until you check."}
 
 
 def check(data):
-    """{"answers": {key: bool}} → (answers, errors)."""
+    """{"answers": {key: true, false or "unsure"}} → (answers, errors)."""
     if not isinstance(data, dict) or not isinstance(data.get("answers"), dict):
-        return {}, ["send {\"answers\": {question: true or false}}"]
+        return {}, ["send {\"answers\": {question: true, false or \"unsure\"}}"]
     answers, errors = {}, []
     for key, value in data["answers"].items():
         if key not in KINDS:
             errors.append(f"unknown question: {key}")
-        elif not isinstance(value, bool):
-            errors.append(f"{key}: answer must be true or false")
+        elif not isinstance(value, bool) and value != "unsure":
+            errors.append(f"{key}: answer must be true, false or \"unsure\"")
         else:
             answers[key] = value
     return answers, errors
 
 
 def save(db, org_id, answers):
-    """Merge answers into the stored ones. Returns True when a ₹-model protection changed. Does not commit."""
+    """Merge answers into the stored ones. Returns True when a ₹-model protection changed. Does not commit.
+    "unsure" is stored as no, and the key is remembered as not sure; yes or no forgets it."""
+    stored_unsure = read_settings(db, org_id, PREFIX).get("unsure", [])
+    unsure = set(stored_unsure)
+    for key, value in answers.items():
+        if value == "unsure":
+            unsure.add(key)
+        else:
+            unsure.discard(key)
+    if sorted(unsure) != sorted(stored_unsure):
+        write_setting(db, org_id, PREFIX + "unsure", sorted(unsure) or None)
+    answers = {k: (v is True) for k, v in answers.items()}
     controls = {k: v for k, v in answers.items() if KINDS[k] == "control"}
     habits = {k: v for k, v in answers.items() if KINDS[k] == "habit"}
     if controls:
