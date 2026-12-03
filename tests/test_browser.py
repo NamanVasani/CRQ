@@ -21,7 +21,8 @@ playwright_api = pytest.importorskip("playwright.sync_api", reason="Playwright i
 
 
 # V2-P1/P2: the customer modules first, then the expert modules.
-MODULES = ("home", "business", "actions", "habits", "assets", "weaknesses", "money", "protections", "plan", "history", "alerts", "team", "glossary")
+MODULES = ("home", "business", "actions", "habits", "alerts", "reports", "assets", "weaknesses", "money", "protections", "plan", "history",
+           "team", "glossary")
 BROWSER_EMAIL, BROWSER_PASSWORD = "browser@example.in", "browser test password"
 
 
@@ -791,3 +792,69 @@ def test_browser_v2_security_habits_score_and_rupees(server, page):
         page.screenshot(path=os.path.join(os.environ["CRQ_EVIDENCE_SHOTS"], "V2-P2-security-habits.png"), full_page=True)
     open_module(page, "protections")   # the expert view shows the same answer
     expect(page.locator("#controls-list li[data-key=mfa] input[type=checkbox]")).to_be_checked()
+
+
+def test_browser_v2_alerts_in_plain_words_with_details(server, page):
+    """V2-P3: only this organisation's alerts, in plain words with what to do; the CVE ID only under Details;
+    the e-mail / Telegram channels are set up on the same page (unchanged S8-T2 buttons)."""
+    from app.services import alerts
+    alerts.run_kev_alerts({"CVE-2014-0160": "2022-05-04"})   # baseline
+    alerts.run_kev_alerts({"CVE-2014-0160": "2022-05-04", "CVE-2021-44228": "2026-11-29"})
+    expect = playwright_api.expect
+    page.goto(server)
+    open_module(page, "alerts")
+    item = page.locator("#plain-alert-list > li")
+    expect(item).to_have_count(1)
+    expect(item).to_contain_text("Attackers have started using a known weakness in Apache Log4j 2.14.1")
+    expect(item).to_contain_text("What to do: Update Apache Log4j 2.14.1 today")
+    expect(item.get_by_text("CVE-2021-44228", exact=False)).to_be_hidden()
+    item.locator("summary").click()
+    expect(item.get_by_text("CVE-2021-44228", exact=False)).to_be_visible()
+    expect(page.locator("#email-on")).to_be_visible()
+    expect(page.locator("#alert-channels")).to_contain_text("Telegram")
+    if os.getenv("CRQ_EVIDENCE_SHOTS"):
+        page.screenshot(path=os.path.join(os.environ["CRQ_EVIDENCE_SHOTS"], "V2-P3-alerts.png"), full_page=True)
+    open_module(page, "home")
+    expect(page.locator("#dash-recent")).to_contain_text("Attackers have started using")
+
+
+def test_browser_v2_reports_progress_compliance_and_one_page_summary(server, page):
+    """V2-P3: save today's check → progress; habits move the readiness bars (with the honest disclaimer);
+    the 1-page owner summary prints to ONE A4 page."""
+    expect = playwright_api.expect
+    page.goto(server)
+    open_module(page, "reports")
+    expect(page.locator("#progress-rows")).to_contain_text("No saved checks yet")
+    page.locator("#progress-save").click()
+    expect(page.locator("#progress-message")).to_have_text("Today's check is saved.")
+    expect(page.locator("#progress-rows tr")).to_have_count(1)
+    expect(page.locator("#compliance-list > li")).to_have_count(3)
+    expect(page.locator("#compliance-list li[data-key=certin]")).to_contain_text("0% · Early stage")
+    expect(page.locator("#compliance-disclaimer")).to_contain_text("not a certification")
+    open_module(page, "habits")
+    for key in ("report_6h", "logs", "incident_plan"):
+        page.locator(f"#habits-list li[data-key={key}]").get_by_label("Yes").check()
+        expect(page.locator(f"#habits-list li[data-key={key}] input[value=yes]")).to_be_checked()
+    expect(page.locator("#habits-score")).to_have_text("21 / 100")   # all three answers saved
+    open_module(page, "reports")
+    expect(page.locator("#compliance-list li[data-key=certin]")).to_contain_text("50% · Partly ready")
+    page.locator("#progress-save").click()
+    expect(page.locator("#progress-rows tr")).to_have_count(2)
+    if os.getenv("CRQ_EVIDENCE_SHOTS"):
+        page.locator("#compliance-list details").first.locator("summary").click()
+        page.screenshot(path=os.path.join(os.environ["CRQ_EVIDENCE_SHOTS"], "V2-P3-reports-compliance.png"), full_page=True)
+    page.locator("#owner-summary-link").click()
+    page.wait_for_url(server + "/summary")
+    for heading in ("Am I safe?", "Do these first", "Progress over time", "Compliance readiness"):
+        expect(page.locator("h2", has_text=heading)).to_be_visible()
+    expect(page.locator("body")).not_to_contain_text("P95")
+    if os.getenv("CRQ_EVIDENCE_SHOTS"):
+        page.screenshot(path=os.path.join(os.environ["CRQ_EVIDENCE_SHOTS"], "V2-P3-owner-summary.png"), full_page=True)
+    page.emulate_media(media="print")
+    expect(page.locator("#print")).to_be_hidden()
+    pdf = page.pdf(format="A4", print_background=True)
+    assert pdf.startswith(b"%PDF")
+    assert len(re.findall(rb"/Type\s*/Page[^s]", pdf)) == 1   # one page
+    if os.getenv("CRQ_EVIDENCE_SHOTS"):
+        with open(os.path.join(os.environ["CRQ_EVIDENCE_SHOTS"], "V2-P3-owner-summary.pdf"), "wb") as out:
+            out.write(pdf)

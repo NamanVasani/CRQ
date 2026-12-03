@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 import app.api.customer as customer_api
 from app.customer import actions, business, profile
-from tests.fake_request import ANALYST, VIEWER, as_user
+from tests.fake_request import ANALYST, OWNER, VIEWER, as_user
 
 
 def body(response):
@@ -206,3 +206,73 @@ def test_habits_save_changes_score_controls_and_risk(stored_db):
     with pytest.raises(HTTPException):
         customer_api.habits_save(VIEWER, {"answers": {"mfa": False}})
     assert body(customer_api.habits_view(as_user(org_id=2)))["yes"] == 0   # per organisation
+
+
+# ---------- V2-P3: Alerts, Reports & Compliance ----------
+LOG4SHELL = "CVE-2021-44228"
+
+
+def test_alerts_in_plain_words_only_for_this_organisations_software(stored_db):
+    from app.services import alerts
+    alerts.run_kev_alerts({"CVE-2014-0160": "2022-05-04"})   # the first run is a baseline
+    alerts.run_kev_alerts({"CVE-2014-0160": "2022-05-04", LOG4SHELL: "2026-11-29"})
+    plain = body(customer_api.alerts_plain(VIEWER))["alerts"]
+    assert len(plain) == 1
+    alert = plain[0]
+    assert "Apache Log4j 2.14.1" in alert["text"] and "Logistics Customer Portal" in alert["text"]
+    assert alert["what_to_do"].startswith("Update Apache Log4j") and alert["cve_id"] == LOG4SHELL
+    assert LOG4SHELL not in alert["text"] + alert["what_to_do"]   # the ID only in Details
+    assert body(customer_api.alerts_plain(as_user(org_id=2)))["alerts"] == []   # not another org's software
+    assert "Attackers have started using" in body(customer_api.dashboard_summary(VIEWER))["recent"][0]["text"]
+
+
+def test_compliance_readiness_follows_the_habits_and_says_it_is_not_certification(stored_db):
+    data = body(customer_api.reports(VIEWER))
+    names = [f["name"] for f in data["compliance"]["frameworks"]]
+    assert names == ["DPDP Act 2023 (personal data)", "CERT-In guidelines (cyber incidents)", "ISO 27001 basics"]
+    assert all(f["percent"] == 0 and f["words"] == "Early stage" for f in data["compliance"]["frameworks"])
+    assert "not a certification" in data["compliance"]["disclaimer"]
+    customer_api.habits_save(ANALYST, {"answers": {"report_6h": True, "logs": True, "incident_plan": True, "patching": True,
+                                                   "mfa": True}})
+    certin = next(f for f in body(customer_api.reports(VIEWER))["compliance"]["frameworks"] if f["key"] == "certin")
+    assert certin["percent"] == 83 and certin["words"] == "Mostly ready" and certin["missing"] == ["Protect every computer against malware"]
+
+
+def test_compliance_every_item_is_a_real_habit_question():
+    from app.customer import compliance, habits
+    for framework in compliance.FRAMEWORKS:
+        assert {key for key, _ in framework["items"]} <= set(habits.KINDS)
+    full = compliance.readiness(dict.fromkeys(habits.KINDS, True))
+    assert all(f["percent"] == 100 and f["missing"] == [] for f in full["frameworks"])
+
+
+def test_progress_over_time_from_saved_checks(stored_db):
+    assert body(customer_api.reports(VIEWER))["progress"] == []
+    from app.risk.snapshot import save_snapshot
+    with Session(stored_db) as db:
+        save_snapshot(db, 1)
+        db.commit()
+    customer_api.habits_save(ANALYST, {"answers": {"mfa": True}})
+    with Session(stored_db) as db:
+        save_snapshot(db, 1)
+        db.commit()
+    points = body(customer_api.reports(VIEWER))["progress"]
+    assert len(points) >= 2 and points[0]["change"] is None and points[-1]["change"] < 0   # MFA lowered the loss
+
+
+def test_owner_summary_page_is_one_printable_page_in_plain_words(stored_db):
+    customer_api.habits_save(ANALYST, {"answers": {"mfa": True}})
+    response = customer_api.owner_summary(OWNER)
+    html = response.body.decode()
+    assert response.status_code == 200 and "<script>" not in html and "style=" not in html
+    for text in ("Cyber risk summary for the owner", "Expected loss this year ≈ ₹", "Biggest risk", "Do these first",
+                 "Security habits score:</strong> 7 / 100", "Progress over time", "Compliance readiness", "<meter",
+                 "not a certification", "Save as PDF"):
+        assert text in html, text
+    for hidden in ("P95", "P50", "λ", LOG4SHELL):
+        assert hidden not in html, hidden
+    from app.customer import owner_report
+    with Session(stored_db) as db:
+        data = owner_report.owner_data(db, 1)
+    data["company"] = "<b>Evil & Co</b>"
+    assert "&lt;b&gt;Evil &amp; Co&lt;/b&gt;" in owner_report.render(data)   # every value is escaped

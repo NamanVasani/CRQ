@@ -55,5 +55,6 @@ app.include_router(audit.router)
 app.include_router(alerts.router)   # S8-T1
 app.include_router(ai.router)       # S8-T3
 app.include_router(customer.router)  # V2-P1: customer UI v2
+app.include_router(customer.page_router)  # V2-P3: /summary, the 1-page owner summary
 # CSS, JavaScript and Chart.js served by CRQ itself, so the dashboard works offline (S1-T12).
 app.mount("/static", StaticFiles(directory=WEB_DIR / "static"), name="static")

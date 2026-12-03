@@ -27,6 +27,6 @@ def test_public_api_paths():
         "/api/orgs/current/members", "/api/orgs/current/members/{user_id}", "/api/orgs/current/members/{user_id}/2fa", "/api/orgs/switch",
         "/api/planner/options", "/api/planner/plan", "/api/report",
         "/api/risk/controls", "/api/risk/explain", "/api/risk/lambda-rule", "/api/risk/lambda/{asset_id}", "/api/risk/scenarios", "/api/risk/scenarios/{key}",
-        "/api/v2/actions", "/api/v2/actions/done", "/api/v2/business/questions", "/api/v2/business/wizard", "/api/v2/habits", "/api/v2/profile", "/api/v2/summary",
+        "/api/v2/actions", "/api/v2/actions/done", "/api/v2/alerts", "/api/v2/business/questions", "/api/v2/business/wizard", "/api/v2/habits", "/api/v2/profile", "/api/v2/reports", "/api/v2/summary",
         "/health", "/health/feeds", "/health/live", "/health/ready",
     ]
