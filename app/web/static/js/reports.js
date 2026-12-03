@@ -106,5 +106,5 @@
     loadReports();
   });
   for (const name of ['crq:assessment-saved', 'crq:inventory-changed']) document.addEventListener(name, loadReports);
-  window.addEventListener('hashchange', () => { if (location.hash === '#reports') loadReports(); else if (location.hash === '#alerts') loadAlerts(); });
+  window.addEventListener('hashchange', () => { if (['#alerts', '#reports'].includes(location.hash)) { loadAlerts(); loadReports(); } });   // UI-W1: one module
 })();

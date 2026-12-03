@@ -1,4 +1,5 @@
-// Customer UI v2 (V2-P1): the Dashboard "Am I safe?" and My Business (list, simple-questions wizard, upload a list).
+// Customer UI v2 (V2-P1, restyled in UI-W1 to the approved wireframe): the Dashboard and My Business
+// (three tabs: simple questions, add manually, upload a list; then the list with Status, Edit and Delete).
 // Plain JavaScript; every text from the server goes in with textContent (never as HTML).
 'use strict';
 
@@ -28,7 +29,37 @@
   window.crqRupees = rupees;
   const errorsOf = result => (result.errors || []).map(e => (typeof e === 'string' ? e : `${e.row ? `row ${e.row}: ` : ''}${e.message}`));
 
-  // ---------- Dashboard ----------
+  // ---------- Dashboard (UI-W1: the approved wireframe) ----------
+  const greeting = () => {
+    const hour = new Date().getHours();
+    return hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+  };
+  const rangeText = (low, high) => (rupees(low) === rupees(high) ? `about ${rupees(high)}` : `${rupees(low)} – ${rupees(high)}`);
+
+  function drawSystems(data) {
+    const list = q('#dash-systems');
+    list.replaceChildren();
+    const rows = data.systems.filter(item => item.expected_loss > 0).slice(0, 6);
+    if (data.other_risks_total > 0) rows.push({ name: 'Other risks (phishing, ransomware…)', expected_loss: data.other_risks_total });
+    if (!rows.length) {
+      const empty = make('li', 'hint');
+      empty.append('Nothing to show yet → ', Object.assign(make('a', '', 'add your software'), { href: '#business' }), '.');
+      list.append(empty);
+      return;
+    }
+    const most = Math.max(...rows.map(row => row.expected_loss));
+    for (const row of rows) {
+      const item = make('li');
+      const bar = make('div', 'bar');
+      const fill = make('span');
+      fill.style.width = `${Math.max(2, Math.round(100 * row.expected_loss / most))}%`;   // CSSOM, allowed by the strict CSP
+      bar.append(fill);
+      bar.setAttribute('aria-hidden', 'true');
+      item.append(make('span', 'system-name', row.name), bar, make('span', 'amount', `${rupees(row.expected_loss)}/yr`));
+      list.append(item);
+    }
+  }
+
   let summaryRun = 0;   // only the newest answer is drawn (quick changes can answer out of order)
   async function loadSummary() {
     const run = ++summaryRun;
@@ -36,12 +67,19 @@
     try { data = await getJson('/api/v2/summary'); } catch { return; }
     if (run !== summaryRun) return;
     if (!data || !data.level) return;
+    const checked = data.last_checked ? ` · Last checked: ${data.last_checked.slice(0, 10)}` : '';
+    q('#dash-greeting').textContent = `${greeting()}, ${data.company}${checked}`;
     const level = q('#dash-level');
-    level.textContent = `${data.level} risk`;
+    level.textContent = data.level;
     level.dataset.level = data.level;
+    q('#dash-share').textContent = data.share_of_turnover !== null && data.share_of_turnover !== undefined
+      ? `About ${(data.share_of_turnover * 100).toFixed(1)}% of your yearly turnover` : 'Compared with a typical small business';
+    q('#dash-likely').textContent = data.likely_range ? rangeText(data.likely_range.low, data.likely_range.high) : rupees(data.expected_loss);
+    q('#dash-badyear').textContent = data.bad_year ? data.bad_year.words : '';
+    q('#dash-habits').textContent = String(data.habits_score ?? '–');
+    q('#dash-habits-bar').style.width = `${data.habits_score || 0}%`;
     q('#dash-loss').textContent = data.expected_loss_words;
     q('#dash-rule').textContent = data.rule;
-    q('#dash-range').textContent = data.likely_range ? `${data.likely_range.words} · ${data.bad_year.words}` : '';
     const cap = q('#dash-cap');   // RISK-T3: the cap note, or a nudge to add the turnover
     cap.replaceChildren();
     if (data.cap_note) {
@@ -51,14 +89,13 @@
     cap.hidden = !data.cap_note;
     const biggest = q('#dash-biggest');
     biggest.replaceChildren();
+    q('#dash-biggest-name').textContent = data.biggest_risk ? data.biggest_risk.name : 'Nothing yet';
     if (data.biggest_risk) biggest.textContent = data.biggest_risk.text;
-    else biggest.append('Nothing yet → ', Object.assign(make('a', '', 'tell CRQ about your business'), { href: '#business' }), '.');
-    const quick = q('#dash-quick');
-    quick.replaceChildren();
-    if (data.quickest_fix) {
-      quick.append(data.quickest_fix.text);
-      if (q('#mod-actions')) quick.append(' ', Object.assign(make('a', '', 'See the Action Plan →'), { href: '#actions' }));
-    } else quick.textContent = 'No fixes needed right now.';
+    else biggest.append('Tell CRQ about your business → ', Object.assign(make('a', '', 'My Business'), { href: '#business' }), '.');
+    const quick = data.quickest_fix;
+    q('#dash-quick-name').textContent = quick ? quick.task : 'No fixes needed right now';
+    q('#dash-quick').textContent = quick
+      ? `${quick.cost_inr ? rupees(quick.cost_inr) : 'Free'} · ${quick.time} · saves about ${rupees(quick.saved_inr)} a year` : '';
     const recent = q('#dash-recent');
     recent.replaceChildren();
     for (const item of data.recent) {
@@ -66,6 +103,7 @@
       if (item.date) line.append(' ', make('span', 'when', `(${item.date})`));
       recent.append(line);
     }
+    drawSystems(data);
   }
 
   // ---------- My Business: the list ----------
@@ -77,7 +115,23 @@
     return preset ? preset.key : 'custom';
   }
 
+  function statusOf(asset) {
+    if (asset.weaknesses > 0) return ['is-bad', `${asset.weaknesses} weakness${asset.weaknesses === 1 ? '' : 'es'}`];
+    if (!asset.software.length) return ['is-warn', 'Add software'];
+    if (asset.needs_version) return ['is-warn', 'Add version'];
+    return ['is-good', 'Up to date'];
+  }
+
+  function rowButton(label, name, onClick, extra = '') {
+    const button = make('button', `button button-small ${extra}`.trim(), label);
+    button.type = 'button';
+    button.setAttribute('aria-label', `${label} ${name}`);
+    button.addEventListener('click', onClick);
+    return button;
+  }
+
   let businessRun = 0;
+  let inventory = [];
   async function loadBusiness() {
     const run = ++businessRun;
     const rows = q('#biz-rows');
@@ -87,12 +141,14 @@
       [data, sizes] = await Promise.all([getJson('/api/inventory'), getJson('/api/v2/business/questions').then(r => r.sizes).catch(() => sizes)]);
     } catch { return; }
     if (run !== businessRun) return;
+    inventory = data.assets;
+    drawSizes();
     rows.replaceChildren();
-    q('#biz-count').textContent = data.assets.length ? `${data.assets.length} thing(s)` : '';
+    q('#biz-count').textContent = `(${data.assets.length})`;
     if (!data.assets.length) {
       const row = make('tr');
-      const cell = make('td', 'empty', 'Nothing here yet → click "Answer simple questions" below, or upload a list.');
-      cell.colSpan = 4;
+      const cell = make('td', 'empty', 'Nothing here yet → answer the simple questions, add a system by hand, or upload a list.');
+      cell.colSpan = 6;
       row.append(cell);
       rows.append(row);
       return;
@@ -100,26 +156,173 @@
     for (const asset of data.assets) {
       const row = make('tr');
       const software = asset.software.map(s => s.product).join(', ') || '–';
+      const versions = asset.software.map(s => s.version || 'not given').join(', ') || '–';
       const size = sizeOf(asset);
       const sizeCell = make('td');
       if (size === null) sizeCell.append(make('span', 'hint', 'Not sure yet'));
       else if (size === 'custom') sizeCell.append(make('span', 'biz-size', `about ${rupees(asset.loss_likely_inr)}`));
       else sizeCell.append(make('span', 'biz-size', SIZE_WORDS[size]), make('span', 'hint', ` · about ${rupees(asset.loss_likely_inr)}`));
       if (asset.loss_note) sizeCell.append(make('div', 'hint loss-note', asset.loss_note));   // RISK-T2: capped / please check
-      const remove = make('button', 'button button-small', 'Remove');
-      remove.type = 'button';
-      remove.setAttribute('aria-label', `Remove ${asset.name}`);
-      remove.addEventListener('click', async () => {
-        if (!window.confirm(`Remove ${asset.name} from your business list?`)) return;
-        const response = await fetch(`/api/inventory/assets/${encodeURIComponent(asset.id)}`, { method: 'DELETE' });
-        q('#biz-list-message').textContent = response.ok ? `${asset.name} removed.` : 'Could not remove it (your role may only look).';
-        changed();
-      });
+      const [kind, words] = statusOf(asset);
+      const statusCell = make('td');
+      statusCell.append(make('span', `status ${kind}`, words));
       const actions = make('td');
-      actions.append(remove);
-      row.append(make('td', '', asset.name), make('td', '', software), sizeCell, actions);
+      const box = make('div', 'row-actions');
+      box.append(rowButton('Edit', asset.name, () => startEdit(asset)),
+                 rowButton('Delete', asset.name, () => removeAsset(asset), 'button-danger'));
+      actions.append(box);
+      row.append(make('td', 'asset-name', asset.name), make('td', '', software), make('td', '', versions), sizeCell, statusCell, actions);
       rows.append(row);
     }
+  }
+
+  async function removeAsset(asset) {
+    if (!window.confirm(`Delete ${asset.name} from your business list? Its software and risk numbers go too.`)) return;
+    const response = await fetch(`/api/inventory/assets/${encodeURIComponent(asset.id)}`, { method: 'DELETE' });
+    q('#biz-list-message').textContent = response.ok ? `${asset.name} deleted.` : 'Could not delete it (your role may only look).';
+    if (editing && editing.id === asset.id) resetManual();
+    changed();
+  }
+
+  // ---------- My Business: tabs (UI-W1) ----------
+  const TABS = ['quick', 'manual', 'csv'];
+  function pickTab(name, focus) {
+    for (const key of TABS) {
+      const tab = q(`#biz-tab-${key}`);
+      const on = key === name;
+      tab.setAttribute('aria-selected', String(on));
+      tab.tabIndex = on ? 0 : -1;
+      q(`#${tab.getAttribute('aria-controls')}`).hidden = !on;
+      if (on && focus) tab.focus();
+    }
+  }
+
+  // ---------- My Business: add manually / edit (UI-W1) ----------
+  const TIER_BY_SIZE = { large: 'critical', medium: 'high', small: 'medium' };
+  let editing = null;
+  let lossTouched = false;
+
+  function drawSizes() {
+    const holder = q('#biz-manual-sizes');
+    if (!holder) return;
+    const picked = q('#biz-manual input[name="loss"]:checked')?.value || 'medium';
+    holder.replaceChildren();
+    for (const size of sizes) {
+      const label = make('label', 'choice');
+      const input = make('input');
+      Object.assign(input, { type: 'radio', name: 'loss', value: size.key, checked: size.key === picked });
+      label.append(input, make('span', '', `${size.label} (about ${rupees(size.likely_inr)})`));
+      holder.append(label);
+    }
+    if (picked === 'custom') q('#biz-manual').querySelector('input[name="loss"][value="custom"]').checked = true;
+  }
+
+  function parseAmount(text) {
+    const value = Number(String(text || '').replace(/[₹,\s]/g, ''));
+    return Number.isFinite(value) && value > 0 ? value : null;
+  }
+
+  function manualData(form) {
+    const choice = form.querySelector('input[name="loss"]:checked')?.value;
+    let likely = null;
+    let tier = editing ? editing.criticality_tier : 'high';
+    if (choice === 'custom') {
+      likely = parseAmount(form.elements.amount.value);
+      if (likely === null) return { error: 'Type your own amount in ₹ (for example 3,00,000), or pick Small, Medium or Large.' };
+      const large = sizes.find(s => s.key === 'large');
+      const medium = sizes.find(s => s.key === 'medium');
+      if (!editing || lossTouched) tier = large && likely >= large.likely_inr ? 'critical' : medium && likely >= medium.likely_inr ? 'high' : 'medium';
+    } else {
+      const size = sizes.find(s => s.key === choice);
+      if (!size) return { error: 'Choose how much it would cost you.' };
+      likely = size.likely_inr;
+      if (!editing || lossTouched) tier = TIER_BY_SIZE[choice];
+    }
+    const product = form.elements.product.value.trim();
+    const version = form.elements.version.value.trim();
+    const software = editing ? editing.software.map(s => ({ vendor: s.vendor, product: s.product, version: s.version })) : [];
+    if (product) {
+      const first = { vendor: software[0] && software[0].product === product ? software[0].vendor : '', product, version };
+      if (software.length) software[0] = first; else software.push(first);
+    } else if (software.length) software.shift();
+    return {
+      name: form.elements.name.value.trim(), asset_type: form.elements.asset_type.value, criticality_tier: tier,
+      internet_facing: form.elements.internet_facing.checked, owner: editing ? editing.owner : null,
+      loss_low_inr: Math.round(likely * 0.25 * 100) / 100, loss_likely_inr: likely, loss_high_inr: likely * 3, software,
+    };
+  }
+
+  function resetManual() {
+    const form = q('#biz-manual');
+    editing = null;
+    lossTouched = false;
+    form.reset();
+    drawSizes();
+    q('#biz-manual-title').textContent = 'Add manually';
+    q('#biz-manual-save').textContent = 'Save';
+    q('#biz-manual-again').hidden = false;
+    q('#biz-manual-cancel').hidden = true;
+    q('#biz-manual-more').hidden = true;
+  }
+
+  function startEdit(asset) {
+    resetManual();
+    editing = asset;
+    const form = q('#biz-manual');
+    form.elements.name.value = asset.name;
+    const type = [...form.elements.asset_type.options].find(o => o.value === asset.asset_type);
+    if (!type) form.elements.asset_type.append(new Option(asset.asset_type, asset.asset_type));
+    form.elements.asset_type.value = asset.asset_type;
+    form.elements.product.value = asset.software[0]?.product || '';
+    form.elements.version.value = asset.software[0]?.version || '';
+    form.elements.internet_facing.checked = Boolean(asset.internet_facing);
+    const size = sizeOf(asset);
+    if (size && size !== 'custom') form.querySelector(`input[name="loss"][value="${size}"]`).checked = true;
+    else if (size === 'custom') {
+      form.querySelector('input[name="loss"][value="custom"]').checked = true;
+      form.elements.amount.value = plain.format(asset.loss_likely_inr);
+    }
+    q('#biz-manual-title').textContent = `Edit ${asset.name}`;
+    q('#biz-manual-save').textContent = 'Save changes';
+    q('#biz-manual-again').hidden = true;
+    q('#biz-manual-cancel').hidden = false;
+    const more = q('#biz-manual-more');
+    more.hidden = asset.software.length < 2;
+    more.textContent = `${asset.name} has ${asset.software.length} programs. This form changes the first one (${asset.software[0]?.product || ''}); the others are kept.`;
+    q('#biz-manual-result').replaceChildren();
+    pickTab('manual');
+    form.elements.name.focus();
+  }
+
+  async function saveManual(event) {
+    event.preventDefault();
+    const form = event.target;
+    const out = q('#biz-manual-result');
+    out.replaceChildren();
+    const again = event.submitter && event.submitter.value === 'again';
+    if (!form.elements.name.value.trim()) {
+      out.className = 'import-result is-error';
+      out.append(make('p', '', 'Give the system a name (for example "Office website").'));
+      form.elements.name.focus();
+      return;
+    }
+    const body = manualData(form);
+    if (body.error) { out.className = 'import-result is-error'; out.append(make('p', '', body.error)); return; }
+    const url = editing ? `/api/inventory/assets/${encodeURIComponent(editing.id)}` : '/api/inventory/assets';
+    const result = await sendJson(url, editing ? 'PUT' : 'POST', body);
+    if (!result.ok) {
+      out.className = 'import-result is-error';
+      for (const text of errorsOf(result)) out.append(make('p', '', text));
+      return;
+    }
+    const name = body.name;
+    const wasEditing = Boolean(editing);
+    resetManual();
+    out.className = 'import-result is-ok';
+    out.append(make('p', '', wasEditing ? `Saved changes to ${name}.` : `Added ${name}.`));
+    if (!wasEditing && !again) pickTab('quick');
+    if (again) form.elements.name.focus();
+    changed();
   }
 
   // Other cards (and this module's own list and the Dashboard) reload on this event.
@@ -248,7 +451,7 @@
     event.preventDefault();
     const file = q('#biz-upload-file').files[0];
     const out = q('#biz-upload-result');
-    if (!file) return;
+    if (!file) { out.className = 'import-result is-error'; out.textContent = 'Choose a CSV file first (or drag it onto the box).'; return; }
     const response = await fetch(`/api/inventory/import?filename=${encodeURIComponent(file.name)}`, { method: 'POST', body: file });
     let result = {};
     try { result = await response.json(); } catch { result = { ok: false, errors: ['Upload failed.'] }; }
@@ -274,6 +477,29 @@
     q('#biz-next').addEventListener('click', () => show(current + 1));
     q('#biz-wizard').addEventListener('submit', finish);
     q('#biz-upload').addEventListener('submit', upload);
+    for (const key of TABS) q(`#biz-tab-${key}`).addEventListener('click', () => pickTab(key));
+    q('#biz-tab-quick').parentElement.addEventListener('keydown', event => {   // arrow keys move between tabs
+      const index = TABS.findIndex(key => q(`#biz-tab-${key}`).getAttribute('aria-selected') === 'true');
+      if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+        event.preventDefault();
+        pickTab(TABS[(index + (event.key === 'ArrowRight' ? 1 : TABS.length - 1)) % TABS.length], true);
+      }
+    });
+    q('#biz-manual').addEventListener('submit', saveManual);
+    q('#biz-manual').addEventListener('change', event => { if (event.target.name === 'loss') lossTouched = true; });
+    q('#biz-manual').elements.amount.addEventListener('focus', () => { q('#biz-manual').querySelector('input[name="loss"][value="custom"]').checked = true; lossTouched = true; });
+    q('#biz-manual-cancel').addEventListener('click', () => { resetManual(); q('#biz-manual-result').replaceChildren(); });
+    const drop = q('#biz-drop');
+    const file = q('#biz-upload-file');
+    const showName = () => { q('#biz-upload-name').textContent = file.files[0] ? file.files[0].name : 'No file chosen'; };
+    file.addEventListener('change', showName);
+    drop.addEventListener('dragover', event => { event.preventDefault(); drop.classList.add('is-over'); });
+    drop.addEventListener('dragleave', () => drop.classList.remove('is-over'));
+    drop.addEventListener('drop', event => {
+      event.preventDefault();
+      drop.classList.remove('is-over');
+      if (event.dataTransfer.files.length) { file.files = event.dataTransfer.files; showName(); }
+    });
     try { sizes = (await getJson('/api/v2/business/questions')).sizes; } catch { sizes = []; }
     loadSummary();
     loadBusiness();

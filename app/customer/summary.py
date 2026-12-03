@@ -16,7 +16,7 @@ import json
 
 from sqlalchemy import select
 
-from app.customer import actions, profile
+from app.customer import actions, habits, profile
 from app.customer.profile import rupees
 from app.db.models import Assessment, AuditEntry
 from app.services.alerts import org_alerts
@@ -115,5 +115,10 @@ def summary(db, org_id):
             "text": f"{quick['task']}: {quick['time']}, costs {rupees(quick['cost_inr']) if quick['cost_inr'] else 'nothing'}, "
                     f"saves about {rupees(quick['saved_inr'])} a year."},
         "recent": recent_changes(db, org_id),
+        # UI-W1: "Where the risk is" bars, the habits score and when the threat data was last checked
+        "systems": [{"id": a["id"], "name": a["name"], "expected_loss": round(a["ale"], 2)} for a in payload["assets"]],
+        "other_risks_total": other_risk,
+        "habits_score": habits.score(habits.answers_of(db, org_id)),
+        "last_checked": max((f["last_success_at"] for f in payload["feeds"].values() if f["last_success_at"]), default=None),
         "open_tasks": len(plan["tasks"]),
     }
