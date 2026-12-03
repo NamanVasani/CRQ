@@ -20,6 +20,8 @@ from app.auth import accounts, orgs
 playwright_api = pytest.importorskip("playwright.sync_api", reason="Playwright is not installed")
 
 
+# V2-P1: Dashboard and My Business first, then the expert modules.
+MODULES = ("home", "business", "assets", "weaknesses", "money", "protections", "plan", "history", "alerts", "team", "glossary")
 BROWSER_EMAIL, BROWSER_PASSWORD = "browser@example.in", "browser test password"
 
 
@@ -356,12 +358,13 @@ def test_browser_explain_every_number(server, page):
     expect(page.locator("#inventory-rows tr")).to_have_count(11)
     panel = page.locator("#explain-panel")
     seen_total, clicked = 0, 0
-    for module in ("home", "assets", "weaknesses", "money", "protections", "plan", "history", "alerts", "team", "glossary"):
+    for module in MODULES:
         open_module(page, module)
         if module == "money":
             expect(page.locator("#tornado-box")).to_be_visible()
         unexplained = page.evaluate("""() => {
-            const skip = '#explain-panel, .hint, footer, label, input, option, #tornado-note, .findings-hint, #controls, #questionnaire, #import-result, .help-box, .glossary';
+            // V2: the customer modules (.customer) show plain ₹ words on purpose; the maths stays in the expert view.
+            const skip = '#explain-panel, .hint, footer, label, input, option, #tornado-note, .findings-hint, #controls, #questionnaire, #import-result, .help-box, .glossary, .customer';
             const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
             const bad = [];
             let seen = 0;
@@ -574,8 +577,6 @@ def test_browser_explainer_plain_words_with_the_ai_off(server, page):
     expect(panel).to_contain_text("FIRST EPSS")
 
 
-MODULES = ("home", "assets", "weaknesses", "money", "protections", "plan", "history", "alerts", "team", "glossary")
-
 
 def test_browser_modules_each_has_help_and_content(server, page):
     """UX-T1: every module opens from the menu, starts with a "What is this? / What should I do here?" box and
@@ -583,7 +584,7 @@ def test_browser_modules_each_has_help_and_content(server, page):
     expect = playwright_api.expect
     page.set_viewport_size({"width": 1300, "height": 900})
     page.goto(server)
-    expect(page.locator("#mod-home")).to_be_visible()   # no address: Start here
+    expect(page.locator("#mod-home")).to_be_visible()   # no address: the Dashboard
     shots = os.getenv("CRQ_EVIDENCE_SHOTS")
     for module in MODULES:
         open_module(page, module)
@@ -617,11 +618,10 @@ def test_browser_modules_each_has_help_and_content(server, page):
 
 
 def test_browser_getting_started_checklist_ticks_itself(server, page):
-    """UX-T1: the Start here checklist ticks steps from real data (demo assets exist; snapshot and controls don't yet)."""
+    """UX-T1: the Dashboard checklist ticks steps from real data (demo assets exist; snapshot and controls don't yet)."""
     expect = playwright_api.expect
     page.goto(server)
-    expect(page.locator("#home-ale")).to_contain_text("₹")
-    expect(page.locator("#home-top li")).to_have_count(3)
+    expect(page.locator("#dash-loss")).to_contain_text("Expected loss this year ≈ ₹")
     step = lambda key: page.locator(f"#checklist li[data-step='{key}']")
     expect(step("assets")).to_have_attribute("data-done", "true")
     for key in ("controls", "snapshot", "2fa", "alerts"):
@@ -659,3 +659,77 @@ def test_browser_modules_work_on_a_phone_and_by_keyboard(server, page):
     page.keyboard.press("Enter")
     expect(page.locator("#mod-plan")).to_be_visible()
     expect(page.locator("#mod-plan-title")).to_be_focused()   # focus moves to the new module's heading
+
+
+def test_browser_v2_dashboard_says_how_safe_in_plain_words(server, page):
+    """V2-P1: the Dashboard shows a risk level, one ₹ line and three cards; no P50 / P95 / λ."""
+    expect = playwright_api.expect
+    page.goto(server)
+    expect(page.locator("#dash-level")).to_have_attribute("data-level", re.compile("^(Low|Medium|High)$"))
+    expect(page.locator("#dash-loss")).to_contain_text("Expected loss this year ≈ ₹")
+    expect(page.locator("#dash-rule")).to_contain_text("turnover")
+    expect(page.locator("#dash-biggest")).to_contain_text("a year on average")
+    expect(page.locator("#dash-quick")).to_contain_text("saves about ₹")
+    assert page.locator("#dash-recent li").count() >= 1
+    text = page.locator("#mod-home").inner_text()
+    for word in ("P95", "P50", "λ", "CVE"):
+        assert word not in text, word
+    if os.getenv("CRQ_EVIDENCE_SHOTS"):
+        page.screenshot(path=os.path.join(os.environ["CRQ_EVIDENCE_SHOTS"], "V2-P1-dashboard.png"), full_page=True)
+
+
+def test_browser_v2_my_business_wizard_adds_things_with_their_cost(server, page):
+    """V2-P1: the simple-questions wizard creates assets with software and a Small / Medium / Large / own ₹ cost."""
+    expect = playwright_api.expect
+    page.goto(server)
+    open_module(page, "business")
+    expect(page.locator("#biz-rows tr")).to_have_count(11)   # the demo data
+    page.locator("#biz-start").click()
+    expect(page.locator("#biz-step-count")).to_have_text(re.compile(r"Question 1 of \d+"))
+    page.get_by_label("₹1.5 crore to ₹5 crore").check()
+    page.locator("#biz-next").click()
+    page.get_by_label("WordPress", exact=True).check()   # website
+    page.locator("[data-step=website] input[name=loss-website][value=large]").check()
+    page.locator("#biz-next").click()
+    page.get_by_label("TallyPrime", exact=True).check()   # accounting
+    page.locator("[data-step=accounting] input[name=loss-accounting][value=custom]").check()
+    page.locator("[name=amount-accounting]").fill("3,00,000")
+    page.locator("#biz-back").click()
+    expect(page.locator("[data-step=website]")).to_be_visible()   # Back keeps the answers
+    expect(page.get_by_label("WordPress", exact=True)).to_be_checked()
+    page.locator("#biz-next").click()
+    while page.locator("#biz-next").is_visible():
+        page.locator("#biz-next").click()
+    if os.getenv("CRQ_EVIDENCE_SHOTS"):
+        page.screenshot(path=os.path.join(os.environ["CRQ_EVIDENCE_SHOTS"], "V2-P1-wizard-last-step.png"), full_page=True)
+    page.locator("#biz-finish").click()
+    expect(page.locator("#biz-result")).to_contain_text("Added: Company website, Accounts computer")
+    expect(page.locator("#biz-rows tr")).to_have_count(13)
+    website = page.locator("#biz-rows tr", has_text="Company website")
+    expect(website).to_contain_text("WordPress")
+    expect(website).to_contain_text("Large")
+    expect(page.locator("#biz-rows tr", has_text="Accounts computer")).to_contain_text("about ₹3 lakh")
+    open_module(page, "home")
+    expect(page.locator("#dash-rule")).to_contain_text("₹1.5 crore to ₹5 crore")
+    expect(page.locator("#dash-recent")).to_contain_text("My Business questions")
+    if os.getenv("CRQ_EVIDENCE_SHOTS"):
+        open_module(page, "business")
+        page.screenshot(path=os.path.join(os.environ["CRQ_EVIDENCE_SHOTS"], "V2-P1-my-business.png"), full_page=True)
+
+
+def test_browser_v2_my_business_upload_a_list(server, page, tmp_path):
+    """V2-P1: "Upload a list" uses the same CSV import as before; a bad file saves nothing and says why."""
+    expect = playwright_api.expect
+    page.goto(server)
+    open_module(page, "business")
+    good = tmp_path / "list.csv"
+    good.write_text("asset_name,asset_type,criticality,internet_facing,owner,loss_low_inr,loss_likely_inr,loss_high_inr,vendor,product,version\n"
+                    "Shop counter PC,desktop,high,no,,,,,Microsoft,Windows,10\n")
+    page.locator("#biz-upload-file").set_input_files(str(good))
+    page.locator("#biz-upload button[type=submit]").click()
+    expect(page.locator("#biz-upload-result")).to_contain_text("Added 1 thing(s)")
+    expect(page.locator("#biz-rows")).to_contain_text("Shop counter PC")
+    remove = page.locator("#biz-rows tr", has_text="Shop counter PC").get_by_role("button", name="Remove Shop counter PC")
+    remove.click()
+    expect(page.locator("#biz-list-message")).to_contain_text("Shop counter PC removed")
+    expect(page.locator("#biz-rows")).not_to_contain_text("Shop counter PC")

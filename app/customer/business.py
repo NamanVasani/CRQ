@@ -1,0 +1,190 @@
+"""V2-P1: "My Business", a guided wizard in plain questions that fills the inventory by itself.
+
+Each question has a pick-list of products Indian small businesses use (Tally, WordPress, Gmail,
+Microsoft 365, …). A choice other than "no" creates one asset with that software, labelled
+"self-reported" (the owner's own description). CRQ never guesses a version: a product is saved with
+"version unknown" unless the choice names it (S2-T6 rule); the owner can add the version later.
+
+Loss question per asset: "If this stopped or leaked, what would it cost you?"
+  Small  = about ₹1 lakh    (range ₹25,000 to ₹3 lakh)
+  Medium = about ₹5 lakh    (range ₹1.25 lakh to ₹15 lakh)
+  Large  = about ₹25 lakh   (range ₹6.25 lakh to ₹75 lakh)
+  Custom = the owner's own ₹ figure X as the likely cost, range X/4 to 3X (the same shape as the presets)
+  Not sure = no estimate yet (the data-quality list asks for it later).
+CRQ rules of thumb for Indian SMEs (see docs/v2_customer_rules.md): Small ≈ a few days of lost
+sales or a small clean-up; Medium ≈ weeks of disruption, an IT firm's recovery work, unhappy customers;
+Large ≈ a serious data leak or ransomware with long downtime, legal and customer costs.
+
+Saved with the same checks as the inventory screens; all or nothing. An asset name that already
+exists is skipped with a note (answering the wizard twice never makes duplicates).
+"""
+from sqlalchemy import func, select
+
+from app.db.models import Asset
+from app.inventory import editing
+from app.inventory.validation import parse_amount
+
+LOW_SHARE, HIGH_MULTIPLE = 0.25, 3
+PRESETS = {"small": 1_00_000, "medium": 5_00_000, "large": 25_00_000}
+SIZE_WORDS = {"small": "Small", "medium": "Medium", "large": "Large"}
+MAX_CUSTOM = 1_000_00_00_000   # ₹1,000 crore: anything bigger is a typing mistake
+
+# id, question, asset template, choices: (value, label, (vendor, product, version or None) or None for "no")
+QUESTIONS = (
+    {"id": "website", "question": "Do you have a website? What is it built with?",
+     "asset": {"name": "Company website", "asset_type": "website", "criticality_tier": "high", "internet_facing": True},
+     "choices": (("no", "We have no website", None),
+                 ("wordpress", "WordPress", ("WordPress", "WordPress", None)),
+                 ("shopify", "Shopify (online shop)", ("Shopify", "Shopify", "cloud")),
+                 ("wix", "Wix", ("Wix", "Wix", "cloud")),
+                 ("other", "Something else / I don't know", ("", "Website (platform unknown)", None)))},
+    {"id": "accounting", "question": "Which accounting software do you use?",
+     "asset": {"name": "Accounts computer", "asset_type": "desktop", "criticality_tier": "critical", "internet_facing": False},
+     "choices": (("no", "None / we use Excel or a CA does it", None),
+                 ("tallyprime", "TallyPrime", ("Tally Solutions", "TallyPrime", None)),
+                 ("tallyerp9", "Tally.ERP 9 (older Tally)", ("Tally Solutions", "Tally.ERP 9", None)),
+                 ("busy", "Busy", ("Busy Infotech", "Busy", None)),
+                 ("marg", "Marg ERP", ("Marg ERP", "Marg ERP 9+", None)),
+                 ("zoho_books", "Zoho Books (online)", ("Zoho", "Zoho Books", "cloud")),
+                 ("quickbooks", "QuickBooks", ("Intuit", "QuickBooks", None)))},
+    {"id": "email", "question": "Who provides your company email?",
+     "asset": {"name": "Company email", "asset_type": "email", "criticality_tier": "high", "internet_facing": True},
+     "choices": (("no", "We only use personal email IDs", None),
+                 ("gmail", "Gmail / Google Workspace", ("Google", "Workspace", "cloud")),
+                 ("m365", "Microsoft 365 / Outlook", ("Microsoft", "365", "cloud")),
+                 ("zoho_mail", "Zoho Mail", ("Zoho", "Zoho Mail", "cloud")),
+                 ("rediff", "Rediffmail Pro", ("Rediff", "Rediffmail Pro", "cloud")),
+                 ("own_server", "Our own mail server", ("", "Mail server (product unknown)", None)))},
+    {"id": "computers", "question": "Which Windows do staff computers use?",
+     "asset": {"name": "Staff computers", "asset_type": "desktops and laptops", "criticality_tier": "high", "internet_facing": False},
+     "choices": (("no", "We don't use Windows computers", None),
+                 ("win11", "Windows 11", ("Microsoft", "Windows", "11")),
+                 ("win10", "Windows 10", ("Microsoft", "Windows", "10")),
+                 ("win7", "Windows 7 or older", ("Microsoft", "Windows", "7")),
+                 ("unknown", "Windows, but I don't know which", ("Microsoft", "Windows", None)))},
+    {"id": "remote", "question": "Do staff connect to office computers from outside (home, travel)?",
+     "asset": {"name": "Remote access", "asset_type": "remote access", "criticality_tier": "critical", "internet_facing": True},
+     "choices": (("no", "No", None),
+                 ("anydesk", "Yes, with AnyDesk", ("AnyDesk", "AnyDesk", None)),
+                 ("teamviewer", "Yes, with TeamViewer", ("TeamViewer", "TeamViewer", None)),
+                 ("rdp", "Yes, with Windows Remote Desktop", ("Microsoft", "Remote Desktop Services", None)),
+                 ("vpn", "Yes, through a VPN", ("", "VPN (product unknown)", None)))},
+    {"id": "payments", "question": "Do customers pay you online?",
+     "asset": {"name": "Online payments", "asset_type": "payment gateway", "criticality_tier": "critical", "internet_facing": True},
+     "choices": (("no", "No", None),
+                 ("razorpay", "Yes, with Razorpay", ("Razorpay", "Payment Gateway", "cloud")),
+                 ("payu", "Yes, with PayU", ("PayU", "Payment Gateway", "cloud")),
+                 ("cashfree", "Yes, with Cashfree", ("Cashfree", "Payment Gateway", "cloud")),
+                 ("paytm", "Yes, with Paytm for Business", ("Paytm", "Payment Gateway", "cloud")),
+                 ("other", "Yes, with another provider", ("", "Payment gateway (provider unknown)", None)))},
+    {"id": "files", "question": "Where do you keep shared office files?",
+     "asset": {"name": "Shared files", "asset_type": "file storage", "criticality_tier": "high", "internet_facing": True},
+     "choices": (("no", "Only on each person's computer", None),
+                 ("gdrive", "Google Drive", ("Google", "Drive", "cloud")),
+                 ("onedrive", "OneDrive / SharePoint", ("Microsoft", "OneDrive", "cloud")),
+                 ("dropbox", "Dropbox", ("Dropbox", "Dropbox", "cloud")),
+                 ("nas", "A file server or NAS box in the office", ("", "File server / NAS (product unknown)", None)))},
+    {"id": "database", "question": "Do you keep customer or business data in a database server?",
+     "asset": {"name": "Business database", "asset_type": "database", "criticality_tier": "critical", "internet_facing": False},
+     "choices": (("no", "No / I don't think so", None),
+                 ("mysql", "MySQL or MariaDB", ("Oracle", "MySQL", None)),
+                 ("mssql", "Microsoft SQL Server", ("Microsoft", "SQL Server", None)),
+                 ("postgres", "PostgreSQL", ("PostgreSQL", "PostgreSQL", None)),
+                 ("unknown", "Yes, but I don't know which", ("", "Database (product unknown)", None)))},
+)
+BY_ID = {question["id"]: question for question in QUESTIONS}
+LOSS_QUESTION = "If this stopped working or its data leaked, what would it cost you?"
+
+
+def loss_range(likely):
+    return {"loss_low_inr": round(likely * LOW_SHARE, 2), "loss_likely_inr": float(likely),
+            "loss_high_inr": round(likely * HIGH_MULTIPLE, 2)}
+
+
+def size_of(asset):
+    """"small" / "medium" / "large" when the asset's loss matches a preset, "custom", or None (no estimate)."""
+    likely = asset.get("loss_likely_inr")
+    if likely is None:
+        return None
+    for key, value in PRESETS.items():
+        if abs(likely - value) < 1 and loss_range(value)["loss_low_inr"] == asset.get("loss_low_inr"):
+            return key
+    return "custom"
+
+
+def public_questions():
+    from app.customer.profile import rupees
+    return {"questions": [{"id": q["id"], "question": q["question"], "creates": q["asset"]["name"],
+                           "choices": [{"value": value, "label": label} for value, label, _ in q["choices"]]}
+                          for q in QUESTIONS],
+            "loss_question": LOSS_QUESTION,
+            "sizes": [{"key": key, "label": SIZE_WORDS[key], "likely_inr": value,
+                       "words": f"about {rupees(value)} (between {rupees(value * LOW_SHARE)} and {rupees(value * HIGH_MULTIPLE)})"}
+                      for key, value in PRESETS.items()]}
+
+
+def check_loss(loss, errors):
+    """None (not sure) or the ₹ range for a size key / {"custom": amount}."""
+    if loss in (None, "", "unsure"):
+        return None
+    if isinstance(loss, str) and loss in PRESETS:
+        return loss_range(PRESETS[loss])
+    if isinstance(loss, dict) and "custom" in loss:
+        amount = parse_amount("cost", loss["custom"], errors)
+        if amount is None:
+            if not errors:
+                errors.append("type a ₹ amount")
+            return None
+        if not 0 < amount <= MAX_CUSTOM:
+            errors.append("the cost must be more than ₹0 and at most ₹1,000 crore")
+            return None
+        return loss_range(amount)
+    errors.append("choose Small, Medium, Large, your own ₹ amount or Not sure")
+    return None
+
+
+def apply_wizard(db, org_id, data):
+    """{"answers": {question id: choice}, "losses": {question id: size}} → self-reported assets. All or nothing.
+
+    Returns {"ok", "created": [names], "skipped": [names], "errors", "warnings"}."""
+    if not isinstance(data, dict) or not isinstance(data.get("answers", {}), dict) or not isinstance(data.get("losses", {}), dict):
+        return {"ok": False, "created": [], "skipped": [], "errors": ["send {answers: {...}, losses: {...}}"], "warnings": []}
+    answers, losses = data.get("answers") or {}, data.get("losses") or {}
+    errors, warnings, planned, skipped = [], [], [], []
+    for question_id, value in answers.items():
+        question = BY_ID.get(question_id)
+        if question is None:
+            errors.append(f"unknown question {question_id!r}")
+            continue
+        choices = {choice: software for choice, _, software in question["choices"]}
+        if value not in choices:
+            errors.append(f"{question['question']} unknown answer {value!r}")
+            continue
+        software = choices[value]
+        if software is None:
+            continue
+        name = question["asset"]["name"]
+        if db.scalar(select(Asset.id).where(Asset.org_id == org_id, func.lower(Asset.name) == name.lower())):
+            skipped.append(name)
+            continue
+        loss_errors = []
+        loss = check_loss(losses.get(question_id), loss_errors)
+        errors += [f"{name}: {e}" for e in loss_errors]
+        vendor, product, version = software
+        asset = {**question["asset"], **(loss or {}),
+                 "software": [{"vendor": vendor, "product": product, "version": version or ""}]}
+        _, _, problems, notes = editing.check(db, org_id, asset)
+        errors += [f"{name}: {problem}" for problem in problems]
+        warnings += [f"{name}: {note}" for note in notes]
+        planned.append((asset, set() if version else {(vendor.lower(), product.lower())}))
+    if errors:
+        return {"ok": False, "created": [], "skipped": skipped, "errors": errors, "warnings": warnings}
+    created = []
+    for asset, owner_unknown in planned:
+        saved, problems, _ = editing.save_asset(db, org_id, asset, source="self-reported", owner_unknown=owner_unknown)
+        created.append(saved["name"])
+    if skipped:
+        warnings.append("already in your list, so not added again: " + ", ".join(skipped))
+    if not created and not skipped:
+        warnings.append("nothing to add: every answer was \"no\"")
+    return {"ok": True, "created": created, "skipped": skipped, "errors": [], "warnings": warnings}

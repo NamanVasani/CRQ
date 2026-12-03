@@ -362,3 +362,25 @@ button.link.plain-words { background: none; border: 0; padding: 0; color: var(--
 .user-box { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; max-width: 100%; }
 .topbar-status { min-width: 0; max-width: 100%; }
 .last-refresh { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+
+/* ---------- Customer UI v2 (V2-P1): plain answers for owners ---------- */
+.modules-nav .nav-group { margin: 12px 12px 2px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--faint); }
+@media (max-width: 760px) { .modules-nav .nav-group { margin: 0 4px; align-self: center; } }
+.dash-level-card { padding: 20px 24px; }
+.risk-level { margin: 4px 0; font-size: 34px; font-weight: 750; }
+.risk-level[data-level="Low"] { color: var(--good); }
+.risk-level[data-level="Medium"] { color: var(--warn); }
+.risk-level[data-level="High"] { color: var(--bad); }
+.dash-loss { margin: 0 0 6px; font-size: 20px; font-weight: 600; }
+.dash-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 16px; }
+.dash-card { padding: 16px 20px; margin: 0; }
+.dash-card h3 { margin: 0 0 8px; font-size: 15px; color: var(--muted); }
+.dash-recent { margin: 0; padding-left: 18px; }
+.dash-recent .when { color: var(--faint); font-size: 13px; }
+.biz-wizard fieldset { border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; margin: 0 0 12px; }
+.biz-wizard legend { font-weight: 650; padding: 0 4px; }
+.biz-choices { display: grid; gap: 6px; margin: 4px 0; }
+.biz-choices label { display: flex; gap: 8px; align-items: center; }
+.biz-loss { margin-top: 10px; }
+.biz-size { font-weight: 600; }
+.task-done { color: var(--good); font-weight: 600; }
