@@ -26,14 +26,14 @@ def test_scenarios_five_with_labelled_defaults():
 
 
 def test_scenarios_match_a_hand_check():
-    """Expected loss = λ × average incident cost; PERT average = (low + 4 × likely + high) / 6."""
+    """Expected loss = (1 - e^-λ) × average incident cost (RISK-T3: at most once a year); PERT average = (low + 4 × likely + high) / 6."""
     for item in scenario_results(iterations=200_000)["items"]:   # many years: little random wobble
         low, likely, high = SCENARIOS[item["key"]]["loss"]
-        by_hand = SCENARIOS[item["key"]]["lambda"] * (low + 4 * likely + high) / 6
+        by_hand = -math.expm1(-SCENARIOS[item["key"]]["lambda"]) * (low + 4 * likely + high) / 6
         assert math.isclose(item["ale"], by_hand, rel_tol=0.03), (item["key"], item["ale"], by_hand)
     phishing = scenario_results()["items"][0]
-    assert math.isclose(0.6 * (50_000 + 4 * 2_00_000 + 10_00_000) / 6, 185_000)
-    assert 170_000 < phishing["ale"] < 200_000
+    assert math.isclose(-math.expm1(-0.6) * (50_000 + 4 * 2_00_000 + 10_00_000) / 6, 139_116, abs_tol=1)
+    assert 128_000 < phishing["ale"] < 150_000
 
 
 def test_scenarios_are_reproducible():

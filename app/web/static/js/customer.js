@@ -41,6 +41,14 @@
     level.dataset.level = data.level;
     q('#dash-loss').textContent = data.expected_loss_words;
     q('#dash-rule').textContent = data.rule;
+    q('#dash-range').textContent = data.likely_range ? `${data.likely_range.words} · ${data.bad_year.words}` : '';
+    const cap = q('#dash-cap');   // RISK-T3: the cap note, or a nudge to add the turnover
+    cap.replaceChildren();
+    if (data.cap_note) {
+      cap.append(data.cap_note);
+      if (data.set_turnover) cap.append(' ', Object.assign(make('a', '', 'Add your turnover →'), { href: '#business' }));
+    }
+    cap.hidden = !data.cap_note;
     const biggest = q('#dash-biggest');
     biggest.replaceChildren();
     if (data.biggest_risk) biggest.textContent = data.biggest_risk.text;

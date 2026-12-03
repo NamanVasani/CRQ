@@ -117,7 +117,10 @@ For each simulated year:
    customer gave a turnover band (one incident costs at most 50% of turnover, see `docs/v2_customer_rules.md`).
 
 Example: with LEF 4.275, a year with **no** break-in happens in about e^(−4.275) ≈ **1.4%** of years, so P ≈ 98.6%.
-The "other risks" scenarios (phishing, ransomware, …) still use a Poisson count: they are company-wide, not one asset.
+The "other risks" scenarios (phishing, ransomware, …) follow the same rule since RISK-T3 (`scenarios-v2`): at most one
+incident of each kind a year, chance 1 − e^(−λ), each incident cut at the same 50% turnover cap.
+**Company-wide cap (RISK-T3):** when the turnover band is known, each simulated year's TOTAL (every asset + every
+scenario) is cut at **100% of the band's turnover**; the expected loss is the average of those capped years.
 
 The random numbers are **seeded** from the asset and its inputs, so the same inputs always give exactly the same 10,000 years (reproducible results).
 

@@ -17,6 +17,13 @@ RISK-T2: the turnover also keeps loss figures realistic (docs/v2_customer_rules.
                 changed in the database, and the asset shows "capped at X based on your turnover".
 - band unknown: no cap, but an asset whose high loss is above SANITY_HIGH_INR (₹10 crore) is flagged
                 "This looks very large — please check".
+
+RISK-T3: a company-wide cap on top of that:
+- band known:   the TOTAL simulated loss of one year (every asset + every scenario such as phishing or ransomware)
+                is counted as at most COMPANY_CAP_SHARE (100%) of the band's turnover: a business cannot lose more
+                than a whole year's turnover in one year (beyond that it has closed). The expected loss is the
+                average over 10,000 simulated years, so it stays well below the cap; the cap only trims the worst years.
+- band unknown: no cap; the please-check flags stay and the Dashboard asks the owner to add the turnover.
 """
 PREFIX = "profile:"
 
@@ -32,6 +39,7 @@ LOW_SHARE, HIGH_SHARE = 0.01, 0.03
 LOW_INR, HIGH_INR = 5_00_000, 25_00_000
 LEVELS = ("Low", "Medium", "High")
 LOSS_CAP_SHARE = 0.5               # one incident costs at most half a year's turnover (RISK-T2)
+COMPANY_CAP_SHARE = 1.0           # all losses of one simulated year: at most one year's turnover (RISK-T3)
 SANITY_HIGH_INR = 10_00_00_000     # ₹10 crore: without a turnover, a bigger high loss is flagged for a check
 
 
@@ -45,6 +53,24 @@ def org_band(db, org_id):
 def loss_cap(band):
     """The most one incident on one asset may cost (₹) for this turnover band, or None (no band: no cap)."""
     return TURNOVER_BANDS[band][1] * LOSS_CAP_SHARE if band in TURNOVER_BANDS else None
+
+
+def company_cap(band):
+    """The most the whole company may lose in one simulated year (₹) for this band, or None (no band: no cap)."""
+    return TURNOVER_BANDS[band][1] * COMPANY_CAP_SHARE if band in TURNOVER_BANDS else None
+
+
+def company_note(band, capped_share):
+    """Plain words when the company-wide cap trims some simulated years (capped_share = share of years at the cap)."""
+    if band not in TURNOVER_BANDS:
+        return ("CRQ does not know your turnover, so it cannot check these figures against the size of your business. "
+                "Add your turnover in Settings (or My Business) for realistic numbers.")
+    if not capped_share:
+        return None
+    label, turnover = TURNOVER_BANDS[band]
+    return (f"In {capped_share * 100:.1f}% of the simulated years the losses added up to more than your yearly turnover "
+            f"({label}, counted as about {rupees(turnover)}). CRQ counts such a year as losing at most {rupees(company_cap(band))}: "
+            "a business cannot lose more than a year's turnover in one year.")
 
 
 def loss_note(loss_high, band):

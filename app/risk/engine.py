@@ -163,6 +163,27 @@ def quantify_risk(asset, intel, risk_multiplier=1.0, controls=None, loss_cap=Non
     }
 
 
+def cap_years(total, cap):
+    """RISK-T3: cut every simulated year's company total at the company-wide cap (None: unchanged).
+    Returns (capped years, share of years that were cut)."""
+    cap = check_cap(cap)
+    total = np.asarray(total, dtype=float)
+    if cap is None:
+        return total, 0.0
+    return np.minimum(total, cap), float(np.mean(total > cap)) if len(total) else 0.0
+
+
+def company_summary(year_losses, cap):
+    """Everything together for the owner: yearly totals (assets + scenarios) capped at the company cap, summarised.
+
+    likely_low / likely_high = P25 / P75 ("most years land in this range"); bad_year = P95 (1 year in 20 is worse)."""
+    total = np.sum(year_losses, axis=0) if len(year_losses) else np.zeros(ITERATIONS)
+    capped, share = cap_years(total, cap)
+    return {**summarize_losses(capped), "uncapped_ale": round(float(np.mean(total)), 2),
+            "p25": round(float(np.percentile(capped, 25)), 2), "p75": round(float(np.percentile(capped, 75)), 2),
+            "company_cap": check_cap(cap), "capped_share": round(share, 4)}
+
+
 def portfolio_summary(annual_losses):
     """Company-wide results: add every asset's loss inside each simulated year, then summarise.
 

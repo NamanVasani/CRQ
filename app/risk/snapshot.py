@@ -23,7 +23,7 @@ from app.config import ITERATIONS
 from app.db.models import Assessment, Asset, CVEIntel, FeedStatus, Finding, asset_cve_labels
 from app.risk import controls as control_model
 from app.risk import scenarios as scenario_model
-from app.risk.engine import portfolio_summary, simulate_annual_losses, summarize_losses
+from app.risk.engine import company_summary, portfolio_summary, simulate_annual_losses, summarize_losses
 from app.risk.lambda_rule import RULE_VERSION
 from app.risk.settings import read_settings
 
@@ -63,6 +63,11 @@ def inputs_loss_cap(inputs):
     return profile.loss_cap((inputs.get("profile") or {}).get("turnover_band"))
 
 
+def inputs_company_cap(inputs):
+    """RISK-T3: the company-wide cap of a run's inputs (None without a turnover band)."""
+    return profile.company_cap((inputs.get("profile") or {}).get("turnover_band"))
+
+
 def data_dates(db, org_id):
     """How old the data behind a run is: each feed's last success, the newest CVE update and range data."""
     feeds = {row.source: row.last_success_at for row in db.scalars(select(FeedStatus))}
@@ -94,7 +99,7 @@ def simulate(inputs, seed=DEFAULT_SEED, iterations=ITERATIONS):
         info, annual = simulate_annual_losses(engine_asset(item), intel, controls=factors.get("cve"), seed=seed,
                                               iterations=iterations, loss_cap=cap)
         losses[item["id"]], lambdas[item["id"]] = annual, info["lambda"]
-    scenarios = scenario_model.scenario_results(inputs["scenarios"], factors, seed=seed, iterations=iterations, keep_losses=True)
+    scenarios = scenario_model.scenario_results(inputs["scenarios"], factors, seed=seed, iterations=iterations, keep_losses=True, loss_cap=cap)
     return losses, lambdas, scenarios
 
 
@@ -110,10 +115,13 @@ def run(inputs, seed=DEFAULT_SEED, iterations=ITERATIONS):
     cve = portfolio_summary(list(losses.values())) if losses else summarize_losses(np.zeros(iterations))
     cve["ale"] = round(sum(asset["ale"] for asset in assets), 2)
     scenario_losses = [item.pop("losses") for item in scenarios["items"]]
-    everything = summarize_losses(np.sum(list(losses.values()) + scenario_losses, axis=0))
-    return {"assets": assets, "cve": cve, "scenarios": scenarios,
-            "total": {"ale": round(cve["ale"] + scenarios["total"]["ale"], 2), "ale_error": everything["ale_error"],
-                      "p50": everything["p50"], "p95": everything["p95"]}}
+    company_cap = inputs_company_cap(inputs)
+    everything = company_summary(list(losses.values()) + scenario_losses, company_cap)
+    total = {"ale": round(cve["ale"] + scenarios["total"]["ale"], 2) if company_cap is None else everything["ale"],
+             "ale_error": everything["ale_error"], "p50": everything["p50"], "p95": everything["p95"]}
+    if company_cap is not None:   # RISK-T3: the company-wide cap (only in runs with a turnover band)
+        total |= {"company_cap": company_cap, "capped_share": everything["capped_share"], "uncapped_ale": everything["uncapped_ale"]}
+    return {"assets": assets, "cve": cve, "scenarios": scenarios, "total": total}
 
 
 def run_full(inputs, seed=DEFAULT_SEED, iterations=ITERATIONS):
