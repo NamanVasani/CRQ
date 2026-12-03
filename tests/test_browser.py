@@ -20,8 +20,9 @@ from app.auth import accounts, orgs
 playwright_api = pytest.importorskip("playwright.sync_api", reason="Playwright is not installed")
 
 
-# V2: the 7 customer modules first, then the expert modules of the Advanced view, then the expert modules.
-CUSTOMER_MODULES = ("home", "business", "actions", "habits", "alerts", "reports", "settings")
+# V2: the customer modules first, then the expert modules of the Advanced view. UI-W1: six customer modules
+# (the approved wireframe): Alerts and Reports are one module, "Alerts & Reports"; #reports still opens it.
+CUSTOMER_MODULES = ("home", "business", "actions", "habits", "alerts", "settings")
 EXPERT_MODULES = ("assets", "weaknesses", "money", "protections", "plan", "history", "team", "glossary")   # V2-P4: Advanced view
 MODULES = CUSTOMER_MODULES + EXPERT_MODULES
 BROWSER_EMAIL, BROWSER_PASSWORD = "browser@example.in", "browser test password"
@@ -639,7 +640,8 @@ def test_browser_getting_started_checklist_ticks_itself(server, page):
         expect(step(key)).to_have_attribute("data-done", "false")
     expect(page.locator("#checklist-progress")).to_have_text("1 of 5 steps done")
     step("snapshot").get_by_role("link").click()
-    expect(page.locator("#mod-reports")).to_be_visible()
+    expect(page.locator("#mod-alerts")).to_be_visible()   # UI-W1: #reports is part of Alerts & Reports
+    expect(page.locator("#progress-card")).to_be_visible()
     page.locator("#progress-save").click()
     expect(page.locator("#progress-message")).to_have_text("Today's check is saved.")
     open_module(page, "protections")
@@ -736,6 +738,7 @@ def test_browser_v2_my_business_upload_a_list(server, page, tmp_path):
     expect = playwright_api.expect
     page.goto(server)
     open_module(page, "business")
+    page.locator("#biz-tab-csv").click()   # UI-W1: the "Upload a list" tab
     good = tmp_path / "list.csv"
     good.write_text("asset_name,asset_type,criticality,internet_facing,owner,loss_low_inr,loss_likely_inr,loss_high_inr,vendor,product,version\n"
                     "Shop counter PC,desktop,high,no,,,,,Microsoft,Windows,10\n")
@@ -743,9 +746,9 @@ def test_browser_v2_my_business_upload_a_list(server, page, tmp_path):
     page.locator("#biz-upload button[type=submit]").click()
     expect(page.locator("#biz-upload-result")).to_contain_text("Added 1 thing(s)")
     expect(page.locator("#biz-rows")).to_contain_text("Shop counter PC")
-    remove = page.locator("#biz-rows tr", has_text="Shop counter PC").get_by_role("button", name="Remove Shop counter PC")
-    remove.click()
-    expect(page.locator("#biz-list-message")).to_contain_text("Shop counter PC removed")
+    expect(page.locator("#biz-rows tr", has_text="Shop counter PC").locator(".status")).to_have_text("Up to date")
+    page.locator("#biz-rows tr", has_text="Shop counter PC").get_by_role("button", name="Delete Shop counter PC").click()
+    expect(page.locator("#biz-list-message")).to_contain_text("Shop counter PC deleted")
     expect(page.locator("#biz-rows")).not_to_contain_text("Shop counter PC")
 
 
@@ -839,7 +842,7 @@ def test_browser_v2_reports_progress_compliance_and_one_page_summary(server, pag
     the 1-page owner summary prints to ONE A4 page."""
     expect = playwright_api.expect
     page.goto(server)
-    open_module(page, "reports")
+    open_module(page, "alerts")   # UI-W1: Alerts & Reports
     expect(page.locator("#progress-rows")).to_contain_text("No saved checks yet")
     page.locator("#progress-save").click()
     expect(page.locator("#progress-message")).to_have_text("Today's check is saved.")
@@ -852,7 +855,7 @@ def test_browser_v2_reports_progress_compliance_and_one_page_summary(server, pag
         page.locator(f"#habits-list li[data-key={key}]").get_by_label("Yes").check()
         expect(page.locator(f"#habits-list li[data-key={key}] input[value=yes]")).to_be_checked()
     expect(page.locator("#habits-score")).to_have_text("21 / 100")   # all three answers saved
-    open_module(page, "reports")
+    open_module(page, "alerts")
     expect(page.locator("#compliance-list li[data-key=certin]")).to_contain_text("50% · Partly ready")
     page.locator("#progress-save").click()
     expect(page.locator("#progress-rows tr")).to_have_count(2)

@@ -31,9 +31,30 @@
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
+  <div class="layout">
+  <nav class="modules-nav" id="modules-nav" aria-label="Modules">
+    <a class="side-brand" href="#home"><span aria-hidden="true">CRQ<span class="side-dot">.</span></span><span class="visually-hidden">CRQ home: Dashboard</span></a>
+    <ul>
+      <li><a href="#home" data-module-link="home">Dashboard</a></li>
+      <li><a href="#business" data-module-link="business">My Business</a></li>
+      <li><a href="#actions" data-module-link="actions">Action Plan</a></li>
+      <li><a href="#habits" data-module-link="habits">Security Habits</a></li>
+      <li><a href="#alerts" data-module-link="alerts">Alerts &amp; Reports</a></li>
+      <li><a href="#settings" data-module-link="settings">Settings</a></li>
+      <li class="nav-group advanced-only" aria-hidden="true">Advanced view</li>
+      <li class="advanced-only"><a href="#assets" data-module-link="assets"><span class="nav-num" aria-hidden="true">·</span>My assets</a></li>
+      <li class="advanced-only"><a href="#weaknesses" data-module-link="weaknesses"><span class="nav-num" aria-hidden="true">·</span>Weaknesses found</a></li>
+      <li class="advanced-only"><a href="#money" data-module-link="money"><span class="nav-num" aria-hidden="true">·</span>Money at risk</a></li>
+      <li class="advanced-only"><a href="#protections" data-module-link="protections"><span class="nav-num" aria-hidden="true">·</span>My protections</a></li>
+      <li class="advanced-only"><a href="#plan" data-module-link="plan"><span class="nav-num" aria-hidden="true">·</span>Plan &amp; budget</a></li>
+      <li class="advanced-only"><a href="#history" data-module-link="history"><span class="nav-num" aria-hidden="true">·</span>History &amp; reports</a></li>
+      <li class="advanced-only"><a href="#team" data-module-link="team"><span class="nav-num" aria-hidden="true">·</span>Audit log</a></li>
+      <li class="advanced-only"><a href="#glossary" data-module-link="glossary"><span class="nav-num" aria-hidden="true">?</span>Glossary</a></li>
+    </ul>
+  </nav>
+  <div class="main-col">
   <header class="topbar">
     <div class="brand">
-      <span class="logo" aria-hidden="true">CRQ</span>
       <div>
         <p class="eyebrow">Cyber risk quantification</p>
         <h1 id="company">Evergreen Infotech Solutions</h1>
@@ -54,57 +75,66 @@
     </div>
   </header>
 
-  <div class="layout">
-  <nav class="modules-nav" id="modules-nav" aria-label="Modules">
-    <ul>
-      <li><a href="#home" data-module-link="home"><span class="nav-num" aria-hidden="true">1</span>Dashboard</a></li>
-      <li><a href="#business" data-module-link="business"><span class="nav-num" aria-hidden="true">2</span>My Business</a></li>
-      <li><a href="#actions" data-module-link="actions"><span class="nav-num" aria-hidden="true">3</span>Action Plan</a></li>
-      <li><a href="#habits" data-module-link="habits"><span class="nav-num" aria-hidden="true">4</span>Security Habits</a></li>
-      <li><a href="#alerts" data-module-link="alerts"><span class="nav-num" aria-hidden="true">5</span>Alerts</a></li>
-      <li><a href="#reports" data-module-link="reports"><span class="nav-num" aria-hidden="true">6</span>Reports &amp; Compliance</a></li>
-      <li><a href="#settings" data-module-link="settings"><span class="nav-num" aria-hidden="true">7</span>Settings</a></li>
-      <li class="nav-group advanced-only" aria-hidden="true">Advanced view</li>
-      <li class="advanced-only"><a href="#assets" data-module-link="assets"><span class="nav-num" aria-hidden="true">·</span>My assets</a></li>
-      <li class="advanced-only"><a href="#weaknesses" data-module-link="weaknesses"><span class="nav-num" aria-hidden="true">·</span>Weaknesses found</a></li>
-      <li class="advanced-only"><a href="#money" data-module-link="money"><span class="nav-num" aria-hidden="true">·</span>Money at risk</a></li>
-      <li class="advanced-only"><a href="#protections" data-module-link="protections"><span class="nav-num" aria-hidden="true">·</span>My protections</a></li>
-      <li class="advanced-only"><a href="#plan" data-module-link="plan"><span class="nav-num" aria-hidden="true">·</span>Plan &amp; budget</a></li>
-      <li class="advanced-only"><a href="#history" data-module-link="history"><span class="nav-num" aria-hidden="true">·</span>History &amp; reports</a></li>
-      <li class="advanced-only"><a href="#team" data-module-link="team"><span class="nav-num" aria-hidden="true">·</span>Audit log</a></li>
-      <li class="advanced-only"><a href="#glossary" data-module-link="glossary"><span class="nav-num" aria-hidden="true">?</span>Glossary</a></li>
-    </ul>
-  </nav>
   <main class="container" id="main">
     <section class="module customer" id="mod-home" data-module="home" aria-labelledby="mod-home-title" hidden>
-      <h2 class="module-title" id="mod-home-title" tabindex="-1">Am I safe?</h2>
+      <div class="page-head">
+        <div>
+          <h2 class="module-title" id="mod-home-title" tabindex="-1">Dashboard</h2>
+          <p id="dash-greeting" class="page-sub">Hello</p>
+        </div>
+        <a id="dash-add" class="button button-primary" href="#business">+ Add software</a>
+      </div>
       <div class="help-box" role="note">
         <h3>What is this?</h3>
         <p>Your cyber risk in one look: a level (Low, Medium or High), the money you could expect to lose to cyber attacks this year, your biggest risk, the quickest fix and what changed recently.</p>
         <h3>What should I do here?</h3>
         <p>Start with My Business and answer the simple questions about your website, accounts software and email. Then do the quickest fix shown below and follow the Getting started list.</p>
       </div>
-    <section class="card dash-level-card" aria-label="Your risk level">
-      <p class="kpi-label">Your cyber risk level</p>
-      <p id="dash-level" class="risk-level" data-level="">Checking…</p>
-      <p id="dash-loss" class="dash-loss"></p>
-      <p id="dash-range" class="hint"></p>
-      <p id="dash-rule" class="hint"></p>
-      <p id="dash-cap" class="hint dash-cap" hidden></p>
+    <section class="card summary-card" aria-label="Risk summary">
+      <div class="summary-col">
+        <p class="kpi-label">Your risk level</p>
+        <p id="dash-level" class="risk-pill" data-level="">Checking…</p>
+        <p id="dash-share" class="hint"></p>
+      </div>
+      <div class="summary-col">
+        <p class="kpi-label">Likely loss this year</p>
+        <p id="dash-likely" class="big-figure">–</p>
+        <p id="dash-badyear" class="hint"></p>
+      </div>
+      <div class="summary-col">
+        <p class="kpi-label">Security habits score</p>
+        <p class="big-figure"><span id="dash-habits">–</span><span class="out-of"> / 100</span></p>
+        <div class="bar" aria-hidden="true"><span id="dash-habits-bar"></span></div>
+        <a href="#habits" class="small-link">Improve your score</a>
+      </div>
+      <div class="summary-foot">
+        <p id="dash-loss" class="dash-loss"></p>
+        <p id="dash-rule" class="hint"></p>
+        <p id="dash-cap" class="note-box" hidden></p>
+      </div>
     </section>
-    <section class="dash-cards" aria-label="What to look at first">
+    <section class="dash-cards" aria-label="Highlights">
       <article class="card dash-card" id="dash-biggest-card">
         <h3>Biggest risk</h3>
+        <strong id="dash-biggest-name" class="card-title"></strong>
         <p id="dash-biggest">–</p>
+        <a href="#actions" class="small-link">See how to fix</a>
       </article>
       <article class="card dash-card" id="dash-quick-card">
-        <h3>Quickest fix</h3>
+        <h3>Quickest win</h3>
+        <strong id="dash-quick-name" class="card-title"></strong>
         <p id="dash-quick">–</p>
+        <a href="#actions" class="small-link">Open action plan</a>
       </article>
       <article class="card dash-card" id="dash-recent-card">
-        <h3>What changed recently</h3>
+        <h3>What changed</h3>
         <ul id="dash-recent" class="dash-recent"><li>–</li></ul>
+        <a href="#reports" class="small-link">View history</a>
       </article>
+    </section>
+    <section class="card" id="dash-systems-card" aria-labelledby="dash-systems-title">
+      <div class="card-head"><h2 id="dash-systems-title">Where the risk is</h2><p>Average loss a year, per system</p></div>
+      <ul id="dash-systems" class="risk-bars"><li class="hint">Loading…</li></ul>
     </section>
     <section class="card" id="getting-started" aria-label="Getting started">
       <div class="card-head"><h2>Getting started</h2><p id="checklist-progress" role="status">Checking…</p></div>
@@ -112,7 +142,7 @@
         <ol id="checklist" class="checklist">
           <li data-step="assets" class="step"><span class="step-tick" aria-hidden="true"></span><a href="#business">Tell CRQ about your business</a> <span class="step-where hint">in My Business</span> <span class="step-state">To do</span></li>
           <li data-step="controls" class="step"><span class="step-tick" aria-hidden="true"></span><a href="#habits">Answer the security habits questions</a> <span class="step-where hint">in Security Habits</span> <span class="step-state">To do</span></li>
-          <li data-step="snapshot" class="step"><span class="step-tick" aria-hidden="true"></span><a href="#reports">Save today's check</a> <span class="step-where hint">in Reports &amp; Compliance</span> <span class="step-state">To do</span></li>
+          <li data-step="snapshot" class="step"><span class="step-tick" aria-hidden="true"></span><a href="#reports">Save today's check</a> <span class="step-where hint">in Alerts &amp; Reports</span> <span class="step-state">To do</span></li>
           <li data-step="2fa" class="step"><span class="step-tick" aria-hidden="true"></span><a href="#security">Turn on two-factor log-in (2FA)</a> <span class="step-where hint">in Settings</span> <span class="step-state">To do</span></li>
           <li data-step="alerts" class="step"><span class="step-tick" aria-hidden="true"></span><a href="#alert-channels-card">Set up alerts (e-mail or Telegram)</a> <span class="step-where hint">in Settings</span> <span class="step-state">To do</span></li>
         </ol>
@@ -122,24 +152,24 @@
     </section>
 
     <section class="module customer" id="mod-business" data-module="business" aria-labelledby="mod-business-title" hidden>
-      <h2 class="module-title" id="mod-business-title" tabindex="-1">My Business</h2>
+      <div class="page-head">
+        <div>
+          <h2 class="module-title" id="mod-business-title" tabindex="-1">My Business</h2>
+          <p class="page-sub">Tell CRQ what software you use. Choose the way that suits you.</p>
+        </div>
+      </div>
       <div class="help-box" role="note">
         <h3>What is this?</h3>
         <p>The things in your business that attackers could hit: your website, accounts computer, email, payments and so on. CRQ works out your risk from this list, so the more complete it is, the better the answer.</p>
         <h3>What should I do here?</h3>
-        <p>Click "Answer simple questions" and pick what you use. For each thing, choose how much it would cost you if it stopped or leaked. Already have a list in Excel? Use "Upload a list" instead.</p>
+        <p>Pick the way that suits you: "Answer simple questions", "Add manually" or "Upload a list". For each thing, choose how much it would cost you if it stopped or leaked. Already have a list in Excel? Use "Upload a list" instead.</p>
       </div>
-    <section class="card" id="biz-list-card" aria-label="Your business">
-      <div class="card-head"><h2>Your business</h2><p id="biz-count"></p></div>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>What</th><th>Software</th><th>If it stopped or leaked</th><th></th></tr></thead>
-          <tbody id="biz-rows"><tr><td colspan="4">Loading…</td></tr></tbody>
-        </table>
-      </div>
-      <div id="biz-list-message" class="import-result" role="status" aria-live="polite"></div>
-    </section>
-    <section class="card" id="biz-wizard-card" aria-label="Simple questions">
+    <div class="tabs" role="tablist" aria-label="How to add">
+      <button type="button" role="tab" id="biz-tab-quick" aria-controls="biz-wizard-card" aria-selected="true">Answer simple questions</button>
+      <button type="button" role="tab" id="biz-tab-manual" aria-controls="biz-manual-card" aria-selected="false" tabindex="-1">Add manually</button>
+      <button type="button" role="tab" id="biz-tab-csv" aria-controls="biz-upload-card" aria-selected="false" tabindex="-1">Upload a list</button>
+    </div>
+    <section class="card biz-panel" id="biz-wizard-card" role="tabpanel" aria-labelledby="biz-tab-quick">
       <div class="card-head"><h2>Tell CRQ about your business</h2><p>About 2 minutes, no technical words</p></div>
       <div class="card-body">
         <button type="button" id="biz-start" class="button button-primary">Answer simple questions</button>
@@ -155,16 +185,71 @@
         <div id="biz-result" class="import-result" role="status" aria-live="polite"></div>
       </div>
     </section>
-    <section class="card" id="biz-upload-card" aria-label="Upload a list">
-      <div class="card-head"><h2>Upload a list</h2><p>For a long list, from Excel or Google Sheets</p></div>
+    <section class="card biz-panel" id="biz-manual-card" role="tabpanel" aria-labelledby="biz-tab-manual" hidden>
+      <div class="card-head"><h2 id="biz-manual-title">Add manually</h2><p>One system and the main software on it</p></div>
+      <form id="biz-manual" class="card-body manual-form" novalidate>
+        <div class="form-grid">
+          <label>System name <input name="name" required maxlength="200" placeholder="e.g. Office website" autocomplete="off"></label>
+          <label>Type
+            <select name="asset_type">
+              <option value="Website / web app">Website / web app</option>
+              <option value="Server">Server</option>
+              <option value="Office PC / laptops">Office PC / laptops</option>
+              <option value="Cloud service">Cloud service</option>
+              <option value="Email">Email</option>
+              <option value="Other">Other</option>
+            </select>
+          </label>
+          <label>Software <input name="product" maxlength="200" placeholder="e.g. WordPress" autocomplete="off"></label>
+          <label>Version (optional) <input name="version" maxlength="100" placeholder="e.g. 6.4.2 (leave blank if unsure)" autocomplete="off"></label>
+        </div>
+        <fieldset class="loss-choice">
+          <legend>If this stopped or leaked, what would it cost you?</legend>
+          <div id="biz-manual-sizes" class="choice-row"></div>
+          <label class="choice"><input type="radio" name="loss" value="custom"> <span>I know: ₹</span>
+            <input name="amount" inputmode="numeric" placeholder="e.g. 3,00,000" aria-label="Your own amount in ₹"></label>
+          <p id="biz-manual-sizes-rule" class="hint">Sizes are based on your turnover band. You can change it any time in Settings.</p>
+        </fieldset>
+        <label class="check"><input type="checkbox" name="internet_facing"> Reachable from the internet</label>
+        <p id="biz-manual-more" class="hint" hidden></p>
+        <div class="form-actions">
+          <button type="submit" class="button button-primary" value="save" id="biz-manual-save">Save</button>
+          <button type="submit" class="button" value="again" id="biz-manual-again">Save &amp; add another</button>
+          <button type="button" class="button" id="biz-manual-cancel" hidden>Cancel</button>
+        </div>
+        <div id="biz-manual-result" class="import-result" role="status" aria-live="polite"></div>
+      </form>
+    </section>
+    <section class="card biz-panel" id="biz-upload-card" role="tabpanel" aria-labelledby="biz-tab-csv" hidden>
+      <div class="card-head"><h2>Upload a list (Excel / CSV)</h2><p>For a long list, from Excel or Google Sheets</p></div>
       <div class="card-body">
-        <p class="hint">1. <a href="/api/inventory/template.csv" download>Download the template</a> · 2. Fill in one row per thing and program · 3. Save it as CSV and upload it here. If any row has a mistake, nothing is saved and CRQ tells you which row.</p>
-        <form id="biz-upload" class="import-form">
-          <input id="biz-upload-file" type="file" accept=".csv,text/csv" required aria-label="List to upload (CSV file)">
-          <button type="submit" class="button">Upload</button>
+        <ol class="steps-list">
+          <li><a href="/api/inventory/template.csv" download>Download the template</a></li>
+          <li>Fill one row per software (Excel or Google Sheets)</li>
+          <li>Save as CSV and drop it below</li>
+        </ol>
+        <form id="biz-upload" class="upload-form">
+          <div id="biz-drop" class="drop-zone">
+            <p>Drag your file here or</p>
+            <label class="button" for="biz-upload-file">choose a file</label>
+            <input id="biz-upload-file" class="visually-hidden" type="file" accept=".csv,text/csv">
+            <p id="biz-upload-name" class="hint" aria-live="polite">No file chosen</p>
+          </div>
+          <button type="submit" class="button button-primary">Upload</button>
         </form>
+        <p class="hint">We check every row first. If something is wrong, we show the row and save nothing.</p>
         <div id="biz-upload-result" class="import-result" role="status" aria-live="polite"></div>
       </div>
+    </section>
+    <section class="card" id="biz-list-card" aria-labelledby="biz-list-title">
+      <div class="card-head"><h2 id="biz-list-title">Everything you added <span id="biz-count"></span></h2><a href="/api/export/inventory.csv" download class="small-link">Download as CSV</a></div>
+      <div class="table-wrap">
+        <table class="biz-table">
+          <thead><tr><th>System</th><th>Software</th><th>Version</th><th>Loss if hit</th><th>Status</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
+          <tbody id="biz-rows"><tr><td colspan="6">Loading…</td></tr></tbody>
+        </table>
+      </div>
+      <div id="biz-list-message" class="import-result" role="status" aria-live="polite"></div>
     </section>
     </section>
 
@@ -661,7 +746,7 @@
         <ul id="compare-notes" class="hint"></ul>
       </div>
     </section>
-    <section class="card" id="reports" aria-label="Report and downloads">
+    <section class="card" id="expert-reports" aria-label="Report and downloads">
       <div class="card-head"><h2>Printable report and downloads</h2><p>Share your numbers</p></div>
       <div class="card-body">
         <p class="hint">The report has the summary, top risks, fix plan, what was not assessed and every assumption. Use your browser's Print button to save it as a PDF.</p>
@@ -677,12 +762,15 @@
     </section>
 
     <section class="module customer" id="mod-alerts" data-module="alerts" aria-labelledby="mod-alerts-title" hidden>
-      <h2 class="module-title" id="mod-alerts-title" tabindex="-1">Alerts</h2>
+      <div class="page-head"><div>
+        <h2 class="module-title" id="mod-alerts-title" tabindex="-1">Alerts &amp; Reports</h2>
+        <p class="page-sub">New attacks on your software, reports to share, and your progress.</p>
+      </div></div>
       <div class="help-box" role="note">
         <h3>What is this?</h3>
-        <p>CRQ checks every day whether attackers have started using a weakness in the software YOU use. If they have, you get one alert here, in plain words, with what to do.</p>
+        <p>CRQ checks every day whether attackers have started using a weakness in the software YOU use. If they have, you get one alert here, in plain words, with what to do. Below: reports to print or share, your progress over time, and how ready you are for India's data protection law (DPDP Act 2023), CERT-In's rules and ISO 27001.</p>
         <h3>What should I do here?</h3>
-        <p>In Settings, choose where alerts should reach you (your e-mail or Telegram) and send a test message. When an alert comes, do what it says the same day.</p>
+        <p>When an alert comes, do what it says the same day (in Settings, choose where alerts reach you). Save today's check once a month to see your progress, and download a report when your bank, insurer or IT person asks.</p>
       </div>
     <section class="card" id="plain-alerts" aria-label="Your alerts">
       <div class="card-head"><h2>Your alerts</h2><p id="plain-alert-count"></p></div>
@@ -704,16 +792,7 @@
       <div class="card-head"><h2>Live events</h2><p id="alert-count"></p></div>
       <div id="alerts" class="alerts" aria-live="polite"></div>
     </aside>
-    </section>
-
-    <section class="module customer" id="mod-reports" data-module="reports" aria-labelledby="mod-reports-title" hidden>
-      <h2 class="module-title" id="mod-reports-title" tabindex="-1">Reports &amp; Compliance</h2>
-      <div class="help-box" role="note">
-        <h3>What is this?</h3>
-        <p>A 1-page summary to print or share, your progress over time, and how ready you are for India's data protection law (DPDP Act 2023), CERT-In's rules and the ISO 27001 standard, based on your Security Habits answers.</p>
-        <h3>What should I do here?</h3>
-        <p>Save today's check once a month to see your progress. Open the 1-page summary and use "Print / Save as PDF" to share it. To raise a readiness bar, answer "yes" to more Security Habits (by really doing them).</p>
-      </div>
+    <div id="reports" class="module-part" tabindex="-1">
     <section class="card" id="owner-summary-card" aria-label="1-page summary">
       <div class="card-head"><h2>1-page summary for the owner</h2><p>Print it or save it as a PDF</p></div>
       <div class="card-body">
@@ -736,6 +815,7 @@
       <ul id="compliance-list" class="compliance-list"></ul>
       <p id="compliance-disclaimer" class="hint findings-hint"></p>
     </section>
+    </div>
     </section>
 
     <section class="module advanced-only" id="mod-team" data-module="team" aria-labelledby="mod-team-title" hidden>
@@ -812,6 +892,7 @@
       <span class="advanced-only">In the Advanced view, click any underlined ₹ figure to see how it is calculated. Data status: <a href="/health/feeds">/health/feeds</a></span>
     </footer>
   </main>
+  </div>
   </div>
 </body>
 </html>

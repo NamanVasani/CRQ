@@ -4,7 +4,7 @@ Uses the same checks as the CSV import (app.inventory.validation), so both alway
 """
 from sqlalchemy import func, select
 
-from app.db.models import Asset, software_view
+from app.db.models import Asset, asset_cves, software_view
 from app.inventory.store import get_or_create_software, new_asset_id, tag_links
 from app.inventory.validation import software_key, validate_asset, validate_software
 
@@ -31,7 +31,11 @@ def list_inventory(db, org_id):
     from app.customer import profile   # here: app.customer imports this module
     band = profile.org_band(db, org_id)
     query = select(Asset).where(Asset.org_id == org_id).order_by(func.lower(Asset.name))
-    return [asset_details(asset) | {"loss_note": profile.loss_note(asset.loss_high_inr, band)} for asset in db.scalars(query)]
+    # UI-W1: the My Business status badge: weaknesses counted on the asset, and whether a version is missing
+    return [asset_details(asset) | {"loss_note": profile.loss_note(asset.loss_high_inr, band),
+                                    "weaknesses": len(asset_cves(asset)),
+                                    "needs_version": any(not software.version for software in asset.software)}
+            for asset in db.scalars(query)]
 
 
 def check(db, org_id, data, asset_id=None):
