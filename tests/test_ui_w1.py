@@ -7,7 +7,7 @@ import re
 
 import pytest
 
-from tests.test_browser import open_module, page, playwright_api, server  # noqa: F401 (fixtures)
+from tests.test_browser import MODULES, open_module, page, playwright_api, server  # noqa: F401 (fixtures)
 
 expect = playwright_api.expect
 SIX = ["Dashboard", "My Business", "Action Plan", "Security Habits", "Alerts & Reports", "Settings"]
@@ -179,3 +179,13 @@ def test_ui_w1_phone_width_and_touch_targets(server, page):
     for tab in page.get_by_role("tab").all():
         assert tab.bounding_box()["height"] >= 44
     shot(page, "phone-business", full=False)
+
+
+def test_ui_w1_no_sideways_scroll_even_narrower_than_a_phone(server, page):
+    """UI-W1 fix: at 330 px (narrower than the 390 px phone test, so wider Linux fonts on CI still fit) no module,
+    expert ones included, pushes the page sideways: toolbars and buttons wrap."""
+    page.set_viewport_size({"width": 330, "height": 800})
+    page.goto(server)
+    for module in MODULES:
+        open_module(page, module)
+        assert page.evaluate("document.documentElement.scrollWidth") <= 330, module
