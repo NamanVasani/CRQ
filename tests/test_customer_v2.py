@@ -1,0 +1,135 @@
+"""Customer UI v2 (V2-P1 onwards): plain answers built on the existing engines, per organisation."""
+import json
+import time
+
+import pytest
+from fastapi import HTTPException
+from sqlalchemy.orm import Session
+
+import app.api.customer as customer_api
+from app.customer import actions, business, profile
+from tests.fake_request import ANALYST, VIEWER, as_user
+
+
+def body(response):
+    return response if isinstance(response, dict) else json.loads(response.body)
+
+
+# ---------- V2-P1: risk level ----------
+@pytest.mark.parametrize("loss, level", [(0, "Low"), (4_99_999, "Low"), (5_00_000, "Medium"), (24_99_999, "Medium"),
+                                         (25_00_000, "High"), (9e9, "High")])
+def test_risk_level_without_turnover_uses_rupee_bands(loss, level):
+    result = profile.risk_level(loss)
+    assert result["level"] == level and "turnover" in result["rule"]
+
+
+@pytest.mark.parametrize("loss, level", [(2_99_999, "Low"), (3_00_000, "Medium"), (8_99_999, "Medium"), (9_00_000, "High")])
+def test_risk_level_with_turnover_uses_share_of_turnover(loss, level):
+    result = profile.risk_level(loss, "1_5cr_5cr")   # counted as ₹3 crore: 1% = ₹3 lakh, 3% = ₹9 lakh
+    assert result["level"] == level and result["turnover_band"] == "1_5cr_5cr"
+
+
+def test_short_rupees_reads_like_an_owner_would_say_it():
+    assert profile.rupees(75_000) == "₹75,000"
+    assert profile.rupees(4_20_000) == "₹4.2 lakh"
+    assert profile.rupees(5_00_000) == "₹5 lakh"
+    assert profile.rupees(1_30_00_000) == "₹1.3 crore"
+
+
+# ---------- V2-P1: dashboard summary ----------
+def test_summary_has_level_one_rupee_line_and_three_cards(stored_db):
+    data = body(customer_api.dashboard_summary(VIEWER))
+    assert data["level"] in ("Low", "Medium", "High") and data["rule"]
+    assert data["expected_loss_words"].startswith("Expected loss this year ≈ ₹")
+    assert data["expected_loss"] == pytest.approx(data["parts"]["software_weaknesses"] + data["parts"]["other_risks"], abs=0.01)
+    assert data["biggest_risk"]["text"] and data["quickest_fix"]["saved_inr"] > 0
+    assert data["recent"] and all(item["text"] for item in data["recent"])
+    for hidden in ("p50", "p95", "lambda", "aggregate_p95"):
+        assert hidden not in json.dumps(data)   # the customer view hides the maths
+
+
+def test_summary_level_follows_the_turnover_band(stored_db):
+    with pytest.raises(HTTPException):
+        customer_api.set_profile(VIEWER, {"turnover_band": "5cr_50cr"})
+    assert body(customer_api.set_profile(ANALYST, {"turnover_band": "nonsense"}))["ok"] is False
+    saved = body(customer_api.set_profile(ANALYST, {"turnover_band": "over_50cr"}))
+    assert saved["turnover_band"] == "over_50cr" and len(saved["bands"]) == 5
+    data = body(customer_api.dashboard_summary(VIEWER))
+    assert data["turnover_band"] == "over_50cr" and "turnover" in data["rule"]
+    assert body(customer_api.get_profile(VIEWER))["turnover_band"] == "over_50cr"
+    other = body(customer_api.get_profile(as_user(org_id=2)))
+    assert other["turnover_band"] is None   # another organisation is not affected
+
+
+def test_summary_of_an_empty_organisation_says_what_to_do(stored_db):
+    data = body(customer_api.dashboard_summary(as_user(org_id=2)))
+    assert data["has_assets"] is False and data["parts"]["software_weaknesses"] == 0   # other risks (phishing…) still count
+    assert data["recent"][0]["kind"] == "none"
+
+
+# ---------- V2-P1: My Business wizard ----------
+def test_wizard_questions_have_pick_lists_and_loss_sizes():
+    data = business.public_questions()
+    ids = [q["id"] for q in data["questions"]]
+    assert {"website", "accounting", "email"} <= set(ids)
+    labels = " ".join(c["label"] for q in data["questions"] for c in q["choices"])
+    for name in ("Tally", "WordPress", "Gmail", "Microsoft 365"):
+        assert name in labels
+    assert [s["key"] for s in data["sizes"]] == ["small", "medium", "large"]
+    assert "what would it cost you" in data["loss_question"]
+
+
+def test_wizard_creates_assets_with_software_and_loss(stored_db):
+    owner2 = as_user(org_id=2)
+    answers = {"website": "wordpress", "accounting": "tallyprime", "email": "m365", "remote": "no"}
+    losses = {"website": "medium", "accounting": "large", "email": {"custom": "2,00,000"}}
+    result = body(customer_api.business_wizard(owner2, {"answers": answers, "losses": losses}))
+    assert result["ok"] and sorted(result["created"]) == ["Accounts computer", "Company email", "Company website"]
+    from app.inventory.editing import list_inventory
+    with Session(stored_db) as db:
+        assets = {a["name"]: a for a in list_inventory(db, 2)}
+    assert assets["Company website"]["source"] == "self-reported"
+    assert assets["Company website"]["software"][0]["product"] == "WordPress"
+    assert assets["Company website"]["software"][0]["version"] is None   # CRQ never guesses a version
+    assert (assets["Company website"]["loss_low_inr"], assets["Company website"]["loss_likely_inr"],
+            assets["Company website"]["loss_high_inr"]) == (125_000, 500_000, 1_500_000)
+    assert business.size_of(assets["Accounts computer"]) == "large"
+    assert assets["Company email"]["loss_likely_inr"] == 200_000 and business.size_of(assets["Company email"]) == "custom"
+    again = body(customer_api.business_wizard(owner2, {"answers": answers, "losses": losses}))
+    assert again["ok"] and again["created"] == [] and len(again["skipped"]) == 3   # never duplicates
+
+
+def test_wizard_refuses_bad_answers_and_saves_nothing(stored_db):
+    owner2 = as_user(org_id=2)
+    bad = body(customer_api.business_wizard(owner2, {"answers": {"website": "wordpress", "email": "carrier pigeon"},
+                                                     "losses": {"website": {"custom": "lots"}}}))
+    assert bad["ok"] is False and len(bad["errors"]) == 2
+    with Session(stored_db) as db:
+        from app.inventory.editing import list_inventory
+        assert list_inventory(db, 2) == []
+    with pytest.raises(HTTPException):
+        customer_api.business_wizard(as_user(org_id=2, role="viewer"), {"answers": {"website": "wix"}})
+
+
+def test_wizard_not_sure_leaves_the_loss_empty(stored_db):
+    result = body(customer_api.business_wizard(as_user(org_id=2), {"answers": {"files": "gdrive"}, "losses": {"files": "unsure"}}))
+    assert result["ok"]
+    with Session(stored_db) as db:
+        from app.inventory.editing import list_inventory
+        asset = list_inventory(db, 2)[0]
+    assert asset["loss_likely_inr"] is None and business.size_of(asset) is None
+
+
+# ---------- V2-P1: actions behind "quickest fix" ----------
+def test_action_tasks_come_from_findings_and_protections(stored_db):
+    with Session(stored_db) as db:
+        plan = actions.action_plan(db, 1)
+    kinds = {task["kind"] for task in plan["tasks"]}
+    assert kinds == {"update", "habit"}
+    update = next(t for t in plan["tasks"] if t["kind"] == "update")
+    assert update["task"].startswith("Update ") and update["cves"] and update["time"]
+    assert plan["tasks"] == sorted(plan["tasks"], key=lambda t: (-t["saved_inr"], t["cost_inr"], t["task"]))
+    start = time.perf_counter()
+    with Session(stored_db) as db:
+        assert actions.action_plan(db, 1) == plan   # same inputs, same answer (and cached)
+    assert time.perf_counter() - start < 5

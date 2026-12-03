@@ -1,21 +1,11 @@
 // Modules (UX-T1): the dashboard is split into modules (Start here, My assets, Weaknesses found, …), one shown at a time.
 // The address keeps the module (#assets), so refresh and the Back button work. An address that names a card or a
 // glossary word (#security, #term-cve) opens the module that holds it and scrolls to it.
-// Also fills the Start here page: the ₹ summary, the top 3 risks and the Getting started checklist, which ticks
-// itself from real data. Plain JavaScript; server text goes in with textContent (never as HTML).
+// Also ticks the Dashboard's Getting started checklist from real data (V2-P1: the Dashboard itself is customer.js). Plain JavaScript; server text goes in with textContent (never as HTML).
 'use strict';
 
 (() => {
   const q = selector => document.querySelector(selector);
-  const make = (tag, className, text) => {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
-    return node;
-  };
-  const money = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 });
-  const inr = (value, error) => (window.crqInrWithError ? window.crqInrWithError(value, error) : money.format(value));
-  const explain = (node, key) => (window.crqExplain ? window.crqExplain(node, key) : node);
 
   // ---------- which module is shown ----------
   function route(moveFocus) {
@@ -40,29 +30,6 @@
       if (moveFocus) module.querySelector('.module-title').focus({ preventScroll: true });
     }
     if (module.dataset.module === 'home') refreshChecklist();
-  }
-
-  // ---------- Start here: ₹ summary and top 3 risks ----------
-  function renderHome(data) {
-    q('#home-ale').textContent = inr(data.aggregate_ale || 0, data.aggregate_ale_error);
-    q('#home-p95').textContent = money.format(data.aggregate_p95 || 0);
-    const list = q('#home-top');
-    list.replaceChildren();
-    const top = (data.assets || []).filter(asset => asset.ale > 0).slice(0, 3);
-    if (!top.length) {
-      const item = make('li', 'empty');
-      item.append(document.createTextNode('No risks to show yet → '), Object.assign(make('a', '', 'add your assets and software'), { href: '#assets' }),
-                  document.createTextNode(' first.'));
-      list.append(item);
-    }
-    for (const asset of top) {
-      const item = make('li');
-      const weak = asset.cves.length ? `${asset.cves.length} known weakness(es)` : 'no known weaknesses listed';
-      item.append(make('strong', '', asset.name), document.createTextNode(' · '),
-                  explain(make('span', 'home-top-ale', `${inr(asset.ale, asset.ale_error)} per year`), `asset|${asset.id}|ale`),
-                  make('span', 'hint', ` · ${weak}`));
-      list.append(item);
-    }
   }
 
   // ---------- Getting started checklist: each step ticks itself from real data ----------
@@ -95,7 +62,6 @@
   }
 
   document.addEventListener('crq:dashboard', event => {
-    renderHome(event.detail);
     state.assets = (event.detail.assets || []).length > 0;
     tick('assets', state.assets);
     showProgress();

@@ -1,0 +1,98 @@
+"""V2-P1: the Dashboard, "Am I safe?", in plain words.
+
+- risk level Low / Medium / High (rule in app.customer.profile, always shown with it);
+- one ₹ line: expected loss this year = software-weakness risk + the other risks (phishing, ransomware, …),
+  the same two numbers the expert view shows (dashboard total + scenarios total);
+- three cards: the biggest risk, the quickest fix (from the Action Plan) and what changed recently
+  (newest attack alert, the last two saved checks compared, the newest change to the business list).
+P50 / P95 / λ are not shown here; they stay in the Advanced view.
+"""
+import json
+
+from sqlalchemy import select
+
+from app.customer import actions, profile
+from app.customer.profile import rupees
+from app.db.models import Assessment, AuditEntry
+from app.risk.settings import read_settings
+from app.services.alerts import org_alerts
+from app.services.assessment import dashboard_payload
+
+CHANGE_WORDS = {
+    "asset.add": "You added {target} to your business list",
+    "asset.edit": "You changed {target}",
+    "asset.delete": "You removed {target}",
+    "inventory.import": "You uploaded a list ({target})",
+    "inventory.questionnaire": "You added {target} with the simple questions",
+    "business.wizard": "You added {target} with the My Business questions",
+    "software.add": "You added software ({target})",
+    "software.edit": "You changed software ({target})",
+    "software.delete": "You removed software ({target})",
+    "controls.change": "Your security habits changed",
+    "habits.change": "Your security habits changed",
+    "action.done": "You marked a task done: {target}",
+}
+
+
+def biggest_risk(payload):
+    candidates = [(a["ale"], a["name"], "asset") for a in payload["assets"]]
+    candidates += [(s["ale"], s["name"], "scenario") for s in payload["scenarios"]["items"]]
+    candidates = [c for c in candidates if c[0] > 0]
+    if not candidates:
+        return None
+    ale, name, kind = max(candidates)
+    text = (f"Attacks on {name}" if kind == "asset" else name)
+    return {"name": name, "kind": kind, "expected_loss": round(ale, 2),
+            "text": f"{text}: about {rupees(ale)} a year on average."}
+
+
+def recent_changes(db, org_id):
+    items = []
+    alerts = org_alerts(org_id, 1)
+    if alerts:
+        alert = alerts[0]
+        where = ", ".join(sorted({s for a in alert["assets"] for s in (a.get("software") or [a["name"]])})) or "your software"
+        items.append({"kind": "alert", "date": alert["created_at"][:10],
+                      "text": f"Attackers have started using a weakness in {where}. See Alerts."})
+    rows = db.scalars(select(Assessment).where(Assessment.org_id == org_id).order_by(Assessment.id.desc()).limit(2)).all()
+    if len(rows) == 2:
+        new, old = (json.loads(r.results)["total"]["ale"] for r in rows)
+        change = new - old
+        word = "went up" if change > 0 else "went down" if change < 0 else "did not change"
+        tail = f" by about {rupees(abs(change))}" if change else ""
+        items.append({"kind": "check", "date": rows[0].created_at[:10],
+                      "text": f"Since your check on {rows[1].created_at[:10]}, expected loss {word}{tail}."})
+    entry = db.scalar(select(AuditEntry).where(AuditEntry.org_id == org_id, AuditEntry.action.in_(CHANGE_WORDS))
+                      .order_by(AuditEntry.id.desc()).limit(1))
+    if entry is not None:
+        items.append({"kind": "change", "date": entry.created_at[:10],
+                      "text": CHANGE_WORDS[entry.action].format(target=entry.target[:80]) + "."})
+    if not items:
+        items.append({"kind": "none", "date": "", "text": "Nothing new yet. CRQ checks every day for new attacks on your software."})
+    return items
+
+
+def summary(db, org_id):
+    payload = dashboard_payload(org_id)
+    software_risk = payload["aggregate_ale"]
+    other_risk = payload["scenarios"]["total"]["ale"]
+    expected = round(software_risk + other_risk, 2)
+    band = read_settings(db, org_id, profile.PREFIX).get("turnover_band")
+    level = profile.risk_level(expected, band)
+    plan = actions.action_plan(db, org_id)
+    quick = actions.quickest_fix(plan)
+    return {
+        "company": payload["company"], "data_mode": payload["data_mode"],
+        **level,
+        "expected_loss": expected, "expected_loss_words": f"Expected loss this year ≈ {rupees(expected)}",
+        "parts": {"software_weaknesses": software_risk, "other_risks": other_risk},
+        "has_assets": bool(payload["assets"]),
+        "biggest_risk": biggest_risk(payload),
+        "quickest_fix": None if quick is None else {
+            "key": quick["key"], "task": quick["task"], "time": quick["time"], "cost_inr": quick["cost_inr"],
+            "saved_inr": quick["saved_inr"],
+            "text": f"{quick['task']}: {quick['time']}, costs {rupees(quick['cost_inr']) if quick['cost_inr'] else 'nothing'}, "
+                    f"saves about {rupees(quick['saved_inr'])} a year."},
+        "recent": recent_changes(db, org_id),
+        "open_tasks": len(plan["tasks"]),
+    }
