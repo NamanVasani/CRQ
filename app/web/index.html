@@ -26,6 +26,7 @@
   <script src="/static/js/customer.js" defer></script>
   <script src="/static/js/actionplan.js" defer></script>
   <script src="/static/js/reports.js" defer></script>
+  <script src="/static/js/settings.js" defer></script>
   <script src="/static/js/modules.js" defer></script>
 </head>
 <body>
@@ -45,9 +46,10 @@
         <select id="org-switch" aria-label="Organisation" title="Organisation you are looking at"></select>
         <span id="user-role" class="chip"></span>
         <span id="user-email" class="hint"></span>
-        <a id="report-link" class="button button-small" href="/report">Report</a>
-        <a id="security-link" class="button button-small" href="#security">Security</a>
-        <a id="glossary-link" class="button button-small" href="#glossary">Glossary</a>
+        <a id="summary-link" class="button button-small" href="/summary">Summary</a>
+        <a id="report-link" class="button button-small advanced-only" href="/report">Expert report</a>
+        <a id="security-link" class="button button-small" href="#settings">Settings</a>
+        <a id="glossary-link" class="button button-small advanced-only" href="#glossary">Glossary</a>
         <button type="button" id="logout" class="button button-small">Log out</button></span>
     </div>
   </header>
@@ -61,15 +63,16 @@
       <li><a href="#habits" data-module-link="habits"><span class="nav-num" aria-hidden="true">4</span>Security Habits</a></li>
       <li><a href="#alerts" data-module-link="alerts"><span class="nav-num" aria-hidden="true">5</span>Alerts</a></li>
       <li><a href="#reports" data-module-link="reports"><span class="nav-num" aria-hidden="true">6</span>Reports &amp; Compliance</a></li>
-      <li class="nav-group" aria-hidden="true">Expert view</li>
-      <li><a href="#assets" data-module-link="assets"><span class="nav-num" aria-hidden="true">·</span>My assets</a></li>
-      <li><a href="#weaknesses" data-module-link="weaknesses"><span class="nav-num" aria-hidden="true">·</span>Weaknesses found</a></li>
-      <li><a href="#money" data-module-link="money"><span class="nav-num" aria-hidden="true">·</span>Money at risk</a></li>
-      <li><a href="#protections" data-module-link="protections"><span class="nav-num" aria-hidden="true">·</span>My protections</a></li>
-      <li><a href="#plan" data-module-link="plan"><span class="nav-num" aria-hidden="true">·</span>Plan &amp; budget</a></li>
-      <li><a href="#history" data-module-link="history"><span class="nav-num" aria-hidden="true">·</span>History &amp; reports</a></li>
-      <li><a href="#team" data-module-link="team"><span class="nav-num" aria-hidden="true">·</span>Team &amp; security</a></li>
-      <li><a href="#glossary" data-module-link="glossary"><span class="nav-num" aria-hidden="true">?</span>Glossary</a></li>
+      <li><a href="#settings" data-module-link="settings"><span class="nav-num" aria-hidden="true">7</span>Settings</a></li>
+      <li class="nav-group advanced-only" aria-hidden="true">Advanced view</li>
+      <li class="advanced-only"><a href="#assets" data-module-link="assets"><span class="nav-num" aria-hidden="true">·</span>My assets</a></li>
+      <li class="advanced-only"><a href="#weaknesses" data-module-link="weaknesses"><span class="nav-num" aria-hidden="true">·</span>Weaknesses found</a></li>
+      <li class="advanced-only"><a href="#money" data-module-link="money"><span class="nav-num" aria-hidden="true">·</span>Money at risk</a></li>
+      <li class="advanced-only"><a href="#protections" data-module-link="protections"><span class="nav-num" aria-hidden="true">·</span>My protections</a></li>
+      <li class="advanced-only"><a href="#plan" data-module-link="plan"><span class="nav-num" aria-hidden="true">·</span>Plan &amp; budget</a></li>
+      <li class="advanced-only"><a href="#history" data-module-link="history"><span class="nav-num" aria-hidden="true">·</span>History &amp; reports</a></li>
+      <li class="advanced-only"><a href="#team" data-module-link="team"><span class="nav-num" aria-hidden="true">·</span>Audit log</a></li>
+      <li class="advanced-only"><a href="#glossary" data-module-link="glossary"><span class="nav-num" aria-hidden="true">?</span>Glossary</a></li>
     </ul>
   </nav>
   <main class="container" id="main">
@@ -107,9 +110,9 @@
         <ol id="checklist" class="checklist">
           <li data-step="assets" class="step"><span class="step-tick" aria-hidden="true"></span><a href="#business">Tell CRQ about your business</a> <span class="step-where hint">in My Business</span> <span class="step-state">To do</span></li>
           <li data-step="controls" class="step"><span class="step-tick" aria-hidden="true"></span><a href="#habits">Answer the security habits questions</a> <span class="step-where hint">in Security Habits</span> <span class="step-state">To do</span></li>
-          <li data-step="snapshot" class="step"><span class="step-tick" aria-hidden="true"></span><a href="#history">Save a snapshot</a> <span class="step-where hint">in History &amp; reports</span> <span class="step-state">To do</span></li>
-          <li data-step="2fa" class="step"><span class="step-tick" aria-hidden="true"></span><a href="#team">Turn on two-factor log-in (2FA)</a> <span class="step-where hint">in Team &amp; security</span> <span class="step-state">To do</span></li>
-          <li data-step="alerts" class="step"><span class="step-tick" aria-hidden="true"></span><a href="#alerts">Set up alerts (e-mail or Telegram)</a> <span class="step-where hint">in Alerts</span> <span class="step-state">To do</span></li>
+          <li data-step="snapshot" class="step"><span class="step-tick" aria-hidden="true"></span><a href="#reports">Save today's check</a> <span class="step-where hint">in Reports &amp; Compliance</span> <span class="step-state">To do</span></li>
+          <li data-step="2fa" class="step"><span class="step-tick" aria-hidden="true"></span><a href="#security">Turn on two-factor log-in (2FA)</a> <span class="step-where hint">in Settings</span> <span class="step-state">To do</span></li>
+          <li data-step="alerts" class="step"><span class="step-tick" aria-hidden="true"></span><a href="#alert-channels-card">Set up alerts (e-mail or Telegram)</a> <span class="step-where hint">in Settings</span> <span class="step-state">To do</span></li>
         </ol>
         <p class="hint">Each step ticks itself when CRQ sees it done. You can do them in any order.</p>
       </div>
@@ -215,7 +218,132 @@
     </section>
     </section>
 
-    <section class="module" id="mod-assets" data-module="assets" aria-labelledby="mod-assets-title" hidden>
+    <section class="module customer" id="mod-settings" data-module="settings" aria-labelledby="mod-settings-title" hidden>
+      <h2 class="module-title" id="mod-settings-title" tabindex="-1">Settings</h2>
+      <div class="help-box" role="note">
+        <h3>What is this?</h3>
+        <p>Your account (password and 2-step login), where alerts reach you, the people in your team, downloads of your data, and the Advanced view with the detailed numbers for experts.</p>
+        <h3>What should I do here?</h3>
+        <p>Turn on two-factor log-in (2FA) and set up alerts. Owners can invite their team here. Leave the Advanced view off unless you or your IT person want the detailed maths.</p>
+      </div>
+    <p id="advanced-note" class="import-result is-error" role="status" aria-live="polite" hidden></p>
+    <section class="card" id="advanced-card" aria-label="Advanced view">
+      <div class="card-head"><h2>Advanced view</h2><p>For experts and IT people</p></div>
+      <div class="card-body">
+        <label class="check"><input type="checkbox" id="advanced-toggle"> Show the Advanced view: detailed maths, weakness (CVE) lists, loss curve, tornado chart, budget planner, snapshots, audit log and glossary</label>
+        <p class="hint">Off by default. Remembered on this computer and browser only. Nothing is deleted when it is off: it is only hidden.</p>
+      </div>
+    </section>
+    <section class="card" id="password-card" aria-label="Change password">
+      <div class="card-head"><h2>Your password</h2><p>Change it any time</p></div>
+      <form id="password-form" class="asset-form">
+        <div class="form-grid">
+          <label>Current password <input name="current" type="password" autocomplete="current-password" required maxlength="256"></label>
+          <label>New password <input name="new" type="password" autocomplete="new-password" required minlength="10" maxlength="256"></label>
+          <label>New password again <input name="again" type="password" autocomplete="new-password" required minlength="10" maxlength="256"></label>
+        </div>
+        <p class="hint">At least 10 characters. A short sentence you remember is a good password.</p>
+        <div class="form-actions"><button type="submit" class="button button-primary">Change password</button></div>
+      </form>
+      <div id="password-message" class="import-result" role="status" aria-live="polite"></div>
+    </section>
+    <section class="card" id="security" aria-label="Two-factor log-in">
+      <div class="card-head"><h2>Two-factor log-in (2FA) <a class="info" href="#term-2fa" title="2FA (two-factor log-in): Log-in that needs your password AND a 6-digit code from your phone." aria-label="What does 2FA (two-factor log-in) mean?">ⓘ</a></h2><p>Optional, for your own account</p></div>
+      <p class="hint findings-hint">With two-factor log-in (2FA) on, CRQ asks for your password AND a 6-digit code from an
+        authenticator app on your phone (Google Authenticator, Microsoft Authenticator, Authy…). A stolen password alone is then not enough.</p>
+      <p id="twofa-status" role="status">Checking…</p>
+      <button type="button" id="twofa-start" class="button button-primary" hidden>Turn on two-factor log-in</button>
+      <div id="twofa-setup" hidden>
+        <p class="hint">1. In your authenticator app choose "add account" and scan this QR code. It was drawn by CRQ on this
+          computer; the secret was not sent anywhere.</p>
+        <img id="twofa-qr" alt="QR code for your authenticator app" width="205" height="205">
+        <p class="hint">Can't scan? Type this secret in the app instead (time-based, 6 digits, 30 seconds):</p>
+        <p><code id="twofa-secret"></code></p>
+        <form id="twofa-enable-form" class="inv-toolbar">
+          <label>2. Type the 6-digit code the app shows <input name="code" autocomplete="one-time-code" inputmode="numeric" maxlength="6" required></label>
+          <button type="submit" class="button button-primary">Confirm and turn on</button>
+        </form>
+      </div>
+      <div id="twofa-codes-box" hidden>
+        <p><strong>Save your 10 recovery codes now.</strong> Each one works once, if you lose your phone. They will not be shown again:
+          write them down or keep them in a password manager, away from this computer.</p>
+        <ol id="twofa-codes" class="recovery-codes"></ol>
+      </div>
+      <form id="twofa-disable-form" class="inv-toolbar" hidden>
+        <label>Password <input name="password" type="password" autocomplete="current-password" required maxlength="256"></label>
+        <label>Code from the app (or a recovery code) <input name="code" autocomplete="one-time-code" required maxlength="20"></label>
+        <button type="submit" class="button button-danger">Turn off two-factor log-in</button>
+      </form>
+      <div id="twofa-message" class="import-result" role="alert" aria-live="polite"></div>
+    </section>
+    <section class="card" id="people" aria-label="People and organisation" hidden>
+      <div class="card-head"><h2>People in this organisation <a class="info" href="#term-organisation" title="Organisation: One company&#x27;s separate space in CRQ. People only see organisations they belong to." aria-label="What does Organisation mean?">ⓘ</a></h2><p>Only owners see this card</p></div>
+      <p class="hint findings-hint">owner = everything, including people · analyst = change data · viewer = read only.
+        Each organisation's data is kept apart: people only see the organisations they belong to.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>E-mail</th><th>Role</th><th></th></tr></thead>
+          <tbody id="member-rows"></tbody>
+        </table>
+      </div>
+      <form id="invite-form" class="inv-toolbar">
+        <label>Invite someone as
+          <select name="role"><option value="viewer">viewer</option><option value="analyst">analyst</option><option value="owner">owner</option></select></label>
+        <button type="submit" class="button button-primary">Create invite code</button>
+      </form>
+      <div id="people-message" class="import-result" aria-live="polite"></div>
+      <div id="backup-box" hidden>
+        <h3 class="sub-head">Backups (whole installation) <a class="info" href="#term-backup" title="Backup: A copy of the whole CRQ database, so data can be restored if something breaks." aria-label="What does Backup mean?">ⓘ</a></h3>
+        <p class="hint">A copy of the database on this computer (data/crq-backups, newest 7 kept). Each new backup is restored once on a
+          temporary copy and compared table by table (restore drill). To restore, see docs/evidence/S7/S7-T7-backup.md.</p>
+        <button type="button" id="make-backup" class="button">Make a backup now</button>
+        <ul id="backup-list" class="hint"></ul>
+      </div>
+      <form id="new-org-form" class="inv-toolbar">
+        <label>New organisation (e.g. another client) <input name="name" maxlength="120" required></label>
+        <button type="submit" class="button">Create</button>
+      </form>
+    </section>
+    <section class="card" id="alert-channels-card" aria-label="Where alerts reach you">
+      <div class="card-head"><h2>Where should alerts reach you?</h2><p>E-mail or Telegram, your choice</p></div>
+      <p class="hint findings-hint">Your own choice, for this business. A message says only which software is under attack, which of your
+        things use it and a link to CRQ: never money figures or reports. Each alert is sent once.</p>
+      <div id="alert-channels" class="alert-channels">
+        <div class="alert-channel">
+          <strong>E-mail</strong> <span id="email-status" class="hint"></span>
+          <button type="button" id="email-on" class="button button-small">Send alerts to my e-mail</button>
+          <button type="button" id="email-test" class="button button-small" hidden>Send a test message</button>
+          <button type="button" id="email-off" class="button button-small" hidden>Stop</button>
+        </div>
+        <div class="alert-channel">
+          <strong>Telegram</strong> <span id="telegram-status" class="hint"></span>
+          <button type="button" id="telegram-link" class="button button-small">Link my Telegram</button>
+          <button type="button" id="telegram-test" class="button button-small" hidden>Send a test message</button>
+          <button type="button" id="telegram-off" class="button button-small" hidden>Stop</button>
+          <div id="telegram-steps" hidden>
+            <p class="hint">In Telegram, open the bot <strong id="telegram-bot"></strong> and send it exactly this message:</p>
+            <p><code id="telegram-code"></code></p>
+            <button type="button" id="telegram-check" class="button button-small button-primary">I sent it</button>
+          </div>
+        </div>
+      </div>
+      <div id="alert-channel-message" class="import-result" role="status" aria-live="polite"></div>
+    </section>
+    <section class="card" id="export-card" aria-label="Download your data">
+      <div class="card-head"><h2>Download your data</h2><p>Your data is yours</p></div>
+      <div class="card-body">
+        <p class="hint">Spreadsheet files (CSV, opens in Excel or Google Sheets) or JSON for an IT person.</p>
+        <ul class="download-list">
+          <li>Your business list: <a href="/api/export/inventory.csv" download>spreadsheet (CSV)</a> · <a href="/api/export/inventory.json" download>JSON</a></li>
+          <li>Money at risk per thing: <a href="/api/export/results.csv" download>spreadsheet (CSV)</a> · <a href="/api/export/results.json" download>JSON</a></li>
+          <li>Weaknesses found: <a href="/api/export/findings.csv" download>spreadsheet (CSV)</a> · <a href="/api/export/findings.json" download>JSON</a></li>
+        </ul>
+        <p><a class="button" href="/summary">1-page summary (print / PDF)</a></p>
+      </div>
+    </section>
+    </section>
+
+    <section class="module advanced-only" id="mod-assets" data-module="assets" aria-labelledby="mod-assets-title" hidden>
       <h2 class="module-title" id="mod-assets-title" tabindex="-1">My assets</h2>
       <div class="help-box" role="note">
         <h3>What is this?</h3>
@@ -323,7 +451,7 @@
     </section>
     </section>
 
-    <section class="module" id="mod-weaknesses" data-module="weaknesses" aria-labelledby="mod-weaknesses-title" hidden>
+    <section class="module advanced-only" id="mod-weaknesses" data-module="weaknesses" aria-labelledby="mod-weaknesses-title" hidden>
       <h2 class="module-title" id="mod-weaknesses-title" tabindex="-1">Weaknesses found</h2>
       <div class="help-box" role="note">
         <h3>What is this?</h3>
@@ -371,7 +499,7 @@
 
     </section>
 
-    <section class="module" id="mod-money" data-module="money" aria-labelledby="mod-money-title" hidden>
+    <section class="module advanced-only" id="mod-money" data-module="money" aria-labelledby="mod-money-title" hidden>
       <h2 class="module-title" id="mod-money-title" tabindex="-1">Money at risk</h2>
       <div class="help-box" role="note">
         <h3>What is this?</h3>
@@ -430,7 +558,7 @@
     </section>
     </section>
 
-    <section class="module" id="mod-protections" data-module="protections" aria-labelledby="mod-protections-title" hidden>
+    <section class="module advanced-only" id="mod-protections" data-module="protections" aria-labelledby="mod-protections-title" hidden>
       <h2 class="module-title" id="mod-protections-title" tabindex="-1">My protections</h2>
       <div class="help-box" role="note">
         <h3>What is this?</h3>
@@ -447,7 +575,7 @@
     </section>
     </section>
 
-    <section class="module" id="mod-plan" data-module="plan" aria-labelledby="mod-plan-title" hidden>
+    <section class="module advanced-only" id="mod-plan" data-module="plan" aria-labelledby="mod-plan-title" hidden>
       <h2 class="module-title" id="mod-plan-title" tabindex="-1">Plan &amp; budget</h2>
       <div class="help-box" role="note">
         <h3>What is this?</h3>
@@ -496,7 +624,7 @@
     </section>
     </section>
 
-    <section class="module" id="mod-history" data-module="history" aria-labelledby="mod-history-title" hidden>
+    <section class="module advanced-only" id="mod-history" data-module="history" aria-labelledby="mod-history-title" hidden>
       <h2 class="module-title" id="mod-history-title" tabindex="-1">History &amp; reports</h2>
       <div class="help-box" role="note">
         <h3>What is this?</h3>
@@ -552,36 +680,12 @@
         <h3>What is this?</h3>
         <p>CRQ checks every day whether attackers have started using a weakness in the software YOU use. If they have, you get one alert here, in plain words, with what to do.</p>
         <h3>What should I do here?</h3>
-        <p>Choose where alerts should reach you (your e-mail or Telegram) and send a test message. When an alert comes, do what it says the same day.</p>
+        <p>In Settings, choose where alerts should reach you (your e-mail or Telegram) and send a test message. When an alert comes, do what it says the same day.</p>
       </div>
     <section class="card" id="plain-alerts" aria-label="Your alerts">
       <div class="card-head"><h2>Your alerts</h2><p id="plain-alert-count"></p></div>
       <ul id="plain-alert-list" class="plain-alerts"><li>Loading…</li></ul>
-    </section>
-    <section class="card" id="alert-channels-card" aria-label="Where alerts reach you">
-      <div class="card-head"><h2>Where should alerts reach you?</h2><p>E-mail or Telegram, your choice</p></div>
-      <p class="hint findings-hint">Your own choice, for this business. A message says only which software is under attack, which of your
-        things use it and a link to CRQ: never money figures or reports. Each alert is sent once.</p>
-      <div id="alert-channels" class="alert-channels">
-        <div class="alert-channel">
-          <strong>E-mail</strong> <span id="email-status" class="hint"></span>
-          <button type="button" id="email-on" class="button button-small">Send alerts to my e-mail</button>
-          <button type="button" id="email-test" class="button button-small" hidden>Send a test message</button>
-          <button type="button" id="email-off" class="button button-small" hidden>Stop</button>
-        </div>
-        <div class="alert-channel">
-          <strong>Telegram</strong> <span id="telegram-status" class="hint"></span>
-          <button type="button" id="telegram-link" class="button button-small">Link my Telegram</button>
-          <button type="button" id="telegram-test" class="button button-small" hidden>Send a test message</button>
-          <button type="button" id="telegram-off" class="button button-small" hidden>Stop</button>
-          <div id="telegram-steps" hidden>
-            <p class="hint">In Telegram, open the bot <strong id="telegram-bot"></strong> and send it exactly this message:</p>
-            <p><code id="telegram-code"></code></p>
-            <button type="button" id="telegram-check" class="button button-small button-primary">I sent it</button>
-          </div>
-        </div>
-      </div>
-      <div id="alert-channel-message" class="import-result" role="status" aria-live="polite"></div>
+      <p class="hint findings-hint">Want alerts on your phone or by e-mail? <a href="#alert-channels-card">Choose where alerts reach you in Settings</a>.</p>
     </section>
     <section class="card advanced-only" id="kev-alerts" aria-label="Exploit alerts">
       <div class="card-head"><h2>Exploit alerts (KEV) <a class="info" href="#term-kev" title="KEV: A list kept by CISA (a US government agency) of weaknesses that attackers are really using right now." aria-label="What does KEV mean?">ⓘ</a></h2><p id="kev-alert-count">New attacks on your software</p></div>
@@ -632,71 +736,14 @@
     </section>
     </section>
 
-    <section class="module" id="mod-team" data-module="team" aria-labelledby="mod-team-title" hidden>
-      <h2 class="module-title" id="mod-team-title" tabindex="-1">Team &amp; security</h2>
+    <section class="module advanced-only" id="mod-team" data-module="team" aria-labelledby="mod-team-title" hidden>
+      <h2 class="module-title" id="mod-team-title" tabindex="-1">Audit log</h2>
       <div class="help-box" role="note">
         <h3>What is this?</h3>
-        <p>Who can use CRQ for your company and what they may do (role <a class="info" href="#term-role" title="Role: What a person may do: owner = everything, analyst = change data, viewer = read only." aria-label="What does Role mean?">ⓘ</a>). Also your own log-in safety and a record of every change.</p>
+        <p>A record of every change made in CRQ for your company: who did what and when. People, roles (<a class="info" href="#term-role" title="Role: What a person may do: owner = everything, analyst = change data, viewer = read only." aria-label="What does Role mean?">ⓘ</a>), 2FA and backups are in Settings.</p>
         <h3>What should I do here?</h3>
-        <p>Turn on two-factor log-in (2FA) for your account. Owners can invite people with an invite code, choose their role and make backups.</p>
+        <p>Click Refresh to see the newest changes. Nobody can edit or delete entries.</p>
       </div>
-    <section class="card" id="people" aria-label="People and organisation" hidden>
-      <div class="card-head"><h2>People in this organisation <a class="info" href="#term-organisation" title="Organisation: One company&#x27;s separate space in CRQ. People only see organisations they belong to." aria-label="What does Organisation mean?">ⓘ</a></h2><p>Only owners see this card</p></div>
-      <p class="hint findings-hint">owner = everything, including people · analyst = change data · viewer = read only.
-        Each organisation's data is kept apart: people only see the organisations they belong to.</p>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>E-mail</th><th>Role</th><th></th></tr></thead>
-          <tbody id="member-rows"></tbody>
-        </table>
-      </div>
-      <form id="invite-form" class="inv-toolbar">
-        <label>Invite someone as
-          <select name="role"><option value="viewer">viewer</option><option value="analyst">analyst</option><option value="owner">owner</option></select></label>
-        <button type="submit" class="button button-primary">Create invite code</button>
-      </form>
-      <div id="people-message" class="import-result" aria-live="polite"></div>
-      <div id="backup-box" hidden>
-        <h3 class="sub-head">Backups (whole installation) <a class="info" href="#term-backup" title="Backup: A copy of the whole CRQ database, so data can be restored if something breaks." aria-label="What does Backup mean?">ⓘ</a></h3>
-        <p class="hint">A copy of the database on this computer (data/crq-backups, newest 7 kept). Each new backup is restored once on a
-          temporary copy and compared table by table (restore drill). To restore, see docs/evidence/S7/S7-T7-backup.md.</p>
-        <button type="button" id="make-backup" class="button">Make a backup now</button>
-        <ul id="backup-list" class="hint"></ul>
-      </div>
-      <form id="new-org-form" class="inv-toolbar">
-        <label>New organisation (e.g. another client) <input name="name" maxlength="120" required></label>
-        <button type="submit" class="button">Create</button>
-      </form>
-    </section>
-    <section class="card" id="security" aria-label="Security">
-      <div class="card-head"><h2>Two-factor log-in (2FA) <a class="info" href="#term-2fa" title="2FA (two-factor log-in): Log-in that needs your password AND a 6-digit code from your phone." aria-label="What does 2FA (two-factor log-in) mean?">ⓘ</a></h2><p>Optional, for your own account</p></div>
-      <p class="hint findings-hint">With two-factor log-in (2FA) on, CRQ asks for your password AND a 6-digit code from an
-        authenticator app on your phone (Google Authenticator, Microsoft Authenticator, Authy…). A stolen password alone is then not enough.</p>
-      <p id="twofa-status" role="status">Checking…</p>
-      <button type="button" id="twofa-start" class="button button-primary" hidden>Turn on two-factor log-in</button>
-      <div id="twofa-setup" hidden>
-        <p class="hint">1. In your authenticator app choose "add account" and scan this QR code. It was drawn by CRQ on this
-          computer; the secret was not sent anywhere.</p>
-        <img id="twofa-qr" alt="QR code for your authenticator app" width="205" height="205">
-        <p class="hint">Can't scan? Type this secret in the app instead (time-based, 6 digits, 30 seconds):</p>
-        <p><code id="twofa-secret"></code></p>
-        <form id="twofa-enable-form" class="inv-toolbar">
-          <label>2. Type the 6-digit code the app shows <input name="code" autocomplete="one-time-code" inputmode="numeric" maxlength="6" required></label>
-          <button type="submit" class="button button-primary">Confirm and turn on</button>
-        </form>
-      </div>
-      <div id="twofa-codes-box" hidden>
-        <p><strong>Save your 10 recovery codes now.</strong> Each one works once, if you lose your phone. They will not be shown again:
-          write them down or keep them in a password manager, away from this computer.</p>
-        <ol id="twofa-codes" class="recovery-codes"></ol>
-      </div>
-      <form id="twofa-disable-form" class="inv-toolbar" hidden>
-        <label>Password <input name="password" type="password" autocomplete="current-password" required maxlength="256"></label>
-        <label>Code from the app (or a recovery code) <input name="code" autocomplete="one-time-code" required maxlength="20"></label>
-        <button type="submit" class="button button-danger">Turn off two-factor log-in</button>
-      </form>
-      <div id="twofa-message" class="import-result" role="alert" aria-live="polite"></div>
-    </section>
     <section class="card" id="audit" aria-label="Audit log">
       <div class="card-head"><h2>Audit log <a class="info" href="#term-audit-log" title="Audit log: A record of who changed what and when. Nobody can edit or delete it." aria-label="What does Audit log mean?">ⓘ</a></h2><p>Who changed what, and when (newest first)</p></div>
       <p class="hint findings-hint">Every edit, import, setting change, snapshot, export, log-in and change of people is recorded here.
@@ -711,7 +758,7 @@
     </section>
     </section>
 
-    <section class="module" id="mod-glossary" data-module="glossary" aria-labelledby="mod-glossary-title" hidden>
+    <section class="module advanced-only" id="mod-glossary" data-module="glossary" aria-labelledby="mod-glossary-title" hidden>
       <h2 class="module-title" id="mod-glossary-title" tabindex="-1">Glossary</h2>
       <div class="help-box" role="note">
         <h3>What is this?</h3>
@@ -759,8 +806,8 @@
     </aside>
 
     <footer>
-      Figures are estimates in Indian rupees (₹) from a Monte Carlo risk model, not predictions. Click any underlined ₹ figure to see how it is calculated.
-      Data status: <a href="/health/feeds">/health/feeds</a>
+      Figures are estimates in Indian rupees (₹) from CRQ's risk model, not predictions or guarantees.
+      <span class="advanced-only">In the Advanced view, click any underlined ₹ figure to see how it is calculated. Data status: <a href="/health/feeds">/health/feeds</a></span>
     </footer>
   </main>
   </div>

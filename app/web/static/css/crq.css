@@ -330,12 +330,6 @@ button.link.plain-words { background: none; border: 0; padding: 0; color: var(--
 .help-box h3 { font-size: 13px; font-weight: 700; color: var(--accent); }
 .help-box p + h3 { margin-top: 6px; }
 .info { display: inline-grid; place-items: center; min-width: 20px; min-height: 20px; font-size: 13px; font-weight: 400; text-decoration: none; color: var(--accent); cursor: help; vertical-align: baseline; }
-.home-figures { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; padding: 8px 20px; }
-.home-figure { display: grid; gap: 4px; }
-.home-figure .kpi-label { color: var(--muted); font-size: 13px; font-weight: 600; }
-.home-figure .kpi-value { font-size: 30px; font-weight: 700; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
-.home-figure.is-primary .kpi-value { color: var(--accent); }
-.home-top { margin: 6px 0 10px; padding-left: 22px; display: grid; gap: 6px; }
 .checklist { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 8px; }
 .checklist .step { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; }
 .step-tick { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--faint); flex: none; }
@@ -357,7 +351,6 @@ button.link.plain-words { background: none; border: 0; padding: 0; color: var(--
   .modules-nav a { padding: 8px 10px; white-space: nowrap; font-size: 14px; }
   .glossary { grid-template-columns: minmax(0, 1fr); gap: 2px; }
   .glossary dd { margin-bottom: 10px; }
-  .home-figures { grid-template-columns: minmax(0, 1fr); }
 }
 .user-box { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; max-width: 100%; }
 .topbar-status { min-width: 0; max-width: 100%; }
@@ -410,3 +403,10 @@ button.link.plain-words { background: none; border: 0; padding: 0; color: var(--
 .compliance-head { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
 .compliance-head strong { min-width: 220px; }
 #progress-message { margin: 0 20px; }
+/* V2-P4: the Advanced view (off by default) shows everything marked .advanced-only */
+body:not(.advanced) .advanced-only { display: none !important; }
+body:not(.advanced) .customer a.info { display: none; }
+#advanced-note { margin: 0 0 16px; }
+#password-message { margin: 0 20px 16px; }
+#mod-settings .card { padding-bottom: 12px; }
+#mod-settings .card > :not(.card-head):not(.table-wrap):not(.card-body):not(.findings-hint) { margin-left: 20px; margin-right: 20px; }
