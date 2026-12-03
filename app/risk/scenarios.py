@@ -8,7 +8,8 @@ SEPARATELY from the CVE risk. Each scenario has:
 The defaults are CRQ's rough starter guesses for a small Indian company. They are guided by what
 public reports say about which incidents are most common (e.g. the Verizon DBIR: phishing and stolen
 credentials are among the most common ways in; ransomware is common in small-business breaches),
-but the exact numbers are NOT quoted from any report. Every default is labelled as such, and the
+RISK-T5: each λ and ₹ range is now read from app/calibration_sources.json with its basis (sourced /
+adjusted / estimate) and report (Cyentia IRIS 2025, Verizon DBIR 2025, …); see docs/calibration.md. The
 user can replace any of them (stored in risk_settings as "scenario:<key>").
 
 Simulation (RISK-T3, scenarios-v2): like an asset, each scenario hits AT MOST ONCE a simulated year, with
@@ -22,6 +23,7 @@ import math
 
 import numpy as np
 
+from app import calibration
 from app.config import ITERATIONS
 from app.risk.engine import check_cap, pert, summarize_losses
 from app.risk.lambda_rule import annual_probability
@@ -29,33 +31,35 @@ from app.risk.lambda_rule import annual_probability
 SCENARIO_VERSION = "scenarios-v2"   # RISK-T3: at most once a year + turnover cap per incident
 PREFIX = "scenario:"
 
-DEFAULT_SOURCE = ("CRQ starter default for a small Indian company: a rough guess guided by public breach reports "
-                  "(e.g. Verizon DBIR), not a figure quoted from them. Change it if you know better.")
+# RISK-T5: λ and ₹ ranges come from app/calibration_sources.json; each is labelled sourced / adjusted / estimate.
+DEFAULT_SOURCE = ("CRQ starter default for a small Indian company, calibrated against public reports (Based on: "
+                  + calibration.based_on([k for k in calibration.data()["constants"] if k.startswith("scenario.")])
+                  + "). Most are adjusted or estimates, not figures quoted directly; see the Sources list. Change it if you know better.")
 
 SCENARIOS = {
     "phishing": {
         "name": "Phishing", "what": "a fake email or message tricks staff into paying, clicking or sharing data",
-        "lambda": 0.6, "loss": (50_000, 2_00_000, 10_00_000),
+        "lambda": calibration.value("scenario.phishing.lambda"), "loss": calibration.value("scenario.phishing.loss"),
         "why": "the most common way in for small companies; cheap for attackers to try again and again",
     },
     "ransomware": {
         "name": "Ransomware", "what": "files are locked and a ransom is demanded; work stops until restored",
-        "lambda": 0.1, "loss": (2_00_000, 10_00_000, 50_00_000),
+        "lambda": calibration.value("scenario.ransomware.lambda"), "loss": calibration.value("scenario.ransomware.loss"),
         "why": "rarer than phishing, but one incident can stop the business for days",
     },
     "stolen_credentials": {
         "name": "Stolen password", "what": "an attacker logs in with a leaked or guessed password (email, VPN, cloud)",
-        "lambda": 0.3, "loss": (50_000, 3_00_000, 15_00_000),
+        "lambda": calibration.value("scenario.stolen_credentials.lambda"), "loss": calibration.value("scenario.stolen_credentials.loss"),
         "why": "reused and leaked passwords are among the most common ways in",
     },
     "misconfiguration": {
         "name": "Misconfiguration", "what": "a setting mistake exposes data, e.g. a public cloud folder or open admin page",
-        "lambda": 0.2, "loss": (25_000, 2_00_000, 10_00_000),
+        "lambda": calibration.value("scenario.misconfiguration.lambda"), "loss": calibration.value("scenario.misconfiguration.loss"),
         "why": "no attacker skill needed; the door is simply left open",
     },
     "supplier_breach": {
         "name": "Supplier breach", "what": "a supplier or software vendor you depend on is hacked, and your data or service suffers",
-        "lambda": 0.1, "loss": (50_000, 3_00_000, 20_00_000),
+        "lambda": calibration.value("scenario.supplier_breach.lambda"), "loss": calibration.value("scenario.supplier_breach.loss"),
         "why": "you can't patch someone else's systems; you can only choose and watch suppliers",
     },
 }

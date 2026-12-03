@@ -3,7 +3,9 @@
 The customer screens (Dashboard, My Business, Action Plan, Security Habits, Alerts, Reports & Compliance,
 Settings) show **answers, not maths**. They use the same engines as the expert screens; this page lists every
 rule of thumb they add, so anyone can check or change them. All are CRQ rules of thumb for Indian small and
-medium businesses (SMEs), **not measured figures**.
+medium businesses (SMEs), **not measured figures**. Since RISK-T5 (4 December 2026) every number is read from
+`app/calibration_sources.json`, labelled *sourced*, *adjusted* or *estimate*, with the public report behind it:
+see `docs/calibration.md`.
 
 ## 1. Risk level: Low / Medium / High (`app/customer/profile.py`)
 
@@ -13,12 +15,12 @@ Expected loss this year = software-weakness risk (sum of every asset's expected 
 | Turnover known? | Low | Medium | High |
 |---|---|---|---|
 | Yes (band chosen in My Business) | below 1% of turnover | 1% to below 3% | 3% or more |
-| No | below ₹5 lakh a year | ₹5 lakh to below ₹25 lakh | ₹25 lakh or more |
+| No | below ₹3 lakh a year | ₹3 lakh to below ₹10 lakh | ₹10 lakh or more |
 
 Why: about 1% of turnover can usually be absorbed from normal profit; 3% or more wipes out a large part of a
 year's profit for a typical SME (net margins of roughly 3-10%). Without a turnover, a typical small business of
-₹1-5 crore turnover is assumed (1% and 3% of about ₹3 crore are close to ₹5 lakh and ₹25 lakh, rounded to
-easy numbers on the cautious side). Each band counts as one turnover: under ₹40 lakh = ₹25 lakh,
+₹1-5 crore turnover is assumed: 1% and 3% of about ₹3 crore = ₹3 lakh and ₹9 lakh, rounded to ₹3 lakh and
+₹10 lakh (RISK-T5; before, ₹5 lakh and ₹25 lakh, which did not match the 1% / 3% rule). Each band counts as one turnover: under ₹40 lakh = ₹25 lakh,
 ₹40 lakh-₹1.5 crore = ₹1 crore, ₹1.5-5 crore = ₹3 crore, ₹5-50 crore = ₹20 crore, over ₹50 crore = ₹75 crore.
 The screen always shows which rule was used.
 
@@ -26,11 +28,14 @@ The screen always shows which rule was used.
 
 | Answer | Likely cost | Range used by the model (low - high) |
 |---|---|---|
-| Small | ₹1 lakh | ₹25,000 - ₹3 lakh |
-| Medium | ₹5 lakh | ₹1.25 lakh - ₹15 lakh |
-| Large | ₹25 lakh | ₹6.25 lakh - ₹75 lakh |
+| Small | ₹1.5 lakh | ₹37,500 - ₹4.5 lakh |
+| Medium | ₹6 lakh | ₹1.5 lakh - ₹18 lakh |
+| Large | ₹15 lakh | ₹3.75 lakh - ₹45 lakh |
 | My own amount X | X | X/4 - 3X |
 | Not sure | no estimate yet | (the data-quality list asks again later) |
+
+RISK-T5: the fixed sizes are the turnover shares below applied to a typical ₹3 crore business (before: ₹1 lakh,
+₹5 lakh, ₹25 lakh; amounts saved with those are kept and still shown as Small / Medium / Large).
 
 **When the turnover band is known (RISK-T2, 4 December 2026)** the sizes follow the business instead of fixed ₹:
 
@@ -40,7 +45,8 @@ The screen always shows which rule was used.
 | Medium | 2% of turnover | ¼× - 3× | ₹40 lakh (₹10 lakh - ₹1.2 crore) |
 | Large | 5% of turnover | ¼× - 3× | ₹1 crore (₹25 lakh - ₹3 crore) |
 
-Why: 0.5% ≈ a few days of a typical SME's sales; 2% ≈ about a week of sales plus recovery costs; 5% ≈ a
+Why: 0.5% ≈ a few days of a typical SME's sales (and close to the median incident in Cyentia IRIS 2025: 0.65% of
+revenue); 2% ≈ about a week of sales plus recovery costs; 5% ≈ a
 serious incident (weeks of downtime, legal and customer costs). Large × 3 is 15% of turnover, still well below
 the cap. The wizard asks the turnover first, and the size words change with the answer. Only new answers use
 these sizes: amounts already saved are never rewritten.
@@ -87,6 +93,8 @@ every year is a catastrophe, and the inputs need checking.)
 
 Scenarios now follow the asset rule: each kind happens **at most once a year**, chance 1 − e^(−λ)
 (phishing λ 0.6 → 45%), and one incident is cut at the 50% per-incident cap when the band is known.
+RISK-T5: ransomware λ 0.1 → 0.06 (≈ 6% a year) and high cost ₹50 lakh → ₹1 crore; misconfiguration λ 0.2 → 0.1
+(see `docs/calibration.md` for the derivations).
 
 Dashboard ₹ lines: **expected loss** (average year), **most years** = P25 to P75 of the simulated company totals
 (half of the years land in this range), and **a bad year (1 in 20)** = P95.

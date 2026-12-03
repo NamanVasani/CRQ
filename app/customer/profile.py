@@ -2,7 +2,9 @@
 
 The risk level compares the expected loss per year with the size of the business:
 - turnover band known:   expected loss below 1% of turnover = Low, 1% to below 3% = Medium, 3% or more = High;
-- turnover not given:    below ₹5 lakh = Low, ₹5 lakh to below ₹25 lakh = Medium, ₹25 lakh or more = High.
+- turnover not given:    below ₹3 lakh = Low, ₹3 lakh to below ₹10 lakh = Medium, ₹10 lakh or more = High
+                        (RISK-T5: 1% and 3% of a typical ₹3 crore turnover; was ₹5 lakh / ₹25 lakh).
+Values come from app/calibration_sources.json (each labelled with its source or "estimate").
 
 Why these numbers (CRQ rules of thumb, documented in docs/v2_customer_rules.md): a loss of about 1% of
 turnover is roughly what a small firm can absorb from normal profit without trouble; 3% or more
@@ -25,6 +27,8 @@ RISK-T3: a company-wide cap on top of that:
                 average over 10,000 simulated years, so it stays well below the cap; the cap only trims the worst years.
 - band unknown: no cap; the please-check flags stay and the Dashboard asks the owner to add the turnover.
 """
+from app import calibration
+
 PREFIX = "profile:"
 
 # band key -> (label, representative turnover in ₹ used for the ratio)
@@ -35,11 +39,11 @@ TURNOVER_BANDS = {
     "5cr_50cr": ("₹5 crore to ₹50 crore", 20_00_00_000),
     "over_50cr": ("More than ₹50 crore", 75_00_00_000),
 }
-LOW_SHARE, HIGH_SHARE = 0.01, 0.03
-LOW_INR, HIGH_INR = 5_00_000, 25_00_000
+LOW_SHARE, HIGH_SHARE = calibration.value("level.low_share"), calibration.value("level.high_share")
+LOW_INR, HIGH_INR = calibration.value("level.low_inr"), calibration.value("level.high_inr")
 LEVELS = ("Low", "Medium", "High")
-LOSS_CAP_SHARE = 0.5               # one incident costs at most half a year's turnover (RISK-T2)
-COMPANY_CAP_SHARE = 1.0           # all losses of one simulated year: at most one year's turnover (RISK-T3)
+LOSS_CAP_SHARE = calibration.value("cap.incident_share")              # one incident costs at most half a year's turnover (RISK-T2)
+COMPANY_CAP_SHARE = calibration.value("cap.company_share")          # all losses of one simulated year: at most one year's turnover (RISK-T3)
 SANITY_HIGH_INR = 10_00_00_000     # ₹10 crore: without a turnover, a bigger high loss is flagged for a check
 
 
@@ -100,8 +104,9 @@ def risk_level(expected_loss, band=None):
                 f"1% to 3% is Medium, 3% or more is High. Yours is about {share * 100:.1f}%.")
         return {"level": level, "rule": rule, "share_of_turnover": round(share, 4), "turnover_band": band}
     level = LEVELS[0] if expected_loss < LOW_INR else LEVELS[1] if expected_loss < HIGH_INR else LEVELS[2]
-    rule = ("You have not told CRQ your turnover, so a typical small business is assumed: below ₹5 lakh a year is Low, "
-            "₹5 lakh to ₹25 lakh is Medium, ₹25 lakh or more is High. Add your turnover in My Business for a fairer level.")
+    rule = (f"You have not told CRQ your turnover, so a typical small business is assumed: below {rupees(LOW_INR)} a year is Low, "
+            f"{rupees(LOW_INR)} to {rupees(HIGH_INR)} is Medium, {rupees(HIGH_INR)} or more is High. "
+            "Add your turnover in My Business for a fairer level.")
     return {"level": level, "rule": rule, "share_of_turnover": None, "turnover_band": None}
 
 

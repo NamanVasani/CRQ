@@ -16,8 +16,8 @@ def body(response):
 
 
 # ---------- V2-P1: risk level ----------
-@pytest.mark.parametrize("loss, level", [(0, "Low"), (4_99_999, "Low"), (5_00_000, "Medium"), (24_99_999, "Medium"),
-                                         (25_00_000, "High"), (9e9, "High")])
+@pytest.mark.parametrize("loss, level", [(0, "Low"), (2_99_999, "Low"), (3_00_000, "Medium"), (9_99_999, "Medium"),
+                                         (10_00_000, "High"), (9e9, "High")])   # RISK-T5: ₹3 lakh / ₹10 lakh
 def test_risk_level_without_turnover_uses_rupee_bands(loss, level):
     result = profile.risk_level(loss)
     assert result["level"] == level and "turnover" in result["rule"]
@@ -92,7 +92,7 @@ def test_wizard_creates_assets_with_software_and_loss(stored_db):
     assert assets["Company website"]["software"][0]["product"] == "WordPress"
     assert assets["Company website"]["software"][0]["version"] is None   # CRQ never guesses a version
     assert (assets["Company website"]["loss_low_inr"], assets["Company website"]["loss_likely_inr"],
-            assets["Company website"]["loss_high_inr"]) == (125_000, 500_000, 1_500_000)
+            assets["Company website"]["loss_high_inr"]) == (150_000, 600_000, 1_800_000)   # RISK-T5 Medium = ₹6 lakh
     assert business.size_of(assets["Accounts computer"]) == "large"
     assert assets["Company email"]["loss_likely_inr"] == 200_000 and business.size_of(assets["Company email"]) == "custom"
     again = body(customer_api.business_wizard(owner2, {"answers": answers, "losses": losses}))

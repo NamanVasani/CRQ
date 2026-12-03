@@ -158,7 +158,7 @@ def test_snapshot_and_planner_use_the_same_cap():
 
 # ---------- 2a. sizes follow the turnover ----------
 def test_sizes_follow_the_turnover_band():
-    assert business.presets() == business.PRESETS == {"small": 1_00_000, "medium": 5_00_000, "large": 25_00_000}
+    assert business.presets() == business.PRESETS == {"small": 1_50_000, "medium": 6_00_000, "large": 15_00_000}   # RISK-T5
     assert business.presets("5cr_50cr") == {"small": 10_00_000, "medium": 40_00_000, "large": 1_00_00_000}
     assert business.presets("1_5cr_5cr")["large"] == 15_00_000
     errors = []
@@ -201,7 +201,7 @@ def test_wizard_sizes_use_the_band_when_known(stored_db):
     owner2 = as_user(org_id=2)
     body(customer_api.set_profile(owner2, {"turnover_band": "5cr_50cr"}))
     assert body(customer_api.business_questions(owner2))["sizes"][1]["likely_inr"] == 40_00_000
-    assert body(customer_api.business_questions(VIEWER))["sizes"][1]["likely_inr"] == 5_00_000   # org 1: no band
+    assert body(customer_api.business_questions(VIEWER))["sizes"][1]["likely_inr"] == 6_00_000   # org 1: no band
     result = body(customer_api.business_wizard(owner2, {"answers": {"website": "wordpress"}, "losses": {"website": "medium"}}))
     assert result["ok"]
     saved = inventory_api.inventory_list(owner2)["assets"][0]
