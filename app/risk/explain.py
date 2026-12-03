@@ -192,10 +192,13 @@ def explain_scenario(data, key, field):
     steps = [f"λ used = {item['lambda']:g} per year" + (" (after controls)" if item["controls"] else ""),
              f"loss per incident used = {rupees(used_low)} · {rupees(used_likely)} · {rupees(used_high)}; "
              f"average = (low + 4 × likely + high) / 6 = {rupees(average)}",
-             f"hand check: λ × average = {item['lambda']:g} × {rupees(average)} ≈ {rupees(item['lambda'] * average)}"]
+             f"chance of at least one such incident this year = 1 − e^(−λ) = {item['probability'] * 100:.1f}% (at most once a year)",
+             f"hand check: chance a year × average = {item['probability']:.4g} × {rupees(average)} ≈ {rupees(item['probability'] * average)}"
+             + (" (before the turnover cap)" if scenarios.get("loss_cap") is not None else "")]
     common = {"inputs": inputs, "data_dates": {},
               "assumptions": COMMON_ASSUMPTIONS + [f"Default source: {SCENARIO_SOURCE}", item["why"].capitalize() + "."]}
-    formula = "Each simulated year: incidents ~ Poisson(λ); each costs PERT(low, likely, high)."
+    formula = ("Each simulated year: at most one incident, with chance 1 − e^(−λ); it costs PERT(low, likely, high)"
+               + (f", cut at {rupees(scenarios['loss_cap'])} (half your yearly turnover)." if scenarios.get("loss_cap") is not None else "."))
     if field == "loss":
         return {"title": f"{item['name']}: loss per incident", "result": used_likely,
                 "result_text": f"{rupees(used_low)} · {rupees(used_likely)} · {rupees(used_high)}",

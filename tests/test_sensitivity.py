@@ -39,7 +39,7 @@ def test_sensitivity_control_in_place_gets_an_if_missing_bar():
     inputs = copy.deepcopy(REFERENCE_CASES["phishing_only"]["inputs"])
     inputs["controls"] = {"answers": {"training": True}}
     bar = next(bar for bar in tornado(inputs)["bars"] if bar["name"] == "Control in place: training")
-    assert bar["high_label"] == "if missing" and math.isclose(bar["high"], bar["low"] / 0.7, rel_tol=0.05)
+    assert bar["high_label"] == "if missing" and math.isclose(bar["high"], bar["low"] * math.expm1(-0.6) / math.expm1(-0.6 * 0.7), rel_tol=0.05)   # RISK-T3: (1-e^-λ)
 
 
 def test_sensitivity_is_reproducible():

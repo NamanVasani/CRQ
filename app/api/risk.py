@@ -79,7 +79,9 @@ def set_lambda_override(request: Request, asset_id: str, data: dict = Body(...))
 
 
 def scenario_view(db, org_id):
-    return scenario_model.scenario_results(read_settings(db, org_id, scenario_model.PREFIX), load_controls(db, org_id))
+    from app.customer import profile
+    return scenario_model.scenario_results(read_settings(db, org_id, scenario_model.PREFIX), load_controls(db, org_id),
+                                           loss_cap=profile.loss_cap(profile.org_band(db, org_id)))   # RISK-T3
 
 
 @router.get("/scenarios")

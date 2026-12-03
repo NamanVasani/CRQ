@@ -11,8 +11,10 @@ credentials are among the most common ways in; ransomware is common in small-bus
 but the exact numbers are NOT quoted from any report. Every default is labelled as such, and the
 user can replace any of them (stored in risk_settings as "scenario:<key>").
 
-Simulation: yearly loss = Poisson(λ) incidents × PERT(low, likely, high) ₹ each, over the same
-number of simulated years as the CVE risk, with a seed made from the inputs (reproducible).
+Simulation (RISK-T3, scenarios-v2): like an asset, each scenario hits AT MOST ONCE a simulated year, with
+chance 1 - e^(-λ) (never above 1), and costs PERT(low, likely, high) ₹, cut at loss_cap (the per-incident
+turnover cap, 50% of turnover, app.customer.profile.loss_cap) when the turnover band is known. Same number of
+simulated years as the CVE risk, with a seed made from the inputs (reproducible). v1 drew a Poisson COUNT.
 """
 import hashlib
 import json
@@ -21,9 +23,10 @@ import math
 import numpy as np
 
 from app.config import ITERATIONS
-from app.risk.engine import pert, summarize_losses
+from app.risk.engine import check_cap, pert, summarize_losses
+from app.risk.lambda_rule import annual_probability
 
-SCENARIO_VERSION = "scenarios-v1"
+SCENARIO_VERSION = "scenarios-v2"   # RISK-T3: at most once a year + turnover cap per incident
 PREFIX = "scenario:"
 
 DEFAULT_SOURCE = ("CRQ starter default for a small Indian company: a rough guess guided by public breach reports "
@@ -100,8 +103,11 @@ def check_order(inputs):
     return [] if low <= likely <= high else [f"loss must satisfy low <= likely <= high, got {low:g}, {likely:g}, {high:g}"]
 
 
-def simulate_scenario(key, inputs, factors=None, seed=0, iterations=ITERATIONS):
-    """(used λ, used loss, yearly losses) for one scenario. factors: {"lambda": x, "loss": y} multipliers (S4-T3)."""
+def simulate_scenario(key, inputs, factors=None, seed=0, iterations=ITERATIONS, loss_cap=None):
+    """(used λ, used loss, yearly losses) for one scenario. factors: {"lambda": x, "loss": y} multipliers (S4-T3).
+
+    loss_cap (₹ or None): the most one incident may cost (turnover cap). Not part of the seed, so it can only lower a year."""
+    loss_cap = check_cap(loss_cap)
     factors = factors or {}
     lam = inputs["lambda"]["value"] * factors.get("lambda", 1.0)
     scale = factors.get("loss", 1.0)
@@ -110,11 +116,14 @@ def simulate_scenario(key, inputs, factors=None, seed=0, iterations=ITERATIONS):
     # estimate keeps the same random years: the tornado chart (S4-T6) then shows its pure effect.
     fingerprint = json.dumps([key, lam, seed, iterations])
     rng = np.random.default_rng(int(hashlib.sha256(fingerprint.encode()).hexdigest()[:16], 16))
-    losses = rng.poisson(lam, iterations) * pert(rng, low, likely, high, iterations)
+    cost = pert(rng, low, likely, high, iterations)
+    if loss_cap is not None:
+        cost = np.minimum(cost, loss_cap)
+    losses = (rng.random(iterations) < annual_probability(lam)) * cost   # at most once a year (RISK-T3)
     return lam, (low, likely, high), losses
 
 
-def scenario_results(overrides=None, factors=None, seed=0, iterations=ITERATIONS, keep_losses=False):
+def scenario_results(overrides=None, factors=None, seed=0, iterations=ITERATIONS, keep_losses=False, loss_cap=None):
     """Every scenario's inputs (labelled), its λ, and ALE / P50 / P95; plus their combined total.
 
     overrides: {key: user values}; factors: {key: {"lambda": x, "loss": y, "applied": [...]}} from controls."""
@@ -122,10 +131,10 @@ def scenario_results(overrides=None, factors=None, seed=0, iterations=ITERATIONS
     items, all_losses = [], []
     for key, base in SCENARIOS.items():
         inputs = scenario_inputs(key, overrides.get(key))
-        lam, loss, losses = simulate_scenario(key, inputs, factors.get(key), seed, iterations)
+        lam, loss, losses = simulate_scenario(key, inputs, factors.get(key), seed, iterations, loss_cap)
         summary = summarize_losses(losses)
         item = {"key": key, "name": base["name"], "what": base["what"], "why": base["why"], "inputs": inputs,
-                "lambda": round(lam, 4), "loss_used": [round(v, 2) for v in loss],
+                "lambda": round(lam, 4), "probability": round(annual_probability(lam), 4), "loss_used": [round(v, 2) for v in loss],
                 "controls": factors.get(key, {}).get("applied", []),
                 "ale": summary["ale"], "ale_error": summary["ale_error"], "p50": summary["p50"], "p95": summary["p95"],
                 "uses_defaults": all(field["is_default"] for field in inputs.values())}
@@ -137,4 +146,4 @@ def scenario_results(overrides=None, factors=None, seed=0, iterations=ITERATIONS
     return {"version": SCENARIO_VERSION, "items": items,
             "total": {"ale": round(sum(item["ale"] for item in items), 2), "ale_error": total["ale_error"],
                       "p50": total["p50"], "p95": total["p95"]},
-            "default_source": DEFAULT_SOURCE}
+            "default_source": DEFAULT_SOURCE, "loss_cap": check_cap(loss_cap)}

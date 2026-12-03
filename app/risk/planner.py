@@ -10,8 +10,9 @@ The customer lists FIX OPTIONS: a name, a one-time cost in ₹, and what it fixe
    λ. A fix changes λ (how often) or a cost factor, and the same random years are re-used, so a
    difference between "before" and "after" comes from the fix, not from luck.
    - asset break-ins in a year (λ rule v2, RISK-T2): 1 when u > e^(-λ), else 0 (chance 1 - e^(-λ), at most
-     once a year) from the SAME uniform number u; scenarios: Poisson(λ) read from the same u (inverse CDF);
-   - an asset's incident cost is cut at the turnover cap when the band is known (as in the engine);
+     once a year) from the SAME uniform number u; scenarios the same since RISK-T3 (was Poisson(λ));
+   - an asset's or scenario's incident cost is cut at the turnover cap when the band is known (as in the engine),
+     and each simulated year's company total at the company-wide cap (RISK-T3, 100% of turnover);
    - cost of an attack = severity scale × the SAME PERT draw (PERT scales linearly).
 2. Each option alone: reduction = expected loss before − expected loss with only that option.
 3. Best set within the budget: 0/1 KNAPSACK (dynamic programming over the exact rupee costs, keeping
@@ -40,9 +41,9 @@ from app.risk import controls as control_model
 from app.risk import scenarios as scenario_model
 from app.risk.engine import SECONDARY_SHARE, pert, severity_scale
 from app.risk.lambda_rule import asset_lambda
-from app.risk.snapshot import engine_asset, inputs_loss_cap
+from app.risk.snapshot import engine_asset, inputs_company_cap, inputs_loss_cap
 
-PLANNER_VERSION = "planner-v2"   # RISK-T2: λ rule v2 and the turnover cap
+PLANNER_VERSION = "planner-v3"   # RISK-T2: λ rule v2 and the turnover cap; RISK-T3: scenarios + company cap
 SETTING_KEY = "planner:options"
 PLANNER_SEED = 7
 MAX_OPTIONS = 30
@@ -143,9 +144,13 @@ def simulate(inputs, draws):
         factor = factors.get(key, {})
         lam = values["lambda"]["value"] * factor.get("lambda", 1.0)
         uniforms, cost = draws.scenario(key, *(values[f]["value"] for f in ("loss_low", "loss_likely", "loss_high")))
-        losses = poisson_counts(uniforms, lam) * cost * factor.get("loss", 1.0)
+        cost = cost * factor.get("loss", 1.0)
+        losses = breach_counts(uniforms, lam) * (cost if cap is None else np.minimum(cost, cap))
         scenarios[key] = float(losses.mean())
         everything += losses
+    company_cap = inputs_company_cap(inputs)
+    if company_cap is not None:
+        everything = np.minimum(everything, company_cap)
     return {"assets": assets, "scenarios": scenarios, "total": float(everything.mean()),
             "p95": float(np.percentile(everything, 95))}
 

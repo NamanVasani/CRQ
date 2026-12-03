@@ -73,6 +73,27 @@ unknown" unless the answer names one (e.g. Windows 11), and unknown is never tre
 Each asset is broken into **at most once a year**, with chance **1 − e^(−λ)**; a product's many weaknesses
 count once (see `docs/lambda_rule.md`). Before, λ = 4.3 meant 4 or 5 full losses of the same system every year.
 
+## 2c. Company-wide cap and scenarios (RISK-T3)
+
+| Turnover known? | What CRQ does with the whole company's yearly loss |
+|---|---|
+| Yes | Each simulated year, all losses together (every asset + phishing, ransomware, stolen password, misconfiguration, supplier breach) count as **at most 100% of the band's turnover** (e.g. ₹20 crore for ₹5-50 crore). When this trims any years the Dashboard says so in plain words. |
+| No | No cap. The please-check flags stay, and the Dashboard asks the owner to add the turnover. |
+
+Why 100%: a business cannot lose more than a whole year's turnover in one year; beyond that it has closed, and a
+bigger number says nothing useful. The **expected loss** is the average of 10,000 simulated years, so it normally
+stays well below the cap: the cap only trims the worst years. (If the expected loss itself is near the cap, nearly
+every year is a catastrophe, and the inputs need checking.)
+
+Scenarios now follow the asset rule: each kind happens **at most once a year**, chance 1 − e^(−λ)
+(phishing λ 0.6 → 45%), and one incident is cut at the 50% per-incident cap when the band is known.
+
+Dashboard ₹ lines: **expected loss** (average year), **most years** = P25 to P75 of the simulated company totals
+(half of the years land in this range), and **a bad year (1 in 20)** = P95.
+
+The sample company can be given realistic sizes with the opt-in script `scripts/reset_demo_losses.py` (dry run by
+default; `--apply` writes a backup copy first; critical → Large, high → Medium, others → Small; band ₹5-50 crore).
+
 ## 3. Action Plan tasks: typical cost and time (`app/customer/actions.py`)
 
 | Task | One-time cost | Work |

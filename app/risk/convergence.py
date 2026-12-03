@@ -60,8 +60,9 @@ def asset(asset_id, tier, internet, low, likely, high, cves):
 #   v1 (Poisson): ALE = 3.6 × (7,03,125 + 3,02,083.33)               = ₹36,18,750
 #   v2 (RISK-T2): ALE = (1 - e^-3.6) × (7,03,125 + 3,02,083.33)      = ₹9,77,742 (0.9727 × ₹10,05,208)
 LOG4SHELL_EXPECTED = -math.expm1(-3.6) * (1.25 * (125_000 + 4 * 500_000 + 1_250_000) / 6 + (0.1 + 1.6 + 1.2) / 6 * 1.25 * 500_000)
-# Hand-checked: the phishing scenario default, 0.6 × (50,000 + 4 × 2,00,000 + 10,00,000) / 6 = ₹1,85,000.
-PHISHING_EXPECTED = 0.6 * (50_000 + 4 * 200_000 + 1_000_000) / 6
+# Hand-checked: the phishing scenario default, v1: 0.6 × (50,000 + 4 × 2,00,000 + 10,00,000) / 6 = ₹1,85,000.
+#   v2 (RISK-T3, at most once a year): (1 - e^-0.6) × ₹3,08,333.33 = ₹1,39,116 (0.4512 × ₹3,08,333)
+PHISHING_EXPECTED = -math.expm1(-0.6) * (50_000 + 4 * 200_000 + 1_000_000) / 6
 
 ONE_ASSET_ONLY = {f"{key}": {"lambda": 0.0} for key in ("phishing", "ransomware", "stolen_credentials", "misconfiguration", "supplier_breach")}
 

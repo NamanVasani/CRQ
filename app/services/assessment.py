@@ -23,7 +23,7 @@ from app.db.session import engine
 from app.intel.adapters import cache_dates
 from app.intel.feeds import collect_live_intel
 from app.intel.findings import build_findings
-from app.risk.engine import mc_error, portfolio_summary, quantify_risk, simulate_annual_losses
+from app.risk.engine import company_summary, mc_error, portfolio_summary, quantify_risk, simulate_annual_losses
 from app.risk.controls import PREFIX as CONTROLS_PREFIX, control_factors
 from app.risk.scenarios import PREFIX as SCENARIO_PREFIX, scenario_results
 from app.risk.settings import read_settings
@@ -153,7 +153,12 @@ def dashboard_payload(org_id):
         yearly = {row.id: asset_annual_losses(row, lambda_intel, controls.get("cve"), cap) for row, _ in rows}
         portfolio = portfolio_summary(list(yearly.values()))
         feeds = feed_freshness(db)
-        scenarios = scenario_results(read_settings(db, org_id, SCENARIO_PREFIX), controls)   # S4-T2 apart from CVE risk; S4-T3 controls
+        scenarios = scenario_results(read_settings(db, org_id, SCENARIO_PREFIX), controls, keep_losses=True,
+                                     loss_cap=cap)   # S4-T2 apart from CVE risk; S4-T3 controls; RISK-T3 cap
+        scenario_losses = [item.pop("losses") for item in scenarios["items"]]
+        # RISK-T3: everything together per simulated year, capped at the company-wide turnover cap
+        company = company_summary(list(yearly.values()) + scenario_losses, profile.company_cap(band))
+        company["note"] = profile.company_note(band, company["capped_share"])
         from app.services.refresh import last_refresh   # imported here: refresh imports this module
         latest_job = last_refresh(db)
         assets = []
@@ -199,6 +204,7 @@ def dashboard_payload(org_id):
         "aggregate_p95": portfolio["p95"],
         "portfolio_curve": portfolio["curve"],
         "scenarios": scenarios,
+        "company_total": company,
         "crq_model": {"mode": mlscore.mode(), "used_in_lambda": mlscore.lambda_used()},
         "assets": assets,
         "threats": threats,
