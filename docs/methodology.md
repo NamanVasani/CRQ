@@ -122,6 +122,16 @@ incident of each kind a year, chance 1 − e^(−λ), each incident cut at the s
 **Company-wide cap (RISK-T3):** when the turnover band is known, each simulated year's TOTAL (every asset + every
 scenario) is cut at **100% of the band's turnover**; the expected loss is the average of those capped years.
 
+**Shared incidents (RISK-T4, `shared-v1`, `crq-engine-v4`):** one incident can hit several systems in the same year.
+CRQ builds groups automatically: assets running the **same product** (2 or more), and **inside the network**
+(internal assets, remote-access/VPN assets, and the Ransomware and Stolen password scenarios). In a share of the
+simulated years (product 50%, network 30%; heuristic defaults, changeable with `PUT /api/risk/shared`) the group uses
+**one shared dice roll** instead of each member's own: every member whose yearly chance is above that roll is hit in
+the same year. The shared roll *replaces* the member's own roll (never added), so each system is still hit at most once
+a year, with exactly the same chance and cost as before: per-asset and per-scenario numbers do not change. Only company
+totals (P50, P95, loss curve, and the capped average) change. Details and before/after figures:
+[RISK-T4](evidence/RISK/RISK-T4-shared-incidents.md).
+
 The random numbers are **seeded** from the asset and its inputs, so the same inputs always give exactly the same 10,000 years (reproducible results).
 
 ---
@@ -178,7 +188,7 @@ Being honest about these is part of the method.
 | 2 | **TEF base values** (1.2 / 0.6 / 0.2, ×1.5, ×2.5) are expert guesses | They are not measured for each company | Stage 4: documented sources; the user can override them |
 | 3 | **Vulnerability is kept between 1% and 95%** | The 1% floor gives assets with no CVEs a small risk | Stage 4 replaces the hidden floor with an explicit "residual risk" scenario |
 | 4 | **All attacks in one year cost the same amount** (N × one draw) | Real attacks vary in size | Stage 4 draws a separate cost for each attack |
-| 5 | **Assets are independent** | Real attacks can hit several assets together (e.g. one stolen admin account) | Stage 4: shared scenarios |
+| 5 | **Shared incidents are a simple rule** (RISK-T4): groups by same product and "inside the network", with guessed strengths (50% / 30%) | Real spread depends on network layout and admin accounts CRQ does not know | Strengths can be changed per company (`PUT /api/risk/shared`); a group's total is not capped per incident, only each system and the year |
 | 6 | **Unknown CVSS uses the neutral 5.0** | Better than 0 ("harmless"), but still a guess | Shown as unknown on the dashboard |
 | 7 | **CVSS source choice:** NVD's own score over the vendor's | Example: CVE-2023-4966 (Citrix Bleed) is 9.4 from Citrix but **7.5 from NVD**; CRQ uses 7.5 | **Decided by Naman (2026-11-25): keep NVD's own score.** It is the official, neutral source, so the rule is the same for every CVE. The effect on money is small (about 8% here), and truly dangerous weaknesses are caught by KEV (×2.5) anyway |
 | 8 | A brand-new CVE whose EPSS download failed starts at **EPSS 0** | Could understate its risk until the next successful refresh | Stage 3 (threat-intel work) |

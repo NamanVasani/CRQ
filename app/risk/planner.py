@@ -13,7 +13,9 @@ The customer lists FIX OPTIONS: a name, a one-time cost in ₹, and what it fixe
      once a year) from the SAME uniform number u; scenarios the same since RISK-T3 (was Poisson(λ));
    - an asset's or scenario's incident cost is cut at the turnover cap when the band is known (as in the engine),
      and each simulated year's company total at the company-wide cap (RISK-T3, 100% of turnover);
-   - cost of an attack = severity scale × the SAME PERT draw (PERT scales linearly).
+   - cost of an attack = severity scale × the SAME PERT draw (PERT scales linearly);
+   - shared incidents (RISK-T4, planner-v4): the run's shared groups replace some yearly rolls with a group roll
+     (app.risk.shared), once per run, so assets in a group are hit in the same years before AND after a fix.
 2. Each option alone: reduction = expected loss before − expected loss with only that option.
 3. Best set within the budget: 0/1 KNAPSACK (dynamic programming over the exact rupee costs, keeping
    only sets that are not beaten on both cost and reduction). It is checked against BRUTE FORCE
@@ -39,11 +41,12 @@ from app.config import ITERATIONS
 from app.inventory.validation import parse_amount
 from app.risk import controls as control_model
 from app.risk import scenarios as scenario_model
+from app.risk import shared as shared_model
 from app.risk.engine import SECONDARY_SHARE, pert, severity_scale
 from app.risk.lambda_rule import asset_lambda
-from app.risk.snapshot import engine_asset, inputs_company_cap, inputs_loss_cap
+from app.risk.snapshot import engine_asset, inputs_company_cap, inputs_groups, inputs_loss_cap
 
-PLANNER_VERSION = "planner-v3"   # RISK-T2: λ rule v2 and the turnover cap; RISK-T3: scenarios + company cap
+PLANNER_VERSION = "planner-v4"   # RISK-T2: λ rule v2 + turnover cap; RISK-T3: scenarios + company cap; RISK-T4: shared incidents
 SETTING_KEY = "planner:options"
 PLANNER_SEED = 7
 MAX_OPTIONS = 30
@@ -99,6 +102,16 @@ class Draws:
             self.cache[key] = (rng.random(self.iterations), primary + secondary)
         return self.cache[key]
 
+    def shared(self, inputs):
+        """{asset id / "scenario:<key>": yearly rolls} after shared incidents (RISK-T4). Fixes change λ or costs,
+        never these rolls, so before and after use the same lined-up years."""
+        own = {item["id"]: self.asset(item)[0] for item in inputs["assets"]}
+        for key in scenario_model.SCENARIOS:
+            values = scenario_model.scenario_inputs(key, inputs["scenarios"].get(key))
+            own[shared_model.scenario_member(key)] = self.scenario(
+                key, *(values[f]["value"] for f in ("loss_low", "loss_likely", "loss_high")))[0]
+        return shared_model.shared_uniforms(own, inputs_groups(inputs), self.seed, self.iterations)
+
     def scenario(self, key, low, likely, high):
         cache_key = ("scenario", key, low, likely, high)
         if cache_key not in self.cache:
@@ -129,11 +142,13 @@ def simulate(inputs, draws):
     factors = control_model.control_factors(inputs["controls"])
     assets, everything = {}, np.zeros(draws.iterations)
     cap = inputs_loss_cap(inputs)
+    rolls = draws.shared(inputs)
     for item in inputs["assets"]:
         engine_item = engine_asset(item)
         rate = asset_lambda(engine_item, item["cves"], intel, controls=factors.get("cve"))
         scale = severity_scale([intel[c].cvss for c in item["cves"] if c in intel and intel[c].cvss is not None])
-        uniforms, cost = draws.asset(item)
+        _, cost = draws.asset(item)
+        uniforms = rolls[item["id"]]
         incident = cost * scale if cap is None else np.minimum(cost * scale, cap)
         losses = breach_counts(uniforms, rate["lef"]) * incident
         assets[item["id"]] = float(losses.mean())
@@ -143,7 +158,8 @@ def simulate(inputs, draws):
         values = scenario_model.scenario_inputs(key, inputs["scenarios"].get(key))
         factor = factors.get(key, {})
         lam = values["lambda"]["value"] * factor.get("lambda", 1.0)
-        uniforms, cost = draws.scenario(key, *(values[f]["value"] for f in ("loss_low", "loss_likely", "loss_high")))
+        _, cost = draws.scenario(key, *(values[f]["value"] for f in ("loss_low", "loss_likely", "loss_high")))
+        uniforms = rolls[shared_model.scenario_member(key)]
         cost = cost * factor.get("loss", 1.0)
         losses = breach_counts(uniforms, lam) * (cost if cap is None else np.minimum(cost, cap))
         scenarios[key] = float(losses.mean())

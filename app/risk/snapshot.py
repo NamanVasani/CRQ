@@ -23,20 +23,23 @@ from app.config import ITERATIONS
 from app.db.models import Assessment, Asset, CVEIntel, FeedStatus, Finding, asset_cve_labels
 from app.risk import controls as control_model
 from app.risk import scenarios as scenario_model
-from app.risk.engine import company_summary, portfolio_summary, simulate_annual_losses, summarize_losses
+from app.risk import shared as shared_model
+from app.risk.engine import company_summary, portfolio_summary, simulate_asset_parts, summarize_losses
 from app.risk.lambda_rule import RULE_VERSION
 from app.risk.settings import read_settings
 
-ENGINE_VERSION = "crq-engine-v3"   # v3 (RISK-T2): at most one break-in per asset a year, turnover cap
-MODEL_VERSION = f"{ENGINE_VERSION} ({RULE_VERSION}, {scenario_model.SCENARIO_VERSION}, {control_model.CONTROLS_VERSION})"
+ENGINE_VERSION = "crq-engine-v4"   # v3 (RISK-T2): at most once a year, turnover cap; v4 (RISK-T4): shared incidents
+MODEL_VERSION = (f"{ENGINE_VERSION} ({RULE_VERSION}, {scenario_model.SCENARIO_VERSION}, {control_model.CONTROLS_VERSION}, "
+                 f"{shared_model.SHARED_VERSION})")
 DEFAULT_SEED = 1
 ALLOWED_ITERATIONS = (10_000, 100_000)
 
 
 def collect_inputs(db, org_id):
     """Every input of one organisation's risk run as plain data (no database objects)."""
-    assets, used = [], set()
+    assets, used, profiles = [], set(), []
     for asset in db.scalars(select(Asset).where(Asset.org_id == org_id).order_by(Asset.id)):
+        profiles.append(shared_model.asset_profile(asset))
         labels = asset_cve_labels(asset)
         used |= set(labels)
         assets.append({
@@ -55,7 +58,19 @@ def collect_inputs(db, org_id):
     return {"assets": assets, "intel": intel,
             "scenarios": read_settings(db, org_id, scenario_model.PREFIX),
             "controls": read_settings(db, org_id, control_model.PREFIX),
-            "profile": {"turnover_band": profile.org_band(db, org_id)}}   # RISK-T2: the turnover cap
+            "profile": {"turnover_band": profile.org_band(db, org_id)},   # RISK-T2: the turnover cap
+            "shared": shared_inputs(db, org_id, profiles)}   # RISK-T4: shared-incident groups
+
+
+def shared_inputs(db, org_id, profiles):
+    """RISK-T4: the owner's group strengths and the shared groups built from them (stored with the run)."""
+    stored = read_settings(db, org_id, shared_model.PREFIX).get(shared_model.SETTING_KEY, {})
+    return {"version": shared_model.SHARED_VERSION, "strength": stored, "groups": shared_model.build_groups(profiles, stored)}
+
+
+def inputs_groups(inputs):
+    """The shared groups of a run (none for runs saved before RISK-T4: their assets were independent)."""
+    return (inputs.get("shared") or {}).get("groups", [])
 
 
 def inputs_loss_cap(inputs):
@@ -90,33 +105,42 @@ def engine_asset(item):
 
 
 def simulate(inputs, seed=DEFAULT_SEED, iterations=ITERATIONS):
-    """All yearly losses of a run, from inputs alone: ({asset id: losses}, {asset id: λ explanation}, scenarios with losses)."""
+    """All yearly losses of a run, from inputs alone: ({asset id: losses}, {asset id: λ explanation}, scenarios with
+    losses, {member: yearly losses with shared incidents}). The first are each asset on its own (its own numbers);
+    the last line the years up across the company (RISK-T4) and feed only the company totals."""
     intel = {cve: SimpleNamespace(**values) for cve, values in inputs["intel"].items()}
     factors = control_model.control_factors(inputs["controls"])
-    losses, lambdas = {}, {}
+    losses, lambdas, parts = {}, {}, {}
     cap = inputs_loss_cap(inputs)
     for item in inputs["assets"]:
-        info, annual = simulate_annual_losses(engine_asset(item), intel, controls=factors.get("cve"), seed=seed,
-                                              iterations=iterations, loss_cap=cap)
-        losses[item["id"]], lambdas[item["id"]] = annual, info["lambda"]
+        info, cost, rolls = simulate_asset_parts(engine_asset(item), intel, controls=factors.get("cve"), seed=seed,
+                                                 iterations=iterations, loss_cap=cap)
+        losses[item["id"]], lambdas[item["id"]] = (rolls < info["probability"]) * cost, info["lambda"]
+        parts[item["id"]] = (info["probability"], cost, rolls)
     scenarios = scenario_model.scenario_results(inputs["scenarios"], factors, seed=seed, iterations=iterations, keep_losses=True, loss_cap=cap)
-    return losses, lambdas, scenarios
+    for item in scenarios["items"]:
+        parts[shared_model.scenario_member(item["key"])] = item.pop("parts")
+    together = shared_model.combine(parts, inputs_groups(inputs), seed, iterations)
+    return losses, lambdas, scenarios, together
 
 
 def run(inputs, seed=DEFAULT_SEED, iterations=ITERATIONS):
     """The results of a run: per asset, CVE total, scenarios, and everything together."""
-    losses, lambdas, scenarios = simulate(inputs, seed, iterations)
+    losses, lambdas, scenarios, together = simulate(inputs, seed, iterations)
     assets = []
     for item in inputs["assets"]:
         summary = summarize_losses(losses[item["id"]])
         assets.append({"id": item["id"], "name": item["name"], "ale": summary["ale"], "ale_error": summary["ale_error"], "p50": summary["p50"],
                        "p95": summary["p95"], "lambda": round(lambdas[item["id"]]["lef"], 6),
                        "lambda_text": lambdas[item["id"]]["text"]})
-    cve = portfolio_summary(list(losses.values())) if losses else summarize_losses(np.zeros(iterations))
+    asset_years = [together[item["id"]] for item in inputs["assets"]]   # RISK-T4: shared incidents line up the years
+    cve = portfolio_summary(asset_years) if asset_years else summarize_losses(np.zeros(iterations))
     cve["ale"] = round(sum(asset["ale"] for asset in assets), 2)
-    scenario_losses = [item.pop("losses") for item in scenarios["items"]]
+    for item in scenarios["items"]:
+        item.pop("losses")
+    scenario_losses = [together[shared_model.scenario_member(item["key"])] for item in scenarios["items"]]
     company_cap = inputs_company_cap(inputs)
-    everything = company_summary(list(losses.values()) + scenario_losses, company_cap)
+    everything = company_summary(asset_years + scenario_losses, company_cap)
     total = {"ale": round(cve["ale"] + scenarios["total"]["ale"], 2) if company_cap is None else everything["ale"],
              "ale_error": everything["ale_error"], "p50": everything["p50"], "p95": everything["p95"]}
     if company_cap is not None:   # RISK-T3: the company-wide cap (only in runs with a turnover band)

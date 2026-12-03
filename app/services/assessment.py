@@ -23,7 +23,8 @@ from app.db.session import engine
 from app.intel.adapters import cache_dates
 from app.intel.feeds import collect_live_intel
 from app.intel.findings import build_findings
-from app.risk.engine import company_summary, mc_error, portfolio_summary, quantify_risk, simulate_annual_losses
+from app.risk import shared as shared_model
+from app.risk.engine import company_summary, mc_error, portfolio_summary, quantify_risk, simulate_asset_parts
 from app.risk.controls import PREFIX as CONTROLS_PREFIX, control_factors
 from app.risk.scenarios import PREFIX as SCENARIO_PREFIX, scenario_results
 from app.risk.settings import read_settings
@@ -130,11 +131,17 @@ def asset_view(row):
     return dict(simulated) if simulated else {field: getattr(row, field) for field in SIMULATED_FIELDS}
 
 
-def asset_annual_losses(row, intel, controls=None, loss_cap=None):
-    """The simulated yearly losses behind an asset's current numbers (demo drift and events included)."""
+def asset_parts(row, intel, controls=None, loss_cap=None):
+    """(yearly chance, cost per hit, own rolls) of an asset, demo drift and events included (RISK-T4 shared incidents)."""
     simulated = demo_overlay["assets"].get(row.id) or {}
-    _, annual_loss = simulate_annual_losses(row, intel, simulated.get("risk_multiplier", 1.0), controls, loss_cap=loss_cap)
-    return annual_loss * simulated.get("scale", 1.0)
+    factors, cost, rolls = simulate_asset_parts(row, intel, simulated.get("risk_multiplier", 1.0), controls, loss_cap=loss_cap)
+    return factors["probability"], cost * simulated.get("scale", 1.0), rolls
+
+
+def shared_groups(db, org_id, rows):
+    """RISK-T4: the shared-incident groups of this org's assets, with the owner's strengths."""
+    stored = read_settings(db, org_id, shared_model.PREFIX).get(shared_model.SETTING_KEY, {})
+    return shared_model.build_groups([shared_model.asset_profile(row) for row in rows], stored), stored
 
 
 def dashboard_payload(org_id):
@@ -150,14 +157,21 @@ def dashboard_payload(org_id):
         band = profile.org_band(db, org_id)
         cap = profile.loss_cap(band)   # RISK-T2: the turnover cap, applied while calculating only
         lambda_intel = mlscore.for_lambda(intel)   # S6-T7: the same dict unless the optional λ input is on
-        yearly = {row.id: asset_annual_losses(row, lambda_intel, controls.get("cve"), cap) for row, _ in rows}
-        portfolio = portfolio_summary(list(yearly.values()))
+        parts = {row.id: asset_parts(row, lambda_intel, controls.get("cve"), cap) for row, _ in rows}
+        yearly = {key: (rolls < chance) * cost for key, (chance, cost, rolls) in parts.items()}   # each asset on its own
         feeds = feed_freshness(db)
         scenarios = scenario_results(read_settings(db, org_id, SCENARIO_PREFIX), controls, keep_losses=True,
                                      loss_cap=cap)   # S4-T2 apart from CVE risk; S4-T3 controls; RISK-T3 cap
-        scenario_losses = [item.pop("losses") for item in scenarios["items"]]
+        for item in scenarios["items"]:
+            item.pop("losses")
+            parts[shared_model.scenario_member(item["key"])] = item.pop("parts")
+        # RISK-T4: shared incidents line up the years across systems (each one's own chance and cost unchanged)
+        groups, strength = shared_groups(db, org_id, [row for row, _ in rows])
+        together = shared_model.combine(parts, groups)
+        portfolio = portfolio_summary([together[row.id] for row, _ in rows])
+        scenario_losses = [together[shared_model.scenario_member(item["key"])] for item in scenarios["items"]]
         # RISK-T3: everything together per simulated year, capped at the company-wide turnover cap
-        company = company_summary(list(yearly.values()) + scenario_losses, profile.company_cap(band))
+        company = company_summary([together[row.id] for row, _ in rows] + scenario_losses, profile.company_cap(band))
         company["note"] = profile.company_note(band, company["capped_share"])
         from app.services.refresh import last_refresh   # imported here: refresh imports this module
         latest_job = last_refresh(db)
@@ -205,6 +219,8 @@ def dashboard_payload(org_id):
         "portfolio_curve": portfolio["curve"],
         "scenarios": scenarios,
         "company_total": company,
+        "shared": {"version": shared_model.SHARED_VERSION, "groups": groups,
+                   "strength": shared_model.strengths(strength), "text": shared_model.describe(groups)},   # RISK-T4
         "crq_model": {"mode": mlscore.mode(), "used_in_lambda": mlscore.lambda_used()},
         "assets": assets,
         "threats": threats,

@@ -29,7 +29,9 @@ PERCENTILE = {"p50": ("typical year (P50)", "half of the simulated years lose le
               "p95": ("bad year (P95)", "only 1 simulated year in 20 loses more than this")}
 COMMON_ASSUMPTIONS = [
     "Figures are estimates for planning, not predictions.",
-    "Assets are treated as independent: one asset's bad year doesn't make another's more likely.",
+    "Shared incidents (RISK-T4): systems in the same group (same product, or reachable inside the network) are sometimes "
+    "hit in the same year by one incident. Each system's own yearly chance and cost are unchanged; only company totals "
+    "(P50, P95, the loss curve) feel it.",
 ]
 
 
@@ -98,7 +100,7 @@ def explain_company(data, field):
                    f"{'50th' if field == 'p50' else '95th'} percentile of those company totals: {meaning}.",
         "steps": [f"{len(assets)} assets × {YEARS_TEXT} → {ITERATIONS:,} company yearly totals → percentile = {rupees(value)}",
                   "Percentiles can't simply be added across assets (a bad year for each asset rarely happens in the same year), "
-                  "so CRQ adds the years first."],
+                  "so CRQ adds the years first."] + (data.get("shared") or {}).get("text", []),
         "inputs": inputs, "data_dates": dates, "assumptions": COMMON_ASSUMPTIONS,
     }
 
