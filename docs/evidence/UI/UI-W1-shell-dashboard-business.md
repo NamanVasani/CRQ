@@ -53,3 +53,10 @@ Full suite: 763 passed, 0 skipped; ruff clean.
 - **Playwright**: drives a real (headless) Chrome like a person: clicks tabs, fills the form, edits, deletes,
   measures sizes and colours, and takes the screenshots above.
 - **pytest / ruff / GitHub Actions**: run every test, check the code style, and run it all again on GitHub.
+
+## Follow-up fix (PR "UI-W1 fix")
+
+GitHub's test run (Linux fonts, slightly wider than macOS) found the expert "Plan & budget" module 16 px too wide
+at phone width: a toolbar button could not wrap. Honest note: PR #97 was merged before that CI result was read;
+this fix makes toolbars and buttons wrap, and a new test checks every module (expert ones too) at 330 px, narrower
+than the 390 px phone test, so font differences cannot break it again.
