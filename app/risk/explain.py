@@ -110,6 +110,10 @@ def explain_asset(data, asset, rate, cve_dates, field):
     loss_inputs = [{"name": "Loss if hit (low · likely · high)",
                     "value": "no estimate yet" if likely is None else f"{rupees(low)} · {rupees(likely)} · {rupees(high)}",
                     "source": f"your estimate ({source})"}]
+    cap = asset.get("loss_cap")
+    if asset.get("loss_note"):
+        loss_inputs.append({"name": "Note on the loss", "value": asset["loss_note"],
+                            "source": "CRQ rule RISK-T2 (docs/v2_customer_rules.md section 2)"})
     dates = {"threat data (last successful download)": feed_dates(data["feeds"]), "CVE data last changed": cve_dates}
     if field == "loss":
         return {"title": f"{asset['name']}: loss if hit", "result": likely or 0,
@@ -121,7 +125,6 @@ def explain_asset(data, asset, rate, cve_dates, field):
                 "inputs": loss_inputs, "data_dates": {}, "assumptions": ["Leave all three empty if you don't know yet; the asset then counts ₹0 and is listed as missing data."]}
     cvss = [c["cvss"] for c in asset["cves"] if c["cvss"] is not None]
     scale = severity_scale(cvss)
-    lam = rate["lef"]
     cve_inputs = [{"name": f"{c['cve_id']} ({next((x['label'] for x in rate['cves'] if x['cve_id'] == c['cve_id']), 'no data yet').replace('_', ' ')})",
                    "value": f"EPSS {c['epss'] if c['epss'] is not None else '?'} · CVSS {c['cvss'] if c['cvss'] is not None else 'unknown'} · {'in KEV' if c['kev'] else 'not in KEV'}",
                    "source": "FIRST EPSS, CISA KEV, NVD CVSS"} for c in asset["cves"]]
@@ -131,17 +134,23 @@ def explain_asset(data, asset, rate, cve_dates, field):
         {"name": "Secondary loss share (low · likely · high)", "value": " · ".join(f"{s:.0%}" for s in SECONDARY_SHARE),
          "source": "of the severity-scaled likely loss (fines, lost customers, clean-up); CRQ default"}]
     assumptions = COMMON_ASSUMPTIONS + [HEURISTIC_NOTE, f"λ rule version {rate['version']} (docs/lambda_rule.md)."]
-    formula = ("Each simulated year: successful attacks ~ Poisson(λ); each attack costs primary (PERT of your loss range × severity scale) "
-               f"+ secondary (PERT of {' / '.join(f'{s:.0%}' for s in SECONDARY_SHARE)} of the scaled likely loss).")
+    formula = ("Each simulated year: the asset is broken into at most once, with chance 1 - e^(-λ) (λ rule v2); a break-in costs "
+               "primary (PERT of your loss range × severity scale) "
+               f"+ secondary (PERT of {' / '.join(f'{s:.0%}' for s in SECONDARY_SHARE)} of the scaled likely loss)"
+               + (f", cut at {rupees(cap)} (the turnover cap)." if cap is not None else "."))
     if likely is None:
         steps = ["No loss estimate yet, so every simulated year loses ₹0 (the data-quality panel lists it as missing)."]
     else:
         primary = pert_mean(low * scale, likely * scale, high * scale)
         secondary = pert_mean(*(likely * scale * s for s in SECONDARY_SHARE))
+        average = primary + secondary if cap is None else min(primary + secondary, cap)
+        chance = rate.get("probability", 0.0)
         steps = [rate["text"],
                  f"severity scale = 0.75 + {max(cvss, default=5.0):g} / 20 = {scale:g}",
-                 f"average cost per attack = primary {rupees(primary)} + secondary {rupees(secondary)} = {rupees(primary + secondary)}",
-                 f"hand check: λ × average cost = {lam:.4g} × {rupees(primary + secondary)} ≈ {rupees(lam * (primary + secondary))}"]
+                 f"average cost per break-in = primary {rupees(primary)} + secondary {rupees(secondary)} = {rupees(primary + secondary)}"
+                 + (f", cut at the turnover cap {rupees(cap)}" if cap is not None and primary + secondary > cap else ""),
+                 f"hand check: chance a year × average cost = {chance:.4g} × {rupees(average)} ≈ {rupees(chance * average)}"
+                 + (" (roughly: the cap cuts single big incidents)" if cap is not None else "")]
     if field == "ale":
         steps.append(f"simulation (average of {YEARS_TEXT}) = {money(asset['ale'], asset.get('ale_error'))}; "
                      "it differs from the hand check only by random wobble (the ±)")

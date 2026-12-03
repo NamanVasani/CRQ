@@ -32,12 +32,46 @@ The screen always shows which rule was used.
 | My own amount X | X | X/4 - 3X |
 | Not sure | no estimate yet | (the data-quality list asks again later) |
 
+**When the turnover band is known (RISK-T2, 4 December 2026)** the sizes follow the business instead of fixed ₹:
+
+| Answer | Likely cost | Range (low - high) | Example: ₹5-50 crore band (counted as ₹20 crore) |
+|---|---|---|---|
+| Small | 0.5% of turnover | ¼× - 3× | ₹10 lakh (₹2.5 lakh - ₹30 lakh) |
+| Medium | 2% of turnover | ¼× - 3× | ₹40 lakh (₹10 lakh - ₹1.2 crore) |
+| Large | 5% of turnover | ¼× - 3× | ₹1 crore (₹25 lakh - ₹3 crore) |
+
+Why: 0.5% ≈ a few days of a typical SME's sales; 2% ≈ about a week of sales plus recovery costs; 5% ≈ a
+serious incident (weeks of downtime, legal and customer costs). Large × 3 is 15% of turnover, still well below
+the cap. The wizard asks the turnover first, and the size words change with the answer. Only new answers use
+these sizes: amounts already saved are never rewritten.
+
+### Turnover cap and the "please check" flag (RISK-T2)
+
+| Turnover known? | What CRQ does with an asset's loss range |
+|---|---|
+| Yes | While calculating, **one incident on one asset costs at most 50% of the band's turnover** (e.g. ₹10 crore for the ₹5-50 crore band, ₹1.5 crore for ₹1.5-5 crore, ₹12.5 lakh under ₹40 lakh). Every simulated incident (main loss + follow-on costs) is cut at that amount. The asset shows *"Capped at X based on your turnover … Your own figure is kept unchanged"*. |
+| No | No cap. An asset whose **high** loss is above **₹10 crore** shows *"This looks very large — please check"*, asking the owner to correct it or add the turnover. |
+
+Why 50%: an incident that costs more than half a year's turnover would close most SMEs; above that, the
+figure is no longer a cost the business would pay but the end of the business, so counting more says nothing
+useful. Why ₹10 crore without a turnover: it is far above any preset (Large high = ₹75 lakh) and above what
+a typical ₹1-5 crore business could lose, so it is most likely a typing or conversion mistake (as the
+migrated US$ ranges were, see RISK-T1). The typed amounts stay in the database; the cap is applied only at
+calculation time (the Dashboard, the expert view, saved checks and the budget planner all use it).
+
+The Dashboard risk level (section 1) is unchanged: % of turnover when known, ₹ bands otherwise.
+
 Small ≈ a few days of lost sales or a small clean-up; Medium ≈ weeks of disruption, paid recovery work and unhappy
 customers; Large ≈ a serious data leak or ransomware with long downtime, legal and customer costs. The range is
 wide on the high side on purpose: cyber losses are skewed (most incidents are small, a few are very big).
 
 The wizard never guesses a software version (same rule as since S2-T6): a product is saved with "version
 unknown" unless the answer names one (e.g. Windows 11), and unknown is never treated as safe.
+
+## 2b. How often a break-in happens (λ rule v2, `app/risk/lambda_rule.py`, RISK-T2)
+
+Each asset is broken into **at most once a year**, with chance **1 − e^(−λ)**; a product's many weaknesses
+count once (see `docs/lambda_rule.md`). Before, λ = 4.3 meant 4 or 5 full losses of the same system every year.
 
 ## 3. Action Plan tasks: typical cost and time (`app/customer/actions.py`)
 

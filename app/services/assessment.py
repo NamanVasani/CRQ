@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 
 from app import mlscore
 from app.clock import utcnow
+from app.customer import profile
 from app.config import DATA_MODE, ITERATIONS, NEW_FLAG_SECONDS
 from app.db.models import Asset, CVEIntel, FeedStatus, Org, asset_cves, software_view
 from app.db.session import engine
@@ -93,11 +94,12 @@ def recalculate_risk(db, now=None):
     now = now or utcnow()
     build_findings(db)   # S3-T6: labels from the stored ranges first; the risk then counts affected/possibly
     intel = mlscore.for_lambda({row.cve_id: row for row in db.scalars(select(CVEIntel)).all()})
-    controls_by_org = {}
+    controls_by_org, cap_by_org = {}, {}
     for asset in db.scalars(select(Asset)).all():
         if asset.org_id not in controls_by_org:
             controls_by_org[asset.org_id] = load_controls(db, asset.org_id).get("cve")
-        result = quantify_risk(asset, intel, controls=controls_by_org[asset.org_id])
+            cap_by_org[asset.org_id] = profile.loss_cap(profile.org_band(db, asset.org_id))   # RISK-T2
+        result = quantify_risk(asset, intel, controls=controls_by_org[asset.org_id], loss_cap=cap_by_org[asset.org_id])
         asset.ale, asset.p50, asset.p95 = result["ale"], result["p50"], result["p95"]
         asset.tef, asset.vulnerability, asset.lef = result["tef"], result["vulnerability"], result["lef"]
         asset.exceedance_curve = json.dumps(result["curve"])
@@ -128,10 +130,10 @@ def asset_view(row):
     return dict(simulated) if simulated else {field: getattr(row, field) for field in SIMULATED_FIELDS}
 
 
-def asset_annual_losses(row, intel, controls=None):
+def asset_annual_losses(row, intel, controls=None, loss_cap=None):
     """The simulated yearly losses behind an asset's current numbers (demo drift and events included)."""
     simulated = demo_overlay["assets"].get(row.id) or {}
-    _, annual_loss = simulate_annual_losses(row, intel, simulated.get("risk_multiplier", 1.0), controls)
+    _, annual_loss = simulate_annual_losses(row, intel, simulated.get("risk_multiplier", 1.0), controls, loss_cap=loss_cap)
     return annual_loss * simulated.get("scale", 1.0)
 
 
@@ -145,8 +147,10 @@ def dashboard_payload(org_id):
         rows = [(row, asset_view(row)) for row in db.scalars(select(Asset).where(Asset.org_id == org_id)).all()]
         rows.sort(key=lambda pair: pair[1]["ale"], reverse=True)
         controls = load_controls(db, org_id)
+        band = profile.org_band(db, org_id)
+        cap = profile.loss_cap(band)   # RISK-T2: the turnover cap, applied while calculating only
         lambda_intel = mlscore.for_lambda(intel)   # S6-T7: the same dict unless the optional λ input is on
-        yearly = {row.id: asset_annual_losses(row, lambda_intel, controls.get("cve")) for row, _ in rows}
+        yearly = {row.id: asset_annual_losses(row, lambda_intel, controls.get("cve"), cap) for row, _ in rows}
         portfolio = portfolio_summary(list(yearly.values()))
         feeds = feed_freshness(db)
         scenarios = scenario_results(read_settings(db, org_id, SCENARIO_PREFIX), controls)   # S4-T2 apart from CVE risk; S4-T3 controls
@@ -174,6 +178,7 @@ def dashboard_payload(org_id):
                 "criticality_tier": row.criticality_tier, "internet_facing": row.internet_facing,
                 "owner": row.owner, "source": row.source, "loss_low_inr": row.loss_low_inr,
                 "loss_likely_inr": row.loss_likely_inr, "loss_high_inr": row.loss_high_inr,
+                "loss_cap": cap, "loss_note": profile.loss_note(row.loss_high_inr, band),
                 "software": [software_view(software) for software in row.software], "cves": cves,
                 "ale": view["ale"], "ale_error": round(mc_error(yearly[row.id]), 2), "p50": view["p50"], "p95": view["p95"], "tef": view["tef"],
                 "vulnerability": view["vulnerability"], "lef": view["lef"],
@@ -186,6 +191,7 @@ def dashboard_payload(org_id):
         "company": org.name if org else "",
         "org_id": org_id,
         "data_mode": DATA_MODE,
+        "turnover_band": band, "loss_cap": cap,
         "aggregate_ale": round(sum(asset["ale"] for asset in assets), 2),
         "aggregate_ale_error": portfolio["ale_error"],   # S4-T5: ± from randomness (95%)
         "iterations": ITERATIONS,

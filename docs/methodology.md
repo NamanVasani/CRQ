@@ -109,10 +109,15 @@ The cost of an attack is then drawn from two **PERT distributions**. A PERT dist
 
 ### Step 6: Play out 10,000 years
 For each simulated year:
-1. the number of successful attacks N is drawn from a **Poisson distribution** with average LEF (Poisson is the standard way to model "how many times does a random event happen in a period");
-2. the year's loss = N × (one primary + one secondary loss draw).
+1. **λ rule v2 (RISK-T2, 4 December 2026):** the asset is broken into **at most once** in the year, with chance
+   P = 1 − e^(−LEF) (the chance a random event with yearly rate LEF happens at least once). Before RISK-T2 the number
+   of successful attacks N was drawn from a Poisson distribution, so LEF 4.275 meant 4 or 5 full losses of the same
+   system every year; that is not realistic for one asset, so v2 counts at most one;
+2. the year's loss = (0 or 1) × (one primary + one secondary loss draw), cut at the turnover cap when the
+   customer gave a turnover band (one incident costs at most 50% of turnover, see `docs/v2_customer_rules.md`).
 
-Example: with LEF 4.275, a year with **no** attack happens in about e^(−4.275) ≈ **1.4%** of years. The simulation found 1.38%.
+Example: with LEF 4.275, a year with **no** break-in happens in about e^(−4.275) ≈ **1.4%** of years, so P ≈ 98.6%.
+The "other risks" scenarios (phishing, ransomware, …) still use a Poisson count: they are company-wide, not one asset.
 
 The random numbers are **seeded** from the asset and its inputs, so the same inputs always give exactly the same 10,000 years (reproducible results).
 

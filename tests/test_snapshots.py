@@ -27,7 +27,7 @@ def create(data=None):
 def test_snapshot_stores_everything_needed_to_explain_and_repeat_it(stored_db):
     saved = create()
     assert saved["seed"] == 1 and saved["iterations"] == 10_000
-    assert saved["model_version"] == "crq-engine-v2 (lambda-v1, scenarios-v1, controls-v1)"
+    assert saved["model_version"] == "crq-engine-v3 (lambda-v2, scenarios-v1, controls-v1)"
     assert len(saved["input_hash"]) == 64 and saved["input_hash"] == snapshot.input_hash(saved["inputs"])
     assert set(saved["data_dates"]) == {"feeds", "cve_intel_updated", "findings_data_date"}
     assert saved["data_dates"]["feeds"]["epss"]   # when the threat data was last downloaded

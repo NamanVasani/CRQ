@@ -10,6 +10,13 @@ usually wipes out a large part of a year's profit for an Indian SME (typical net
 The ₹ bands without turnover assume a typical small business (₹1-5 crore turnover). They are a guide,
 not a measured figure, and the screen always says which rule was used.
 Stored in risk_settings as "profile:turnover_band" (no new table).
+
+RISK-T2: the turnover also keeps loss figures realistic (docs/v2_customer_rules.md, section 2):
+- band known:   one incident on one asset is counted as costing at most LOSS_CAP_SHARE (50%) of the
+                band's turnover. The cap is applied while calculating; the owner's typed amounts are never
+                changed in the database, and the asset shows "capped at X based on your turnover".
+- band unknown: no cap, but an asset whose high loss is above SANITY_HIGH_INR (₹10 crore) is flagged
+                "This looks very large — please check".
 """
 PREFIX = "profile:"
 
@@ -24,6 +31,36 @@ TURNOVER_BANDS = {
 LOW_SHARE, HIGH_SHARE = 0.01, 0.03
 LOW_INR, HIGH_INR = 5_00_000, 25_00_000
 LEVELS = ("Low", "Medium", "High")
+LOSS_CAP_SHARE = 0.5               # one incident costs at most half a year's turnover (RISK-T2)
+SANITY_HIGH_INR = 10_00_00_000     # ₹10 crore: without a turnover, a bigger high loss is flagged for a check
+
+
+def org_band(db, org_id):
+    """The organisation's turnover band key, or None when not given."""
+    from app.risk.settings import read_settings
+    band = read_settings(db, org_id, PREFIX).get("turnover_band")
+    return band if band in TURNOVER_BANDS else None
+
+
+def loss_cap(band):
+    """The most one incident on one asset may cost (₹) for this turnover band, or None (no band: no cap)."""
+    return TURNOVER_BANDS[band][1] * LOSS_CAP_SHARE if band in TURNOVER_BANDS else None
+
+
+def loss_note(loss_high, band):
+    """A plain-words note for an asset's loss range, or None: "capped at X …" (band) or "please check" (no band)."""
+    if loss_high is None:
+        return None
+    cap = loss_cap(band)
+    if cap is not None:
+        if loss_high > cap:
+            return (f"Capped at {rupees(cap)} based on your turnover: CRQ counts one incident as costing at most half "
+                    f"of your yearly turnover ({TURNOVER_BANDS[band][0]}). Your own figure ({rupees(loss_high)}) is kept unchanged.")
+        return None
+    if loss_high > SANITY_HIGH_INR:
+        return (f"This looks very large — please check: one incident could cost up to {rupees(loss_high)}. "
+                "Correct the amount, or add your turnover in My Business so CRQ can keep it realistic.")
+    return None
 
 
 def risk_level(expected_loss, band=None):

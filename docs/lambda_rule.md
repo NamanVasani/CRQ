@@ -1,14 +1,25 @@
-# The λ rule (yearly attack rate) · version `lambda-v1`
+# The λ rule (yearly attack rate) · version `lambda-v2`
 
 **Code:** `app/risk/lambda_rule.py` · **Since:** S4-T1 (27 November 2026) · **Status:** heuristic (a written-down rule of thumb)
 
 λ (lambda) = how many **successful attacks per year** CRQ expects on one asset. It drives how often a loss happens in the simulation.
 
+> **v2 (RISK-T2, 4 December 2026).** λ is worked out as before, but the simulation now uses it as a
+> **yearly chance**: each asset is broken into **at most once a year**, with chance **P = 1 − e^(−λ)** (always
+> below 1). v1 drew a Poisson **count**, so λ = 4.275 meant 4 or 5 full losses of the same system every year.
+> Each product counts once: its CVEs are combined 1 − Π(1 − weight × EPSS), and the asset combines its
+> products the same way, 1 − Π(1 − product chance); a CVE is never added up or counted twice. (Doing it
+> per product and then across products gives exactly the same number as one 1 − Π over the asset's distinct
+> CVEs, so the code does that.) Overrides and controls still lower λ, and so lower P.
+> Assessments saved before v2 show "made by an older model" when re-checked; v1 is not kept in the code.
+
 ## Formula
 
 ```
 λ = base rate (criticality) × internet factor × KEV factor × success chance
-success chance = 1 - Π(1 - weight × EPSS)   over the asset's counted CVEs, kept between 1% and 95%
+success chance = 1 - Π over products (1 - product chance),  product chance = 1 - Π over its CVEs (1 - weight × EPSS)
+               (= 1 - Π(1 - weight × EPSS) over the asset's distinct counted CVEs), kept between 1% and 95%
+chance of a break-in this year (v2) = 1 - e^(-λ)          at most one break-in per asset per year
 ```
 
 | Input | Value | Source |
@@ -33,6 +44,7 @@ Critical, internet-facing asset, one affected CVE in KEV with EPSS 0.80:
 
 ```
 λ = 1.2 (critical) × 1.5 (internet-facing) × 2.5 (KEV) × 0.80 (success chance from EPSS, heuristic) = 3.6 per year
+chance of a successful break-in this year = 1 - e^(-3.6) = 97.3% (at most once a year)
 ```
 
 ### Ceiling: what many CVEs do
