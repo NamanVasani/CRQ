@@ -20,8 +20,8 @@ from app.auth import accounts, orgs
 playwright_api = pytest.importorskip("playwright.sync_api", reason="Playwright is not installed")
 
 
-# V2-P1: Dashboard and My Business first, then the expert modules.
-MODULES = ("home", "business", "assets", "weaknesses", "money", "protections", "plan", "history", "alerts", "team", "glossary")
+# V2-P1/P2: the customer modules first, then the expert modules.
+MODULES = ("home", "business", "actions", "habits", "assets", "weaknesses", "money", "protections", "plan", "history", "alerts", "team", "glossary")
 BROWSER_EMAIL, BROWSER_PASSWORD = "browser@example.in", "browser test password"
 
 
@@ -733,3 +733,61 @@ def test_browser_v2_my_business_upload_a_list(server, page, tmp_path):
     remove.click()
     expect(page.locator("#biz-list-message")).to_contain_text("Shop counter PC removed")
     expect(page.locator("#biz-rows")).not_to_contain_text("Shop counter PC")
+
+
+def test_browser_v2_action_plan_budget_details_and_mark_done(server, page):
+    """V2-P2: a ranked to-do list with cost, time and ₹ saved; a budget marks what fits; Details reveals the CVE
+    IDs; Mark done moves a task to Done (a protection task answers that habit "yes"); Undo puts it back."""
+    expect = playwright_api.expect
+    page.goto(server)
+    open_module(page, "actions")
+    rows = page.locator("#action-rows tr")
+    expect(rows.first).to_contain_text("₹")
+    count = rows.count()
+    assert count >= 6
+    log4j = page.locator("#action-rows tr", has_text="Log4j")
+    expect(log4j.locator(".action-details")).to_be_hidden()
+    expect(log4j.locator("code", has_text="CVE-2021-44228")).to_be_hidden()   # hidden until Details
+    log4j.get_by_role("button", name="Details").click()
+    expect(log4j.locator("code", has_text="CVE-2021-44228")).to_be_visible()
+    page.locator("#action-budget-form input[name=budget]").fill("20,000")
+    page.locator("#action-budget-form button[type=submit]").click()
+    expect(page.locator("#action-budget-result")).to_contain_text("With ₹20,000")
+    assert page.locator("#action-rows .action-tag").count() >= 1
+    if os.getenv("CRQ_EVIDENCE_SHOTS"):
+        page.screenshot(path=os.path.join(os.environ["CRQ_EVIDENCE_SHOTS"], "V2-P2-action-plan.png"), full_page=True)
+    page.locator("#action-budget-clear").click()
+    expect(page.locator("#action-budget-result")).to_have_text("")
+    mfa = page.locator("#action-rows tr", has_text="2-step login")
+    mfa.get_by_role("button", name=re.compile("^Mark done")).click()
+    expect(page.locator("#action-message")).to_contain_text("Done: Turn on 2-step login")
+    expect(page.locator("#action-done")).to_contain_text("2-step login")
+    expect(rows).to_have_count(count - 1)
+    open_module(page, "habits")
+    expect(page.locator("#habits-list li[data-key=mfa] input[value=yes]")).to_be_checked()
+    open_module(page, "actions")
+    page.get_by_role("button", name=re.compile("^Undo: Turn on 2-step login")).click()
+    expect(rows).to_have_count(count)
+
+
+def test_browser_v2_security_habits_score_and_rupees(server, page):
+    """V2-P2: plain yes/no questions, a score out of 100 and the ₹ each yes saves; answers save at once and
+    are the same protections the expert view shows."""
+    expect = playwright_api.expect
+    page.goto(server)
+    open_module(page, "habits")
+    expect(page.locator("#habits-score")).to_have_text("0 / 100")
+    expect(page.locator("#habits-list > li")).to_have_count(14)
+    mfa = page.locator("#habits-list li[data-key=mfa]")
+    expect(mfa).to_contain_text("would save about ₹")
+    mfa.get_by_label("Yes").check()
+    expect(page.locator("#habits-score")).to_have_text("7 / 100")
+    expect(page.locator("#habits-list li[data-key=mfa]")).to_contain_text("This saves you about ₹")
+    page.locator("#habits-list li[data-key=logs]").get_by_label("Yes").check()
+    expect(page.locator("#habits-score")).to_have_text("14 / 100")
+    expect(page.locator("#habits-list li[data-key=logs]")).to_contain_text("not counted in ₹ yet")
+    expect(page.locator("#habits-saved")).to_contain_text("save you about ₹")
+    if os.getenv("CRQ_EVIDENCE_SHOTS"):
+        page.screenshot(path=os.path.join(os.environ["CRQ_EVIDENCE_SHOTS"], "V2-P2-security-habits.png"), full_page=True)
+    open_module(page, "protections")   # the expert view shows the same answer
+    expect(page.locator("#controls-list li[data-key=mfa] input[type=checkbox]")).to_be_checked()

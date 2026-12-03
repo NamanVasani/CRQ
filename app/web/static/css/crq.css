@@ -384,3 +384,19 @@ button.link.plain-words { background: none; border: 0; padding: 0; color: var(--
 .biz-loss { margin-top: 10px; }
 .biz-size { font-weight: 600; }
 .task-done { color: var(--good); font-weight: 600; }
+/* V2-P2: Action Plan and Security Habits */
+.action-table td.num, .action-table th.num { text-align: right; }
+.action-table tr.in-budget td:first-child { box-shadow: inset 3px 0 0 var(--good); }
+.action-tag { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; background: var(--good-bg); color: var(--good); font-size: 12px; font-weight: 600; }
+.action-details { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
+.action-details code { font-family: var(--mono); }
+.action-done { margin: 0; padding: 0 20px 16px 36px; }
+.action-done li { margin: 4px 0; }
+.habits-score-card { padding: 20px 24px; }
+.habits-list { margin: 0; padding: 0 20px 16px 40px; }
+.habits-list > li { padding: 10px 0; border-bottom: 1px solid var(--border); }
+.habits-list fieldset { border: 0; margin: 0; padding: 0; }
+.habits-list legend { padding: 0; font-weight: 600; }
+.habit-answers { display: flex; gap: 18px; margin: 6px 0 2px; }
+.habit-answers label { display: flex; gap: 6px; align-items: center; }
+#action-budget-form, #action-budget-result, #action-message, #habits-message { margin-left: 20px; margin-right: 20px; }

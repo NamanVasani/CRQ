@@ -5,6 +5,10 @@ GET  /api/v2/profile              the business profile (turnover band) and the b
 PUT  /api/v2/profile              {"turnover_band": key or null} (analyst)
 GET  /api/v2/business/questions   the My Business wizard: questions, pick-lists, loss sizes
 POST /api/v2/business/wizard      {"answers": {...}, "losses": {...}} → self-reported assets (analyst)
+GET  /api/v2/actions?budget=…     V2-P2 Action Plan: ranked to-do list (task, cost, time, ₹ saved), optional budget
+PUT  /api/v2/actions/done         {"key", "done": true/false}: tick a task off or put it back (analyst)
+GET  /api/v2/habits               V2-P2 Security Habits: 14 yes/no questions, score /100, ₹ per yes
+PUT  /api/v2/habits               {"answers": {key: true/false}} (analyst)
 Every route reads and changes only the logged-in user's organisation; changes are in the audit log.
 """
 from fastapi import APIRouter, Body, Request
@@ -12,7 +16,8 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
 from app.auth.scope import need
-from app.customer import business, profile, summary
+from app.customer import actions, business, habits, profile, summary
+from app.inventory.validation import parse_amount
 from app.db.session import engine
 from app.risk.settings import read_settings, write_setting
 from app.services import audit
@@ -70,3 +75,58 @@ def business_wizard(request: Request, data: dict = Body(...)):
         audit.record(scope, "business.wizard", ", ".join(result["created"])[:200],
                      {"answers": data.get("answers"), "losses": data.get("losses")})
     return JSONResponse(result, status_code=200 if result["ok"] else 422)
+
+
+# ---------- V2-P2: Action Plan ----------
+@router.get("/actions")
+def action_plan(request: Request, budget: str = ""):
+    scope = need(request)
+    amount = None
+    if budget.strip():
+        errors = []
+        amount = parse_amount("budget", budget, errors)
+        if amount is None or amount < 0:
+            return JSONResponse({"ok": False, "errors": errors or ["the budget must be ₹0 or more"]}, status_code=422)
+    with Session(engine) as db:
+        return {"ok": True, **actions.action_plan(db, scope.org_id, None if amount is None else round(amount))}
+
+
+@router.put("/actions/done")
+def action_done(request: Request, data: dict = Body(...)):
+    scope = need(request, "analyst")
+    key, done = data.get("key"), data.get("done")
+    if not isinstance(key, str) or not isinstance(done, bool):
+        return JSONResponse({"ok": False, "errors": ["send {\"key\": task, \"done\": true or false}"]}, status_code=422)
+    with Session(engine) as db:
+        problem = actions.mark(db, scope.org_id, key, done)
+        if problem:
+            return JSONResponse({"ok": False, "errors": [problem]}, status_code=404)
+        db.commit()
+        if key.startswith("control:"):
+            recalculate_risk(db)   # a protection changes every asset's numbers
+    audit.record(scope, "action.done" if done else "action.undone", key[:200], {"done": done})
+    return {"ok": True}
+
+
+# ---------- V2-P2: Security Habits ----------
+@router.get("/habits")
+def habits_view(request: Request):
+    scope = need(request)
+    with Session(engine) as db:
+        return habits.habits_view(db, scope.org_id)
+
+
+@router.put("/habits")
+def habits_save(request: Request, data: dict = Body(...)):
+    scope = need(request, "analyst")
+    answers, errors = habits.check(data)
+    if errors:
+        return JSONResponse({"ok": False, "errors": errors}, status_code=422)
+    with Session(engine) as db:
+        if habits.save(db, scope.org_id, answers):
+            db.commit()
+            recalculate_risk(db)
+        db.commit()
+        view = habits.habits_view(db, scope.org_id)
+    audit.record(scope, "habits.change", "security habits", {"answers": answers})
+    return {"ok": True, **view}

@@ -14,7 +14,7 @@ PAGE_FILES = [WEB_DIR / "index.html", WEB_DIR / "static" / "css" / "crq.css", WE
               WEB_DIR / "static" / "js" / "planner.js", WEB_DIR / "static" / "js" / "report.js", WEB_DIR / "static" / "js" / "audit.js",
               WEB_DIR / "static" / "js" / "security.js", WEB_DIR / "static" / "js" / "alerts.js",
               WEB_DIR / "static" / "js" / "ai.js", WEB_DIR / "static" / "js" / "modules.js",
-              WEB_DIR / "static" / "js" / "customer.js",
+              WEB_DIR / "static" / "js" / "customer.js", WEB_DIR / "static" / "js" / "actionplan.js",
               WEB_DIR / "static" / "css" / "report.css"]
 
 
@@ -26,7 +26,7 @@ def test_offline_page_files_load_nothing_from_the_internet():
 def test_offline_every_local_file_the_page_uses_exists():
     page = (WEB_DIR / "index.html").read_text()
     used = re.findall(r'(?:src|href)="(/static/[^"]+)"', page)
-    assert sorted(used) == ["/static/css/crq.css", "/static/js/ai.js", "/static/js/alerts.js", "/static/js/assessments.js", "/static/js/audit.js", "/static/js/auth.js", "/static/js/controls.js", "/static/js/customer.js", "/static/js/dashboard.js", "/static/js/explain.js", "/static/js/findings.js", "/static/js/inventory.js",
+    assert sorted(used) == ["/static/css/crq.css", "/static/js/actionplan.js", "/static/js/ai.js", "/static/js/alerts.js", "/static/js/assessments.js", "/static/js/audit.js", "/static/js/auth.js", "/static/js/controls.js", "/static/js/customer.js", "/static/js/dashboard.js", "/static/js/explain.js", "/static/js/findings.js", "/static/js/inventory.js",
                             "/static/js/modules.js", "/static/js/orgs.js", "/static/js/planner.js", "/static/js/scenarios.js", "/static/js/security.js", "/static/js/tornado.js", "/static/vendor/chart.umd.js"]
     for url in used:
         assert (WEB_DIR / url.removeprefix("/")).is_file()

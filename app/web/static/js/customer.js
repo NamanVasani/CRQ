@@ -247,7 +247,7 @@
     loadSummary();
     loadBusiness();
   });
-  for (const name of ['crq:inventory-changed', 'crq:assessment-saved', 'crq:customer-changed']) {
+  for (const name of ['crq:inventory-changed', 'crq:assessment-saved']) {
     document.addEventListener(name, () => { loadSummary(); loadBusiness(); });
   }
 })();

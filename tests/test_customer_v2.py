@@ -133,3 +133,76 @@ def test_action_tasks_come_from_findings_and_protections(stored_db):
     with Session(stored_db) as db:
         assert actions.action_plan(db, 1) == plan   # same inputs, same answer (and cached)
     assert time.perf_counter() - start < 5
+
+
+# ---------- V2-P2: Action Plan ----------
+def test_action_plan_api_ranks_tasks_with_cost_time_and_saving(stored_db):
+    data = body(customer_api.action_plan(VIEWER, ""))
+    assert data["ok"] and data["budget"] is None and data["tasks"]
+    for task in data["tasks"]:
+        assert {"key", "task", "cost_inr", "time", "saved_inr", "cves", "why"} <= set(task)
+    assert [t["saved_inr"] for t in data["tasks"]] == sorted((t["saved_inr"] for t in data["tasks"]), reverse=True)
+    assert body(customer_api.action_plan(VIEWER, "lots"))["ok"] is False
+
+
+def test_action_plan_budget_picks_what_fits(stored_db):
+    data = body(customer_api.action_plan(VIEWER, "20,000"))
+    assert data["budget"] == 20_000 and data["spent_inr"] <= 20_000
+    picked = [t for t in data["tasks"] if t["in_budget"]]
+    assert len(picked) == data["within_budget"] and sum(t["cost_inr"] for t in picked) <= 20_000
+    assert data["saved_inr"] > 0
+    nothing = body(customer_api.action_plan(VIEWER, "0"))
+    assert all(t["cost_inr"] == 0 for t in nothing["tasks"] if t["in_budget"])   # only the free tasks fit ₹0
+
+
+def test_mark_done_ticks_off_and_a_protection_task_changes_the_risk(stored_db):
+    before = body(customer_api.dashboard_summary(VIEWER))["expected_loss"]
+    update = next(t for t in body(customer_api.action_plan(VIEWER, ""))["tasks"] if t["kind"] == "update")
+    assert body(customer_api.action_done(ANALYST, {"key": update["key"], "done": True}))["ok"]
+    data = body(customer_api.action_plan(VIEWER, ""))
+    assert update["key"] not in {t["key"] for t in data["tasks"]}
+    assert data["done"][0]["key"] == update["key"] and data["done"][0]["done_on"]
+    assert body(customer_api.action_done(ANALYST, {"key": "control:mfa", "done": True}))["ok"]
+    habits_now = {q["key"]: q["answer"] for q in body(customer_api.habits_view(VIEWER))["questions"]}
+    assert habits_now["mfa"] is True   # marking the MFA task done = answering "yes"
+    assert body(customer_api.dashboard_summary(VIEWER))["expected_loss"] < before
+    assert body(customer_api.action_done(ANALYST, {"key": update["key"], "done": False}))["ok"]   # undo
+    assert update["key"] in {t["key"] for t in body(customer_api.action_plan(VIEWER, ""))["tasks"]}
+    assert body(customer_api.action_done(ANALYST, {"key": "update:nope:1", "done": True}))["ok"] is False
+    assert body(customer_api.action_done(ANALYST, {"key": "control:mfa", "done": "yes"}))["ok"] is False
+    with pytest.raises(HTTPException):
+        customer_api.action_done(VIEWER, {"key": "control:mfa", "done": True})
+    other = body(customer_api.action_plan(as_user(org_id=2), ""))
+    assert all(t["kind"] == "habit" for t in other["tasks"]) and other["done"] == []   # per organisation
+
+
+def test_action_tasks_keep_their_cve_ids_for_details(stored_db):
+    tasks = body(customer_api.action_plan(VIEWER, ""))["tasks"]
+    log4j = next(t for t in tasks if "Log4j" in t["task"])
+    assert log4j["cves"] == ["CVE-2021-44228"]
+
+
+# ---------- V2-P2: Security Habits ----------
+def test_habits_has_10_to_15_plain_questions_score_and_rupees(stored_db):
+    data = body(customer_api.habits_view(VIEWER))
+    assert 10 <= data["total"] <= 15 and data["score"] == 0 and data["out_of"] == 100
+    controls = [q for q in data["questions"] if q["kind"] == "control"]
+    assert len(controls) == 5 and all(q["saved_inr"] > 0 for q in controls)   # each would save ₹
+    assert all(q["saved_inr"] is None for q in data["questions"] if q["kind"] == "habit")   # honest: not in the ₹ model
+
+
+def test_habits_save_changes_score_controls_and_risk(stored_db):
+    before = body(customer_api.dashboard_summary(VIEWER))["expected_loss"]
+    saved = body(customer_api.habits_save(ANALYST, {"answers": {"mfa": True, "own_accounts": True, "logs": True}}))
+    assert saved["ok"] and saved["yes"] == 3 and saved["score"] == round(300 / 14)
+    assert saved["saved_by_yes_inr"] > 0
+    from app.api.risk import controls_view
+    assert next(c for c in controls_view(1)["controls"] if c["key"] == "mfa")["answer"] is True   # same as the expert screen
+    assert body(customer_api.dashboard_summary(VIEWER))["expected_loss"] < before
+    again = body(customer_api.habits_save(ANALYST, {"answers": {"logs": False}}))
+    assert again["yes"] == 2   # only what was sent changes
+    assert body(customer_api.habits_save(ANALYST, {"answers": {"magic": True}}))["ok"] is False
+    assert body(customer_api.habits_save(ANALYST, {"answers": {"mfa": "yes"}}))["ok"] is False
+    with pytest.raises(HTTPException):
+        customer_api.habits_save(VIEWER, {"answers": {"mfa": False}})
+    assert body(customer_api.habits_view(as_user(org_id=2)))["yes"] == 0   # per organisation
