@@ -254,29 +254,37 @@
     </section>
 
     <section class="module customer" id="mod-actions" data-module="actions" aria-labelledby="mod-actions-title" hidden>
-      <h2 class="module-title" id="mod-actions-title" tabindex="-1">Action Plan</h2>
+      <div class="page-head">
+        <div>
+          <h2 class="module-title" id="mod-actions-title" tabindex="-1">Action Plan</h2>
+          <p class="page-sub">Do these in order. Best value first.</p>
+        </div>
+        <div class="stat-boxes">
+          <div class="stat-box"><span class="kpi-label">Done</span><strong id="action-done-stat">–</strong></div>
+          <div class="stat-box"><span class="kpi-label">Risk now</span><strong id="action-risk-now">–</strong></div>
+        </div>
+      </div>
       <div class="help-box" role="note">
         <h3>What is this?</h3>
         <p>Your to-do list for staying safe, best first. Each task shows what it costs, how long it takes and how much money it saves you a year on average. CRQ builds it from the weaknesses it found in your software and the habits you don't have yet.</p>
         <h3>What should I do here?</h3>
-        <p>Do the tasks from the top. When one is done, click "Mark done". Have a fixed budget? Type it in the box and CRQ marks the tasks that give the most for that money.</p>
+        <p>Do the tasks from the top. When one is done, click "Mark done". "Details for your IT person" shows the exact weaknesses to fix. Have a fixed budget? Type it in the box and CRQ marks the tasks that give the most for that money.</p>
       </div>
-    <section class="card" id="action-card" aria-label="Your to-do list">
-      <div class="card-head"><h2>Your to-do list</h2><p id="action-count"></p></div>
-      <form id="action-budget-form" class="inv-toolbar">
-        <label>My budget (optional) ₹ <input name="budget" inputmode="numeric" placeholder="e.g. 50,000"></label>
-        <button type="submit" class="button">Show what fits</button>
-        <button type="button" id="action-budget-clear" class="button button-small" hidden>Clear budget</button>
+    <section class="card budget-card" aria-label="Budget">
+      <form id="action-budget-form" class="budget-form">
+        <label for="action-budget">My budget</label>
+        <input id="action-budget" name="budget" inputmode="numeric" placeholder="₹ 50,000" autocomplete="off">
+        <button type="submit" class="button button-primary">Pick the best fixes</button>
+        <button type="button" id="action-budget-clear" class="button" hidden>Clear budget</button>
+        <span class="hint">Optional — leave empty to see everything</span>
       </form>
-      <p id="action-budget-result" class="kpi-sub" role="status" aria-live="polite"></p>
-      <div class="table-wrap">
-        <table class="action-table">
-          <thead><tr><th>#</th><th>Task</th><th>Cost</th><th>Time</th><th>Saves a year</th><th></th></tr></thead>
-          <tbody id="action-rows"><tr><td colspan="6">Loading…</td></tr></tbody>
-        </table>
-      </div>
+      <p id="action-budget-result" class="budget-result" role="status" aria-live="polite"></p>
+    </section>
+    <section class="card" id="action-card" aria-labelledby="action-list-title">
+      <div class="card-head"><h2 id="action-list-title">Your to-do list</h2><p id="action-count"></p></div>
+      <ol id="action-rows" class="task-list"><li class="empty">Loading…</li></ol>
       <div id="action-message" class="import-result" role="status" aria-live="polite"></div>
-      <p class="hint findings-hint">Costs and times are typical for a small business (your IT person may quote differently). "Saves a year" is the average money you would stop losing each year.</p>
+      <p class="hint findings-hint">Costs and times are typical for a small business (your IT person may quote differently). "Saves / yr" is the average money you would stop losing each year.</p>
     </section>
     <section class="card" id="action-done-card" aria-label="Done">
       <div class="card-head"><h2>Done</h2><p id="action-done-count"></p></div>
@@ -285,16 +293,24 @@
     </section>
 
     <section class="module customer" id="mod-habits" data-module="habits" aria-labelledby="mod-habits-title" hidden>
-      <h2 class="module-title" id="mod-habits-title" tabindex="-1">Security Habits</h2>
+      <div class="page-head">
+        <div>
+          <h2 class="module-title" id="mod-habits-title" tabindex="-1">Security Habits</h2>
+          <p class="page-sub">Each "Yes" lowers your risk. Be honest — it only helps you.</p>
+        </div>
+        <div class="stat-box score-box" aria-label="Your security habits score">
+          <span class="kpi-label">Your score</span>
+          <strong id="habits-score" aria-live="polite">–</strong>
+          <div class="bar" aria-hidden="true"><span id="habits-score-bar"></span></div>
+        </div>
+      </div>
       <div class="help-box" role="note">
         <h3>What is this?</h3>
         <p>Simple yes/no questions about how your business works day to day: passwords, backups, updates, staff. Good habits stop most attacks and lower the money you could lose.</p>
         <h3>What should I do here?</h3>
-        <p>Answer each question honestly: say yes only if you really do it today. Your score and your risk update straight away. Every "no" is a chance to improve.</p>
+        <p>Answer each question with Yes, No or Not sure: say yes only if you really do it today; "Not sure" counts as no until you check. Your score and your risk update straight away. Every "no" is a chance to improve.</p>
       </div>
-    <section class="card habits-score-card" aria-label="Your habits score">
-      <p class="kpi-label">Your security habits score</p>
-      <p id="habits-score" class="risk-level">–</p>
+    <section class="card habits-score-card" aria-label="What your habits save">
       <p id="habits-saved" class="dash-loss"></p>
       <p id="habits-rule" class="hint"></p>
     </section>
@@ -306,7 +322,10 @@
     </section>
 
     <section class="module customer" id="mod-settings" data-module="settings" aria-labelledby="mod-settings-title" hidden>
-      <h2 class="module-title" id="mod-settings-title" tabindex="-1">Settings</h2>
+      <div class="page-head"><div>
+        <h2 class="module-title" id="mod-settings-title" tabindex="-1">Settings</h2>
+        <p class="page-sub">Your business, your account, your team and where alerts go.</p>
+      </div></div>
       <div class="help-box" role="note">
         <h3>What is this?</h3>
         <p>Your account (password and 2-step login), where alerts reach you, the people in your team, downloads of your data, and the Advanced view with the detailed numbers for experts.</p>
@@ -314,54 +333,23 @@
         <p>Turn on two-factor log-in (2FA) and set up alerts. Owners can invite their team here. Leave the Advanced view off unless you or your IT person want the detailed maths.</p>
       </div>
     <p id="advanced-note" class="import-result is-error" role="status" aria-live="polite" hidden></p>
-    <section class="card" id="advanced-card" aria-label="Advanced view">
-      <div class="card-head"><h2>Advanced view</h2><p>For experts and IT people</p></div>
-      <div class="card-body">
-        <label class="check"><input type="checkbox" id="advanced-toggle"> Show the Advanced view: detailed maths, weakness (CVE) lists, loss curve, tornado chart, budget planner, snapshots, audit log and glossary</label>
-        <p class="hint">Off by default. Remembered on this computer and browser only. Nothing is deleted when it is off: it is only hidden.</p>
-      </div>
-    </section>
-    <section class="card" id="password-card" aria-label="Change password">
-      <div class="card-head"><h2>Your password</h2><p>Change it any time</p></div>
-      <form id="password-form" class="asset-form">
-        <div class="form-grid">
-          <label>Current password <input name="current" type="password" autocomplete="current-password" required maxlength="256"></label>
-          <label>New password <input name="new" type="password" autocomplete="new-password" required minlength="10" maxlength="256"></label>
-          <label>New password again <input name="again" type="password" autocomplete="new-password" required minlength="10" maxlength="256"></label>
-        </div>
-        <p class="hint">At least 10 characters. A short sentence you remember is a good password.</p>
-        <div class="form-actions"><button type="submit" class="button button-primary">Change password</button></div>
+    <div class="settings-grid">
+    <section class="card" id="profile-card" aria-labelledby="profile-title">
+      <div class="card-head"><h2 id="profile-title">Business profile</h2></div>
+      <form id="profile-form" class="card-body manual-form" novalidate>
+        <label class="stack">Business name <input name="name" maxlength="120" required autocomplete="organization"></label>
+        <div class="stack"><label for="profile-band">Yearly turnover</label> <select name="turnover_band" id="profile-band"></select></div>
+        <p class="hint">Used to size losses and your risk level. Only an owner can rename the business.</p>
+        <div class="form-actions"><button type="submit" class="button button-primary">Save</button></div>
+        <div id="profile-message" class="import-result" role="status" aria-live="polite"></div>
       </form>
-      <div id="password-message" class="import-result" role="status" aria-live="polite"></div>
     </section>
-    <section class="card" id="security" aria-label="Two-factor log-in">
-      <div class="card-head"><h2>Two-factor log-in (2FA) <a class="info" href="#term-2fa" title="2FA (two-factor log-in): Log-in that needs your password AND a 6-digit code from your phone." aria-label="What does 2FA (two-factor log-in) mean?">ⓘ</a></h2><p>Optional, for your own account</p></div>
-      <p class="hint findings-hint">With two-factor log-in (2FA) on, CRQ asks for your password AND a 6-digit code from an
-        authenticator app on your phone (Google Authenticator, Microsoft Authenticator, Authy…). A stolen password alone is then not enough.</p>
-      <p id="twofa-status" role="status">Checking…</p>
-      <button type="button" id="twofa-start" class="button button-primary" hidden>Turn on two-factor log-in</button>
-      <div id="twofa-setup" hidden>
-        <p class="hint">1. In your authenticator app choose "add account" and scan this QR code. It was drawn by CRQ on this
-          computer; the secret was not sent anywhere.</p>
-        <img id="twofa-qr" alt="QR code for your authenticator app" width="205" height="205">
-        <p class="hint">Can't scan? Type this secret in the app instead (time-based, 6 digits, 30 seconds):</p>
-        <p><code id="twofa-secret"></code></p>
-        <form id="twofa-enable-form" class="inv-toolbar">
-          <label>2. Type the 6-digit code the app shows <input name="code" autocomplete="one-time-code" inputmode="numeric" maxlength="6" required></label>
-          <button type="submit" class="button button-primary">Confirm and turn on</button>
-        </form>
+    <section class="card" id="account-card" aria-labelledby="account-title">
+      <div class="card-head"><h2 id="account-title">My account</h2></div>
+      <div class="card-body account-body">
+        <button type="button" id="password-open" class="button">Change password</button>
+        <p><span id="account-2fa" class="status is-warn">Checking…</span> 2-step login (authenticator app) · <a href="#security">Manage</a></p>
       </div>
-      <div id="twofa-codes-box" hidden>
-        <p><strong>Save your 10 recovery codes now.</strong> Each one works once, if you lose your phone. They will not be shown again:
-          write them down or keep them in a password manager, away from this computer.</p>
-        <ol id="twofa-codes" class="recovery-codes"></ol>
-      </div>
-      <form id="twofa-disable-form" class="inv-toolbar" hidden>
-        <label>Password <input name="password" type="password" autocomplete="current-password" required maxlength="256"></label>
-        <label>Code from the app (or a recovery code) <input name="code" autocomplete="one-time-code" required maxlength="20"></label>
-        <button type="submit" class="button button-danger">Turn off two-factor log-in</button>
-      </form>
-      <div id="twofa-message" class="import-result" role="alert" aria-live="polite"></div>
     </section>
     <section class="card" id="people" aria-label="People and organisation" hidden>
       <div class="card-head"><h2>People in this organisation <a class="info" href="#term-organisation" title="Organisation: One company&#x27;s separate space in CRQ. People only see organisations they belong to." aria-label="What does Organisation mean?">ⓘ</a></h2><p>Only owners see this card</p></div>
@@ -417,7 +405,7 @@
       <div id="alert-channel-message" class="import-result" role="status" aria-live="polite"></div>
     </section>
     <section class="card" id="export-card" aria-label="Download your data">
-      <div class="card-head"><h2>Download your data</h2><p>Your data is yours</p></div>
+      <div class="card-head"><h2>Your data</h2><p>Your data is yours</p></div>
       <div class="card-body">
         <p class="hint">Spreadsheet files (CSV, opens in Excel or Google Sheets) or JSON for an IT person.</p>
         <ul class="download-list">
@@ -425,9 +413,69 @@
           <li>Money at risk per thing: <a href="/api/export/results.csv" download>spreadsheet (CSV)</a> · <a href="/api/export/results.json" download>JSON</a></li>
           <li>Weaknesses found: <a href="/api/export/findings.csv" download>spreadsheet (CSV)</a> · <a href="/api/export/findings.json" download>JSON</a></li>
         </ul>
-        <p><a class="button" href="/summary">1-page summary (print / PDF)</a></p>
+        <p class="data-actions"><a class="button" id="download-all" href="/api/export/all.json" download>Download all my data</a>
+          <a class="button" href="/summary">1-page summary (print / PDF)</a>
+          <button type="button" id="delete-account" class="button button-danger">Delete my account</button></p>
       </div>
     </section>
+    <section class="card" id="advanced-card" aria-label="Advanced view">
+      <div class="card-head"><h2>Expert view</h2><p>For IT people and auditors. Off for most owners.</p></div>
+      <div class="card-body">
+        <label class="check"><input type="checkbox" id="advanced-toggle"> Show advanced details (CVE lists, charts, maths): the Advanced view with the loss curve, tornado chart, budget planner, snapshots, audit log and glossary</label>
+        <p class="hint">Off by default. Remembered on this computer and browser only. Nothing is deleted when it is off: it is only hidden.</p>
+      </div>
+    </section>
+    </div>
+    <section class="card" id="security" aria-label="Two-factor log-in">
+      <div class="card-head"><h2>Two-factor log-in (2FA) <a class="info" href="#term-2fa" title="2FA (two-factor log-in): Log-in that needs your password AND a 6-digit code from your phone." aria-label="What does 2FA (two-factor log-in) mean?">ⓘ</a></h2><p>Optional, for your own account</p></div>
+      <p class="hint findings-hint">With two-factor log-in (2FA) on, CRQ asks for your password AND a 6-digit code from an
+        authenticator app on your phone (Google Authenticator, Microsoft Authenticator, Authy…). A stolen password alone is then not enough.</p>
+      <p id="twofa-status" role="status">Checking…</p>
+      <button type="button" id="twofa-start" class="button button-primary" hidden>Turn on two-factor log-in</button>
+      <div id="twofa-setup" hidden>
+        <p class="hint">1. In your authenticator app choose "add account" and scan this QR code. It was drawn by CRQ on this
+          computer; the secret was not sent anywhere.</p>
+        <img id="twofa-qr" alt="QR code for your authenticator app" width="205" height="205">
+        <p class="hint">Can't scan? Type this secret in the app instead (time-based, 6 digits, 30 seconds):</p>
+        <p><code id="twofa-secret"></code></p>
+        <form id="twofa-enable-form" class="inv-toolbar">
+          <label>2. Type the 6-digit code the app shows <input name="code" autocomplete="one-time-code" inputmode="numeric" maxlength="6" required></label>
+          <button type="submit" class="button button-primary">Confirm and turn on</button>
+        </form>
+      </div>
+      <div id="twofa-codes-box" hidden>
+        <p><strong>Save your 10 recovery codes now.</strong> Each one works once, if you lose your phone. They will not be shown again:
+          write them down or keep them in a password manager, away from this computer.</p>
+        <ol id="twofa-codes" class="recovery-codes"></ol>
+      </div>
+      <form id="twofa-disable-form" class="inv-toolbar" hidden>
+        <label>Password <input name="password" type="password" autocomplete="current-password" required maxlength="256"></label>
+        <label>Code from the app (or a recovery code) <input name="code" autocomplete="one-time-code" required maxlength="20"></label>
+        <button type="submit" class="button button-danger">Turn off two-factor log-in</button>
+      </form>
+      <div id="twofa-message" class="import-result" role="alert" aria-live="polite"></div>
+    </section>
+    <dialog id="password-dialog" class="dialog" aria-labelledby="password-dialog-title">
+      <h2 id="password-dialog-title">Change your password</h2>
+      <form id="password-form" class="asset-form">
+        <div class="form-grid">
+          <label>Current password <input name="current" type="password" autocomplete="current-password" required maxlength="256"></label>
+          <label>New password <input name="new" type="password" autocomplete="new-password" required minlength="10" maxlength="256"></label>
+          <label>New password again <input name="again" type="password" autocomplete="new-password" required minlength="10" maxlength="256"></label>
+        </div>
+        <p class="hint">At least 10 characters. A short sentence you remember is a good password.</p>
+        <div class="form-actions"><button type="submit" class="button button-primary">Change password</button><button type="button" id="password-close" class="button">Close</button></div>
+      </form>
+      <div id="password-message" class="import-result" role="status" aria-live="polite"></div>
+    </dialog>
+    <dialog id="delete-dialog" class="dialog" aria-labelledby="delete-dialog-title">
+      <h2 id="delete-dialog-title">Delete my account</h2>
+      <p>Deleting an account is <strong>not automated yet</strong> in CRQ, so this button does not delete anything.</p>
+      <p>To have your account and your business's data removed, ask the person who runs your CRQ (the administrator).
+        Download your data first if you want to keep a copy.</p>
+      <div class="form-actions"><a class="button" href="/api/export/all.json" download>Download all my data</a>
+        <button type="button" id="delete-close" class="button button-primary">OK, close</button></div>
+    </dialog>
     </section>
 
     <section class="module advanced-only" id="mod-assets" data-module="assets" aria-labelledby="mod-assets-title" hidden>
@@ -773,9 +821,9 @@
         <p>When an alert comes, do what it says the same day (in Settings, choose where alerts reach you). Save today's check once a month to see your progress, and download a report when your bank, insurer or IT person asks.</p>
       </div>
     <section class="card" id="plain-alerts" aria-label="Your alerts">
-      <div class="card-head"><h2>Your alerts</h2><p id="plain-alert-count"></p></div>
+      <div class="card-head"><h2>New alerts for your software</h2><p id="plain-alert-count"></p></div>
       <ul id="plain-alert-list" class="plain-alerts"><li>Loading…</li></ul>
-      <p class="hint findings-hint">Want alerts on your phone or by e-mail? <a href="#alert-channels-card">Choose where alerts reach you in Settings</a>.</p>
+      <p class="hint findings-hint">Get these on Telegram or e-mail — <a href="#alert-channels-card">Choose where alerts reach you in Settings</a>.</p>
     </section>
     <section class="card advanced-only" id="kev-alerts" aria-label="Exploit alerts">
       <div class="card-head"><h2>Exploit alerts (KEV) <a class="info" href="#term-kev" title="KEV: A list kept by CISA (a US government agency) of weaknesses that attackers are really using right now." aria-label="What does KEV mean?">ⓘ</a></h2><p id="kev-alert-count">New attacks on your software</p></div>
@@ -793,15 +841,33 @@
       <div id="alerts" class="alerts" aria-live="polite"></div>
     </aside>
     <div id="reports" class="module-part" tabindex="-1">
-    <section class="card" id="owner-summary-card" aria-label="1-page summary">
-      <div class="card-head"><h2>1-page summary for the owner</h2><p>Print it or save it as a PDF</p></div>
-      <div class="card-body">
-        <p>Your risk level, expected loss, biggest risk, top 5 tasks, habits score, progress and readiness on one page.</p>
-        <p><a id="owner-summary-link" class="button button-primary" href="/summary">Open the 1-page summary</a></p>
-      </div>
+    <section class="report-cards" id="owner-summary-card" aria-label="Reports to download">
+      <article class="card report-card">
+        <h3>Owner summary</h3>
+        <p class="hint">1 page, plain words: level, likely loss, top tasks, habits, progress</p>
+        <a id="owner-summary-link" class="button button-primary" href="/summary">Open &amp; save as PDF</a>
+      </article>
+      <article class="card report-card">
+        <h3>IT detail report</h3>
+        <p class="hint">All weaknesses, versions, the fix plan and every assumption</p>
+        <a id="it-report-link" class="button button-primary" href="/report">Open &amp; save as PDF</a>
+      </article>
+      <article class="card report-card">
+        <h3>For insurer / bank</h3>
+        <p class="hint">Risk in ₹ + habits + readiness: the 1-page summary is what they usually ask for</p>
+        <a id="insurer-report-link" class="button button-primary" href="/summary">Open &amp; save as PDF</a>
+      </article>
+      <p class="hint report-note">Each report opens as a print-ready page: use your browser's Print → "Save as PDF". CRQ does not make the PDF file itself.</p>
+    </section>
+    <section class="card" id="compliance-card" aria-label="Compliance readiness">
+      <div class="card-head"><h2>Compliance readiness</h2><span class="status is-warn">Beta · indicator, not a certificate</span></div>
+      <ul id="compliance-list" class="compliance-list"></ul>
+      <p id="compliance-disclaimer" class="hint findings-hint"></p>
+      <p class="findings-hint"><a href="#habits" class="small-link">Improve by answering Security Habits</a></p>
     </section>
     <section class="card" id="progress-card" aria-label="Progress over time">
-      <div class="card-head"><h2>Progress over time</h2><button type="button" id="progress-save" class="button">Save today's check</button></div>
+      <div class="card-head"><h2>Your progress (likely loss per year)</h2><button type="button" id="progress-save" class="button">Save today's check</button></div>
+      <div id="progress-chart" class="column-chart" role="img" aria-label="Expected loss of your saved checks"></div>
       <div class="table-wrap">
         <table>
           <thead><tr><th>Check saved</th><th>Expected loss a year</th><th>Change</th></tr></thead>
@@ -809,11 +875,6 @@
         </table>
       </div>
       <div id="progress-message" class="import-result" role="status" aria-live="polite"></div>
-    </section>
-    <section class="card" id="compliance-card" aria-label="Compliance readiness">
-      <div class="card-head"><h2>Compliance readiness</h2><p>From your Security Habits answers</p></div>
-      <ul id="compliance-list" class="compliance-list"></ul>
-      <p id="compliance-disclaimer" class="hint findings-hint"></p>
     </section>
     </div>
     </section>

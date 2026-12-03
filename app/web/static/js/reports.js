@@ -17,6 +17,16 @@
     bar.setAttribute('aria-label', label);
     return bar;
   };
+  // UI-W2: a wireframe bar (a <span> whose width is set through the style object: allowed by the strict CSP).
+  const bar = (percent, label) => {
+    const outer = make('div', 'bar');
+    outer.setAttribute('role', 'img');
+    outer.setAttribute('aria-label', label);
+    const fill = make('span');
+    fill.style.width = `${Math.max(0, Math.min(100, percent))}%`;
+    outer.append(fill);
+    return outer;
+  };
 
   // ---------- Alerts ----------
   async function loadAlerts() {
@@ -27,18 +37,40 @@
     q('#plain-alert-count').textContent = data.alerts.length ? `${data.alerts.length} alert(s)` : '';
     if (!data.alerts.length) list.append(make('li', 'empty', 'No alerts. Good news: attackers have not started using a new weakness in your software. CRQ checks every day.'));
     for (const alert of data.alerts) {
-      const item = make('li');
+      const item = make('li', `alert-card is-${(alert.urgency || 'Urgent').toLowerCase()}`);
       const details = make('details');
       details.append(make('summary', '', 'Details'),
                      make('p', 'hint', `Weakness ID (for your IT person): ${alert.cve_id}. Source: ${alert.source}.`),
                      make('p', 'hint', alert.messages_sent ? `Sent to you ${alert.messages_sent} time(s).` : 'Not sent to e-mail or Telegram (set one up below).'));
-      item.append(make('p', 'hint', alert.date), make('p', '', alert.text), make('p', 'alert-todo', `What to do: ${alert.what_to_do}`), details);
+      const body = make('div', 'alert-body');
+      body.append(make('p', 'alert-text', alert.text), make('p', 'alert-todo', `What to do: ${alert.what_to_do}`),
+                  make('p', 'hint', `Affects: ${alert.things.join(', ')} · ${alert.date}`), details);
+      const fix = Object.assign(make('a', 'button button-primary', 'Fix now'), { href: '#actions' });
+      fix.setAttribute('aria-label', `Fix now: ${alert.programs.join(', ') || 'see the Action Plan'}`);
+      item.append(make('span', `status ${alert.urgency === 'Soon' ? 'is-warn' : 'is-bad'}`, alert.urgency || 'Urgent'), body, fix);
       list.append(item);
     }
   }
 
   // ---------- Reports & Compliance ----------
+  function renderChart(points) {
+    const chart = q('#progress-chart');
+    chart.replaceChildren();
+    chart.hidden = !points.length;
+    const shown = points.slice(-6);
+    const most = Math.max(...shown.map(p => p.expected_loss), 1);
+    chart.setAttribute('aria-label', `Expected loss of your last ${shown.length} saved check(s): ${shown.map(p => `${p.date} ${rupees(p.expected_loss)}`).join(', ')}`);
+    for (const point of shown) {
+      const column = make('div', 'column');
+      const fill = make('div', 'column-bar');
+      fill.style.height = `${Math.max(3, Math.round(100 * point.expected_loss / most))}%`;
+      column.append(make('span', 'column-value', rupees(point.expected_loss)), fill, make('span', 'column-label', point.date.slice(5)));
+      chart.append(column);
+    }
+  }
+
   function renderProgress(points) {
+    renderChart(points);
     const rows = q('#progress-rows');
     rows.replaceChildren();
     if (!points.length) {
@@ -68,7 +100,7 @@
       const item = make('li');
       item.dataset.key = framework.key;
       const head = make('div', 'compliance-head');
-      head.append(make('strong', '', framework.name), meter(framework.percent, 100, `${framework.name}: ${framework.percent}% ready`),
+      head.append(make('strong', '', framework.name), bar(framework.percent, `${framework.name}: ${framework.percent}% ready`),
                   make('span', 'compliance-percent', `${framework.percent}% · ${framework.words}`));
       const more = make('details');
       more.append(make('summary', '', framework.missing.length ? `What is missing (${framework.missing.length})` : 'All listed items done'));
