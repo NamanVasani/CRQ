@@ -20,14 +20,23 @@ from app.auth import accounts, orgs
 playwright_api = pytest.importorskip("playwright.sync_api", reason="Playwright is not installed")
 
 
-# V2-P1/P2: the customer modules first, then the expert modules.
-MODULES = ("home", "business", "actions", "habits", "alerts", "reports", "assets", "weaknesses", "money", "protections", "plan", "history",
-           "team", "glossary")
+# V2: the 7 customer modules first, then the expert modules of the Advanced view, then the expert modules.
+CUSTOMER_MODULES = ("home", "business", "actions", "habits", "alerts", "reports", "settings")
+EXPERT_MODULES = ("assets", "weaknesses", "money", "protections", "plan", "history", "team", "glossary")   # V2-P4: Advanced view
+MODULES = CUSTOMER_MODULES + EXPERT_MODULES
 BROWSER_EMAIL, BROWSER_PASSWORD = "browser@example.in", "browser test password"
 
 
+def advanced(page, on=True):
+    """V2-P4: switch the Advanced view (expert modules) on or off, as the Settings checkbox does."""
+    page.evaluate("on => window.crqSetAdvanced(on)", on)
+
+
 def open_module(page, name):
-    """UX-T1: the dashboard shows one module at a time; click its entry in the menu."""
+    """UX-T1: the dashboard shows one module at a time; click its entry in the menu.
+    V2-P4: an expert module needs the Advanced view, so it is switched on first."""
+    if name in EXPERT_MODULES and not page.evaluate("document.body.classList.contains('advanced')"):
+        advanced(page)
     page.click(f"#modules-nav a[data-module-link={name}]")
     playwright_api.expect(page.locator(f"#mod-{name}")).to_be_visible()
 
@@ -425,7 +434,7 @@ def test_browser_isolation_owner_sees_people_and_makes_an_invite(server, page):
     """S7-T2: the owner's People card lists members and makes a one-time invite code; a viewer can't see it."""
     expect = playwright_api.expect
     page.goto(server)
-    open_module(page, "team")
+    open_module(page, "settings")
     expect(page.locator("#user-role")).to_have_text("owner")
     expect(page.locator("#member-rows")).to_contain_text(BROWSER_EMAIL)
     page.locator("#invite-form select[name=role]").select_option("viewer")
@@ -471,6 +480,7 @@ def test_browser_report_prints_to_a4_pdf(server, page, tmp_path):
     """S7-T4: the report opens from the top bar and prints to A4 pages with the "Not assessed" section."""
     expect = playwright_api.expect
     page.goto(server)
+    advanced(page)   # V2-P4: the expert report link is part of the Advanced view
     page.click("#report-link")
     page.wait_for_url(server + "/report")
     for heading in ("1. Summary", "2. Top risks", "3. Fix plan", "4. Not assessed", "5. Assumptions", "6. Data dates"):
@@ -507,7 +517,7 @@ def test_browser_backup_made_and_drilled_from_the_screen(server, page):
     """S7-T7: the installation owner makes a backup; it is restored on a copy and listed as drilled."""
     expect = playwright_api.expect
     page.goto(server)
-    open_module(page, "team")
+    open_module(page, "settings")
     page.click("#make-backup")
     expect(page.locator("#people-message")).to_contain_text("restore drill passed")
     expect(page.locator("#backup-list li")).to_have_count(1)
@@ -610,7 +620,7 @@ def test_browser_modules_each_has_help_and_content(server, page):
     for term in ("cve", "kev", "epss", "cvss", "lambda", "p95", "snapshot"):
         expect(page.locator(f"#term-{term}")).to_have_count(1)
     page.goto(server + "/#security")   # an old card address opens the module that holds it
-    expect(page.locator("#mod-team")).to_be_visible()
+    expect(page.locator("#mod-settings")).to_be_visible()
     # Empty states say what to do next.
     open_module(page, "history")
     expect(page.locator("#assessment-rows")).to_contain_text("click \"Save a snapshot now\"")
@@ -629,9 +639,9 @@ def test_browser_getting_started_checklist_ticks_itself(server, page):
         expect(step(key)).to_have_attribute("data-done", "false")
     expect(page.locator("#checklist-progress")).to_have_text("1 of 5 steps done")
     step("snapshot").get_by_role("link").click()
-    expect(page.locator("#mod-history")).to_be_visible()
-    page.locator("#save-assessment").click()
-    expect(page.locator("#assessment-message")).to_contain_text("Saved snapshot #1")
+    expect(page.locator("#mod-reports")).to_be_visible()
+    page.locator("#progress-save").click()
+    expect(page.locator("#progress-message")).to_have_text("Today's check is saved.")
     open_module(page, "protections")
     page.locator("#controls-list li[data-key=mfa] input[type=checkbox]").check()
     expect(page.locator("#controls-list li[data-key=mfa]")).to_contain_text("applied")
@@ -656,10 +666,10 @@ def test_browser_modules_work_on_a_phone_and_by_keyboard(server, page):
     if os.getenv("CRQ_EVIDENCE_SHOTS"):
         open_module(page, "home")
         page.screenshot(path=os.path.join(os.environ["CRQ_EVIDENCE_SHOTS"], "UX-T1-phone-home.png"))
-    page.locator("#modules-nav a[data-module-link=plan]").focus()
+    page.locator("#modules-nav a[data-module-link=actions]").focus()
     page.keyboard.press("Enter")
-    expect(page.locator("#mod-plan")).to_be_visible()
-    expect(page.locator("#mod-plan-title")).to_be_focused()   # focus moves to the new module's heading
+    expect(page.locator("#mod-actions")).to_be_visible()
+    expect(page.locator("#mod-actions-title")).to_be_focused()   # focus moves to the new module's heading
 
 
 def test_browser_v2_dashboard_says_how_safe_in_plain_words(server, page):
@@ -810,8 +820,11 @@ def test_browser_v2_alerts_in_plain_words_with_details(server, page):
     expect(item.get_by_text("CVE-2021-44228", exact=False)).to_be_hidden()
     item.locator("summary").click()
     expect(item.get_by_text("CVE-2021-44228", exact=False)).to_be_visible()
+    page.get_by_role("link", name="Choose where alerts reach you in Settings").click()
+    expect(page.locator("#mod-settings")).to_be_visible()   # the e-mail / Telegram card lives in Settings (V2-P4)
     expect(page.locator("#email-on")).to_be_visible()
     expect(page.locator("#alert-channels")).to_contain_text("Telegram")
+    open_module(page, "alerts")
     if os.getenv("CRQ_EVIDENCE_SHOTS"):
         page.screenshot(path=os.path.join(os.environ["CRQ_EVIDENCE_SHOTS"], "V2-P3-alerts.png"), full_page=True)
     open_module(page, "home")
@@ -858,3 +871,72 @@ def test_browser_v2_reports_progress_compliance_and_one_page_summary(server, pag
     if os.getenv("CRQ_EVIDENCE_SHOTS"):
         with open(os.path.join(os.environ["CRQ_EVIDENCE_SHOTS"], "V2-P3-owner-summary.pdf"), "wb") as out:
             out.write(pdf)
+
+
+def test_browser_v2_advanced_view_is_off_by_default_and_reveals_the_expert_cards(server, page):
+    """V2-P4: a new customer sees only the 7 customer modules; the expert modules (maths, CVE lists, loss curve,
+    tornado, glossary) appear only after switching the Advanced view on in Settings, which this browser remembers."""
+    expect = playwright_api.expect
+    page.goto(server)
+    for name in CUSTOMER_MODULES:
+        expect(page.locator(f"#modules-nav a[data-module-link={name}]")).to_be_visible()
+    for name in EXPERT_MODULES:
+        expect(page.locator(f"#modules-nav a[data-module-link={name}]")).to_be_hidden()
+    expect(page.locator("#glossary-link")).to_be_hidden()
+    expect(page.locator("#report-link")).to_be_hidden()
+    page.goto(server + "/#money")   # an expert address while the Advanced view is off
+    expect(page.locator("#mod-settings")).to_be_visible()
+    expect(page.locator("#advanced-note")).to_contain_text('"Money at risk" is part of the Advanced view')
+    open_module(page, "alerts")
+    expect(page.locator("#kev-alerts")).to_be_hidden()
+    if os.getenv("CRQ_EVIDENCE_SHOTS"):
+        open_module(page, "settings")
+        page.screenshot(path=os.path.join(os.environ["CRQ_EVIDENCE_SHOTS"], "V2-P4-settings.png"), full_page=True)
+    open_module(page, "settings")
+    page.locator("#advanced-toggle").check()
+    expect(page.locator("#advanced-note")).to_be_hidden()
+    for name in EXPERT_MODULES:
+        expect(page.locator(f"#modules-nav a[data-module-link={name}]")).to_be_visible()
+    page.reload()   # remembered in this browser
+    expect(page.locator("#modules-nav a[data-module-link=money]")).to_be_visible()
+    page.click("#modules-nav a[data-module-link=money]")
+    expect(page.locator("#kpi-p95")).to_contain_text("₹")   # the maths is back
+    expect(page.locator("#curve")).to_be_visible()
+    page.click("#modules-nav a[data-module-link=alerts]")
+    expect(page.locator("#kev-alerts")).to_be_visible()
+    if os.getenv("CRQ_EVIDENCE_SHOTS"):
+        page.screenshot(path=os.path.join(os.environ["CRQ_EVIDENCE_SHOTS"], "V2-P4-advanced-on.png"))
+    page.click("#modules-nav a[data-module-link=settings]")
+    page.locator("#advanced-toggle").uncheck()
+    expect(page.locator("#modules-nav a[data-module-link=money]")).to_be_hidden()
+
+
+def test_browser_v2_settings_change_password_button(server, page):
+    """V2-P4: change your own password from Settings (POST /api/auth/password); a wrong current password or two
+    different new ones are refused in plain words; the new password works at the next log-in."""
+    expect = playwright_api.expect
+    page.goto(server)
+    open_module(page, "settings")
+    form = page.locator("#password-form")
+    form.locator("[name=current]").fill(BROWSER_PASSWORD)
+    form.locator("[name=new]").fill("a brand new password")
+    form.locator("[name=again]").fill("a different password")
+    form.get_by_role("button", name="Change password").click()
+    expect(page.locator("#password-message")).to_have_text("The two new passwords are not the same.")
+    form.locator("[name=current]").fill("not my password")
+    form.locator("[name=again]").fill("a brand new password")
+    form.get_by_role("button", name="Change password").click()
+    expect(page.locator("#password-message")).to_contain_text("the current password is wrong")
+    form.locator("[name=current]").fill(BROWSER_PASSWORD)
+    form.get_by_role("button", name="Change password").click()
+    expect(page.locator("#password-message")).to_contain_text("Password changed.")
+    expect(page.locator("#security")).to_be_visible()   # 2FA, alert channels, team and downloads are here too
+    expect(page.locator("#alert-channels-card")).to_be_visible()
+    expect(page.locator("#people")).to_be_visible()
+    expect(page.locator("#export-card a[href='/api/export/inventory.csv']")).to_be_visible()
+    page.click("#logout")
+    page.wait_for_url(server + "/login")
+    page.fill("[name=email]", BROWSER_EMAIL)
+    page.fill("[name=password]", "a brand new password")
+    page.click("#login-button")
+    page.wait_for_url(server + "/")

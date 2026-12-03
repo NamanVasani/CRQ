@@ -8,37 +8,38 @@ Install first: [INSTALL.md](INSTALL.md). Then open **http://127.0.0.1:8002** and
 ## How the screen is organised
 
 The menu on the left (on a phone: the row at the top) has one entry per **module**. Each module opens with a blue
-box: **What is this?** and **What should I do here?** Any technical word has a small **ⓘ**: hover it for a one-line
-meaning, or click it to open the **Glossary**. The address remembers the module (e.g. `#money`), so refreshing the
-page keeps you where you were.
+box: **What is this?** and **What should I do here?** The address remembers the module (e.g. `#actions`), so
+refreshing the page keeps you where you were. Since Customer UI v2 the menu shows **7 plain modules**: answers,
+not maths. The detailed expert modules are hidden in the **Advanced view** (Settings → Advanced view; off by
+default, remembered in your browser).
 
 | Module | What you do there |
 |---|---|
-| ★ Start here | read your ₹ summary and follow the Getting started list |
-| 1 My assets | list your systems and the software on them |
-| 2 Weaknesses found | see which known weaknesses match your software |
-| 3 Money at risk | read the ₹ figures, the loss curve, the scenarios and the tornado chart |
-| 4 My protections | answer yes/no questions about what you already do |
-| 5 Plan & budget | let CRQ pick the best fixes for your budget |
-| 6 History & reports | save snapshots, compare them, print the report, download your data |
-| 7 Alerts | choose where alerts about newly attacked weaknesses reach you |
-| 8 Team & security | people and roles, two-factor log-in, audit log, backups |
-| ? Glossary | short meanings of every technical word |
+| 1 Dashboard | "Am I safe?": risk level Low / Medium / High, expected loss this year in ₹, biggest risk, quickest fix, what changed |
+| 2 My Business | answer simple questions (website, accounts software, email, …) or upload a list; say what each thing would cost you if it stopped or leaked |
+| 3 Action Plan | your to-do list, best first: cost, time and ₹ saved a year; optional budget; Mark done; Details shows the weakness IDs |
+| 4 Security Habits | 14 yes/no questions, a score out of 100 and the ₹ each good habit saves |
+| 5 Alerts | alerts in plain words when attackers start using a weakness in YOUR software, with what to do |
+| 6 Reports & Compliance | 1-page summary (print / Save as PDF), progress over time, readiness for DPDP Act 2023, CERT-In and ISO 27001 basics |
+| 7 Settings | password, two-factor log-in, where alerts reach you, your team, downloads, the Advanced view switch |
 
-## ★ Start here
+How the risk level, the Small / Medium / Large costs and the task costs are worked out:
+[v2_customer_rules.md](v2_customer_rules.md). The compliance bars are a **readiness indicator from your own
+answers, not a certification**.
 
-Three lines on what CRQ does, then **your cyber risk in rupees**: the expected loss per year, the 1-in-20 bad year
-and your top 3 risky assets. Click any ₹ figure to see how it was calculated.
+## 1. Dashboard
 
-The **Getting started** checklist ticks itself when CRQ sees each step done:
+The level (Low / Medium / High), one line "Expected loss this year ≈ ₹X" and the rule used (compared with your
+turnover if you gave it in My Business). Three cards: **Biggest risk**, **Quickest fix** (least work that still
+saves money) and **What changed recently**. The **Getting started** list ticks itself when CRQ sees each step done:
+tell CRQ about your business, answer the security habits, save today's check, turn on two-factor log-in, set up alerts.
 
-1. add your assets and software (*My assets*),
-2. answer the protections questions (*My protections*),
-3. save a snapshot (*History & reports*),
-4. turn on two-factor log-in (*Team & security*),
-5. set up alerts by e-mail or Telegram (*Alerts*).
+## Advanced view (for experts and IT people)
 
-## 1. My assets
+Switch it on in Settings. It adds these expert modules (the same as before v2) and the technical cards on the Alerts
+page; every ₹ figure there can be clicked to see how it is calculated.
+
+## My assets
 
 The list CRQ works from. For each **asset** (a system: website, mail server, laptop group, database …):
 
@@ -51,7 +52,7 @@ Many assets at once: download the template CSV, fill it in a spreadsheet, then u
 problems are listed by row. **How complete is your list? (data quality)** at the top shows the gaps under
 *What to fill in next*.
 
-## 2. Weaknesses found
+## Weaknesses found
 
 - **Threat data**: when CRQ last downloaded the public lists (KEV, EPSS, NVD).
 - **Findings** lists each known weakness (CVE) on your software with CRQ's **label** and its reason: *affected*,
@@ -63,7 +64,7 @@ problems are listed by row. **How complete is your list? (data quality)** at the
   [model card](../ml/models/model_card.md)). **In plain words** writes 2–3 sentences about one weakness, in English,
   Hindi or Gujarati. Every number in them is checked against the facts; otherwise a template is used.
 
-## 3. Money at risk
+## Money at risk
 
 | Figure | Meaning |
 |---|---|
@@ -78,18 +79,18 @@ problems are listed by row. **How complete is your list? (data quality)** at the
 Click **any underlined ₹ figure**: CRQ shows how it was calculated, step by step, with its inputs.
 The method is in [methodology.md](methodology.md).
 
-## 4. My protections
+## My protections
 
 Yes/no questions: MFA, backups, EDR, patching … Each "yes" lowers the related risks by the factor shown
 (× 0.3 = 70% lower). Change a factor if you know better (0 to 1).
 
-## 5. Plan & budget
+## Plan & budget
 
 **Budget planner: what should I fix first?** Add each fix option with its cost and what it fixes (CVEs, protections).
 Enter a budget (e.g. 2,00,000). CRQ picks the fixes that remove the most expected loss for that money and shows the ₹
 before and after. "Report with this plan" adds the plan to the printable report.
 
-## 6. History & reports
+## History & reports
 
 - **Saved snapshots**: *Save a snapshot now* freezes today's numbers; *Re-check* proves a snapshot still gives the
   same numbers; *Tornado* opens its tornado chart.
@@ -97,22 +98,22 @@ before and after. "Report with this plan" adds the plan to the printable report.
 - **Printable report**: use the browser's *Print → Save as PDF*.
 - **Downloads**: findings, ₹ results and inventory as CSV or JSON.
 
-## 7. Alerts
+## Alerts (technical cards)
 
 *Exploit alerts (KEV)*: when attackers start using a weakness that affects your software (new on the CISA KEV list),
 CRQ alerts you once, on screen and, if you set it up, by e-mail or Telegram (*Send alerts to my e-mail*,
 *Link my Telegram*, then *Send a test message*). *Live events* shows the latest on-screen events.
 
-## 8. Team & security
+## Team, two-factor log-in and the audit log
 
 - **Roles:** *owner* (everything, including people), *analyst* (can change data), *viewer* (read only).
 - *People in this organisation* (owners only): owners invite people with a role; the invited person uses the code
   when creating their account. One person can belong to several organisations and switch between them.
 - *Two-factor log-in (2FA)*: use an authenticator app; keep the recovery codes somewhere safe.
-- *Audit log*: who changed what, and when.
+- *Audit log* (Advanced view): who changed what, and when. People, 2FA and backups are in Settings.
 - *Make a backup now* (installation owner) and the backup commands in [INSTALL.md](INSTALL.md#backups).
 
-## ? Glossary
+## Glossary
 
 The Glossary module explains every technical word in one line. The most common ones:
 

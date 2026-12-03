@@ -1,4 +1,5 @@
-// Modules (UX-T1): the dashboard is split into modules (Start here, My assets, Weaknesses found, …), one shown at a time.
+// Modules (UX-T1, V2): the dashboard is split into modules (Dashboard, My Business, … and the expert modules of the
+// Advanced view), one shown at a time.
 // The address keeps the module (#assets), so refresh and the Back button work. An address that names a card or a
 // glossary word (#security, #term-cve) opens the module that holds it and scrolls to it.
 // Also ticks the Dashboard's Getting started checklist from real data (V2-P1: the Dashboard itself is customer.js). Plain JavaScript; server text goes in with textContent (never as HTML).
@@ -15,6 +16,15 @@
     if (!module) {
       target = document.getElementById(wanted);
       module = target?.closest('.module') || q('#mod-home');
+    }
+    // V2-P4: expert modules are part of the Advanced view; while it is off, say so in Settings instead.
+    const note = q('#advanced-note');
+    if (note) note.hidden = true;
+    if (module.classList.contains('advanced-only') && !document.body.classList.contains('advanced')) {
+      note.textContent = `"${module.querySelector('.module-title').textContent}" is part of the Advanced view. Turn it on below to see it.`;
+      note.hidden = false;
+      module = q('#mod-settings');
+      target = null;
     }
     for (const each of document.querySelectorAll('.module')) each.hidden = each !== module;
     for (const link of document.querySelectorAll('[data-module-link]')) {
@@ -71,11 +81,12 @@
   document.addEventListener('crq:show-tornado', () => { location.hash = 'sensitivity'; });
 
   window.addEventListener('hashchange', () => route(true));
+  document.addEventListener('crq:advanced', event => { if (!event.detail) route(false); });   // switched off: leave expert pages
   document.addEventListener('DOMContentLoaded', () => {
     route(false);
     // 2FA and alert channels change inside their own cards; re-check when the person comes back to Start here.
     document.addEventListener('click', event => {
-      if (event.target.closest('#security, #kev-alerts, #alert-channels-card')) setTimeout(refreshChecklist, 1500);
+      if (event.target.closest('#security, #alert-channels-card')) setTimeout(refreshChecklist, 1500);
     });
   });
 })();
