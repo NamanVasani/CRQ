@@ -6,9 +6,11 @@ Microsoft 365, …). A choice other than "no" creates one asset with that softwa
 "version unknown" unless the choice names it (S2-T6 rule); the owner can add the version later.
 
 Loss question per asset: "If this stopped or leaked, what would it cost you?"
-  Small  = about ₹1 lakh    (range ₹25,000 to ₹3 lakh)
-  Medium = about ₹5 lakh    (range ₹1.25 lakh to ₹15 lakh)
-  Large  = about ₹25 lakh   (range ₹6.25 lakh to ₹75 lakh)
+  Small  = about ₹1.5 lakh  (range ₹37,500 to ₹4.5 lakh)
+  Medium = about ₹6 lakh    (range ₹1.5 lakh to ₹18 lakh)
+  Large  = about ₹15 lakh   (range ₹3.75 lakh to ₹45 lakh)
+RISK-T5: these are 0.5% / 2% / 5% of a typical ₹3 crore turnover (was ₹1 lakh / ₹5 lakh / ₹25 lakh, still
+recognised as sizes); every value comes from app/calibration_sources.json with its source or "estimate".
   Custom = the owner's own ₹ figure X as the likely cost, range X/4 to 3X (the same shape as the presets)
   Not sure = no estimate yet (the data-quality list asks for it later).
 RISK-T2: when the turnover band is known (My Business asks it first), the sizes follow the business:
@@ -23,13 +25,16 @@ exists is skipped with a note (answering the wizard twice never makes duplicates
 """
 from sqlalchemy import func, select
 
+from app import calibration
 from app.db.models import Asset
 from app.inventory import editing
 from app.inventory.validation import parse_amount
 
 LOW_SHARE, HIGH_MULTIPLE = 0.25, 3
-PRESETS = {"small": 1_00_000, "medium": 5_00_000, "large": 25_00_000}
-TURNOVER_SHARES = {"small": 0.005, "medium": 0.02, "large": 0.05}   # RISK-T2: share of the band's turnover
+SIZES = ("small", "medium", "large")
+PRESETS = {key: calibration.value(f"preset.{key}") for key in SIZES}               # RISK-T5: no turnover given
+TURNOVER_SHARES = {key: calibration.value(f"size_share.{key}") for key in SIZES}   # RISK-T2: share of the band's turnover
+LEGACY_PRESETS = {"small": 1_00_000, "medium": 5_00_000, "large": 25_00_000}       # before RISK-T5: still read as sizes
 SIZE_WORDS = {"small": "Small", "medium": "Medium", "large": "Large"}
 MAX_CUSTOM = 1_000_00_00_000   # ₹1,000 crore: anything bigger is a typing mistake
 
@@ -119,7 +124,7 @@ def size_of(asset, band=None):
     likely = asset.get("loss_likely_inr")
     if likely is None:
         return None
-    for table in (presets(band), PRESETS):
+    for table in (presets(band), PRESETS, LEGACY_PRESETS):
         for key, value in table.items():
             if abs(likely - value) < 1 and loss_range(value)["loss_low_inr"] == asset.get("loss_low_inr"):
                 return key
@@ -143,7 +148,9 @@ def public_questions(band=None):
             # RISK-T2: the wizard asks the turnover first; the size words follow the answer ("" = not given)
             "sizes_by_band": {key: size_choices(key) for key in ("", *TURNOVER_BANDS)},
             "sizes_rule": ("Sizes follow your turnover: Small 0.5%, Medium 2%, Large 5% of it." if band
-                           else "Fixed sizes for a typical small business. Add your turnover for sizes that fit your business.")}
+                           else "Fixed sizes for a typical small business. Add your turnover for sizes that fit your business.")
+                          + " Based on: " + calibration.based_on([f"size_share.{key}" for key in SIZES]) + ", adjusted for Indian SMEs.",
+            "based_on": calibration.based_on([f"size_share.{key}" for key in SIZES])}
 
 
 def check_loss(loss, errors, band=None):

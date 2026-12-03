@@ -22,7 +22,7 @@ def test_scenarios_five_with_labelled_defaults():
         assert item["uses_defaults"]
         for field in item["inputs"].values():
             assert field["is_default"] and field["source"] == DEFAULT_SOURCE
-    assert "not a figure quoted" in DEFAULT_SOURCE and "Change it" in DEFAULT_SOURCE
+    assert "not figures quoted directly" in DEFAULT_SOURCE and "Change it" in DEFAULT_SOURCE
 
 
 def test_scenarios_match_a_hand_check():

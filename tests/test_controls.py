@@ -44,7 +44,7 @@ def test_controls_mfa_lowers_stolen_password_risk_and_shows_the_factor():
 
 def test_controls_backups_lower_ransomware_cost_not_frequency():
     after = item(scenario_results(factors=control_factors({"answers": {"offline_backups": True}})), "ransomware")
-    assert after["lambda"] == 0.1 and after["loss_used"] == [1_00_000, 5_00_000, 25_00_000]
+    assert after["lambda"] == 0.06 and after["loss_used"] == [1_00_000, 5_00_000, 50_00_000]   # RISK-T5 defaults × 0.5
 
 
 def test_controls_factors_multiply_when_two_controls_hit_the_same_risk():

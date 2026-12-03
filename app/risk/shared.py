@@ -38,10 +38,13 @@ import math
 
 import numpy as np
 
+from app import calibration
+
 SHARED_VERSION = "shared-v1"
 PREFIX = "shared:"
 SETTING_KEY = "strength"   # risk_settings "shared:strength" = {"product": 0.5, "network": 0.3}
-DEFAULT_STRENGTH = {"product": 0.5, "network": 0.3}
+DEFAULT_STRENGTH = {"product": calibration.value("shared_strength.product"),
+                    "network": calibration.value("shared_strength.network")}   # estimates in app/calibration_sources.json
 STRENGTH_SOURCE = ("CRQ heuristic default (RISK-T4): a rough guess of how often one incident reaches the whole group, "
                    "not a figure from a report. Change it if you know better.")
 NETWORK_SCENARIOS = ("ransomware", "stolen_credentials")

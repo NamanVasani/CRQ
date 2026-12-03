@@ -20,6 +20,7 @@ from collections import OrderedDict
 
 from sqlalchemy import select
 
+from app import calibration
 from app.clock import utcnow
 from app.db.models import COUNTED_LABELS, Asset, asset_cve_labels
 from app.risk import controls as control_model
@@ -28,14 +29,14 @@ from app.risk.settings import read_settings, write_setting
 from app.risk.snapshot import collect_inputs
 
 PREFIX = "actions:"
-UPDATE_COST, UPDATE_HOURS = 5_000, 2
+UPDATE_COST, UPDATE_HOURS = calibration.value("task.update_cost"), 2   # costs: app/calibration_sources.json (RISK-T5)
 # control -> (task in plain words, typical one-time cost ₹, hours of work, time in words)
 CONTROL_TASKS = {
-    "mfa": ("Turn on 2-step login (MFA) for email and remote access", 0, 8, "about 1 day"),
-    "patching": ("Switch on automatic security updates on every computer", 0, 2, "about 2 hours"),
-    "offline_backups": ("Keep an offline backup and test that it restores", 15_000, 8, "about 1 day"),
-    "training": ("Give staff a short security and fake-email (phishing) training", 10_000, 4, "about half a day"),
-    "edr": ("Install modern antivirus (EDR) on all computers and servers", 40_000, 16, "about 2 days"),
+    "mfa": ("Turn on 2-step login (MFA) for email and remote access", calibration.value("task.mfa_cost"), 8, "about 1 day"),
+    "patching": ("Switch on automatic security updates on every computer", calibration.value("task.patching_cost"), 2, "about 2 hours"),
+    "offline_backups": ("Keep an offline backup and test that it restores", calibration.value("task.offline_backups_cost"), 8, "about 1 day"),
+    "training": ("Give staff a short security and fake-email (phishing) training", calibration.value("task.training_cost"), 4, "about half a day"),
+    "edr": ("Install modern antivirus (EDR) on all computers and servers", calibration.value("task.edr_cost"), 16, "about 2 days"),
 }
 _cache = OrderedDict()
 CACHE_SIZE = 32

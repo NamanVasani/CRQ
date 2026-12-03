@@ -7,7 +7,7 @@ from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
 from app import monitoring
-from app.api import ai, alerts, assessments, audit, auth, backups, customer, exports, findings, inventory, live, orgs, planner, report, risk, routes
+from app.api import ai, alerts, assessments, audit, auth, backups, calibration, customer, exports, findings, inventory, live, orgs, planner, report, risk, routes
 from app.auth.middleware import AuthMiddleware
 from app.config import WEB_DIR
 from app.db.seed import seed_assets
@@ -56,5 +56,6 @@ app.include_router(alerts.router)   # S8-T1
 app.include_router(ai.router)       # S8-T3
 app.include_router(customer.router)  # V2-P1: customer UI v2
 app.include_router(customer.page_router)  # V2-P3: /summary, the 1-page owner summary
+app.include_router(calibration.router)  # RISK-T5: sources behind the loss figures
 # CSS, JavaScript and Chart.js served by CRQ itself, so the dashboard works offline (S1-T12).
 app.mount("/static", StaticFiles(directory=WEB_DIR / "static"), name="static")

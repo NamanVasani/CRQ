@@ -1,0 +1,118 @@
+{
+  "version": "calibration-2026-12",
+  "checked_on": "2026-12-04",
+  "review_by": "2027-12-04",
+  "usd_inr": {"value": 88, "basis": "estimate", "note": "rounded rupees per US dollar in 2025-2026, used only to translate US$ report figures; not from a cited source"},
+  "basis_words": {
+    "sourced": "taken directly from the named report",
+    "adjusted": "derived from the named report by a documented step (exchange rate, turnover scaling, share of incidents)",
+    "estimate": "CRQ rule of thumb: no public figure fits Indian SMEs; the reports named are context only"
+  },
+  "sources": {
+    "iris2025": {
+      "name": "Cyentia Institute, Information Risk Insights Study (IRIS) 2025", "short": "Cyentia IRIS 2025", "year": 2025,
+      "url": "https://www.cyentia.com/iris2025/",
+      "applies_to_indian_smes": "adjusted: mostly US, publicly reported significant incidents; firms under $100M revenue are much larger than Indian SMEs",
+      "figures": [
+        {"what": "median loss of one incident as % of the victim's annual revenue (2024)", "value": "0.65%", "where": "p.16, Figure 11"},
+        {"what": "95th-percentile loss as % of annual revenue (2024)", "value": "117.23%", "where": "p.16, Figure 11"},
+        {"what": "median / 95th-percentile loss, firms under $100M revenue", "value": "$357.0K / $9.1M", "where": "p.16, Table 1"},
+        {"what": "annual probability of a significant incident, typical firm (2024)", "value": "9.3%", "where": "p.11, Figure 6"},
+        {"what": "relative probability by revenue tier: < $10M / $10M-$100M", "value": "0.60x / 0.67x of the overall median", "where": "p.34, Figure A2"}
+      ]
+    },
+    "dbir2025_smb": {
+      "name": "Verizon 2025 Data Breach Investigations Report, SMB Snapshot", "short": "Verizon DBIR 2025", "year": 2025,
+      "url": "https://www.verizon.com/business/resources/infographics/2025-dbir-smb-snapshot.pdf",
+      "applies_to_indian_smes": "adjusted: global dataset (139 countries), 'small' = fewer than 1,000 employees",
+      "figures": [
+        {"what": "share of SMB breaches with ransomware", "value": "88% (large organisations 39%)", "where": "p.6 and p.13"},
+        {"what": "median ransom paid", "value": "$115,000 (64% of victims did not pay)", "where": "p.6"},
+        {"what": "median money taken in business email compromise (BEC), from FBI IC3", "value": "about $50,000", "where": "p.10, Social Engineering"},
+        {"what": "use of stolen credentials as the hacking action, SMB breaches", "value": "33%", "where": "p.13"},
+        {"what": "error (mistake) breaches: SMB vs large", "value": "1% vs 18%", "where": "p.13, Figure 7"},
+        {"what": "breaches with a third party involved", "value": "30% (up from 15%)", "where": "p.7"}
+      ]
+    },
+    "ibm2025_india": {
+      "name": "IBM Cost of a Data Breach Report 2025, India findings (IBM India newsroom, 7 August 2025)", "short": "IBM 2025 (India)", "year": 2025,
+      "url": "https://in.newsroom.ibm.com/2025-08-07-India-Records-Highest-Average-Cost-of-a-Data-Breach-IBM",
+      "applies_to_indian_smes": "context only: India-specific, but the average is for large organisations (₹22 crore), far above an SME's turnover",
+      "figures": [
+        {"what": "average total cost of a data breach in India", "value": "INR 220 million (₹22 crore), +13% vs INR 195 million in 2024", "where": "newsroom release"},
+        {"what": "top initial attack vectors in India", "value": "phishing 18%, third-party / supply chain 17%", "where": "newsroom release"},
+        {"what": "per-record cost in India", "value": "not reported in the release (not verified)", "where": "newsroom release"}
+      ]
+    },
+    "sophos2025_india": {
+      "name": "Sophos, The State of Ransomware 2025 (India results, as reported in the press)", "short": "Sophos 2025 (India)", "year": 2025,
+      "url": "https://www.sophos.com/en-us/blog/the-state-of-ransomware-2025",
+      "applies_to_indian_smes": "context only: survey of organisations with 100-5,000 employees; India figures read from press coverage, the median payment is reported differently in Sophos's 2026 India paper ($481,636 vs $510,591), so it is not used",
+      "figures": [
+        {"what": "Indian ransomware victims that paid", "value": "53% (378 Indian organisations hit)", "where": "press coverage of the 2025 report"},
+        {"what": "mean recovery cost in India, excluding ransom", "value": "$1.01 million", "where": "press coverage of the 2025 report"}
+      ]
+    },
+    "certin": {
+      "name": "CERT-In incident counts, as quoted from Parliament answers", "short": "CERT-In", "year": 2025,
+      "url": "https://pib.gov.in/PressReleasePage.aspx?PRID=2037115",
+      "applies_to_indian_smes": "context only: counts of reported incidents, no losses and no split by firm size; the 2024 figure (20.4 lakh) was seen only in a secondary report and is not verified",
+      "figures": [
+        {"what": "cyber security incidents handled", "value": "13.9 lakh (2022), 15.9 lakh (2023)", "where": "Lok Sabha / Rajya Sabha written answers"}
+      ]
+    }
+  },
+  "constants": {
+    "size_share.small": {"value": 0.005, "basis": "adjusted", "sources": ["iris2025"],
+      "why": "IRIS 2025: the median incident costs 0.65% of the victim's yearly revenue; rounded down to 0.5% because IRIS counts only publicly reported (bigger) incidents"},
+    "size_share.medium": {"value": 0.02, "basis": "estimate", "sources": ["iris2025"],
+      "why": "between the IRIS median (0.65%) and the tail; about a week of sales plus recovery costs"},
+    "size_share.large": {"value": 0.05, "basis": "estimate", "sources": ["iris2025"],
+      "why": "a serious incident; the range goes up to 3x = 15% of turnover. IRIS's 95th percentile (117% of revenue) is far above this and is handled by the turnover caps instead"},
+    "typical_turnover_inr": {"value": 30000000, "basis": "estimate", "sources": [],
+      "why": "a typical Indian small business (₹1.5-5 crore band, counted as ₹3 crore) used when the owner has not given a turnover"},
+    "preset.small": {"value": 150000, "basis": "adjusted", "sources": ["iris2025"],
+      "why": "0.5% x ₹3 crore typical turnover = ₹1.5 lakh (was ₹1 lakh)"},
+    "preset.medium": {"value": 600000, "basis": "estimate", "sources": [],
+      "why": "2% x ₹3 crore typical turnover = ₹6 lakh (was ₹5 lakh)"},
+    "preset.large": {"value": 1500000, "basis": "estimate", "sources": [],
+      "why": "5% x ₹3 crore typical turnover = ₹15 lakh (was ₹25 lakh)"},
+    "level.low_share": {"value": 0.01, "basis": "estimate", "sources": ["iris2025"],
+      "why": "about what a small firm absorbs from normal profit; a single median incident (IRIS: 0.65% of revenue) stays Low"},
+    "level.high_share": {"value": 0.03, "basis": "estimate", "sources": [],
+      "why": "wipes out much of a year's profit at typical SME net margins of 3-10%"},
+    "level.low_inr": {"value": 300000, "basis": "estimate", "sources": [],
+      "why": "1% of the ₹3 crore typical turnover (was ₹5 lakh)"},
+    "level.high_inr": {"value": 1000000, "basis": "estimate", "sources": [],
+      "why": "3% of the ₹3 crore typical turnover = ₹9 lakh, rounded to ₹10 lakh (was ₹25 lakh)"},
+    "cap.incident_share": {"value": 0.5, "basis": "estimate", "sources": ["iris2025"],
+      "why": "one incident above half a year's turnover would close most SMEs; IRIS's 95th percentile already exceeds a year's revenue"},
+    "cap.company_share": {"value": 1.0, "basis": "estimate", "sources": [],
+      "why": "a business cannot lose more than one year's turnover in a year"},
+    "scenario.phishing.lambda": {"value": 0.6, "basis": "estimate", "sources": ["dbir2025_smb", "ibm2025_india"],
+      "why": "includes small everyday losses that no report counts; DBIR and IBM India confirm phishing / social engineering is a top way in"},
+    "scenario.phishing.loss": {"value": [50000, 200000, 1000000], "basis": "adjusted", "sources": ["iris2025", "dbir2025_smb"],
+      "why": "likely ₹2 lakh = IRIS median 0.65% x ₹3 crore (₹1.95 lakh). High ₹10 lakh is an estimate: the US BEC median ($50,000, about ₹44 lakh) comes from mostly larger US victims"},
+    "scenario.ransomware.lambda": {"value": 0.06, "basis": "adjusted", "sources": ["iris2025", "dbir2025_smb"],
+      "why": "IRIS: 9.3% a year for a typical firm x 0.6-0.67 for small revenue tiers = about 6%; DBIR: 88% of SMB breaches involve ransomware -> 4.9-5.5% a year; lambda = -ln(1 - p) = 0.050-0.056, rounded up to 0.06 (was 0.1)"},
+    "scenario.ransomware.loss": {"value": [200000, 1000000, 10000000], "basis": "adjusted", "sources": ["dbir2025_smb", "sophos2025_india"],
+      "why": "high ₹1 crore = DBIR median ransom paid $115,000 x ₹88 (was ₹50 lakh); likely ₹10 lakh is an estimate (64% of victims do not pay; recovery and downtime)"},
+    "scenario.stolen_credentials.lambda": {"value": 0.3, "basis": "estimate", "sources": ["dbir2025_smb"],
+      "why": "DBIR: stolen credentials are the top hacking action in 33% of SMB breaches; the yearly rate itself is a rule of thumb"},
+    "scenario.stolen_credentials.loss": {"value": [50000, 300000, 1500000], "basis": "estimate", "sources": [], "why": "no SME loss figure for this kind of incident"},
+    "scenario.misconfiguration.lambda": {"value": 0.1, "basis": "adjusted", "sources": ["dbir2025_smb"],
+      "why": "DBIR: mistakes are only 1% of SMB breaches (18% in large firms), so halved from 0.2"},
+    "scenario.misconfiguration.loss": {"value": [25000, 200000, 1000000], "basis": "estimate", "sources": [], "why": "no SME loss figure for this kind of incident"},
+    "scenario.supplier_breach.lambda": {"value": 0.1, "basis": "estimate", "sources": ["dbir2025_smb", "ibm2025_india"],
+      "why": "DBIR: a third party is involved in 30% of breaches; IBM India: supply chain is 17% of ways in. The yearly rate itself is a rule of thumb"},
+    "scenario.supplier_breach.loss": {"value": [50000, 300000, 2000000], "basis": "estimate", "sources": [], "why": "no SME loss figure for this kind of incident"},
+    "task.update_cost": {"value": 5000, "basis": "estimate", "sources": [], "why": "about 2 hours of a local IT person's time"},
+    "task.mfa_cost": {"value": 0, "basis": "estimate", "sources": [], "why": "2-step login is included in Gmail / Microsoft 365"},
+    "task.patching_cost": {"value": 0, "basis": "estimate", "sources": [], "why": "automatic updates are built into Windows"},
+    "task.offline_backups_cost": {"value": 15000, "basis": "estimate", "sources": [], "why": "an external drive plus a day of setup"},
+    "task.training_cost": {"value": 10000, "basis": "estimate", "sources": [], "why": "half a day of a trainer's time"},
+    "task.edr_cost": {"value": 40000, "basis": "estimate", "sources": [], "why": "about ₹2,000 a device for 20 devices; Indian prices not verified"},
+    "shared_strength.product": {"value": 0.5, "basis": "estimate", "sources": [], "why": "CRQ rule of thumb (RISK-T4): in about half of years one exploit campaign reaches every copy of the same product; no public figure fits Indian SMEs"},
+    "shared_strength.network": {"value": 0.3, "basis": "estimate", "sources": [], "why": "CRQ rule of thumb (RISK-T4): in about 3 years in 10 an intruder inside the network (ransomware, stolen password, hacked VPN) reaches every internal system; no public figure fits Indian SMEs"}
+  }
+}
