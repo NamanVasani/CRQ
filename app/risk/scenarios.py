@@ -104,7 +104,13 @@ def check_order(inputs):
 
 
 def simulate_scenario(key, inputs, factors=None, seed=0, iterations=ITERATIONS, loss_cap=None):
-    """(used λ, used loss, yearly losses) for one scenario. factors: {"lambda": x, "loss": y} multipliers (S4-T3).
+    """(used λ, used loss, yearly losses) for one scenario, on its own (no shared incidents)."""
+    lam, loss, cost, rolls = scenario_parts(key, inputs, factors, seed, iterations, loss_cap)
+    return lam, loss, (rolls < annual_probability(lam)) * cost
+
+
+def scenario_parts(key, inputs, factors=None, seed=0, iterations=ITERATIONS, loss_cap=None):
+    """(used λ, used loss, cost per incident each year, own 0-1 roll each year) for one scenario. factors: {"lambda": x, "loss": y} multipliers (S4-T3).
 
     loss_cap (₹ or None): the most one incident may cost (turnover cap). Not part of the seed, so it can only lower a year."""
     loss_cap = check_cap(loss_cap)
@@ -119,8 +125,8 @@ def simulate_scenario(key, inputs, factors=None, seed=0, iterations=ITERATIONS, 
     cost = pert(rng, low, likely, high, iterations)
     if loss_cap is not None:
         cost = np.minimum(cost, loss_cap)
-    losses = (rng.random(iterations) < annual_probability(lam)) * cost   # at most once a year (RISK-T3)
-    return lam, (low, likely, high), losses
+    rolls = rng.random(iterations)   # hit when roll < 1 - e^(-λ): at most once a year (RISK-T3)
+    return lam, (low, likely, high), cost, rolls
 
 
 def scenario_results(overrides=None, factors=None, seed=0, iterations=ITERATIONS, keep_losses=False, loss_cap=None):
@@ -131,7 +137,8 @@ def scenario_results(overrides=None, factors=None, seed=0, iterations=ITERATIONS
     items, all_losses = [], []
     for key, base in SCENARIOS.items():
         inputs = scenario_inputs(key, overrides.get(key))
-        lam, loss, losses = simulate_scenario(key, inputs, factors.get(key), seed, iterations, loss_cap)
+        lam, loss, cost, rolls = scenario_parts(key, inputs, factors.get(key), seed, iterations, loss_cap)
+        losses = (rolls < annual_probability(lam)) * cost
         summary = summarize_losses(losses)
         item = {"key": key, "name": base["name"], "what": base["what"], "why": base["why"], "inputs": inputs,
                 "lambda": round(lam, 4), "probability": round(annual_probability(lam), 4), "loss_used": [round(v, 2) for v in loss],
@@ -140,6 +147,7 @@ def scenario_results(overrides=None, factors=None, seed=0, iterations=ITERATIONS
                 "uses_defaults": all(field["is_default"] for field in inputs.values())}
         if keep_losses:
             item["losses"] = losses
+            item["parts"] = (annual_probability(lam), cost, rolls)   # RISK-T4: for shared incidents
         items.append(item)
         all_losses.append(losses)
     total = summarize_losses(np.sum(all_losses, axis=0))

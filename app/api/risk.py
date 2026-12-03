@@ -12,6 +12,9 @@ S4-T7: "explain this number" (GET /api/risk/explain?kind=…&ref=…&field=…):
 S4-T1: the λ rule (GET /api/risk/lambda-rule), one asset's λ with every step
 (GET /api/risk/lambda/{asset_id}) and the user's override (PUT, {"value": number or null, "reason": text}).
 
+RISK-T4: shared-incident groups (GET /api/risk/shared) and the owner's group strengths
+(PUT /api/risk/shared, {"product": 0..1, "network": 0..1}; null = back to the default).
+
 S7-T2: everything is per organisation; changes need the analyst or owner role.
 """
 from fastapi import APIRouter, Body, Request
@@ -24,6 +27,7 @@ from app.db.models import CVEIntel, asset_cve_labels
 from app.inventory.editing import org_asset
 from app.db.session import engine
 from app.risk import scenarios as scenario_model
+from app.risk import shared as shared_model
 from app import mlscore
 from app.risk.lambda_rule import RULE, asset_lambda, check_override
 from app.risk.settings import read_settings, write_setting
@@ -118,6 +122,39 @@ def reset_scenario(request: Request, key: str):
         db.commit()
         audit.record(scope, "scenario.reset", key, {"back_to": "labelled defaults"})
         return {"ok": True, **scenario_view(db, scope.org_id)}
+
+
+def shared_view(db, org_id):
+    from app.db.models import Asset
+    from app.services.assessment import shared_groups
+    rows = db.scalars(select(Asset).where(Asset.org_id == org_id).order_by(Asset.id)).all()
+    groups, stored = shared_groups(db, org_id, rows)
+    return {"version": shared_model.SHARED_VERSION, "groups": groups, "strength": shared_model.strengths(stored),
+            "text": shared_model.describe(groups)}
+
+
+@router.get("/shared")
+def shared(request: Request):
+    scope = need(request)
+    with Session(engine) as db:
+        return shared_view(db, scope.org_id)
+
+
+@router.put("/shared")
+def set_shared(request: Request, data: dict = Body(...)):
+    """Change how often one incident reaches a whole group (share of years, 0 to 1); null = back to the default."""
+    scope = need(request, "analyst")
+    clean, errors = shared_model.check_strength(data)
+    if errors:
+        return JSONResponse({"ok": False, "errors": errors}, status_code=422)
+    key = shared_model.PREFIX + shared_model.SETTING_KEY
+    with Session(engine) as db:
+        stored = read_settings(db, scope.org_id, shared_model.PREFIX).get(shared_model.SETTING_KEY, {})
+        merged = {kind: value for kind, value in {**stored, **clean}.items() if value is not None}
+        write_setting(db, scope.org_id, key, merged or None)
+        db.commit()
+        audit.record(scope, "shared.change", "shared", {"strength": clean})
+        return {"ok": True, **shared_view(db, scope.org_id)}
 
 
 def controls_view(org_id):

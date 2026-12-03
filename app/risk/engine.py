@@ -84,7 +84,16 @@ def check_cap(cap):
 
 
 def simulate_annual_losses(asset, intel, risk_multiplier=1.0, controls=None, seed=0, iterations=ITERATIONS, loss_cap=None):
-    """Simulate ITERATIONS years for one asset.
+    """Simulate ITERATIONS years for one asset, on its own (no shared incidents). Returns (factors, annual_loss)."""
+    factors, incident, rolls = simulate_asset_parts(asset, intel, risk_multiplier, controls, seed, iterations, loss_cap)
+    return factors, (rolls < factors["probability"]) * incident
+
+
+def simulate_asset_parts(asset, intel, risk_multiplier=1.0, controls=None, seed=0, iterations=ITERATIONS, loss_cap=None):
+    """Simulate ITERATIONS years for one asset, in parts: (factors, cost of a hit per year, own 0-1 roll per year).
+
+    The asset is hit in a year when its roll is below factors["probability"]. RISK-T4 (app.risk.shared) may
+    replace some rolls with a group's shared roll; on its own, the result is exactly as before.
 
     Returns (factors, annual_loss): the TEF / vulnerability / LEF used, and one total loss per
     simulated year. The random seed comes from the asset and its inputs, so the same inputs always
@@ -122,9 +131,9 @@ def simulate_annual_losses(asset, intel, risk_multiplier=1.0, controls=None, see
     if loss_cap is not None:
         incident = np.minimum(incident, loss_cap)
     probability = annual_probability(lef)   # λ rule v2: at most one break-in per asset per year
-    annual_loss = (rng.random(iterations) < probability) * incident
+    rolls = rng.random(iterations)
     return {"tef": tef, "vulnerability": vulnerability, "lef": lef, "probability": probability, "lambda": rate,
-            "loss_cap": loss_cap}, annual_loss
+            "loss_cap": loss_cap}, incident, rolls
 
 
 def mc_error(annual_loss):
@@ -188,7 +197,8 @@ def portfolio_summary(annual_losses):
     """Company-wide results: add every asset's loss inside each simulated year, then summarise.
 
     Percentiles such as P95 cannot be added across assets (R08, fixed in S1-T7); yearly losses can.
-    Assets are treated as independent: year i of one asset is paired with year i of another.
+    Year i of one asset is paired with year i of another; since RISK-T4 callers pass years with shared incidents
+    (app.risk.shared), so assets in the same group can be hit in the same year.
     """
     total = np.sum(annual_losses, axis=0) if annual_losses else np.zeros(ITERATIONS)
     return summarize_losses(total)
