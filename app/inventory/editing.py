@@ -26,16 +26,24 @@ def org_asset(db, org_id, asset_id):
     return db.scalar(select(Asset).where(Asset.id == str(asset_id), Asset.org_id == org_id))
 
 
+def product_unknown(product):
+    """R1-B: "Website (platform unknown)", "Clinic software (custom-built)", "Custom HMS": there is no version to ask for."""
+    name = (product or "").lower()
+    return "unknown)" in name or "custom" in name
+
+
 def list_inventory(db, org_id):
     """The org's assets; each with "loss_note" (RISK-T2): "capped at X based on your turnover" or "please check", or None."""
     from app.customer import profile   # here: app.customer imports this module
     from app.intel.software_status import asset_status
-    band = profile.org_band(db, org_id)
+    band = profile.org_profile(db, org_id)   # R1-B: exact turnover first
     query = select(Asset).where(Asset.org_id == org_id).order_by(func.lower(Asset.name))
     # UI-W1: the My Business status badge: weaknesses counted on the asset, and whether a version is missing
     return [asset_details(asset) | {"loss_note": profile.loss_note(asset.loss_high_inr, band),
                                     "weaknesses": len(asset_cves(asset)),
-                                    "needs_version": any(not software.version for software in asset.software),
+                                    # R1-B: no version is asked for an unknown or custom-built product
+                                    "needs_version": any(not software.version and not product_unknown(software.product)
+                                                         for software in asset.software),
                                     # R1-A: the truthful status (checked / problems / out of support / can't check …)
                                     "check": asset_status(db, asset)}
             for asset in db.scalars(query)]

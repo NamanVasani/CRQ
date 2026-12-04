@@ -10,6 +10,18 @@
     message.textContent = '';
     const body = { email: form.email.value, password: form.password.value };
     if (path.endsWith('signup') && form.invite.value.trim()) body.invite = form.invite.value.trim();
+    else if (path.endsWith('signup')) {   // R1-B: about the business (the name is needed, the rest helps the numbers)
+      if (!form.business_name.value.trim()) {
+        q('#signup-business').hidden = false;
+        message.textContent = 'Type your business name to create an account.';
+        form.business_name.focus();
+        return;
+      }
+      body.business_name = form.business_name.value.trim();
+      if (form.sector.value) body.sector = form.sector.value;
+      if (form.employees.value.trim()) body.employees = form.employees.value.trim();
+      if (form.turnover_inr.value.trim() && !form.turnover_secret.checked) body.turnover_inr = form.turnover_inr.value.trim();
+    }
     const response = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     const result = await response.json().catch(() => ({}));
     if (response.ok && result.ok && result.two_factor) {   // S7-T9: password right, now the code
@@ -62,6 +74,7 @@
     try {
       const status = await (await fetch('/api/auth/status')).json();
       q('#signup-hint').hidden = !status.signup_open;
+      q('#signup-business').hidden = !status.signup_open;
       if (status.demo_login) {   // S9-T3: the public online demo (fictional company, reset every night)
         const form = q('#login-form');
         form.email.value = status.demo_login.email;

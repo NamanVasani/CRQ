@@ -2,7 +2,8 @@
 
 GET  /login              the login / sign-up page (public)
 GET  /api/auth/status    is sign-up open? (public; the login page asks)
-POST /api/auth/signup    {"email", "password", "invite" (optional)} → account created and logged in (public, rate limited)
+POST /api/auth/signup    {"email", "password", "invite" (optional), and (R1-B, optional, ignored with an invite) "business_name",
+                          "sector", "employees", "turnover_inr"} → account created and logged in (public, rate limited)
                          S7-T2: with a valid invite code sign-up works even when it is closed, and the
                          new account joins the invite's org with the invite's role.
 POST /api/auth/login     {"email", "password"} → logged in (public, rate limited)
@@ -35,7 +36,9 @@ from app.auth import accounts, orgs, ratelimit, twofactor
 from app.demo import public as public_demo
 from app.auth.middleware import CSRF_COOKIE, PENDING_COOKIE, SESSION_COOKIE
 from app.config import WEB_DIR
-from app.db.models import User
+from app.customer import profile
+from app.db.models import Org, User
+from app.risk.settings import write_setting
 from app.db.session import engine
 
 router = APIRouter()
@@ -103,6 +106,35 @@ def auth_status():
     return status
 
 
+def business_answers(data):
+    """R1-B: the sign-up questions (all optional): business name, sector, people, yearly turnover in ₹.
+    Returns ({"name": …, "profile": {…}}, errors)."""
+    if not isinstance(data, dict):
+        return {}, []
+    answers, errors = {}, []
+    name = data.get("business_name")
+    if name not in (None, ""):
+        clean_name, errors = orgs.check_name(name if isinstance(name, str) else "")
+        if errors:
+            errors = ["business name must be 1 to 120 characters"]
+        answers["name"] = clean_name
+    clean, problems = profile.check_profile({key: data[key] for key in ("sector", "employees", "turnover_inr") if key in data})
+    answers["profile"] = {key: value for key, value in clean.items() if value is not None}
+    return answers, errors + problems
+
+
+def save_business(db, user, business):
+    """R1-B: name the new owner's organisation after the business and store its profile (only for its owner)."""
+    for org in orgs.user_orgs(db, user.id):
+        if org["role"] != "owner":
+            continue
+        if business.get("name"):
+            db.get(Org, org["id"]).name = business["name"]
+        for key, value in business.get("profile", {}).items():
+            write_setting(db, org["id"], profile.PREFIX + key, value)
+    db.commit()
+
+
 @router.post("/api/auth/signup")
 def signup(request: Request, data: dict = Body(...)):
     if not is_json(request):
@@ -113,6 +145,9 @@ def signup(request: Request, data: dict = Body(...)):
     ratelimit.signup_tries.add(ip)
     email, password = credentials(data)
     invite = data.get("invite") if isinstance(data, dict) else None
+    business, errors = business_answers(data) if not invite else ({}, [])   # R1-B: onboarding questions
+    if errors:
+        return JSONResponse({"ok": False, "errors": errors}, status_code=422)
     with Session(engine) as db:
         if invite and orgs.valid_invite(db, invite) is None:
             return JSONResponse({"ok": False, "errors": ["this invite code is wrong, used or expired; ask the owner for a new one"]},
@@ -127,6 +162,8 @@ def signup(request: Request, data: dict = Body(...)):
         errors = orgs.place_new_user(db, user, invite)   # S7-T2: which org the new account belongs to
         if errors:
             return JSONResponse({"ok": False, "errors": errors}, status_code=422)
+        if business:
+            save_business(db, user, business)
         record_for_each_org(db, user, "account.signup", {"invite": invited.id, "role": invited.role} if invited else {})
         token, csrf, _ = accounts.start_session(db, user)
         return logged_in_response(request, {"ok": True, "email": user.email}, 201, token, csrf)

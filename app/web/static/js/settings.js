@@ -69,6 +69,11 @@
     if (profileDirty) return;
     select.replaceChildren(...prof.bands.map(band => new Option(band.label, band.key)), new Option('Prefer not to say', ''));
     select.value = prof.turnover_band || '';
+    // R1-B: kind of business, people and the exact turnover
+    q('#profile-sector').replaceChildren(new Option('Choose…', ''), ...(prof.sectors || []).map(item => new Option(item.label, item.key)));
+    q('#profile-sector').value = prof.sector || '';
+    form.elements.employees.value = prof.employees ? String(prof.employees) : '';
+    form.elements.turnover_inr.value = prof.turnover_inr ? String(prof.turnover_inr) : '';
     form.elements.name.value = profileName;
   }
 
@@ -84,7 +89,12 @@
       if (renamed.ok) { profileName = renamed.name; const title = q('#company'); if (title) title.textContent = renamed.name; }
       else problems.push(...(renamed.errors || ['Could not rename the business.']));
     }
-    const band = await send('/api/v2/profile', 'PUT', { turnover_band: form.elements.turnover_band.value || null });
+    const band = await send('/api/v2/profile', 'PUT', {
+      turnover_band: form.elements.turnover_band.value || null,
+      turnover_inr: form.elements.turnover_inr.value.trim() || null,
+      sector: form.elements.sector.value || null,
+      employees: form.elements.employees.value.trim() || null,
+    });
     if (band.ok === false) problems.push(...(band.errors || ['Could not save the turnover.']));
     message.textContent = problems.length ? problems.join(' · ') : 'Saved. Your risk numbers were updated.';
     if (!problems.length) profileDirty = false;

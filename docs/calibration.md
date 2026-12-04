@@ -62,6 +62,16 @@ cost, Medium / Large shares, all risk-level thresholds, both caps, all task cost
 ₹3 crore typical turnover. No lost-laptop scenario exists in CRQ yet (the DBIR says lost and stolen assets are
 falling); adding one would also be an estimate.
 
+## 3b. R1-B: scaling to the business, and payment fraud
+
+New source: **Indian incident reports (CRQ research 2026)**, public news reports of Indian SME incidents (BEC / UPI
+losses ₹16,000 to ₹56 lakh, median ≈ ₹19.5 lakh; the I4C 2026 NAS advisory to CA firms). Used as *adjusted* (payment
+fraud high cost) and as context for the sector and exposure factors. New constants (all *estimate* except the payment
+fraud cost and the turnover exponent, which are *adjusted*): `scenario.payment_fraud.*`, `scale.*`
+(reference 10 people, people exponents and range, turnover exponent 0.5 and range, sector, records, exposures, overall
+λ range) and `size_default.*`. Phishing λ 0.6 → 0.5 (money tricks moved to payment fraud). The rules in plain words are
+in `docs/v2_customer_rules.md` section 2d.
+
 ## 4. How to review (every year)
 
 1. Read the new IRIS, DBIR (SMB snapshot), IBM (India), Sophos (India) and CERT-In figures.

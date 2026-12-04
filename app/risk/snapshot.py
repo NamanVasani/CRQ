@@ -58,7 +58,8 @@ def collect_inputs(db, org_id):
     return {"assets": assets, "intel": intel,
             "scenarios": read_settings(db, org_id, scenario_model.PREFIX),
             "controls": read_settings(db, org_id, control_model.PREFIX),
-            "profile": {"turnover_band": profile.org_band(db, org_id)},   # RISK-T2: the turnover cap
+            "profile": profile.org_profile(db, org_id),   # RISK-T2: the turnover cap; R1-B: exact turnover, sector, people
+            "scenario_scale": scenario_model.org_scale(db, org_id),   # R1-B: the scenarios scaled to this business
             "shared": shared_inputs(db, org_id, profiles)}   # RISK-T4: shared-incident groups
 
 
@@ -75,12 +76,12 @@ def inputs_groups(inputs):
 
 def inputs_loss_cap(inputs):
     """The turnover cap of a run's inputs (None for runs saved before RISK-T2, which had no profile)."""
-    return profile.loss_cap((inputs.get("profile") or {}).get("turnover_band"))
+    return profile.loss_cap(inputs.get("profile") or {})
 
 
 def inputs_company_cap(inputs):
     """RISK-T3: the company-wide cap of a run's inputs (None without a turnover band)."""
-    return profile.company_cap((inputs.get("profile") or {}).get("turnover_band"))
+    return profile.company_cap(inputs.get("profile") or {})
 
 
 def data_dates(db, org_id):
@@ -117,7 +118,8 @@ def simulate(inputs, seed=DEFAULT_SEED, iterations=ITERATIONS):
                                                  iterations=iterations, loss_cap=cap)
         losses[item["id"]], lambdas[item["id"]] = (rolls < info["probability"]) * cost, info["lambda"]
         parts[item["id"]] = (info["probability"], cost, rolls)
-    scenarios = scenario_model.scenario_results(inputs["scenarios"], factors, seed=seed, iterations=iterations, keep_losses=True, loss_cap=cap)
+    scenarios = scenario_model.scenario_results(inputs["scenarios"], factors, seed=seed, iterations=iterations, keep_losses=True,
+                                                loss_cap=cap, scale=scenario_model.scale_of(inputs))
     for item in scenarios["items"]:
         parts[shared_model.scenario_member(item["key"])] = item.pop("parts")
     together = shared_model.combine(parts, inputs_groups(inputs), seed, iterations)

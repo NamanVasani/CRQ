@@ -17,7 +17,8 @@ def body(response):
 
 def test_scenarios_five_with_labelled_defaults():
     result = scenario_results()
-    assert [item["key"] for item in result["items"]] == ["phishing", "ransomware", "stolen_credentials", "misconfiguration", "supplier_breach"]
+    assert [item["key"] for item in result["items"]] == ["phishing", "ransomware", "stolen_credentials", "misconfiguration", "supplier_breach",
+                                                         "payment_fraud"]   # R1-B
     for item in result["items"]:
         assert item["uses_defaults"]
         for field in item["inputs"].values():
@@ -32,8 +33,8 @@ def test_scenarios_match_a_hand_check():
         by_hand = -math.expm1(-SCENARIOS[item["key"]]["lambda"]) * (low + 4 * likely + high) / 6
         assert math.isclose(item["ale"], by_hand, rel_tol=0.03), (item["key"], item["ale"], by_hand)
     phishing = scenario_results()["items"][0]
-    assert math.isclose(-math.expm1(-0.6) * (50_000 + 4 * 2_00_000 + 10_00_000) / 6, 139_116, abs_tol=1)
-    assert 128_000 < phishing["ale"] < 150_000
+    assert math.isclose(-math.expm1(-0.5) * (50_000 + 4 * 2_00_000 + 10_00_000) / 6, 121_320, abs_tol=1)   # R1-B: λ 0.6 → 0.5
+    assert 111_000 < phishing["ale"] < 132_000
 
 
 def test_scenarios_are_reproducible():
@@ -44,7 +45,7 @@ def test_scenarios_are_reproducible():
 def test_scenarios_appear_separately_from_cve_risk(stored_db):
     data = assessment.dashboard_payload(1)
     assert data["aggregate_ale"] == round(sum(asset["ale"] for asset in data["assets"]), 2)   # CVE risk unchanged
-    assert data["scenarios"]["total"]["ale"] > 0 and len(data["scenarios"]["items"]) == 5
+    assert data["scenarios"]["total"]["ale"] > 0 and len(data["scenarios"]["items"]) == len(SCENARIOS) == 6
 
 
 def test_scenarios_override_api(stored_db):
@@ -60,7 +61,7 @@ def test_scenarios_override_api(stored_db):
     assert result["items"][0]["lambda"] == 2.0 and result["items"][0]["inputs"]["loss_likely"]["value"] == 3_00_000
     assert assessment.dashboard_payload(1)["scenarios"]["items"][0]["lambda"] == 2.0
     assert risk_api.reset_scenario(OWNER, "phishing")["items"][0]["uses_defaults"]
-    assert risk_api.scenarios(OWNER)["items"][0]["lambda"] == 0.6
+    assert risk_api.scenarios(OWNER)["items"][0]["lambda"] == 0.5   # R1-B: the demo org has no profile, so not scaled
 
 
 @given(st.floats(0, 50), st.floats(0, 1e7), st.floats(0, 1e7), st.floats(0, 1e7))

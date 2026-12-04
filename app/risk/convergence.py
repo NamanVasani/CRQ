@@ -62,9 +62,11 @@ def asset(asset_id, tier, internet, low, likely, high, cves):
 LOG4SHELL_EXPECTED = -math.expm1(-3.6) * (1.25 * (125_000 + 4 * 500_000 + 1_250_000) / 6 + (0.1 + 1.6 + 1.2) / 6 * 1.25 * 500_000)
 # Hand-checked: the phishing scenario default, v1: 0.6 × (50,000 + 4 × 2,00,000 + 10,00,000) / 6 = ₹1,85,000.
 #   v2 (RISK-T3, at most once a year): (1 - e^-0.6) × ₹3,08,333.33 = ₹1,39,116 (0.4512 × ₹3,08,333)
-PHISHING_EXPECTED = -math.expm1(-0.6) * (50_000 + 4 * 200_000 + 1_000_000) / 6
+#   R1-B: default λ 0.5 (payment tricks now counted as their own scenario): (1 - e^-0.5) × ₹3,08,333.33 = ₹1,21,320
+PHISHING_EXPECTED = -math.expm1(-0.5) * (50_000 + 4 * 200_000 + 1_000_000) / 6
 
-ONE_ASSET_ONLY = {f"{key}": {"lambda": 0.0} for key in ("phishing", "ransomware", "stolen_credentials", "misconfiguration", "supplier_breach")}
+ONE_ASSET_ONLY = {f"{key}": {"lambda": 0.0} for key in ("phishing", "ransomware", "stolen_credentials", "misconfiguration", "supplier_breach",
+                                                       "payment_fraud")}
 
 REFERENCE_CASES = {
     "log4shell_portal": {
@@ -74,7 +76,7 @@ REFERENCE_CASES = {
         "expected": LOG4SHELL_EXPECTED,
     },
     "phishing_only": {
-        "title": "Phishing scenario only (default λ 0.6, ₹50,000 · ₹2,00,000 · ₹10,00,000)",
+        "title": "Phishing scenario only (default λ 0.5, ₹50,000 · ₹2,00,000 · ₹10,00,000)",
         "inputs": case_inputs([], scenarios={k: v for k, v in ONE_ASSET_ONLY.items() if k != "phishing"}),
         "expected": PHISHING_EXPECTED,
     },

@@ -107,7 +107,7 @@ class Draws:
         never these rolls, so before and after use the same lined-up years."""
         own = {item["id"]: self.asset(item)[0] for item in inputs["assets"]}
         for key in scenario_model.SCENARIOS:
-            values = scenario_model.scenario_inputs(key, inputs["scenarios"].get(key))
+            values = scenario_model.scenario_inputs(key, inputs["scenarios"].get(key), scenario_model.scale_of(inputs).get(key))
             own[shared_model.scenario_member(key)] = self.scenario(
                 key, *(values[f]["value"] for f in ("loss_low", "loss_likely", "loss_high")))[0]
         return shared_model.shared_uniforms(own, inputs_groups(inputs), self.seed, self.iterations)
@@ -155,7 +155,7 @@ def simulate(inputs, draws):
         everything += losses
     scenarios = {}
     for key in scenario_model.SCENARIOS:
-        values = scenario_model.scenario_inputs(key, inputs["scenarios"].get(key))
+        values = scenario_model.scenario_inputs(key, inputs["scenarios"].get(key), scenario_model.scale_of(inputs).get(key))
         factor = factors.get(key, {})
         lam = values["lambda"]["value"] * factor.get("lambda", 1.0)
         _, cost = draws.scenario(key, *(values[f]["value"] for f in ("loss_low", "loss_likely", "loss_high")))
