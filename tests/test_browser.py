@@ -746,7 +746,7 @@ def test_browser_v2_my_business_upload_a_list(server, page, tmp_path):
     page.locator("#biz-upload button[type=submit]").click()
     expect(page.locator("#biz-upload-result")).to_contain_text("Added 1 thing(s)")
     expect(page.locator("#biz-rows")).to_contain_text("Shop counter PC")
-    expect(page.locator("#biz-rows tr", has_text="Shop counter PC").locator(".status")).to_have_text("Up to date")
+    expect(page.locator("#biz-rows tr", has_text="Shop counter PC").locator(".status")).to_have_text("Out of support")   # R1-A: Windows 10, never "up to date"
     page.locator("#biz-rows tr", has_text="Shop counter PC").get_by_role("button", name="Delete Shop counter PC").click()
     expect(page.locator("#biz-list-message")).to_contain_text("Shop counter PC deleted")
     expect(page.locator("#biz-rows")).not_to_contain_text("Shop counter PC")

@@ -126,7 +126,7 @@ def test_ui_w1_my_business_tabs_add_edit_delete(server, page, csp_errors):
     row = page.locator("#biz-rows tr", has_text="Office website")
     expect(row).to_contain_text("WordPress")
     expect(row).to_contain_text("not given")
-    expect(row.locator(".status")).to_have_text("Add version")
+    expect(row.locator(".status")).to_have_text("Version needed to check")   # R1-A
     expect(row).to_contain_text("Large")
     expect(page.locator("#biz-count")).to_have_text("(12)")
     # Edit: the form fills in, the change is saved, the row shows it
@@ -141,14 +141,15 @@ def test_ui_w1_my_business_tabs_add_edit_delete(server, page, csp_errors):
     row = page.locator("#biz-rows tr", has_text="Office website")
     expect(row).to_contain_text("6.4.2")
     expect(row).to_contain_text("Small")
-    expect(row.locator(".status")).not_to_have_text("Add version")
+    expect(row.locator(".status")).not_to_have_text("Version needed to check")
+    expect(row.locator(".status")).not_to_have_text(re.compile("Checked|Up to date"))   # no NVD data in tests: never "checked"
     # Own amount
     row.get_by_role("button", name="Edit Office website").click()
     form.get_by_label("Your own amount in ₹").fill("3,00,000")
     form.get_by_role("button", name="Save changes").click()
     expect(page.locator("#biz-rows tr", has_text="Office website")).to_contain_text("about ₹3 lakh")
     # A system with weaknesses shows the count
-    expect(page.locator("#biz-rows tr", has_text="Partner File Exchange").locator(".status")).to_have_text(re.compile(r"^\d+ weakness"))
+    expect(page.locator("#biz-rows tr", has_text="Partner File Exchange").locator(".status")).to_have_text(re.compile(r"^\d+ problems? found"))
     expect(page.locator("#biz-list-card a[href='/api/export/inventory.csv']")).to_have_text("Download as CSV")
     shot(page, "business-list")
     page.locator("#biz-rows tr", has_text="Office website").get_by_role("button", name="Delete Office website").click()

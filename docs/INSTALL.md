@@ -93,6 +93,7 @@ and never put into the Docker image. Everything is optional.
 | `FEED_CACHE_DIR` | `data/feeds` | saved copies of the threat data |
 | `NVD_API_KEY` | | free NVD key: faster downloads |
 | `CRQ_SCHEDULER` | `on` | `off` = no nightly threat-data refresh |
+| `CRQ_NVD_QUEUE` | `on` | `off` = new software is not looked up in NVD in the background right after it is added (it then shows "Not checked yet" until the nightly refresh) |
 | `CRQ_REFRESH_HOUR` / `CRQ_REFRESH_MINUTE` | `3` / `15` | time of the nightly refresh |
 | `CRQ_ML_MODEL` | `show` | `off` / `show` (model's chance next to EPSS) / `lambda` (also used, cautiously, in λ) |
 | `CRQ_ML_SCORES` | `ml/models/crq_model_scores.csv.gz` | the model's score file |

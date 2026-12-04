@@ -1,28 +1,260 @@
 {
- "updated": "2026-11-27",
+ "updated": "2026-12-04",
  "note": "Extra products for the name matcher (S3-T5) that are not in the inventory catalogue (app/inventory/catalogue.json), e.g. the demo assets. Same fields as the catalogue. cpe: the NVD CPE 2.3 part:vendor:product prefix, or null when not certain. cloud: true for services the provider runs and patches (never version-matched). Extra aliases for catalogue products go in catalogue_aliases.",
  "products": [
-  {"id": "progress-moveit-transfer", "vendor": "Progress", "product": "MOVEit Transfer", "aliases": ["MOVEit"], "cpe": "cpe:2.3:a:progress:moveit_transfer"},
-  {"id": "citrix-netscaler-adc", "vendor": "Citrix", "product": "NetScaler ADC", "aliases": ["Citrix ADC", "NetScaler"], "cpe": "cpe:2.3:a:citrix:netscaler_application_delivery_controller"},
-  {"id": "atlassian-confluence-data-center", "vendor": "Atlassian", "product": "Confluence Data Center", "aliases": ["Confluence Server", "Confluence"], "cpe": "cpe:2.3:a:atlassian:confluence_data_center"},
-  {"id": "atlassian-jira", "vendor": "Atlassian", "product": "Jira Software", "aliases": ["Jira"], "cpe": "cpe:2.3:a:atlassian:jira_software_data_center"},
-  {"id": "microsoft-windows-server-2016", "vendor": "Microsoft", "product": "Windows Server 2016", "aliases": [], "cpe": "cpe:2.3:o:microsoft:windows_server_2016"},
-  {"id": "microsoft-windows-server-2019", "vendor": "Microsoft", "product": "Windows Server 2019", "aliases": [], "cpe": "cpe:2.3:o:microsoft:windows_server_2019"},
-  {"id": "microsoft-windows-server-2022", "vendor": "Microsoft", "product": "Windows Server 2022", "aliases": [], "cpe": "cpe:2.3:o:microsoft:windows_server_2022"},
-  {"id": "microsoft-windows-10", "vendor": "Microsoft", "product": "Windows 10", "aliases": ["Win 10", "Win10"], "cpe": null},
-  {"id": "microsoft-windows-11", "vendor": "Microsoft", "product": "Windows 11", "aliases": ["Win 11", "Win11"], "cpe": null},
-  {"id": "stripe-api", "vendor": "Stripe", "product": "Stripe API", "aliases": ["Stripe"], "cpe": null, "cloud": true},
-  {"id": "amazon-s3", "vendor": "Amazon", "product": "Amazon S3", "aliases": ["S3", "AWS S3"], "cpe": null, "cloud": true},
-  {"id": "salesforce", "vendor": "Salesforce", "product": "Salesforce", "aliases": ["Salesforce CRM", "Sales Cloud"], "cpe": null, "cloud": true}
+  {
+   "id": "progress-moveit-transfer",
+   "vendor": "Progress",
+   "product": "MOVEit Transfer",
+   "aliases": [
+    "MOVEit"
+   ],
+   "cpe": "cpe:2.3:a:progress:moveit_transfer"
+  },
+  {
+   "id": "citrix-netscaler-adc",
+   "vendor": "Citrix",
+   "product": "NetScaler ADC",
+   "aliases": [
+    "Citrix ADC",
+    "NetScaler"
+   ],
+   "cpe": "cpe:2.3:a:citrix:netscaler_application_delivery_controller"
+  },
+  {
+   "id": "atlassian-confluence-data-center",
+   "vendor": "Atlassian",
+   "product": "Confluence Data Center",
+   "aliases": [
+    "Confluence Server",
+    "Confluence"
+   ],
+   "cpe": "cpe:2.3:a:atlassian:confluence_data_center"
+  },
+  {
+   "id": "atlassian-jira",
+   "vendor": "Atlassian",
+   "product": "Jira Software",
+   "aliases": [
+    "Jira"
+   ],
+   "cpe": "cpe:2.3:a:atlassian:jira_software_data_center"
+  },
+  {
+   "id": "microsoft-windows-server-2016",
+   "vendor": "Microsoft",
+   "product": "Windows Server 2016",
+   "aliases": [],
+   "cpe": "cpe:2.3:o:microsoft:windows_server_2016"
+  },
+  {
+   "id": "microsoft-windows-server-2019",
+   "vendor": "Microsoft",
+   "product": "Windows Server 2019",
+   "aliases": [],
+   "cpe": "cpe:2.3:o:microsoft:windows_server_2019"
+  },
+  {
+   "id": "microsoft-windows-server-2022",
+   "vendor": "Microsoft",
+   "product": "Windows Server 2022",
+   "aliases": [],
+   "cpe": "cpe:2.3:o:microsoft:windows_server_2022"
+  },
+  {
+   "id": "microsoft-windows-10",
+   "vendor": "Microsoft",
+   "product": "Windows 10",
+   "aliases": [
+    "Win 10",
+    "Win10"
+   ],
+   "cpe": null
+  },
+  {
+   "id": "microsoft-windows-11",
+   "vendor": "Microsoft",
+   "product": "Windows 11",
+   "aliases": [
+    "Win 11",
+    "Win11"
+   ],
+   "cpe": null
+  },
+  {
+   "id": "stripe-api",
+   "vendor": "Stripe",
+   "product": "Stripe API",
+   "aliases": [
+    "Stripe"
+   ],
+   "cpe": null,
+   "cloud": true
+  },
+  {
+   "id": "amazon-s3",
+   "vendor": "Amazon",
+   "product": "Amazon S3",
+   "aliases": [
+    "S3",
+    "AWS S3"
+   ],
+   "cpe": null,
+   "cloud": true
+  },
+  {
+   "id": "salesforce",
+   "vendor": "Salesforce",
+   "product": "Salesforce",
+   "aliases": [
+    "Salesforce CRM",
+    "Sales Cloud"
+   ],
+   "cpe": null,
+   "cloud": true
+  },
+  {
+   "id": "microsoft-windows-7",
+   "vendor": "Microsoft",
+   "product": "Windows 7",
+   "aliases": [
+    "Win 7",
+    "Win7"
+   ],
+   "cpe": null
+  },
+  {
+   "id": "microsoft-windows-8-1",
+   "vendor": "Microsoft",
+   "product": "Windows 8.1",
+   "aliases": [
+    "Win 8.1"
+   ],
+   "cpe": null
+  },
+  {
+   "id": "microsoft-windows-server-2008",
+   "vendor": "Microsoft",
+   "product": "Windows Server 2008",
+   "aliases": [
+    "Windows Server 2008 R2",
+    "Server 2008"
+   ],
+   "cpe": null
+  },
+  {
+   "id": "microsoft-windows-server-2012",
+   "vendor": "Microsoft",
+   "product": "Windows Server 2012",
+   "aliases": [
+    "Windows Server 2012 R2",
+    "Server 2012",
+    "Server 2012 R2"
+   ],
+   "cpe": null
+  },
+  {
+   "id": "centos-centos",
+   "vendor": "CentOS",
+   "product": "CentOS",
+   "aliases": [
+    "CentOS Linux"
+   ],
+   "cpe": null
+  },
+  {
+   "id": "meta-whatsapp-business",
+   "vendor": "Meta",
+   "product": "WhatsApp Business",
+   "aliases": [
+    "WhatsApp",
+    "WhatsApp Business App",
+    "WA Business"
+   ],
+   "cpe": null,
+   "cloud": true
+  },
+  {
+   "id": "zoho-zoho",
+   "vendor": "Zoho",
+   "product": "Zoho",
+   "aliases": [
+    "Zoho One",
+    "Zoho Workplace"
+   ],
+   "cpe": null,
+   "cloud": true
+  },
+  {
+   "id": "google-gmail",
+   "vendor": "Google",
+   "product": "Gmail",
+   "aliases": [
+    "Google Mail"
+   ],
+   "cpe": null,
+   "cloud": true
+  }
  ],
  "catalogue_aliases": {
-  "apache-log4j": ["log4j2", "log4j-core", "log4j 2"],
-  "microsoft-excel": ["MS Excel"],
-  "microsoft-office": ["MS Office 365 ProPlus"],
-  "openssl-openssl": ["libssl"],
-  "postgresql-postgresql": ["psql", "pgsql"],
-  "apache-apache-http-server": ["apache2", "apache web server"],
-  "microsoft-sql-server": ["SQL Server Express"]
+  "apache-log4j": [
+   "log4j2",
+   "log4j-core",
+   "log4j 2"
+  ],
+  "microsoft-excel": [
+   "MS Excel"
+  ],
+  "microsoft-office": [
+   "MS Office 365 ProPlus"
+  ],
+  "openssl-openssl": [
+   "libssl"
+  ],
+  "postgresql-postgresql": [
+   "psql",
+   "pgsql"
+  ],
+  "apache-apache-http-server": [
+   "apache2",
+   "apache web server"
+  ],
+  "microsoft-sql-server": [
+   "SQL Server Express"
+  ],
+  "anydesk-anydesk": [
+   "Any Desk"
+  ],
+  "google-workspace": [
+   "GSuite",
+   "Google Apps",
+   "Workspace"
+  ],
+  "microsoft-365": [
+   "M365",
+   "O365"
+  ],
+  "busy-infotech-busy-accounting-software": [
+   "Busy Accounting",
+   "BUSY Win"
+  ],
+  "marg-erp-marg-erp-9": [
+   "Marg ERP"
+  ]
  },
- "cloud_catalogue_ids": ["zoho-zoho-books", "zoho-zoho-crm", "zoho-zoho-mail", "zoho-zoho-invoice", "intuit-quickbooks-online", "microsoft-365", "google-workspace", "shopify-shopify", "razorpay-payment-gateway", "payu-payment-gateway", "paytm-payment-gateway", "amazon-aws", "microsoft-azure"]
+ "cloud_catalogue_ids": [
+  "zoho-zoho-books",
+  "zoho-zoho-crm",
+  "zoho-zoho-mail",
+  "zoho-zoho-invoice",
+  "intuit-quickbooks-online",
+  "microsoft-365",
+  "google-workspace",
+  "shopify-shopify",
+  "razorpay-payment-gateway",
+  "payu-payment-gateway",
+  "paytm-payment-gateway",
+  "amazon-aws",
+  "microsoft-azure"
+ ]
 }

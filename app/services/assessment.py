@@ -93,6 +93,8 @@ def recalculate_risk(db, now=None):
     S7-T2: each asset uses the controls of its own organisation.
     """
     now = now or utcnow()
+    from app.intel import lookup   # R1-A: saved NVD copies for new products now; NVD itself in the background
+    lookup.prepare(db)
     build_findings(db)   # S3-T6: labels from the stored ranges first; the risk then counts affected/possibly
     intel = mlscore.for_lambda({row.cve_id: row for row in db.scalars(select(CVEIntel)).all()})
     controls_by_org, cap_by_org = {}, {}
