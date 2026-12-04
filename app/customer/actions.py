@@ -1,17 +1,29 @@
-"""V2-P1/P2: the Action Plan, a ranked to-do list built from what CRQ already knows.
+"""V2-P1/P2, rebuilt in FIX-M2: the Action Plan, a ranked to-do list built from THIS business's systems and answers.
 
-Tasks come from two places, never typed in by the owner:
-1. every program with counted weaknesses (affected / possibly affected / listed by you) on an asset:
-   "Update <program> on <asset>" (fixes those CVEs on that asset);
-2. every protection (control) answered "no": e.g. "Turn on 2-step login (MFA)".
-Each task has a typical cost and time (CRQ rules of thumb for a small Indian business, documented in
-docs/v2_customer_rules.md) and its ₹ saved per year, which is the budget planner's saving of that task
-alone (app.risk.planner: same random years before and after, so the difference is the fix, not luck).
+Tasks come from what CRQ already knows, never typed in by the owner:
+1. the business list (My Business), per program, using the truthful status of R1-A (app.intel.software_status):
+   - out of support (end of life)      → "Upgrade <program> on <system>" (e.g. Windows 10, FortiOS 7.0);
+   - known problems (CVEs), some maybe used by attackers now (CISA KEV) → "Update <program> on <system>";
+   - version missing                   → "Find the version of <program>" (where to look);
+   - remote access (AnyDesk, TeamViewer, Remote Desktop) → "Lock down remote access";
+   - a NAS box                         → "Keep the NAS box off the internet";
+   - custom-built software             → "Ask the maker of <program> about security updates";
+   - WhatsApp Business / an online payment dashboard → "Turn on 2-step login there";
+2. every protection (control) not answered "yes" in Security Habits (MFA, backups, updates, antivirus, training);
+3. the payment-safety habits (call back before changing bank details; a second person approves payments).
+Each task: plain title, why, cost and time (rules of thumb, app/calibration_sources.json), ₹ saved a year and
+3-6 "How to do it" steps an owner can follow.
 
-With a budget the planner's knapsack picks the best set within it ("in your budget"). "Mark done":
-- a protection task sets that protection to "yes" (the risk numbers change at once);
-- an update task is ticked off; the risk drops once the new version is entered in My Business and
-  CRQ re-checks it (until then the weakness still counts: unknown is never treated as safe).
+₹ saved a year:
+- protections and update tasks: the budget planner's saving of that task alone (app.risk.planner: same random years
+  before and after, so the difference is the fix, not luck);
+- a task about one system that the planner cannot price (no CVE fixed: end of life, remote access, …): that system's
+  expected loss, shared equally between the open tasks on it (fixing them all removes the system's known risk);
+- payment-safety habits: task.payment_check_share of the "Payment fraud" risk (each of the two checks gets half).
+Urgent first (attackers use the problem now, or the maker stopped fixes), then by ₹ saved.
+
+"Mark done": a habit task is done exactly when its Security Habits answer is "yes" (one source of truth, R1-C);
+a system task is ticked off (the risk drops once the new version is entered in My Business and CRQ re-checks it).
 Stored in risk_settings as "actions:done" = {task key: date} (no new table).
 """
 import hashlib
@@ -31,52 +43,266 @@ from app.risk.snapshot import collect_inputs
 
 PREFIX = "actions:"
 UPDATE_COST, UPDATE_HOURS = calibration.value("task.update_cost"), 2   # costs: app/calibration_sources.json (RISK-T5)
+UPGRADE_COST = calibration.value("task.upgrade_cost")
+PAYMENT_SHARE = calibration.value("task.payment_check_share")
 # control -> (task in plain words, typical one-time cost ₹, hours of work, time in words)
 CONTROL_TASKS = {
-    "mfa": ("Turn on 2-step login (MFA) for email and remote access", calibration.value("task.mfa_cost"), 8, "about 1 day"),
-    "patching": ("Switch on automatic security updates on every computer", calibration.value("task.patching_cost"), 2, "about 2 hours"),
-    "offline_backups": ("Keep an offline backup and test that it restores", calibration.value("task.offline_backups_cost"), 8, "about 1 day"),
-    "training": ("Give staff a short security and fake-email (phishing) training", calibration.value("task.training_cost"), 4, "about half a day"),
-    "edr": ("Install modern antivirus (EDR) on all computers and servers", calibration.value("task.edr_cost"), 16, "about 2 days"),
+    "mfa": ("Turn on 2-step login for email and remote access", calibration.value("task.mfa_cost"), 8, "about 1 day"),
+    "patching": ("Switch on automatic updates on every computer", calibration.value("task.patching_cost"), 2, "about 2 hours"),
+    "offline_backups": ("Keep a backup copy that is not connected, and test it", calibration.value("task.offline_backups_cost"), 8, "about 1 day"),
+    "training": ("Teach staff to spot fake emails and messages", calibration.value("task.training_cost"), 4, "about half a day"),
+    "edr": ("Put good antivirus on every computer", calibration.value("task.edr_cost"), 16, "about 2 days"),
+}
+# FIX-M2: habit (not in the ₹ model directly) -> (task, cost, hours, time); priced from the Payment fraud risk
+HABIT_TASKS = {
+    "pay_verify": ("Phone to confirm before paying to changed bank details", 0, 1, "about 1 hour to agree the rule"),
+    "pay_dual": ("Have a second person approve payments", 0, 1, "about 1 hour to set up"),
+}
+STEPS = {
+    "control:patching": ["On each computer open Settings → Windows Update.",
+                         "Click \"Check for updates\" and install everything offered, then restart.",
+                         "Under Advanced options, switch on \"Receive updates for other Microsoft products\".",
+                         "Do the same on phones and tablets used for work (Settings → Software update → Automatic)."],
+    "control:offline_backups": ["Buy an external hard disk (about ₹5,000-8,000) or use a second backup service.",
+                                "Copy your important files and accounts data (e.g. Tally data folder) to it once a week.",
+                                "Unplug it after the copy and keep it in a different place (home or a locker).",
+                                "Every 6 months, try restoring one file from it to check that it works."],
+    "control:training": ["Book a 1-hour talk for all staff (a local IT person, or free CERT-In / Cyber Dost videos).",
+                         "Show real examples: fake bank emails, \"urgent\" WhatsApp payment requests, fake courier links.",
+                         "Agree one rule: never click a link or share an OTP when someone asks urgently; call to check first.",
+                         "Repeat once a year and when someone new joins."],
+    "control:edr": ["On Windows 10/11 open Windows Security and check that Virus & threat protection is On (Microsoft Defender).",
+                    "Make sure no second, expired antivirus is installed (it can switch Defender off).",
+                    "For more protection buy a business antivirus (for example Defender for Business, Quick Heal, Seqrite) for every computer.",
+                    "Check once a month that every computer shows \"protected\"."],
+    "habit:pay_verify": ["Write a rule: no change of bank or UPI details is accepted only by email or WhatsApp.",
+                         "Before the first payment to new details, phone the supplier on a number you already had (not one in the email).",
+                         "Tell your accountant and staff about the rule, and tell your suppliers too.",
+                         "If you are not sure, pay a small test amount and confirm by phone first."],
+    "habit:pay_dual": ["Choose an amount (for example ₹50,000) above which a second person must approve.",
+                       "In your bank's net banking, set up \"maker / checker\" (one person enters, another approves).",
+                       "Do the same in the payment app or accounts software if it allows it.",
+                       "The approver checks the bank details against the supplier's earlier invoices before approving."],
+}
+MFA_STEPS = {
+    "google": ["Go to admin.google.com and sign in as the admin.",
+               "Open Security → Authentication → 2-Step Verification.",
+               "Tick \"Allow users to turn on 2-Step Verification\", then set Enforcement to On (give staff a week).",
+               "Ask each person to open myaccount.google.com → Security → 2-Step Verification and add their phone."],
+    "microsoft": ["Go to entra.microsoft.com (or admin.microsoft.com) and sign in as the admin.",
+                  "Open Identity → Overview → Properties → Manage security defaults, and set them to Enabled.",
+                  "Ask each person to install Microsoft Authenticator on their phone.",
+                  "At their next login each person scans the code shown and is protected."],
+    "other": ["Open the settings of your email service and look for \"2-step verification\" or \"two-factor\".",
+              "Switch it on for the admin account first, then for every staff account.",
+              "Use an app like Google Authenticator or Microsoft Authenticator rather than SMS when possible.",
+              "Turn it on also for remote access (AnyDesk, VPN) and for your bank and payment dashboards."],
 }
 _cache = OrderedDict()
 CACHE_SIZE = 32
+
+
+def habit_key(key):
+    """The task key of a Security Habits question: "control:mfa" (in the ₹ model) or "habit:pay_verify"."""
+    return f"{'control' if habits.KINDS.get(key) == 'control' else 'habit'}:{key}"
+
+
+TASK_HABITS = set(CONTROL_TASKS) | set(HABIT_TASKS)
 
 
 def done_marks(db, org_id):
     return read_settings(db, org_id, PREFIX).get("done", {})
 
 
-def update_tasks(db, org_id):
-    """One task per (asset, program) with counted weaknesses."""
+def _task(key, title, why, cost, hours, time, steps, asset=None, cves=(), urgent=False, kind="system"):
+    return {"key": key, "kind": kind, "task": title, "why": why, "cost_inr": cost, "hours": hours, "time": time,
+            "steps": list(steps), "cves": sorted(cves), "asset_id": asset.id if asset else None,
+            "asset_name": asset.name if asset else None, "urgent": urgent,
+            "fixes": [{"asset_id": asset.id, "cve_id": cve} for cve in cves] if asset else [], "controls": []}
+
+
+def _steps_eol(row, asset):
+    product = (row["eol"] or {}).get("name") or row["software"]
+    name = (row["software"] or "").lower()
+    if "windows" in name and str(row["version"] or "").startswith("10"):
+        return [f"On each computer in \"{asset.name}\" run Microsoft's PC Health Check app to see if it can take Windows 11.",
+                "If it can: Settings → Windows Update → \"Upgrade to Windows 11\" (free), then restart.",
+                "If it cannot: buy Extended Security Updates (ESU) for it for one year, or plan to replace it.",
+                "Until then, do not use that computer for net banking or payments.",
+                "When done, change the version to 11 in My Business so CRQ re-checks it."]
+    if "windows" in name:
+        return ["Open Settings → Windows Update and click \"Check for updates\".",
+                "Install the newest Windows 11 version offered (\"Download and install\"), then restart.",
+                "Press Windows+R, type winver, and check the new version number.",
+                "Type the new version in My Business so CRQ re-checks it."]
+    if "fortios" in name or "fortinet" in name:
+        return ["Ask your IT person or Fortinet partner to upgrade the firewall to a supported FortiOS branch (7.4 or newer).",
+                "Before the upgrade they should save a backup of the firewall settings.",
+                "They follow Fortinet's upgrade path tool (some versions must be installed in steps).",
+                "Ask them to switch off the SSL-VPN web page and admin login from the internet if you do not need them.",
+                "Type the new version in My Business so CRQ re-checks it."]
+    return [f"Ask the maker or your IT person for a version of {product} that still gets security fixes.",
+            "Plan the upgrade or a replacement (keep a backup before you start).",
+            "Until then, keep it off the internet and limit who can use it.",
+            "Type the new version in My Business so CRQ re-checks it."]
+
+
+def _steps_update(row, asset):
+    name = (row["software"] or "").lower()
+    if "wordpress" in name:
+        return ["Log in to your website's admin page (yoursite.com/wp-admin).",
+                "Make a backup first (most hosting control panels have a \"Backup\" button).",
+                "Open Dashboard → Updates and click \"Update to version …\" for WordPress.",
+                "On the same page, update all plugins and themes; delete plugins you do not use.",
+                "Type the new WordPress version in My Business so CRQ re-checks it."]
+    if "anydesk" in name or "teamviewer" in name:
+        product = "AnyDesk" if "anydesk" in name else "TeamViewer"
+        return [f"Download the latest {product} only from its official website.",
+                "Install it over the old version on every computer that has it.",
+                f"Open {product} → About to check the new version number.",
+                "Type the new version in My Business so CRQ re-checks it."]
+    return [f"Ask your IT person or the vendor to install the latest version of {row['software']} on {asset.name}.",
+            "Take a backup before updating.",
+            "Switch on automatic updates for it if it offers them.",
+            "Type the new version in My Business so CRQ re-checks it."]
+
+
+REMOTE_WORDS = ("anydesk", "teamviewer", "remote desktop")
+NAS_WORDS = ("synology", "diskstation", "qnap", " qts", "my cloud", "nas (")
+
+
+def system_tasks(db, org_id):
+    """FIX-M2: the tasks from the business list, one or more per program on a system (see the module docstring)."""
+    from app.intel.software_status import CUSTOM_WORDS, WHERE_VERSION, asset_status
+    from app.intel.names import match
     tasks = []
     for asset in db.scalars(select(Asset).where(Asset.org_id == org_id).order_by(Asset.name)):
+        status = asset_status(db, asset)
         counted = asset_cve_labels(asset)
         checked = {finding.software_id for finding in asset.findings}
-        for software in asset.software:
+        by_id = {software.id: software for software in asset.software}
+        for row in status["software"]:
+            software = by_id.get(row["software_id"])
+            if software is None:
+                continue
             if software.id in checked:
                 cves = sorted({f.cve_id for f in asset.findings if f.software_id == software.id and f.label in COUNTED_LABELS})
             else:
                 cves = sorted(cve for cve in software.cve_list if cve in counted)
-            if not cves:
-                continue
-            product = software.product + (f" {software.version}" if software.version else "")
-            tasks.append({"key": f"update:{asset.id}:{software.id}", "kind": "update",
-                          "task": f"Update {product} on {asset.name}", "cost_inr": UPDATE_COST, "hours": UPDATE_HOURS,
-                          "time": "about 2 hours", "cves": cves, "asset_id": asset.id,
-                          "fixes": [{"asset_id": asset.id, "cve_id": cve} for cve in cves], "controls": [],
-                          "why": f"{len(cves)} known weakness(es) in this program can be used by attackers."})
+            label = software.product + (f" {software.version}" if software.version else "")
+            lower = f"{software.vendor or ''} {software.product}".lower()
+            kev = row.get("kev", 0)
+            used_now = f" Attackers are using {kev} of these problems right now." if kev else ""
+            if row["status"] == "out_of_support":
+                eol = row.get("eol") or {}
+                tasks.append(_task(f"upgrade:{asset.id}:{software.id}", f"Upgrade {label} on {asset.name}",
+                                   f"Its maker stopped security fixes on {eol.get('eol_date', 'an earlier date')}, so new holes stay open."
+                                   + (f" CRQ also found {len(cves)} known problem(s)." if cves else "") + used_now,
+                                   0 if "windows" in lower and str(software.version or "").startswith("10") else UPGRADE_COST,
+                                   8, "about 1 day", _steps_eol(row, asset), asset, cves, urgent=True, kind="update"))
+            elif cves:
+                tasks.append(_task(f"update:{asset.id}:{software.id}", f"Update {label} on {asset.name}",
+                                   f"CRQ found {len(cves)} known problem(s) in this version that attackers can use.{used_now}",
+                                   UPDATE_COST, UPDATE_HOURS, "about 2 hours", _steps_update(row, asset), asset, cves,
+                                   urgent=bool(kev), kind="update"))
+            elif row["status"] == "version_needed":
+                found = match(software.vendor, software.product)
+                where = WHERE_VERSION.get(found.entry_id if found else "", "Open the program and look under Help → About.")
+                tasks.append(_task(f"version:{asset.id}:{software.id}", f"Find which version of {software.product} you have",
+                                   "Without the version CRQ cannot tell you whether it has known problems.",
+                                   0, 0.25, "about 10 minutes",
+                                   [where, f"Open My Business, click Edit on \"{asset.name}\" and type the version.",
+                                    "CRQ then checks it and adds a task here if it needs an update."], asset))
+            elif row["status"] == "cant_check" and (match(software.vendor, software.product) is None
+                                                    or any(w in lower for w in CUSTOM_WORDS)):
+                tasks.append(_task(f"vendor:{asset.id}:{software.id}", f"Ask the maker of {software.product} about security updates",
+                                   "Nobody publishes the problems of this software, so only its maker can tell you if it is safe.",
+                                   0, 1, "about 1 hour",
+                                   ["Call or email the company that made or supports it.",
+                                    "Ask: when was it last updated, and how do you send security fixes?",
+                                    "Ask who can log in to it from outside the office, and switch that off if nobody needs it.",
+                                    "Ask for a daily backup of its data and try restoring it once.",
+                                    "Put their answers and the support contract date in a safe place."], asset))
+            if any(w in lower for w in REMOTE_WORDS):
+                product = "AnyDesk" if "anydesk" in lower else "TeamViewer" if "teamviewer" in lower else "Remote Desktop"
+                steps = ([f"Open {product} → Settings → Security.",
+                          "Set a long password for unattended access (or switch unattended access off if nobody needs it).",
+                          "Turn on two-factor authentication for unattended access.",
+                          "Use the access list (whitelist) so only your own staff's IDs can connect.",
+                          "Never accept a connection from someone who calls you unexpectedly (\"bank\", \"support\")."]
+                         if product != "Remote Desktop" else
+                         ["Do not open Remote Desktop (port 3389) directly to the internet; ask your IT person to close it on the router.",
+                          "Let staff connect through a VPN with 2-step login instead.",
+                          "Give every person their own Windows account with a long password.",
+                          "Turn on account lockout after a few wrong passwords (Local Security Policy)."])
+                tasks.append(_task(f"remote:{asset.id}:{software.id}", f"Lock down {product} remote access",
+                                   f"Criminals often get in through {product} with a guessed password or by phoning staff.",
+                                   0, 1, "about 1 hour", steps, asset, urgent=False))
+            if asset.asset_type == "nas" or any(w in lower for w in NAS_WORDS):
+                tasks.append(_task(f"nas:{asset.id}:{software.id}", "Keep the NAS box off the internet",
+                                   "Attackers lock files on NAS boxes that can be reached from the internet (I4C warning, 2026).",
+                                   0, 2, "about 2 hours",
+                                   ["Log in to the NAS and install the latest system update.",
+                                    "Switch off QuickConnect / myQNAPcloud / remote access and port forwarding on the router.",
+                                    "Change the admin password and turn on 2-step login for it.",
+                                    "Keep one more backup copy that is not connected to the NAS."], asset, urgent=True))
+            if "whatsapp" in lower:
+                tasks.append(_task(f"whatsapp:{asset.id}:{software.id}", "Turn on two-step verification in WhatsApp Business",
+                                   "A stolen WhatsApp account is used to ask your customers for money in your name.",
+                                   0, 0.25, "about 5 minutes",
+                                   ["Open WhatsApp Business → Settings → Account → Two-step verification.",
+                                    "Choose a 6-digit PIN and add an email address.",
+                                    "Never share the 6-digit SMS code with anyone, even if they say they are WhatsApp.",
+                                    "Check Settings → Linked devices and log out any computer you do not know."], asset))
+            if asset.asset_type == "payment gateway" or "payment gateway" in lower:
+                provider = software.vendor or "payment"
+                tasks.append(_task(f"payments:{asset.id}:{software.id}", f"Turn on 2-step login for your {provider} dashboard",
+                                   "Someone with your payments login can change where your money is settled.",
+                                   0, 0.25, "about 15 minutes",
+                                   [f"Log in to your {provider} dashboard as the owner.",
+                                    "Open Account / Settings → Security and turn on 2-step (two-factor) login.",
+                                    "Remove team members who no longer need access.",
+                                    "Turn on alerts for any change to your bank (settlement) account."], asset))
     return tasks
 
 
-def control_tasks(answers):
+def update_tasks(db, org_id):
+    """Kept for older callers: the system tasks that fix known problems (CVEs)."""
+    return [task for task in system_tasks(db, org_id) if task["cves"]]
+
+
+def _mfa_steps(db, org_id):
+    names = " ".join(f"{s.vendor or ''} {s.product}".lower()
+                     for a in db.scalars(select(Asset).where(Asset.org_id == org_id)) for s in a.software)
+    if "google" in names or "workspace" in names or "gmail" in names:
+        return MFA_STEPS["google"]
+    if "365" in names or "outlook" in names:
+        return MFA_STEPS["microsoft"]
+    return MFA_STEPS["other"]
+
+
+def control_tasks(answers, mfa_steps=None):
     tasks = []
     for key, (text, cost, hours, time) in CONTROL_TASKS.items():
         if answers.get(key):
             continue
         tasks.append({"key": f"control:{key}", "kind": "habit", "task": text, "cost_inr": cost, "hours": hours, "time": time,
-                      "cves": [], "fixes": [], "controls": [key],
+                      "cves": [], "fixes": [], "controls": [key], "urgent": False,
+                      "steps": (mfa_steps or MFA_STEPS["other"]) if key == "mfa" else STEPS[f"control:{key}"],
                       "why": control_model.CONTROLS[key]["effects"][0][3].capitalize() + "."})
+    return tasks
+
+
+def payment_tasks(answers, payment_fraud_ale):
+    tasks = []
+    for key, (text, cost, hours, time) in HABIT_TASKS.items():
+        if answers.get(key):
+            continue
+        tasks.append({"key": f"habit:{key}", "kind": "habit", "task": text, "cost_inr": cost, "hours": hours, "time": time,
+                      "cves": [], "fixes": [], "controls": [], "urgent": False, "steps": STEPS[f"habit:{key}"],
+                      "fixed_saving": round(payment_fraud_ale * PAYMENT_SHARE / len(HABIT_TASKS), 2),
+                      "why": "Fake \"our bank details changed\" emails and UPI tricks are the most common way small "
+                             "businesses lose money."})
     return tasks
 
 
@@ -92,18 +318,31 @@ def _planned(inputs, options, budget):
     return result
 
 
+def _risk_figures(org_id):
+    """{asset id: expected loss}, payment-fraud expected loss: the same figures the Dashboard shows."""
+    from app.services.assessment import dashboard_payload
+    payload = dashboard_payload(org_id)
+    fraud = sum(s["ale"] for s in payload["scenarios"]["items"] if s.get("key") == "payment_fraud")
+    return {a["id"]: a["ale"] for a in payload["assets"]}, fraud
+
+
 def action_plan(db, org_id, budget=None):
-    """{"tasks": open tasks ranked by ₹ saved, "done": ticked-off tasks, "budget", "within_budget", "spent_inr", "saved_inr"}."""
+    """{"tasks": open tasks (urgent first, then by ₹ saved), "done": ticked-off tasks, "budget", "within_budget",
+    "spent_inr", "saved_inr"}."""
     inputs = collect_inputs(db, org_id)
     marks = done_marks(db, org_id)
-    answers = inputs["controls"].get("answers", {})
-    updates = update_tasks(db, org_id)
+    answers = habits.answers_of(db, org_id)
+    systems = system_tasks(db, org_id)
+    asset_ale, fraud_ale = _risk_figures(org_id)
     # R1-C: a habit task is done exactly when its Security Habits answer is "yes" (one source of truth);
     # the mark only remembers the date it was ticked.
-    done = [{**task, "done_on": marks[task["key"]]} for task in updates if task["key"] in marks]
-    done += [{"key": f"control:{key}", "kind": "habit", "task": CONTROL_TASKS[key][0], "done_on": marks.get(f"control:{key}", ""),
-              "cves": []} for key in CONTROL_TASKS if answers.get(key)]
-    open_tasks = [task for task in updates if task["key"] not in marks] + control_tasks(answers)
+    done = [{**task, "done_on": marks[task["key"]]} for task in systems if task["key"] in marks]
+    done += [{"key": habit_key(key), "kind": "habit", "task": (CONTROL_TASKS.get(key) or HABIT_TASKS[key])[0],
+              "done_on": marks.get(habit_key(key), ""), "cves": []} for key in (*CONTROL_TASKS, *HABIT_TASKS) if answers.get(key)]
+    for task in done:
+        task.pop("fixes", None), task.pop("controls", None)
+    open_tasks = ([task for task in systems if task["key"] not in marks] + control_tasks(answers, _mfa_steps(db, org_id))
+                  + payment_tasks(answers, fraud_ale))
     names = set()
     for task in open_tasks:   # the planner needs unique names
         name, number = task["task"], 2
@@ -111,24 +350,52 @@ def action_plan(db, org_id, budget=None):
             name, number = f"{task['task']} ({number})", number + 1
         names.add(name.lower())
         task["name"] = name
-    result = {"tasks": [], "done": done, "budget": budget, "within_budget": None, "spent_inr": 0, "saved_inr": 0}
+    result = {"tasks": [], "done": done, "has_systems": bool(asset_ale), "budget": budget, "within_budget": None, "spent_inr": 0, "saved_inr": 0}
     if not open_tasks:
         return result
-    options = [{"name": t["name"], "cost_inr": t["cost_inr"], "fixes": t["fixes"], "controls": t["controls"]} for t in open_tasks]
-    total_cost = sum(t["cost_inr"] for t in open_tasks)
-    planned = _planned(inputs, options, total_cost if budget is None else budget)
-    saving = {option["name"]: option["reduction_alone"] for option in planned["options"]}
-    chosen = {option["name"] for option in planned["chosen"]}
+    priced = [t for t in open_tasks if t["fixes"] or t["controls"]]
+    options = [{"name": t["name"], "cost_inr": t["cost_inr"], "fixes": t["fixes"], "controls": t["controls"]} for t in priced]
+    saving, chosen, planned = {}, set(), None
+    if options:
+        total_cost = sum(t["cost_inr"] for t in priced)
+        planned = _planned(inputs, options, total_cost if budget is None else budget)
+        saving = {option["name"]: option["reduction_alone"] for option in planned["options"]}
+        chosen = {option["name"] for option in planned["chosen"]}
+    # a system task the planner cannot price: the system's expected loss, shared between its unpriced open tasks
+    unpriced = {}
     for task in open_tasks:
-        task["saved_inr"] = max(0.0, round(saving.get(task["name"], 0.0), 2))
-        task["in_budget"] = task["name"] in chosen if budget is not None else None
+        if task.get("asset_id") and saving.get(task["name"], 0) <= 0:
+            unpriced[task["asset_id"]] = unpriced.get(task["asset_id"], 0) + 1
+    for task in open_tasks:
+        value = saving.get(task["name"], 0.0)
+        if "fixed_saving" in task:
+            value = task.pop("fixed_saving")
+        elif task.get("asset_id") and value <= 0:
+            value = asset_ale.get(task["asset_id"], 0.0) / unpriced[task["asset_id"]]
+        task["saved_inr"] = max(0.0, round(value, 2))
+        task["in_budget"] = None
         del task["fixes"], task["controls"]
-    open_tasks.sort(key=lambda t: (-t["saved_inr"], t["cost_inr"], t["task"]))
+    if budget is not None:   # the planner's pick, then free tasks and the cheapest of the rest while money is left
+        left = budget - (planned["spent_inr"] if planned else 0)
+        for task in sorted(open_tasks, key=lambda t: (t["cost_inr"], -t["saved_inr"])):
+            if task["name"] in chosen:
+                task["in_budget"] = True
+            elif task["cost_inr"] <= left and (task["key"].startswith("habit:") or task["name"] not in saving):
+                task["in_budget"], left = True, left - task["cost_inr"]
+            else:
+                task["in_budget"] = False
+    open_tasks.sort(key=lambda t: (not t["urgent"], -t["saved_inr"], t["cost_inr"], t["task"]))
     result["tasks"] = open_tasks
     if budget is not None:
-        result.update(within_budget=sum(1 for t in open_tasks if t["in_budget"]), spent_inr=planned["spent_inr"],
-                      saved_inr=max(0.0, planned["reduction"]))
+        picked = [t for t in open_tasks if t["in_budget"]]
+        result.update(within_budget=len(picked), spent_inr=sum(t["cost_inr"] for t in picked),
+                      saved_inr=round(sum(t["saved_inr"] for t in picked), 2))
     return result
+
+
+def first_step(plan):
+    """FIX-M2: the Dashboard's "Do this first" card is the Action Plan's first task (they always agree)."""
+    return plan["tasks"][0] if plan["tasks"] else None
 
 
 def quickest_fix(plan):
@@ -137,10 +404,13 @@ def quickest_fix(plan):
     return min(useful, key=lambda t: (t["hours"], t["cost_inr"], -t["saved_inr"])) if useful else None
 
 
+def valid_keys(db, org_id):
+    return {task["key"] for task in system_tasks(db, org_id)} | {habit_key(k) for k in TASK_HABITS}
+
+
 def mark(db, org_id, key, done):
     """Tick a task off (done=True) or put it back. Returns an error text or None. Does not commit."""
-    valid = {task["key"] for task in update_tasks(db, org_id)} | {f"control:{k}" for k in CONTROL_TASKS}
-    if key not in valid:
+    if key not in valid_keys(db, org_id):
         return "unknown task"
     marks = dict(done_marks(db, org_id))
     if done:
@@ -148,16 +418,18 @@ def mark(db, org_id, key, done):
     else:
         marks.pop(key, None)
     write_setting(db, org_id, PREFIX + "done", marks or None)
-    if key.startswith("control:"):   # R1-C: the same answer the Security Habits page shows
+    if key.startswith(("control:", "habit:")):   # R1-C: the same answer the Security Habits page shows
         habits.save(db, org_id, {key.split(":", 1)[1]: bool(done)}, sync_actions=False)
     return None
 
 
-def sync_from_habits(db, org_id, controls):
-    """R1-C: Security Habits answered {control: yes/no}: tick the matching task off (with today's date) or put it back."""
+def sync_from_habits(db, org_id, answers):
+    """R1-C: Security Habits answered {question: yes/no}: tick the matching task off (with today's date) or put it back."""
     marks = dict(done_marks(db, org_id))
-    for control, yes in controls.items():
-        key = f"control:{control}"
+    for question, yes in answers.items():
+        if question not in TASK_HABITS:
+            continue
+        key = habit_key(question)
         if yes:
             marks.setdefault(key, utcnow()[:10])
         else:

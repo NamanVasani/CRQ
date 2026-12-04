@@ -32,7 +32,7 @@ def test_habits_not_sure_counts_as_no_and_is_remembered(stored_db):
     saved = body(customer_api.habits_save(ANALYST, {"answers": {"mfa": "unsure", "logs": True}}))
     rows = {row["key"]: row for row in saved["questions"]}
     assert rows["mfa"]["state"] == "unsure" and rows["mfa"]["answer"] is False
-    assert rows["logs"]["state"] == "yes" and saved["score"] == 7 and saved["unsure"] == 1
+    assert rows["logs"]["state"] == "yes" and saved["score"] == 6 and saved["unsure"] == 1
     assert "Not sure" in saved["rule"]
     again = body(customer_api.habits_save(ANALYST, {"answers": {"mfa": True}}))   # yes forgets "not sure"
     assert {r["key"]: r["state"] for r in again["questions"]}["mfa"] == "yes" and again["unsure"] == 0
@@ -69,11 +69,12 @@ def test_ui_w2_action_plan(server, page):
     first = cards.first
     for label in ("Cost", "Time", "Saves / yr"):
         expect(first.locator(".task-figure", has_text=label)).to_have_count(1)
-    details = first.get_by_role("button", name="Details for your IT person")
+    details = first.get_by_role("button", name="How to do it")
     expect(details).to_have_attribute("aria-expanded", "false")
     details.click()
     expect(details).to_have_attribute("aria-expanded", "true")
     expect(first.locator(".action-details")).to_be_visible()
+    assert first.locator(".task-steps li").count() >= 3   # FIX-M2: simple steps
     page.locator("#action-budget").fill("₹ 50,000")
     page.get_by_role("button", name="Pick the best fixes").click()
     expect(page.locator("#action-budget-result")).to_contain_text("With ₹50,000")
@@ -92,13 +93,15 @@ def test_ui_w2_security_habits(server, page):
     row = page.locator("#habits-list li[data-key=own_accounts]")
     group = row.get_by_role("group")
     expect(group.get_by_role("button")).to_have_text(["Yes", "No", "Not sure"])
-    expect(row.get_by_role("button", name="No", exact=True)).to_have_attribute("aria-pressed", "true")
+    expect(row.locator("button[aria-pressed=true]")).to_have_count(0)   # FIX-M2: not answered yet, nothing pressed
+    expect(row).to_contain_text("Not answered yet")
     row.get_by_role("button", name="Yes", exact=True).click()
-    expect(page.locator("#habits-score")).to_have_text("7 / 100")   # live score
+    expect(page.locator("#habits-score")).to_have_text("6 / 100")   # live score (1 of 16)
     expect(page.locator("#habits-list li[data-key=own_accounts] button[data-answer=yes]")).to_have_attribute("aria-pressed", "true")
     page.locator("#habits-list li[data-key=wifi]").get_by_role("button", name="Not sure").click()
     expect(page.locator("#habits-list li[data-key=wifi] button[data-answer=unsure]")).to_have_attribute("aria-pressed", "true")
-    expect(page.locator("#habits-score")).to_have_text("7 / 100")   # not sure counts as no
+    expect(page.locator("#habits-score")).to_have_text("6 / 100")   # not sure counts as no
+    expect(page.locator("#habits-list li[data-key=wifi] .habit-saved")).to_contain_text("✓ Saved")   # FIX-M2: saved before reload
     page.reload()
     open_module(page, "habits")
     expect(page.locator("#habits-list li[data-key=wifi] button[data-answer=unsure]")).to_have_attribute("aria-pressed", "true")

@@ -54,7 +54,7 @@
   function showFixTask(tries = 0) {
     if (!fixTarget || location.hash !== '#actions') return;
     const card = [...document.querySelectorAll('#mod-actions .task-card[data-key]')]
-      .find(item => fixTarget.some(id => item.dataset.key.startsWith(`update:${id}:`)));
+      .find(item => fixTarget.some(id => item.dataset.key.startsWith(`update:${id}:`) || item.dataset.key.startsWith(`upgrade:${id}:`)));   // FIX-M2: out-of-support tasks are "upgrade:"
     if (!card) { if (tries < 25) setTimeout(() => showFixTask(tries + 1), 200); return; }
     fixTarget = null;
     card.scrollIntoView({ block: 'center' });

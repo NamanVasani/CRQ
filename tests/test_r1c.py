@@ -78,7 +78,7 @@ def test_what_changed_has_no_internal_ids(stored_db):
                           created_at="2026-12-04T10:01:00Z"))
         db.commit()
         text = summary.recent_changes(db, 1)[-1]["text"]
-        assert text == "You marked a task done: Turn on 2-step login (MFA) for email and remote access."
+        assert text == "You marked a task done: Turn on 2-step login for email and remote access."
 
 
 # ---------- browser ----------
@@ -183,7 +183,7 @@ def test_slow_save_shows_saving(server, page):
 
 def test_habits_and_plan_agree_in_the_browser(server, page):
     open_module(page, "actions")
-    mfa = page.locator("#action-rows > li", has_text="2-step login")
+    mfa = page.locator("#action-rows > li", has_text="2-step login for email")
     mfa.get_by_role("button", name=re.compile("Mark done")).click()
     expect(page.locator("#action-message")).to_contain_text("Done:")
     open_module(page, "habits")
@@ -191,8 +191,8 @@ def test_habits_and_plan_agree_in_the_browser(server, page):
     page.locator("#habits-list li[data-key=mfa] button[data-answer=no]").click()
     expect(page.locator("#habits-message")).to_have_text("Saved.")
     open_module(page, "actions")
-    expect(page.locator("#action-rows > li", has_text="2-step login")).to_have_count(1)
-    expect(page.locator("#action-done")).not_to_contain_text("2-step login")
+    expect(page.locator("#action-rows > li", has_text="2-step login for email")).to_have_count(1)
+    expect(page.locator("#action-done")).not_to_contain_text("2-step login for email")
 
 
 def test_it_report_helpers():

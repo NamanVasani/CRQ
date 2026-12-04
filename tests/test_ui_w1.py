@@ -85,12 +85,12 @@ def test_ui_w1_dashboard(server, page, csp_errors):
     expect(page.locator("#dash-badyear")).to_contain_text("A bad year (1 in 20)")
     expect(page.locator("#dash-habits")).to_have_text("0")
     expect(page.locator("#dash-biggest-name")).not_to_be_empty()
-    expect(page.locator("#dash-quick")).to_contain_text("saves about ₹")
+    expect(page.locator("#dash-quick")).to_contain_text("₹")
     assert page.locator("#dash-recent li").count() >= 1
     bars = page.locator("#dash-systems li")
     expect(bars.first).to_contain_text("/yr")
     assert bars.count() >= 3
-    expect(page.locator("#dash-systems li", has_text="Other risks")).to_have_count(1)
+    expect(page.locator("#dash-systems li", has_text="not tied to one system").first).to_be_visible()   # FIX-M2: named other risks
     expect(page.locator("#dash-cap")).to_contain_text("does not know your turnover")   # RISK-T3 nudge (no band)
     shot(page, "dashboard")
     page.locator("#dash-add").click()

@@ -44,11 +44,11 @@ INTERNAL_ID = re.compile(r"\s*\((?:A-[0-9a-f]+|#\d+)\)")
 
 def plain_target(action, target):
     """R1-C: what changed, in plain words: "Backup drive (A-02d9894c)" → "Backup drive"; "control:mfa" → the task."""
-    if action == "action.done" and target.startswith("control:"):
-        task = actions.CONTROL_TASKS.get(target.split(":", 1)[1])
+    if action in ("action.done", "action.undone") and target.startswith(("control:", "habit:")):
+        task = {**actions.CONTROL_TASKS, **actions.HABIT_TASKS}.get(target.split(":", 1)[1])
         return task[0] if task else "a security habit"
-    if action == "action.done" and target.startswith("update:"):
-        return "a software update"
+    if action in ("action.done", "action.undone") and ":" in target:
+        return "a task for one of your systems"
     return INTERNAL_ID.sub("", target)
 
 
@@ -60,8 +60,25 @@ def biggest_risk(payload):
         return None
     ale, name, kind = max(candidates)
     text = (f"Attacks on {name}" if kind == "asset" else name)
+    if kind == "scenario":
+        what = next((s.get("what") for s in payload["scenarios"]["items"] if s["name"] == name), "")
+        text = f"{name} ({what})" if what else name
     return {"name": name, "kind": kind, "expected_loss": round(ale, 2),
             "text": f"{text}: about {rupees(ale)} a year on average."}
+
+
+def where_rows(payload, limit=6):
+    """FIX-M2: "Where the risk is": systems and the named other risks (phishing, ransomware, …) in ONE ranked list,
+    so the Biggest risk card is always the first bar. The rest is summed in "Everything else"."""
+    rows = [{"id": a["id"], "name": a["name"], "kind": "system", "expected_loss": round(a["ale"], 2)} for a in payload["assets"]]
+    rows += [{"id": s["key"], "name": s["name"], "kind": "other", "expected_loss": round(s["ale"], 2)}
+             for s in payload["scenarios"]["items"]]
+    rows = sorted((r for r in rows if r["expected_loss"] > 0), key=lambda r: -r["expected_loss"])
+    top, rest = rows[:limit], rows[limit:]
+    if rest:
+        top.append({"id": "rest", "name": f"Everything else ({len(rest)} more)", "kind": "rest",
+                    "expected_loss": round(sum(r["expected_loss"] for r in rest), 2)})
+    return top
 
 
 def recent_changes(db, org_id):
@@ -117,7 +134,7 @@ def summary(db, org_id):
     expected = round(software_risk + other_risk, 2) if company["company_cap"] is None else company["ale"]
     level = profile.risk_level(expected, band)
     plan = actions.action_plan(db, org_id)
-    quick = actions.quickest_fix(plan)
+    quick = actions.first_step(plan)   # FIX-M2: "Do this first" = the Action Plan's first task
     return {
         "company": payload["company"], "data_mode": payload["data_mode"],
         **level,
@@ -136,11 +153,12 @@ def summary(db, org_id):
         "biggest_risk": biggest_risk(payload),
         "quickest_fix": None if quick is None else {
             "key": quick["key"], "task": quick["task"], "time": quick["time"], "cost_inr": quick["cost_inr"],
-            "saved_inr": quick["saved_inr"],
+            "saved_inr": quick["saved_inr"], "urgent": quick["urgent"],
             "text": f"{quick['task']}: {quick['time']}, costs {rupees(quick['cost_inr']) if quick['cost_inr'] else 'nothing'}, "
                     f"saves about {rupees(quick['saved_inr'])} a year."},
         "recent": recent_changes(db, org_id),
         # UI-W1: "Where the risk is" bars, the habits score and when the threat data was last checked
+        "where": where_rows(payload),
         "systems": [{"id": a["id"], "name": a["name"], "expected_loss": round(a["ale"], 2)} for a in payload["assets"]],
         "other_risks_total": other_risk,
         "habits_score": habits.score(habits.answers_of(db, org_id)),

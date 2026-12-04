@@ -83,12 +83,19 @@
         </div>
         <a id="dash-add" class="button button-primary" href="#business">+ Add software</a>
       </div>
-      <div class="help-box" role="note">
+      <details class="help-box" role="note">
+        <summary>What is this page? (help)</summary>
         <h3>What is this?</h3>
         <p>Your cyber risk in one look: a level (Low, Medium or High), the money you could expect to lose to cyber attacks this year, your biggest risk, the quickest fix and what changed recently.</p>
         <h3>What should I do here?</h3>
         <p>Start with My Business and answer the simple questions about your website, accounts software and email. Then do the quickest fix shown below and follow the Getting started list.</p>
-      </div>
+      </details>
+    <section class="card dash-empty" id="dash-empty" aria-labelledby="dash-empty-title" hidden>
+      <h3 id="dash-empty-title">Add your systems to see your risk</h3>
+      <p>Tell CRQ which software your business uses (accounts, email, computers, website). It then shows your risk and a to-do list made for you.</p>
+      <a class="button button-primary" href="#business">Add your systems</a>
+    </section>
+    <div id="dash-full">
     <section class="card summary-card" aria-label="Risk summary">
       <div class="summary-col">
         <p class="kpi-label">Your risk level</p>
@@ -107,7 +114,6 @@
         <a href="#habits" class="small-link">Improve your score</a>
       </div>
       <div class="summary-foot">
-        <p id="dash-loss" class="dash-loss"></p>
         <p id="dash-rule" class="hint"></p>
         <p id="dash-cap" class="note-box" hidden></p>
       </div>
@@ -117,13 +123,13 @@
         <h3>Biggest risk</h3>
         <strong id="dash-biggest-name" class="card-title"></strong>
         <p id="dash-biggest">–</p>
-        <a href="#actions" class="small-link">See how to fix</a>
+        <a href="#actions" class="small-link" id="dash-biggest-link">See your to-do list</a>
       </article>
       <article class="card dash-card" id="dash-quick-card">
-        <h3>Quickest win</h3>
+        <h3>Do this first</h3>
         <strong id="dash-quick-name" class="card-title"></strong>
         <p id="dash-quick">–</p>
-        <a href="#actions" class="small-link">Open action plan</a>
+        <a href="#actions" class="small-link">How to do it</a>
       </article>
       <article class="card dash-card" id="dash-recent-card">
         <h3>What changed</h3>
@@ -132,9 +138,10 @@
       </article>
     </section>
     <section class="card" id="dash-systems-card" aria-labelledby="dash-systems-title">
-      <div class="card-head"><h2 id="dash-systems-title">Where the risk is</h2><p>Average loss a year, per system</p></div>
+      <div class="card-head"><h2 id="dash-systems-title">Where the risk is</h2><p>Average loss a year</p></div>
       <ul id="dash-systems" class="risk-bars"><li class="hint">Loading…</li></ul>
     </section>
+    </div>
     <section class="card" id="getting-started" aria-label="Getting started">
       <div class="card-head"><h2>Getting started</h2><p id="checklist-progress" role="status">Checking…</p></div>
       <div class="card-body">
@@ -291,12 +298,13 @@
           <div class="stat-box"><span class="kpi-label">Risk now</span><strong id="action-risk-now">–</strong></div>
         </div>
       </div>
-      <div class="help-box" role="note">
+      <details class="help-box" role="note">
+        <summary>What is this page? (help)</summary>
         <h3>What is this?</h3>
-        <p>Your to-do list for staying safe, best first. Each task shows what it costs, how long it takes and how much money it saves you a year on average. CRQ builds it from the weaknesses it found in your software and the habits you don't have yet.</p>
+        <p>Your to-do list for staying safe, best first. Each task shows what it costs, how long it takes and how much money it saves you a year on average. CRQ builds it from your own systems (old or unsafe software, remote access) and the habits you don't have yet.</p>
         <h3>What should I do here?</h3>
-        <p>Do the tasks from the top. When one is done, click "Mark done". "Details for your IT person" shows the exact weaknesses to fix. Have a fixed budget? Type it in the box and CRQ marks the tasks that give the most for that money.</p>
-      </div>
+        <p>Do the tasks from the top. Open "How to do it" for simple steps. When one is done, click "Mark done". Have a fixed budget? Type it in the box and CRQ marks the tasks that give the most for that money.</p>
+      </details>
     <section class="card budget-card" aria-label="Budget">
       <form id="action-budget-form" class="budget-form">
         <label for="action-budget">My budget</label>
@@ -309,8 +317,9 @@
     </section>
     <section class="card" id="action-card" aria-labelledby="action-list-title">
       <div class="card-head"><h2 id="action-list-title">Your to-do list</h2><p id="action-count"></p></div>
-      <ol id="action-rows" class="task-list"><li class="empty">Loading…</li></ol>
       <div id="action-message" class="import-result" role="status" aria-live="polite"></div>
+      <p id="action-no-systems" class="note-box" hidden>These are general tasks. <a href="#business">Add your systems</a> to get tasks for your own software.</p>
+      <ol id="action-rows" class="task-list"><li class="empty">Loading…</li></ol>
       <p class="hint findings-hint">Costs and times are typical for a small business (your IT person may quote differently). "Saves / yr" is the average money you would stop losing each year.</p>
     </section>
     <section class="card" id="action-done-card" aria-label="Done">
@@ -332,12 +341,13 @@
           <div class="bar" aria-hidden="true"><span id="habits-score-bar"></span></div>
         </div>
       </div>
-      <div class="help-box" role="note">
+      <details class="help-box" role="note">
+        <summary>What is this page? (help)</summary>
         <h3>What is this?</h3>
         <p>Simple yes/no questions about how your business works day to day: passwords, backups, updates, staff. Good habits stop most attacks and lower the money you could lose.</p>
         <h3>What should I do here?</h3>
         <p>Answer each question with Yes, No or Not sure: say yes only if you really do it today; "Not sure" counts as no until you check. Your score and your risk update straight away. Every "no" is a chance to improve.</p>
-      </div>
+      </details>
     <section class="card habits-score-card" aria-label="What your habits save">
       <p id="habits-saved" class="dash-loss"></p>
       <p id="habits-rule" class="hint"></p>

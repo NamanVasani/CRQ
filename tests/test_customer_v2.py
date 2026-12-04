@@ -125,10 +125,10 @@ def test_action_tasks_come_from_findings_and_protections(stored_db):
     with Session(stored_db) as db:
         plan = actions.action_plan(db, 1)
     kinds = {task["kind"] for task in plan["tasks"]}
-    assert kinds == {"update", "habit"}
-    update = next(t for t in plan["tasks"] if t["kind"] == "update")
+    assert {"update", "habit"} <= kinds <= {"update", "habit", "system"}   # FIX-M2: also tasks about one system
+    update = next(t for t in plan["tasks"] if t["key"].startswith("update:"))
     assert update["task"].startswith("Update ") and update["cves"] and update["time"]
-    assert plan["tasks"] == sorted(plan["tasks"], key=lambda t: (-t["saved_inr"], t["cost_inr"], t["task"]))
+    assert plan["tasks"] == sorted(plan["tasks"], key=lambda t: (not t["urgent"], -t["saved_inr"], t["cost_inr"], t["task"]))
     start = time.perf_counter()
     with Session(stored_db) as db:
         assert actions.action_plan(db, 1) == plan   # same inputs, same answer (and cached)
@@ -141,7 +141,10 @@ def test_action_plan_api_ranks_tasks_with_cost_time_and_saving(stored_db):
     assert data["ok"] and data["budget"] is None and data["tasks"]
     for task in data["tasks"]:
         assert {"key", "task", "cost_inr", "time", "saved_inr", "cves", "why"} <= set(task)
-    assert [t["saved_inr"] for t in data["tasks"]] == sorted((t["saved_inr"] for t in data["tasks"]), reverse=True)
+    for group in (True, False):   # FIX-M2: urgent tasks first, each group by ₹ saved
+        saved = [t["saved_inr"] for t in data["tasks"] if t["urgent"] is group]
+        assert saved == sorted(saved, reverse=True)
+    assert [t["urgent"] for t in data["tasks"]] == sorted((t["urgent"] for t in data["tasks"]), reverse=True)
     assert body(customer_api.action_plan(VIEWER, "lots"))["ok"] is False
 
 
@@ -185,7 +188,7 @@ def test_action_tasks_keep_their_cve_ids_for_details(stored_db):
 # ---------- V2-P2: Security Habits ----------
 def test_habits_has_10_to_15_plain_questions_score_and_rupees(stored_db):
     data = body(customer_api.habits_view(VIEWER))
-    assert 10 <= data["total"] <= 15 and data["score"] == 0 and data["out_of"] == 100
+    assert 10 <= data["total"] <= 16 and data["score"] == 0 and data["out_of"] == 100
     controls = [q for q in data["questions"] if q["kind"] == "control"]
     assert len(controls) == 5 and all(q["saved_inr"] > 0 for q in controls)   # each would save ₹
     assert all(q["saved_inr"] is None for q in data["questions"] if q["kind"] == "habit")   # honest: not in the ₹ model
@@ -194,7 +197,7 @@ def test_habits_has_10_to_15_plain_questions_score_and_rupees(stored_db):
 def test_habits_save_changes_score_controls_and_risk(stored_db):
     before = body(customer_api.dashboard_summary(VIEWER))["expected_loss"]
     saved = body(customer_api.habits_save(ANALYST, {"answers": {"mfa": True, "own_accounts": True, "logs": True}}))
-    assert saved["ok"] and saved["yes"] == 3 and saved["score"] == round(300 / 14)
+    assert saved["ok"] and saved["yes"] == 3 and saved["score"] == round(300 / 16)
     assert saved["saved_by_yes_inr"] > 0
     from app.api.risk import controls_view
     assert next(c for c in controls_view(1)["controls"] if c["key"] == "mfa")["answer"] is True   # same as the expert screen
@@ -266,7 +269,7 @@ def test_owner_summary_page_is_one_printable_page_in_plain_words(stored_db):
     html = response.body.decode()
     assert response.status_code == 200 and "<script>" not in html and "style=" not in html
     for text in ("Cyber risk summary for the owner", "Expected loss this year ≈ ₹", "Biggest risk", "Do these first",
-                 "Security habits score:</strong> 7 / 100", "Progress over time", "Compliance readiness", "<meter",
+                 "Security habits score:</strong> 6 / 100", "Progress over time", "Compliance readiness", "<meter",
                  "not a certification", "Save as PDF"):
         assert text in html, text
     for hidden in ("P95", "P50", "λ", LOG4SHELL):
