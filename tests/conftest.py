@@ -81,9 +81,8 @@ def fixed_intel(cve_ids):
     return {cve: 0.2 for cve in cve_ids}, {}, {cve: (7.5, "3.1") for cve in cve_ids}, {}
 
 
-@pytest.fixture
-def stored_db(tmp_path, monkeypatch):
-    """A temporary database seeded from assets.json with risk calculated from fixed intel."""
+def temporary_db(tmp_path, monkeypatch, demo):
+    """A temporary database used by every module that talks to the database; demo=True loads the fictional company."""
     engine = create_engine(f"sqlite:///{tmp_path / 'test.db'}", poolclass=pool.NullPool)
     for module in (seed_module, assessment, simulation, health, inventory_api, findings_api, risk_api, assessments_api,
                    auth_api, auth_middleware, orgs_api, live_api, planner_api, exports_api, backups_api, audit_service, customer_api):
@@ -92,7 +91,22 @@ def stored_db(tmp_path, monkeypatch):
     # Start with no demo values and put the shared overlay back afterwards.
     monkeypatch.setitem(demo_overlay, "assets", {})
     monkeypatch.setitem(demo_overlay, "intel", {})
-    seed_assets()
+    seed_assets(demo=demo)   # R1-B: the fictional company is loaded only on request
     assert assessment.refresh_risk() == []
+    return engine
+
+
+@pytest.fixture
+def stored_db(tmp_path, monkeypatch):
+    """A temporary database seeded from assets.json with risk calculated from fixed intel."""
+    engine = temporary_db(tmp_path, monkeypatch, demo=True)
+    yield engine
+    engine.dispose()
+
+
+@pytest.fixture
+def empty_db(tmp_path, monkeypatch):
+    """R1-B: a temporary database as a real first install has it: migrations only, no demo company."""
+    engine = temporary_db(tmp_path, monkeypatch, demo=False)
     yield engine
     engine.dispose()

@@ -46,7 +46,7 @@ def scaled_lambda(inputs, base_lambdas, factor):
 
 def scaled_scenario(inputs, key, factor, field):
     changed = copy.deepcopy(inputs)
-    used = scenario_model.scenario_inputs(key, changed["scenarios"].get(key))
+    used = scenario_model.scenario_inputs(key, changed["scenarios"].get(key), scenario_model.scale_of(changed).get(key))
     mine = dict(changed["scenarios"].get(key, {}))
     fields = ("lambda",) if field == "lambda" else ("loss_low", "loss_likely", "loss_high")
     for name in fields:

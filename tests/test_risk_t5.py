@@ -37,7 +37,7 @@ def test_every_value_the_code_reads_is_in_the_file_and_every_file_value_is_used(
     for key in used:   # f-strings over the three sizes
         expanded |= {key.replace("{key}", size) for size in business.SIZES} if "{key}" in key else {key}
     assert expanded <= set(BOOK["constants"])
-    assert set(BOOK["constants"]) - expanded == {"typical_turnover_inr"}   # used to derive the presets (next test)
+    assert set(BOOK["constants"]) - expanded == set()   # R1-B: typical_turnover_inr is now read by the scenario scaling too
 
 
 def test_presets_come_from_the_sources_file():

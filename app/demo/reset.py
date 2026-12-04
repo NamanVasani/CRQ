@@ -37,7 +37,7 @@ def reset(engine, real_url, data_mode):
     engine.dispose()
     for suffix in ("", "-wal", "-shm", "-journal"):
         Path(f"{target}{suffix}").unlink(missing_ok=True)
-    seed_assets()                  # migrations + the fictional Evergreen company (assets.json)
+    seed_assets(demo=True)         # migrations + the fictional Evergreen company (assets.json)
     public.ensure_accounts(engine)
     return target
 

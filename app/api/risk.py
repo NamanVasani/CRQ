@@ -85,7 +85,8 @@ def set_lambda_override(request: Request, asset_id: str, data: dict = Body(...))
 def scenario_view(db, org_id):
     from app.customer import profile
     return scenario_model.scenario_results(read_settings(db, org_id, scenario_model.PREFIX), load_controls(db, org_id),
-                                           loss_cap=profile.loss_cap(profile.org_band(db, org_id)))   # RISK-T3
+                                           loss_cap=profile.loss_cap(profile.org_profile(db, org_id)),   # RISK-T3
+                                           scale=scenario_model.org_scale(db, org_id))   # R1-B
 
 
 @router.get("/scenarios")
@@ -103,7 +104,8 @@ def set_scenario(request: Request, key: str, data: dict = Body(...)):
     clean, errors = scenario_model.check_override(data)
     with Session(engine) as db:
         merged = {**read_settings(db, scope.org_id, scenario_model.PREFIX).get(key, {}), **clean}
-        errors = errors or scenario_model.check_order(scenario_model.scenario_inputs(key, merged))
+        errors = errors or scenario_model.check_order(
+            scenario_model.scenario_inputs(key, merged, scenario_model.org_scale(db, scope.org_id).get(key)))
         if errors:
             return JSONResponse({"ok": False, "errors": errors}, status_code=422)
         write_setting(db, scope.org_id, scenario_model.PREFIX + key, merged)

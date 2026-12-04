@@ -146,7 +146,9 @@ def test_ui_w2_settings(server, page):
     form = page.locator("#profile-form")
     expect(form.get_by_label("Business name")).to_have_value("Evergreen Infotech Solutions")
     form.get_by_label("Business name").fill("Evergreen Infotech")
-    form.get_by_label("Yearly turnover").select_option("5cr_50cr")
+    form.get_by_label("Yearly turnover in ₹").fill("8,00,00,000")   # R1-B: the exact figure
+    form.get_by_label("Kind of business").select_option("clinic")
+    form.get_by_label("Number of people").fill("25")
     form.get_by_role("button", name="Save").click()
     expect(page.locator("#profile-message")).to_contain_text("Saved")
     expect(page.locator("#company")).to_have_text("Evergreen Infotech")

@@ -26,7 +26,7 @@ from app.intel.findings import build_findings
 from app.risk import shared as shared_model
 from app.risk.engine import company_summary, mc_error, portfolio_summary, quantify_risk, simulate_asset_parts
 from app.risk.controls import PREFIX as CONTROLS_PREFIX, control_factors
-from app.risk.scenarios import PREFIX as SCENARIO_PREFIX, scenario_results
+from app.risk.scenarios import PREFIX as SCENARIO_PREFIX, org_scale, scenario_results
 from app.risk.settings import read_settings
 from app.state import demo_overlay, live_state, poll_status
 
@@ -101,7 +101,7 @@ def recalculate_risk(db, now=None):
     for asset in db.scalars(select(Asset)).all():
         if asset.org_id not in controls_by_org:
             controls_by_org[asset.org_id] = load_controls(db, asset.org_id).get("cve")
-            cap_by_org[asset.org_id] = profile.loss_cap(profile.org_band(db, asset.org_id))   # RISK-T2
+            cap_by_org[asset.org_id] = profile.loss_cap(profile.org_profile(db, asset.org_id))   # RISK-T2; R1-B exact turnover
         result = quantify_risk(asset, intel, controls=controls_by_org[asset.org_id], loss_cap=cap_by_org[asset.org_id])
         asset.ale, asset.p50, asset.p95 = result["ale"], result["p50"], result["p95"]
         asset.tef, asset.vulnerability, asset.lef = result["tef"], result["vulnerability"], result["lef"]
@@ -156,14 +156,14 @@ def dashboard_payload(org_id):
         rows = [(row, asset_view(row)) for row in db.scalars(select(Asset).where(Asset.org_id == org_id)).all()]
         rows.sort(key=lambda pair: pair[1]["ale"], reverse=True)
         controls = load_controls(db, org_id)
-        band = profile.org_band(db, org_id)
+        band = profile.org_profile(db, org_id)   # R1-B: exact turnover first, else the band's middle
         cap = profile.loss_cap(band)   # RISK-T2: the turnover cap, applied while calculating only
         lambda_intel = mlscore.for_lambda(intel)   # S6-T7: the same dict unless the optional λ input is on
         parts = {row.id: asset_parts(row, lambda_intel, controls.get("cve"), cap) for row, _ in rows}
         yearly = {key: (rolls < chance) * cost for key, (chance, cost, rolls) in parts.items()}   # each asset on its own
         feeds = feed_freshness(db)
         scenarios = scenario_results(read_settings(db, org_id, SCENARIO_PREFIX), controls, keep_losses=True,
-                                     loss_cap=cap)   # S4-T2 apart from CVE risk; S4-T3 controls; RISK-T3 cap
+                                     loss_cap=cap, scale=org_scale(db, org_id))   # S4-T2; S4-T3 controls; RISK-T3 cap; R1-B scale
         for item in scenarios["items"]:
             item.pop("losses")
             parts[shared_model.scenario_member(item["key"])] = item.pop("parts")
@@ -212,7 +212,7 @@ def dashboard_payload(org_id):
         "company": org.name if org else "",
         "org_id": org_id,
         "data_mode": DATA_MODE,
-        "turnover_band": band, "loss_cap": cap,
+        "turnover_band": band["turnover_band"], "profile": band, "loss_cap": cap,
         "aggregate_ale": round(sum(asset["ale"] for asset in assets), 2),
         "aggregate_ale_error": portfolio["ale_error"],   # S4-T5: ± from randomness (95%)
         "iterations": ITERATIONS,

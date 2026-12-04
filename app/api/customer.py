@@ -2,7 +2,7 @@
 
 GET  /api/v2/summary              Dashboard "Am I safe?": risk level, ₹ expected loss, 3 cards
 GET  /api/v2/profile              the business profile (turnover band) and the band choices
-PUT  /api/v2/profile              {"turnover_band": key or null} (analyst)
+PUT  /api/v2/profile              any of {"turnover_band", "turnover_inr", "sector", "employees", "records_band"} (analyst)
 GET  /api/v2/business/questions   the My Business wizard: questions, pick-lists, loss sizes (by turnover when known)
 POST /api/v2/business/wizard      {"answers": {...}, "losses": {...}} → self-reported assets (analyst)
 GET  /api/v2/actions?budget=…     V2-P2 Action Plan: ranked to-do list (task, cost, time, ₹ saved), optional budget
@@ -23,7 +23,7 @@ from app.customer import actions, business, compliance, habits, owner_report, pr
 from app.customer.alerts import plain_alerts
 from app.inventory.validation import parse_amount
 from app.db.session import engine
-from app.risk.settings import read_settings, write_setting
+from app.risk.settings import write_setting
 from app.services import audit
 from app.services.assessment import recalculate_risk
 
@@ -39,7 +39,11 @@ def dashboard_summary(request: Request):
 
 
 def profile_view(db, org_id):
-    return {"turnover_band": read_settings(db, org_id, profile.PREFIX).get("turnover_band"), "bands": profile.bands()}
+    """R1-B: the business profile (name, exact turnover, band, sector, people, records) and the pick-lists."""
+    from app.db.models import Org
+    org = db.get(Org, org_id)
+    return {**profile.org_profile(db, org_id), "business_name": org.name if org else "",
+            "turnover_used": profile.turnover_of(profile.org_profile(db, org_id)), **profile.choices()}
 
 
 @router.get("/profile")
@@ -52,17 +56,18 @@ def get_profile(request: Request):
 @router.put("/profile")
 def set_profile(request: Request, data: dict = Body(...)):
     scope = need(request, "analyst")
-    band = data.get("turnover_band")
-    if band is not None and band not in profile.TURNOVER_BANDS:
-        return JSONResponse({"ok": False, "errors": ["choose one of the turnover bands"]}, status_code=422)
+    clean, errors = profile.check_profile(data)   # R1-B: any of turnover_band, turnover_inr, sector, employees, records_band
+    if errors:
+        return JSONResponse({"ok": False, "errors": errors}, status_code=422)
     with Session(engine) as db:
-        changed = profile.org_band(db, scope.org_id) != band
-        write_setting(db, scope.org_id, profile.PREFIX + "turnover_band", band)
+        before = profile.org_profile(db, scope.org_id)
+        for key, value in clean.items():
+            write_setting(db, scope.org_id, profile.PREFIX + key, value)
         db.commit()
-        if changed:
+        if profile.org_profile(db, scope.org_id) != before:
             recalculate_risk(db)   # RISK-T2: the turnover cap changes the numbers
         view = profile_view(db, scope.org_id)
-    audit.record(scope, "profile.change", "turnover band", {"turnover_band": band})
+    audit.record(scope, "profile.change", ", ".join(clean) or "nothing", clean)
     return {"ok": True, **view}
 
 
@@ -70,7 +75,7 @@ def set_profile(request: Request, data: dict = Body(...)):
 def business_questions(request: Request):
     scope = need(request)
     with Session(engine) as db:
-        return business.public_questions(profile.org_band(db, scope.org_id))
+        return business.public_questions(profile.org_profile(db, scope.org_id))
 
 
 @router.post("/business/wizard")

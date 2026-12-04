@@ -59,7 +59,7 @@ def test_freshness_first_refresh_failing_has_never_succeeded(tmp_path, monkeypat
     monkeypatch.setitem(demo_overlay, "assets", {})
     monkeypatch.setitem(demo_overlay, "intel", {})
     monkeypatch.setattr(assessment, "collect_live_intel", offline_feeds)
-    seed_module.seed_assets()
+    seed_module.seed_assets(demo=True)
     assessment.refresh_risk()
     feeds = feed_rows(engine)
     assert {source: (row.status, row.last_success_at) for source, row in feeds.items()} == {

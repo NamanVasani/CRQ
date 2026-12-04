@@ -99,7 +99,7 @@
         <p id="dash-share" class="hint"></p>
       </div>
       <div class="summary-col">
-        <p class="kpi-label">Likely loss this year</p>
+        <p class="kpi-label">Expected loss this year</p>
         <p id="dash-likely" class="big-figure">–</p>
         <p id="dash-badyear" class="hint"></p>
       </div>
@@ -343,8 +343,11 @@
       <div class="card-head"><h2 id="profile-title">Business profile</h2></div>
       <form id="profile-form" class="card-body manual-form" novalidate>
         <label class="stack">Business name <input name="name" maxlength="120" required autocomplete="organization"></label>
-        <div class="stack"><label for="profile-band">Yearly turnover</label> <select name="turnover_band" id="profile-band"></select></div>
-        <p class="hint">Used to size losses and your risk level. Only an owner can rename the business.</p>
+        <div class="stack"><label for="profile-sector">Kind of business</label> <select name="sector" id="profile-sector"></select></div>
+        <label class="stack">Number of people (staff, including you) <input name="employees" inputmode="numeric" maxlength="6" placeholder="e.g. 6"></label>
+        <label class="stack">Yearly turnover in ₹ <input name="turnover_inr" inputmode="numeric" maxlength="20" placeholder="e.g. 2,00,00,000 for ₹2 crore"></label>
+        <div class="stack"><label for="profile-band">If you prefer not to give the number: turnover range</label> <select name="turnover_band" id="profile-band"></select></div>
+        <p class="hint">Used to size losses and your risk level. Leave the turnover empty if you prefer not to say. Only an owner can rename the business.</p>
         <div class="form-actions"><button type="submit" class="button button-primary">Save</button></div>
         <div id="profile-message" class="import-result" role="status" aria-live="polite"></div>
       </form>

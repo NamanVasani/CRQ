@@ -102,6 +102,46 @@ Dashboard ₹ lines: **expected loss** (average year), **most years** = P25 to P
 The sample company can be given realistic sizes with the opt-in script `scripts/reset_demo_losses.py` (dry run by
 default; `--apply` writes a backup copy first; critical → Large, high → Medium, others → Small; band ₹5-50 crore).
 
+## 2d. Your business, not a typical one (R1-B)
+
+**Sign-up asks** (all optional except the business name): kind of business (CA / accounting, clinic / hospital,
+manufacturing, retail / trading, IT services, school, other), number of people, and the yearly turnover as a ₹ number
+("prefer not to say" is allowed). Settings and My Business can change them later; My Business also asks how many
+customer or patient records are kept. Stored in `risk_settings` as `profile:turnover_inr`, `profile:sector`,
+`profile:employees`, `profile:records_band` (no new table, no migration).
+
+**Turnover used:** the exact ₹ figure when given; otherwise the old band's middle (older profiles keep working, nothing in
+the database is rewritten); otherwise none (typical-business ₹ thresholds). The level, the caps and the Small / Medium /
+Large sizes all use this one figure. Example: the audit's ₹8 crore clinic was counted as ₹20 crore (band middle) and
+shown "Low"; with its real turnover it is compared with ₹8 crore.
+
+**Other risks (phishing, ransomware, stolen password, misconfiguration, supplier breach, payment fraud)** start from the
+labelled defaults for a ~10-person, ₹3 crore business and are scaled (every factor in `app/calibration_sources.json`):
+
+| What | Changes | Rule |
+|---|---|---|
+| People | how often | × (people / 10) ^ k, k = 0.5 for scenarios that need one person to be fooled (phishing, payment fraud, stolen password), 0.3 / 0.2 for the others; kept within 0.4×–3× |
+| Sector | how often and cost | e.g. clinic: ransomware × 1.3 / × 1.3; CA: ransomware × 1.2 and payment fraud × 1.3; retail: payment fraud × 1.5 |
+| What you entered | how often | remote-access tool (AnyDesk / TeamViewer / RDP) ransomware × 1.4, stolen password × 1.3; NAS box ransomware × 1.3; Windows 10 or older ransomware × 1.2; WhatsApp Business / online payments: payment fraud × 1.2 |
+| All "how often" together | | kept within 0.3×–5× of the default |
+| Turnover | cost | × (turnover / ₹3 crore) ^ 0.5, kept within 0.25×–6×; the 50% per-incident and 100% per-year caps still apply |
+| Records kept | cost of data incidents | under 1,000 × 0.8 · 1,000–10,000 × 1 · 10,000–1 lakh × 1.2 · over 1 lakh × 1.4 |
+
+The scale is saved with each check (`scenario_scale` in its inputs), so an old check replays exactly; an owner's own
+scenario value is never scaled. **Payment fraud** (a fake "bank details changed" email, a lookalike supplier address or
+a UPI / QR trick) is new: λ 0.15 (estimate), cost ₹50,000 / ₹4 lakh / ₹20 lakh, the high end being the ≈ ₹19.5 lakh median
+of public Indian small-business BEC / UPI cases (adjusted: only big cases reach the news). Phishing's λ went from 0.6 to
+0.5 because money tricks are now counted there.
+
+**Sizes per system:** the size pre-ticked in My Business follows the kind of system and the sector
+(`size_default.*`): accounts software, patient system, database and NAS Large; a website and WhatsApp Small; the rest
+Medium; a clinic's staff computers and a CA's files and e-mail Large. The owner can change any of them. No version is
+asked for an unknown product ("… (product unknown)") or custom-built software.
+
+**Dashboard:** the headline is the expected (average) loss. Under it: "Most years: ₹X to ₹Y, average ≈ ₹Z" (the middle
+half of simulated years). When the average is above that range (a rare very costly year pulls it up), the words say so
+("… because a rare bad year costs much more") instead of showing a range that seems to leave the average out.
+
 ## 3. Action Plan tasks: typical cost and time (`app/customer/actions.py`)
 
 | Task | One-time cost | Work |

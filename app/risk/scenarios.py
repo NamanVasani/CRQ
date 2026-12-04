@@ -1,4 +1,5 @@
-"""Non-CVE scenarios (S4-T2): phishing, ransomware, stolen credentials, misconfiguration, supplier breach.
+"""Non-CVE scenarios (S4-T2): phishing, ransomware, stolen credentials, misconfiguration, supplier breach, and
+(R1-B) payment fraud: a fake "our bank details changed" email or a UPI trick, the most common money loss of Indian SMEs.
 
 Most small-company losses don't start with a software bug, so these are counted too, and shown
 SEPARATELY from the CVE risk. Each scenario has:
@@ -16,6 +17,16 @@ Simulation (RISK-T3, scenarios-v2): like an asset, each scenario hits AT MOST ON
 chance 1 - e^(-λ) (never above 1), and costs PERT(low, likely, high) ₹, cut at loss_cap (the per-incident
 turnover cap, 50% of turnover, app.customer.profile.loss_cap) when the turnover band is known. Same number of
 simulated years as the CVE risk, with a seed made from the inputs (reproducible). v1 drew a Poisson COUNT.
+
+R1-B (scenarios-v3): the starter defaults are for a typical business (about 10 people, ₹3 crore turnover). They are
+now scaled to the owner's business before use, with every factor read from app/calibration_sources.json:
+- how often (λ): × (people / 10) ^ exponent (per scenario), × the sector's factor, × what the owner entered
+  (remote-access tools, NAS box, Windows 10 or older, WhatsApp Business, online payments); all λ factors together
+  stay within scale.lambda_factor_range;
+- how big (₹): × (turnover / ₹3 crore) ^ 0.7 (within scale.turnover_factor_range), × the sector's factor, × the
+  records factor (customer / patient records held) for data incidents. The turnover caps still apply on top.
+The scale is worked out once per calculation (business_scale) and stored with a saved check ("scenario_scale"), so a
+saved check always replays the same numbers. An owner's own value for a scenario is never scaled.
 """
 import hashlib
 import json
@@ -28,7 +39,7 @@ from app.config import ITERATIONS
 from app.risk.engine import check_cap, pert, summarize_losses
 from app.risk.lambda_rule import annual_probability
 
-SCENARIO_VERSION = "scenarios-v2"   # RISK-T3: at most once a year + turnover cap per incident
+SCENARIO_VERSION = "scenarios-v3"   # RISK-T3: at most once a year + turnover cap; R1-B: payment fraud + scaled to the business
 PREFIX = "scenario:"
 
 # RISK-T5: λ and ₹ ranges come from app/calibration_sources.json; each is labelled sourced / adjusted / estimate.
@@ -38,7 +49,7 @@ DEFAULT_SOURCE = ("CRQ starter default for a small Indian company, calibrated ag
 
 SCENARIOS = {
     "phishing": {
-        "name": "Phishing", "what": "a fake email or message tricks staff into paying, clicking or sharing data",
+        "name": "Phishing", "what": "a fake email or message tricks staff into clicking a link or sharing a password or data",
         "lambda": calibration.value("scenario.phishing.lambda"), "loss": calibration.value("scenario.phishing.loss"),
         "why": "the most common way in for small companies; cheap for attackers to try again and again",
     },
@@ -62,9 +73,112 @@ SCENARIOS = {
         "lambda": calibration.value("scenario.supplier_breach.lambda"), "loss": calibration.value("scenario.supplier_breach.loss"),
         "why": "you can't patch someone else's systems; you can only choose and watch suppliers",
     },
+    "payment_fraud": {
+        "name": "Payment fraud", "what": "a fake \"our bank details changed\" email, a lookalike supplier address or a UPI / QR "
+                                           "trick makes you pay the wrong account",
+        "lambda": calibration.value("scenario.payment_fraud.lambda"), "loss": calibration.value("scenario.payment_fraud.loss"),
+        "why": "the most common way Indian small businesses lose money to cyber criminals; no hacking needed",
+    },
 }
 
 LAMBDA_MAX = 365.0
+
+# R1-B: scaling the starter defaults to the owner's business (every number from app/calibration_sources.json)
+REFERENCE_EMPLOYEES = calibration.value("scale.reference_employees")
+EMPLOYEE_EXPONENT = calibration.value("scale.employee_exponent")
+EMPLOYEE_RANGE = calibration.value("scale.employee_factor_range")
+TURNOVER_EXPONENT = calibration.value("scale.turnover_exponent")
+TURNOVER_RANGE = calibration.value("scale.turnover_factor_range")
+SECTOR_FACTORS = calibration.value("scale.sector")
+RECORDS_FACTORS = calibration.value("scale.records")
+EXPOSURE_FACTORS = calibration.value("scale.exposure")
+LAMBDA_RANGE = calibration.value("scale.lambda_factor_range")
+TYPICAL_TURNOVER = calibration.value("typical_turnover_inr")
+EXPOSURE_WORDS = {"remote_access": "remote-access tool (AnyDesk, TeamViewer, Remote Desktop or VPN)",
+                  "nas": "NAS box / network storage", "old_windows": "Windows 10 or older (no more security updates)",
+                  "whatsapp_business": "WhatsApp Business", "online_payments": "online payments"}
+OLD_WINDOWS = ("xp", "vista", "7", "8", "8.1", "10")
+
+
+def clamp(value, bounds):
+    return min(max(value, bounds[0]), bounds[1])
+
+
+def exposures_of(assets):
+    """R1-B: which risky kinds of system the owner entered. assets: objects with asset_type and software
+    (vendor, product, version). Returns a sorted list of EXPOSURE_FACTORS keys."""
+    found = set()
+    for asset in assets:
+        kind = (getattr(asset, "asset_type", "") or "").lower()
+        for software in getattr(asset, "software", []) or []:
+            product = f"{software.vendor or ''} {software.product or ''}".lower()
+            version = (software.version or "").strip().lower()
+            if any(word in product for word in ("anydesk", "teamviewer", "remote desktop", "rustdesk")):
+                found.add("remote_access")
+            if any(word in product for word in ("nas", "synology", "diskstation", "qnap", "qts", "my cloud")):
+                found.add("nas")
+            if "windows" in product and "server" not in product and version.split(" ")[0] in OLD_WINDOWS:
+                found.add("old_windows")
+            if "whatsapp" in product:
+                found.add("whatsapp_business")
+        if kind == "remote access":
+            found.add("remote_access")
+        if kind in ("nas", "network storage"):
+            found.add("nas")
+        if kind == "payment gateway":
+            found.add("online_payments")
+    return sorted(found)
+
+
+def business_scale(prof=None, exposures=()):
+    """{scenario key: {"lambda": x, "loss": y, "why": [plain words]}} for this business profile
+    (app.customer.profile.org_profile) and these exposures (exposures_of). Nothing known = every factor 1."""
+    from app.customer.profile import rupees, turnover_of
+    prof = prof or {}
+    employees, sector, records = prof.get("employees"), prof.get("sector"), prof.get("records_band")
+    turnover = turnover_of(prof)
+    scale = {}
+    for key in SCENARIOS:
+        lam, loss, why = 1.0, 1.0, []
+        if employees:
+            factor = clamp((employees / REFERENCE_EMPLOYEES) ** EMPLOYEE_EXPONENT[key], EMPLOYEE_RANGE)
+            lam *= factor
+            why.append(f"{employees} people: × {factor:.2f} how often")
+        if sector in SECTOR_FACTORS and key in SECTOR_FACTORS[sector]:
+            how_often, how_big = SECTOR_FACTORS[sector][key]
+            lam, loss = lam * how_often, loss * how_big
+            why.append(f"your kind of business: × {how_often:g} how often, × {how_big:g} cost")
+        for exposure in exposures:
+            factor = EXPOSURE_FACTORS.get(exposure, {}).get(key)
+            if factor:
+                lam *= factor
+                why.append(f"{EXPOSURE_WORDS[exposure]}: × {factor:g} how often")
+        lam = clamp(lam, LAMBDA_RANGE)
+        if turnover is not None:
+            factor = clamp((turnover / TYPICAL_TURNOVER) ** TURNOVER_EXPONENT, TURNOVER_RANGE)
+            loss *= factor
+            why.append(f"turnover about {rupees(turnover)}: × {factor:.2f} cost")
+        if records in RECORDS_FACTORS["bands"] and key in RECORDS_FACTORS["scenarios"]:
+            factor = RECORDS_FACTORS["bands"][records]
+            loss *= factor
+            why.append(f"records you keep: × {factor:g} cost")
+        scale[key] = {"lambda": round(lam, 4), "loss": round(loss, 4), "why": why}
+    return scale
+
+
+def org_scale(db, org_id):
+    """business_scale for one organisation: its profile and the systems it entered."""
+    from sqlalchemy import select
+
+    from app.customer.profile import org_profile
+    from app.db.models import Asset
+    assets = db.scalars(select(Asset).where(Asset.org_id == org_id)).all()
+    return business_scale(org_profile(db, org_id), exposures_of(assets))
+
+
+def scale_of(inputs):
+    """The stored scale of a saved check's inputs ({} for checks saved before R1-B: starter defaults as they were)."""
+    return inputs.get("scenario_scale") or {}
 
 
 def check_override(data):
@@ -89,16 +203,19 @@ def check_override(data):
     return clean, errors
 
 
-def scenario_inputs(key, override=None):
-    """The inputs actually used for one scenario, each marked as default or the user's value."""
-    base, override = SCENARIOS[key], override or {}
-    low, likely, high = base["loss"]
-    values = {"lambda": base["lambda"], "loss_low": low, "loss_likely": likely, "loss_high": high}
+def scenario_inputs(key, override=None, scale=None):
+    """The inputs actually used for one scenario, each marked as default or the user's value.
+
+    scale (R1-B): {"lambda": x, "loss": y, "why": [...]} for this scenario (business_scale); it changes the defaults only."""
+    base, override, scale = SCENARIOS[key], override or {}, scale or {}
+    low, likely, high = (value * scale.get("loss", 1.0) for value in base["loss"])
+    values = {"lambda": base["lambda"] * scale.get("lambda", 1.0), "loss_low": low, "loss_likely": likely, "loss_high": high}
+    source = DEFAULT_SOURCE + (" Adjusted to your business: " + "; ".join(scale["why"]) + "." if scale.get("why") else "")
     inputs = {}
     for field, default in values.items():
         mine = field in override
-        inputs[field] = {"value": override[field] if mine else float(default), "default": float(default),
-                         "source": "your value" if mine else DEFAULT_SOURCE, "is_default": not mine}
+        inputs[field] = {"value": override[field] if mine else round(float(default), 4), "default": round(float(default), 4),
+                         "source": "your value" if mine else source, "is_default": not mine}
     return inputs
 
 
@@ -133,14 +250,15 @@ def scenario_parts(key, inputs, factors=None, seed=0, iterations=ITERATIONS, los
     return lam, (low, likely, high), cost, rolls
 
 
-def scenario_results(overrides=None, factors=None, seed=0, iterations=ITERATIONS, keep_losses=False, loss_cap=None):
+def scenario_results(overrides=None, factors=None, seed=0, iterations=ITERATIONS, keep_losses=False, loss_cap=None, scale=None):
     """Every scenario's inputs (labelled), its λ, and ALE / P50 / P95; plus their combined total.
 
-    overrides: {key: user values}; factors: {key: {"lambda": x, "loss": y, "applied": [...]}} from controls."""
-    overrides, factors = overrides or {}, factors or {}
+    overrides: {key: user values}; factors: {key: {"lambda": x, "loss": y, "applied": [...]}} from controls;
+    scale (R1-B): {key: business factors} from business_scale (None = the starter defaults as they are)."""
+    overrides, factors, scale = overrides or {}, factors or {}, scale or {}
     items, all_losses = [], []
     for key, base in SCENARIOS.items():
-        inputs = scenario_inputs(key, overrides.get(key))
+        inputs = scenario_inputs(key, overrides.get(key), scale.get(key))
         lam, loss, cost, rolls = scenario_parts(key, inputs, factors.get(key), seed, iterations, loss_cap)
         losses = (rolls < annual_probability(lam)) * cost
         summary = summarize_losses(losses)
@@ -148,7 +266,8 @@ def scenario_results(overrides=None, factors=None, seed=0, iterations=ITERATIONS
                 "lambda": round(lam, 4), "probability": round(annual_probability(lam), 4), "loss_used": [round(v, 2) for v in loss],
                 "controls": factors.get(key, {}).get("applied", []),
                 "ale": summary["ale"], "ale_error": summary["ale_error"], "p50": summary["p50"], "p95": summary["p95"],
-                "uses_defaults": all(field["is_default"] for field in inputs.values())}
+                "uses_defaults": all(field["is_default"] for field in inputs.values()),
+                "adjusted_for": (scale.get(key) or {}).get("why", [])}
         if keep_losses:
             item["losses"] = losses
             item["parts"] = (annual_probability(lam), cost, rolls)   # RISK-T4: for shared incidents

@@ -14,7 +14,7 @@ CONTROLS_VERSION = "controls-v1"
 PREFIX = "controls:"
 TARGET_NAMES = {"cve": "software weaknesses (CVE risk)", "phishing": "phishing", "ransomware": "ransomware",
                 "stolen_credentials": "stolen password", "misconfiguration": "misconfiguration",
-                "supplier_breach": "supplier breach"}
+                "supplier_breach": "supplier breach", "payment_fraud": "payment fraud"}
 DEFAULT_SOURCE = "CRQ default (rule of thumb, not a measured figure). Change it if you know better."
 
 # control -> question, and its effects: (target, "lambda" or "loss", default factor, why)
@@ -39,7 +39,8 @@ CONTROLS = {
     },
     "training": {
         "question": "Do staff get security training at least once a year (including practice phishing emails)?",
-        "effects": [("phishing", "lambda", 0.7, "trained staff report more fake emails instead of clicking")],
+        "effects": [("phishing", "lambda", 0.7, "trained staff report more fake emails instead of clicking"),
+                    ("payment_fraud", "lambda", 0.7, "trained staff confirm a bank-detail change by phone before paying")],
     },
 }
 NO_CONTROL = {"misconfiguration": "no control in this list lowers it yet",

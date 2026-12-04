@@ -176,7 +176,7 @@ import app.monitoring as monitoring
 real_options = monitoring.options
 monitoring.options = lambda dsn, transport=None: real_options(dsn, FakeTransport)   # no network, ever
 from app.db.seed import seed_assets
-seed_assets()
+seed_assets(demo=True)
 from app.main import app                     # Sentry is switched on here, before the app is built
 import app.api.routes as routes
 from tests.asgi_client import Client

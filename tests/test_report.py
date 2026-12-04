@@ -42,7 +42,7 @@ def test_report_has_every_section_and_its_numbers_add_up(with_unknown):
     dashboard = assessment.dashboard_payload(1)
     assert summary["cve_ale"] == dashboard["aggregate_ale"]   # the same numbers as the screen
     assert data["top_assets"][0]["ale"] == max(a["ale"] for a in dashboard["assets"])
-    assert len(data["top_assets"]) <= 5 and len(data["top_scenarios"]) == 5
+    assert len(data["top_assets"]) <= 5 and len(data["top_scenarios"]) == 6
     assert data["org"] == "Evergreen Infotech Solutions" and data["prepared_by"] == "viewer@example.in"
     assert set(data["data_dates"]["feeds"]) == {"epss", "kev", "nvd"}
     assert any("λ rule" in a for a in data["assumptions"]) and any("labelled default" in a for a in data["assumptions"])

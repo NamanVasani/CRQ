@@ -102,7 +102,7 @@ def test_export_results_numbers_reimport_exactly(stored_db):
         assert float(rows[("asset", asset["id"])]["expected_loss_per_year_inr"]) == asset["ale"]
         assert float(rows[("asset", asset["id"])]["bad_year_p95_inr"]) == asset["p95"]
     assert float(rows[("total", "cve")]["expected_loss_per_year_inr"]) == data["aggregate_ale"]
-    assert len([k for k in rows if k[0] == "scenario"]) == 5
+    assert len([k for k in rows if k[0] == "scenario"]) == 6   # R1-B: + payment fraud
     payload = json.loads(download("results.json")[1])
     assert payload["about"]["organisation"] == "Evergreen Infotech Solutions"
     assert sum(r["expected_loss_per_year_inr"] for r in payload["rows"] if r["kind"] == "asset") == pytest.approx(data["aggregate_ale"], abs=0.05)

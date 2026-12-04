@@ -90,12 +90,21 @@ def recent_changes(db, org_id):
     return items
 
 
-def range_words(low, high):
+def range_words(low, high, expected=None):
+    """R1-B: the "most years" line in plain words; it never contradicts the average.
+
+    Half of the simulated years land between low (P25) and high (P75). When the average lies outside that range
+    (a few very costly years pull it up, or most years cost nothing), the words say so instead of showing a range
+    that seems to exclude the expected loss."""
+    average = "" if expected is None else f", average ≈ {rupees(expected)}"
+    if expected is not None and expected > high:
+        lead = f"₹0 to {rupees(high)}" if high and not low else f"{rupees(low)} to {rupees(high)}" if high else "₹0"
+        return f"Most years: {lead}{average} a year, because a rare bad year costs much more"
     if rupees(low) == rupees(high):
-        return f"Most years: about {rupees(high)}"
+        return f"Most years: about {rupees(high)}{average}"
     if not low:
-        return f"Most years: nothing to {rupees(high)}"
-    return f"Most years: {rupees(low)} to {rupees(high)}"
+        return f"Most years: ₹0 to {rupees(high)}{average}"
+    return f"Most years: {rupees(low)} to {rupees(high)}{average}"
 
 
 def summary(db, org_id):
@@ -103,7 +112,7 @@ def summary(db, org_id):
     software_risk = payload["aggregate_ale"]
     other_risk = payload["scenarios"]["total"]["ale"]
     company = payload["company_total"]
-    band = payload["turnover_band"]
+    band = payload["profile"]   # R1-B: the exact turnover when given, else the band's middle
     # no cap: exactly the sum of the two parts (as before); cap: the average of the capped yearly totals
     expected = round(software_risk + other_risk, 2) if company["company_cap"] is None else company["ale"]
     level = profile.risk_level(expected, band)
@@ -115,12 +124,14 @@ def summary(db, org_id):
         "expected_loss": expected, "expected_loss_words": f"Expected loss this year ≈ {rupees(expected)}",
         "parts": {"software_weaknesses": software_risk, "other_risks": other_risk},
         "likely_range": {"low": company["p25"], "high": company["p75"],
-                         "words": range_words(company["p25"], company["p75"])},
+                         "contains_expected": company["p25"] <= expected <= company["p75"],
+                         "words": range_words(company["p25"], company["p75"], expected)},
         "bad_year": {"amount": company["p95"], "words": (f"A bad year (1 in 20): {rupees(company['p95'])} (the most CRQ counts for one year)"
                                if company["company_cap"] is not None and company["p95"] >= company["company_cap"]
                                else f"A bad year (1 in 20): {rupees(company['p95'])} or more")},
         "company_cap": company["company_cap"], "capped_share": company["capped_share"], "cap_note": company["note"],
-        "set_turnover": band is None,
+        "set_turnover": profile.turnover_of(band) is None,
+        "profile": band,
         "has_assets": bool(payload["assets"]),
         "biggest_risk": biggest_risk(payload),
         "quickest_fix": None if quick is None else {

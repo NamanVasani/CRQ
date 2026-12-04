@@ -84,6 +84,7 @@ and never put into the Docker image. Everything is optional.
 | `DATA_MODE` | `real` | `demo` = a separate demo database with simulated live events |
 | `DATABASE_URL` | `sqlite:///evergreen.db` | the real database |
 | `DEMO_DATABASE_URL` | `data/demo.db` | the demo database (must differ from the real one) |
+| `CRQ_SEED_DEMO` | off | `on` loads the fictional demo company (Evergreen) into an EMPTY database at start; a real install starts empty (R1-B). `DATA_MODE=demo` always loads it |
 | `CRQ_SIGNUP` | `closed` | `open` lets anyone create an account (each gets an empty organisation) |
 | `CRQ_ALLOWED_HOSTS` | | extra host names CRQ answers to, besides 127.0.0.1 and localhost |
 | `CRQ_COOKIE_SECURE` | | `1` = cookies only over HTTPS (set automatically when reached over HTTPS) |

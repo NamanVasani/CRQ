@@ -275,7 +275,7 @@ def test_browser_scenarios_card_shows_defaults_and_edits(server, page):
     page.goto(server)
     open_module(page, "money")
     rows = page.locator("#scenario-rows tr")
-    expect(rows).to_have_count(5)
+    expect(rows).to_have_count(6)   # R1-B: + payment fraud
     phishing = page.locator("#scenario-rows tr[data-key=phishing]")
     expect(phishing).to_contain_text("Default")
     phishing.get_by_role("button", name="Edit").click()
@@ -699,10 +699,12 @@ def test_browser_v2_my_business_wizard_adds_things_with_their_cost(server, page)
     expect(page.locator("#biz-rows tr")).to_have_count(11)   # the demo data
     page.locator("#biz-start").click()
     expect(page.locator("#biz-step-count")).to_have_text(re.compile(r"Question 1 of \d+"))
-    page.get_by_label("₹1.5 crore to ₹5 crore").check()
+    page.locator("#biz-wizard [name=turnover_inr]").fill("3,00,00,000")   # R1-B: the first step asks the turnover as a number
+    page.get_by_label("1,000 to 10,000").check()                # and the records kept
     page.locator("#biz-next").click()
     page.get_by_label("WordPress", exact=True).check()   # website
-    # RISK-T2: with a turnover band the sizes follow it (Large = 5% of ₹3 crore = ₹15 lakh)
+    # RISK-T2: with a turnover the sizes follow it (Large = 5% of ₹3 crore = ₹15 lakh); R1-B: a website starts as Small
+    expect(page.locator("[data-step=website] input[name=loss-website][value=small]")).to_be_checked()
     expect(page.locator("[data-step=website]")).to_contain_text("Large: about ₹15 lakh")
     page.locator("[data-step=website] input[name=loss-website][value=large]").check()
     page.locator("#biz-next").click()
@@ -726,7 +728,7 @@ def test_browser_v2_my_business_wizard_adds_things_with_their_cost(server, page)
     expect(website).to_contain_text("about ₹15 lakh")
     expect(page.locator("#biz-rows tr", has_text="Accounts computer")).to_contain_text("about ₹3 lakh")
     open_module(page, "home")
-    expect(page.locator("#dash-rule")).to_contain_text("₹1.5 crore to ₹5 crore")
+    expect(page.locator("#dash-rule")).to_contain_text("about ₹3 crore, your figure")
     expect(page.locator("#dash-recent")).to_contain_text("My Business questions")
     if os.getenv("CRQ_EVIDENCE_SHOTS"):
         open_module(page, "business")

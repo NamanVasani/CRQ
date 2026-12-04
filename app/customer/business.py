@@ -20,6 +20,11 @@ CRQ rules of thumb for Indian SMEs (see docs/v2_customer_rules.md): Small ≈ a 
 sales or a small clean-up; Medium ≈ weeks of disruption, an IT firm's recovery work, unhappy customers;
 Large ≈ a serious data leak or ransomware with long downtime, legal and customer costs.
 
+R1-B: the size pre-ticked for each system follows its kind and the sector (size_default.* in
+app/calibration_sources.json: the accounts or patient system Large, a brochure website Small, …); sizes use the exact
+turnover when the owner gave it. New questions: clinic / hospital software, WhatsApp Business, firewall / VPN and NAS
+boxes. A product the owner cannot name (or custom-built software) is never asked for a version.
+
 Saved with the same checks as the inventory screens; all or nothing. An asset name that already
 exists is skipped with a note (answering the wizard twice never makes duplicates).
 """
@@ -37,6 +42,8 @@ TURNOVER_SHARES = {key: calibration.value(f"size_share.{key}") for key in SIZES}
 LEGACY_PRESETS = {"small": 1_00_000, "medium": 5_00_000, "large": 25_00_000}       # before RISK-T5: still read as sizes
 SIZE_WORDS = {"small": "Small", "medium": "Medium", "large": "Large"}
 MAX_CUSTOM = 1_000_00_00_000   # ₹1,000 crore: anything bigger is a typing mistake
+DEFAULT_SIZES = calibration.value("size_default.by_question")    # R1-B: pre-ticked size per kind of system
+SECTOR_SIZES = calibration.value("size_default.by_sector")       # R1-B: … changed by the sector
 
 # id, question, asset template, choices: (value, label, (vendor, product, version or None) or None for "no")
 QUESTIONS = (
@@ -92,7 +99,7 @@ QUESTIONS = (
                  ("gdrive", "Google Drive", ("Google", "Drive", "cloud")),
                  ("onedrive", "OneDrive / SharePoint", ("Microsoft", "OneDrive", "cloud")),
                  ("dropbox", "Dropbox", ("Dropbox", "Dropbox", "cloud")),
-                 ("nas", "A file server or NAS box in the office", ("", "File server / NAS (product unknown)", None)))},
+                 ("nas", "A file server in the office", ("", "File server (product unknown)", None)))},
     {"id": "database", "question": "Do you keep customer or business data in a database server?",
      "asset": {"name": "Business database", "asset_type": "database", "criticality_tier": "critical", "internet_facing": False},
      "choices": (("no", "No / I don't think so", None),
@@ -100,6 +107,36 @@ QUESTIONS = (
                  ("mssql", "Microsoft SQL Server", ("Microsoft", "SQL Server", None)),
                  ("postgres", "PostgreSQL", ("PostgreSQL", "PostgreSQL", None)),
                  ("unknown", "Yes, but I don't know which", ("", "Database (product unknown)", None)))},
+    # R1-B: systems the audit personas (a CA office, a clinic) use that the questions above missed
+    {"id": "clinic_software", "question": "Do you use clinic or hospital software (patients, appointments, billing, lab)?",
+     "asset": {"name": "Patient system", "asset_type": "clinic software", "criticality_tier": "critical", "internet_facing": False},
+     "choices": (("no", "No / not a clinic", None),
+                 ("practo", "Practo Ray / Practo Insta", ("Practo", "Practo Ray", "cloud")),
+                 ("ehospital", "eHospital (NIC)", ("NIC", "eHospital", "cloud")),
+                 ("custom", "Custom software made for us", ("", "Clinic software (custom-built)", None)),
+                 ("other", "Another product / I don't know", ("", "Clinic software (product unknown)", None)))},
+    {"id": "whatsapp", "question": "Do you use WhatsApp Business to talk to customers or take orders?",
+     "asset": {"name": "WhatsApp Business", "asset_type": "messaging", "criticality_tier": "high", "internet_facing": True},
+     "choices": (("no", "No", None),
+                 ("business_app", "Yes, the WhatsApp Business app", ("Meta", "WhatsApp Business", "cloud")),
+                 ("api", "Yes, through a provider (WhatsApp Business API)", ("Meta", "WhatsApp Business API", "cloud")))},
+    {"id": "firewall", "question": "Do you have a firewall or VPN box in the office?",
+     "asset": {"name": "Office firewall / VPN", "asset_type": "firewall", "criticality_tier": "critical", "internet_facing": True},
+     "choices": (("no", "No / I don't know", None),
+                 ("fortigate", "FortiGate (Fortinet)", ("Fortinet", "FortiOS", None)),
+                 ("sophos", "Sophos", ("Sophos", "Sophos Firewall", None)),
+                 ("sonicwall", "SonicWall", ("SonicWall", "SonicOS", None)),
+                 ("cisco", "Cisco", ("Cisco", "ASA", None)),
+                 ("other", "Another make", ("", "Firewall / VPN (product unknown)", None)))},
+    {"id": "nas", "question": "Do you keep files or backups on a NAS box (network storage) in the office?",
+     "hint": "In 2026 the government's I4C warned CA and consulting firms that attackers lock files on NAS boxes that "
+             "can be reached from the internet.",
+     "asset": {"name": "Network storage (NAS)", "asset_type": "nas", "criticality_tier": "critical", "internet_facing": False},
+     "choices": (("no", "No / I don't know", None),
+                 ("synology", "Synology", ("Synology", "DiskStation Manager", None)),
+                 ("qnap", "QNAP", ("QNAP", "QTS", None)),
+                 ("wd", "WD My Cloud", ("Western Digital", "My Cloud", None)),
+                 ("other", "Another make", ("", "NAS (product unknown)", None)))},
 )
 BY_ID = {question["id"]: question for question in QUESTIONS}
 LOSS_QUESTION = "If this stopped working or its data leaked, what would it cost you?"
@@ -111,12 +148,22 @@ def loss_range(likely):
 
 
 def presets(band=None):
-    """{size: likely ₹}: shares of the band's turnover when known (RISK-T2), else the fixed ₹ sizes."""
-    from app.customer.profile import TURNOVER_BANDS
-    if band in TURNOVER_BANDS:
-        turnover = TURNOVER_BANDS[band][1]
+    """{size: likely ₹}: shares of the turnover when known (RISK-T2; R1-B: the exact figure first), else the fixed ₹ sizes."""
+    from app.customer.profile import turnover_of
+    turnover = turnover_of(band)
+    if turnover is not None:
         return {key: round(turnover * share) for key, share in TURNOVER_SHARES.items()}
     return dict(PRESETS)
+
+
+def default_size(question_id, sector=None):
+    """R1-B: the size pre-ticked for this kind of system in this sector ("medium" when no rule)."""
+    return SECTOR_SIZES.get(sector or "", {}).get(question_id) or DEFAULT_SIZES.get(question_id, "medium")
+
+
+def asks_version(software):
+    """R1-B: only a named product with no fixed version (e.g. cloud) is asked for its version."""
+    return software is not None and bool(software[0]) and software[2] is None
 
 
 def size_of(asset, band=None):
@@ -139,15 +186,21 @@ def size_choices(band=None):
 
 
 def public_questions(band=None):
-    from app.customer.profile import TURNOVER_BANDS
-    return {"questions": [{"id": q["id"], "question": q["question"], "creates": q["asset"]["name"],
-                           "choices": [{"value": value, "label": label} for value, label, _ in q["choices"]]}
+    from app.customer.profile import RECORDS, TURNOVER_BANDS, turnover_of
+    sector = band.get("sector") if isinstance(band, dict) else None
+    return {"questions": [{"id": q["id"], "question": q["question"], "creates": q["asset"]["name"], "hint": q.get("hint", ""),
+                           "default_size": default_size(q["id"], sector),
+                           "choices": [{"value": value, "label": label, "asks_version": asks_version(software)}
+                                       for value, label, software in q["choices"]]}
                           for q in QUESTIONS],
+            # R1-B: asked in the wizard and saved in the business profile (not a system)
+            "records_question": {"question": "About how many customer or patient records do you keep?",
+                                 "choices": [{"value": key, "label": label} for key, label in RECORDS.items()]},
             "loss_question": LOSS_QUESTION,
             "sizes": size_choices(band),
             # RISK-T2: the wizard asks the turnover first; the size words follow the answer ("" = not given)
             "sizes_by_band": {key: size_choices(key) for key in ("", *TURNOVER_BANDS)},
-            "sizes_rule": ("Sizes follow your turnover: Small 0.5%, Medium 2%, Large 5% of it." if band
+            "sizes_rule": ("Sizes follow your turnover: Small 0.5%, Medium 2%, Large 5% of it." if turnover_of(band) is not None
                            else "Fixed sizes for a typical small business. Add your turnover for sizes that fit your business.")
                           + " Based on: " + calibration.based_on([f"size_share.{key}" for key in SIZES]) + ", adjusted for Indian SMEs.",
             "based_on": calibration.based_on([f"size_share.{key}" for key in SIZES])}
@@ -180,8 +233,8 @@ def apply_wizard(db, org_id, data):
     if not isinstance(data, dict) or not isinstance(data.get("answers", {}), dict) or not isinstance(data.get("losses", {}), dict):
         return {"ok": False, "created": [], "skipped": [], "errors": ["send {answers: {...}, losses: {...}}"], "warnings": []}
     answers, losses = data.get("answers") or {}, data.get("losses") or {}
-    from app.customer.profile import org_band
-    band = org_band(db, org_id)
+    from app.customer.profile import org_profile
+    band = org_profile(db, org_id)   # R1-B: exact turnover and sector
     errors, warnings, planned, skipped = [], [], [], []
     for question_id, value in answers.items():
         question = BY_ID.get(question_id)
@@ -200,7 +253,8 @@ def apply_wizard(db, org_id, data):
             skipped.append(name)
             continue
         loss_errors = []
-        loss = check_loss(losses.get(question_id), loss_errors, band)
+        # R1-B: no answer = the size pre-ticked for this kind of system and sector
+        loss = check_loss(losses.get(question_id, default_size(question_id, band.get("sector"))), loss_errors, band)
         errors += [f"{name}: {e}" for e in loss_errors]
         vendor, product, version = software
         asset = {**question["asset"], **(loss or {}),
@@ -208,7 +262,7 @@ def apply_wizard(db, org_id, data):
         _, _, problems, notes = editing.check(db, org_id, asset)
         errors += [f"{name}: {problem}" for problem in problems]
         warnings += [f"{name}: {note}" for note in notes]
-        planned.append((asset, set() if version else {(vendor.lower(), product.lower())}))
+        planned.append((asset, {(vendor.lower(), product.lower())} if asks_version(software) else set()))
     if errors:
         return {"ok": False, "created": [], "skipped": skipped, "errors": errors, "warnings": warnings}
     created = []

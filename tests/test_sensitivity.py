@@ -13,7 +13,7 @@ from tests.fake_request import OWNER
 def test_sensitivity_bars_are_sorted_biggest_first_and_bracket_the_base():
     result = tornado(REFERENCE_CASES["small_company"]["inputs"])
     swings = [bar["swing"] for bar in result["bars"]]
-    assert swings == sorted(swings, reverse=True) and len(swings) == 13
+    assert swings == sorted(swings, reverse=True) and len(swings) == 15   # R1-B: + payment fraud (2 bars)
     for bar in result["bars"]:
         assert bar["low"] <= result["base"] + result["base_error"] * 2 and bar["high"] >= result["base"] - result["base_error"] * 2
         assert math.isfinite(bar["low"]) and bar["low"] >= 0
