@@ -15,7 +15,7 @@
       <div class="brand">
         <span class="logo" aria-hidden="true">CRQ</span>
         <div>
-          <p class="eyebrow">Cyber risk quantification</p>
+          <p class="eyebrow">Cyber safety for your business</p>
           <h1 id="login-title">Log in</h1>
         </div>
       </div>
@@ -24,7 +24,7 @@
         <p id="demo-hint" class="hint" hidden></p>
         <label>E-mail <input name="email" type="email" autocomplete="username" required maxlength="254"></label>
         <label>Password <input name="password" type="password" autocomplete="current-password" required maxlength="256"></label>
-        <label>Invite code (only when creating an account you were invited to) <input name="invite" autocomplete="off" maxlength="200"></label>
+        <label id="invite-row" hidden>Invite code <input name="invite" autocomplete="off" maxlength="200"></label>
         <p id="signup-hint" class="hint" hidden>No account yet on this computer: the first account you create becomes the owner.
           Use at least 10 characters for the password.</p>
         <!-- R1-B: about the business, asked once when creating an account (not needed with an invite code) -->
@@ -46,7 +46,7 @@
           <label>Yearly turnover in ₹ (optional) <input name="turnover_inr" inputmode="numeric" maxlength="20" placeholder="e.g. 2,00,00,000 for ₹2 crore"></label>
           <label class="inline"><input type="checkbox" name="turnover_secret"> Prefer not to say the turnover</label>
         </fieldset>
-        <p class="hint">Invited by an owner? Type the e-mail, a new password (10+ characters) and the invite code, then "Create account".</p>
+        <p id="invite-hint" class="hint" hidden>You were invited: type your e-mail and a new password (10+ characters), then "Create account".</p>
         <div class="form-actions">
           <button type="submit" id="login-button" class="button button-primary" disabled>Log in</button>
           <button type="button" id="signup-button" class="button" disabled>Create account</button>
@@ -64,7 +64,6 @@
         </div>
         <div id="code-message" class="import-result" role="alert" aria-live="polite"></div>
       </form>
-      <p class="hint">Your password is never stored, only a one-way fingerprint (argon2).</p>
     </section>
   </main>
 </body>

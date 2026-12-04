@@ -54,7 +54,7 @@
   }
 
   function showProgress() {
-    const steps = [...document.querySelectorAll('#checklist li')];
+    const steps = [...document.querySelectorAll('#checklist li')].filter(step => !step.hidden);
     const done = steps.filter(step => step.dataset.done === 'true').length;
     if (steps.some(step => !step.dataset.done)) return;   // still checking
     q('#checklist-progress').textContent = done === steps.length ? `All ${steps.length} steps done ✓` : `${done} of ${steps.length} steps done`;
@@ -65,7 +65,12 @@
       ['controls', () => getJson('/api/risk/controls').then(data => data.controls.some(control => control.answer))],
       ['snapshot', () => getJson('/api/assessments').then(data => data.assessments.length > 0)],
       ['2fa', () => getJson('/api/auth/2fa').then(data => Boolean(data.enabled))],
-      ['alerts', () => getJson('/api/alerts/channels').then(data => Boolean(data.channels.email || data.channels.telegram))],
+      // FIX-M3: the alerts step is shown only when this CRQ can send e-mail or Telegram (alerts always show in the app)
+      ['alerts', () => getJson('/api/alerts/channels').then(data => {
+        const ready = Boolean(data.ready.email || data.ready.telegram);
+        q('#checklist li[data-step="alerts"]').hidden = !ready;
+        return ready ? Boolean(data.channels.email || data.channels.telegram) : true;
+      })],
     ];
     tick('assets', state.assets);
     return Promise.all(checks.map(([step, work]) => work().then(done => { tick(step, done); showProgress(); }).catch(() => {})));

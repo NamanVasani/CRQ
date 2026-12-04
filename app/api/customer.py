@@ -12,6 +12,10 @@ PUT  /api/v2/habits               {"answers": {key: true/false}} (analyst)
 GET  /api/v2/alerts               V2-P3 this organisation's alerts in plain words (CVE ID kept for Details)
 GET  /api/v2/reports              V2-P3 progress over time (saved checks) and compliance readiness bars
 GET  /summary                     V2-P3 the 1-page owner summary, print-ready (browser "Save as PDF")
+GET  /summary?for=insurer         FIX-M3 the separate insurer / bank report (profile, controls yes/no, software, incidents)
+GET  /api/v2/insurer              FIX-M3 the three extra insurer questions and their answers
+PUT  /api/v2/insurer              {"remote_access", "payment_checks", "incidents": true/false/null, "incidents_note"} (analyst)
+POST /api/v2/account/delete       FIX-M3 {"business_name"} owner: erase this business and its people, then log out
 Every route reads and changes only the logged-in user's organisation; changes are in the audit log.
 """
 from fastapi import APIRouter, Body, Query, Request
@@ -19,8 +23,9 @@ from fastapi.responses import HTMLResponse, JSONResponse
 from sqlalchemy.orm import Session
 
 from app.auth.scope import need
-from app.customer import actions, business, compliance, habits, owner_report, profile, summary
-from app.customer.alerts import plain_alerts
+from app.auth.middleware import CSRF_COOKIE, SESSION_COOKIE
+from app.customer import actions, business, compliance, habits, insurer, owner_report, profile, summary
+from app.customer.alerts import plain_alerts, watching
 from app.inventory.validation import parse_amount
 from app.db.session import engine
 from app.risk.settings import write_setting
@@ -150,7 +155,12 @@ def habits_save(request: Request, data: dict = Body(...)):
 @router.get("/alerts")
 def alerts_plain(request: Request):
     scope = need(request)
-    return {"alerts": plain_alerts(scope.org_id)}
+    from app.services.delivery import configured
+    alerts = plain_alerts(scope.org_id)
+    with Session(engine) as db:
+        watched = watching(db, scope.org_id)
+    return {"alerts": alerts, "new": sum(1 for a in alerts if a["urgency"] == "Urgent"), "watching": watched,
+            "channels_ready": configured()}
 
 
 @router.get("/reports")
@@ -164,6 +174,53 @@ def reports(request: Request):
 @page_router.get("/summary", include_in_schema=False)
 def owner_summary(request: Request, for_: str = Query("", alias="for")):
     scope = need(request)
+    if for_ == "insurer":
+        with Session(engine) as db:
+            return HTMLResponse(insurer.render(insurer.insurer_data(db, scope.org_id, scope.email)))
     with Session(engine) as db:
         data = owner_report.owner_data(db, scope.org_id, scope.email)
-    return HTMLResponse(owner_report.render(data, audience="insurer" if for_ == "insurer" else "owner"))
+    return HTMLResponse(owner_report.render(data))
+
+
+# ---------- FIX-M3: insurer questions and account deletion ----------
+def insurer_view(db, org_id):
+    return {"answers": insurer.answers_of(db, org_id), "questions": insurer.QUESTIONS}
+
+
+@router.get("/insurer")
+def insurer_questions(request: Request):
+    scope = need(request)
+    with Session(engine) as db:
+        return insurer_view(db, scope.org_id)
+
+
+@router.put("/insurer")
+def insurer_save(request: Request, data: dict = Body(...)):
+    scope = need(request, "analyst")
+    clean, errors = insurer.check(data)
+    if errors:
+        return JSONResponse({"ok": False, "errors": errors}, status_code=422)
+    with Session(engine) as db:
+        insurer.save(db, scope.org_id, clean)
+        db.commit()
+        view = insurer_view(db, scope.org_id)
+    audit.record(scope, "insurer.answers", ", ".join(clean) or "nothing", {k: v for k, v in clean.items() if k != "incidents_note"})
+    return {"ok": True, **view}
+
+
+@router.post("/account/delete")
+def delete_account(request: Request, data: dict = Body(...)):
+    from app.auth.deletion import delete_org, same_name
+    from app.db.models import Org
+    scope = need(request, "owner")
+    with Session(engine) as db:
+        org = db.get(Org, scope.org_id)
+        name = org.name if org else ""
+    if not same_name((data or {}).get("business_name") if isinstance(data, dict) else None, name):
+        return JSONResponse({"ok": False, "errors": [f"type the business name exactly: {name}"]}, status_code=422)
+    audit.record(scope, "account.delete", name, {"by": scope.email})   # kept: the audit log is append-only
+    result = delete_org(engine, scope.org_id)
+    response = JSONResponse({"ok": True, **result})
+    response.delete_cookie(SESSION_COOKIE, path="/")
+    response.delete_cookie(CSRF_COOKIE, path="/")
+    return response

@@ -125,7 +125,7 @@ def test_ui_w2_alerts_and_reports(server, page):
     expect(reports).to_have_count(3)
     expect(reports.locator("h3")).to_have_text(["Owner summary", "IT detail report", "For insurer / bank"])
     expect(page.locator("#it-report-link")).to_have_attribute("href", "/report")
-    expect(page.locator("#compliance-card")).to_contain_text("Beta · indicator, not a certificate")
+    expect(page.locator("#compliance-card")).to_contain_text("Readiness only, not a certificate")
     expect(page.locator("#compliance-list .bar")).to_have_count(3)
     expect(page.locator("#progress-chart")).to_be_hidden()   # no saved check yet
     page.locator("#progress-save").click()
@@ -141,8 +141,8 @@ def test_ui_w2_settings(server, page):
     page.goto(server)
     open_module(page, "settings")
     titles = page.locator("#mod-settings .settings-grid > .card h2")
-    expect(titles).to_have_text(["Business profile", "My account", re.compile("^People in this organisation"),
-                                 "Where should alerts reach you?", "Your data", "Expert view"])
+    expect(titles).to_have_text(["Business profile", "My account", "Your team",
+                                 "Alerts on your phone", "Your data", "Expert view"])
     form = page.locator("#profile-form")
     expect(form.get_by_label("Business name")).to_have_value("Evergreen Infotech Solutions")
     form.get_by_label("Business name").fill("Evergreen Infotech")
@@ -156,7 +156,7 @@ def test_ui_w2_settings(server, page):
     expect(page.locator("#dash-share")).to_contain_text("% of your yearly turnover")   # the band is used at once
     expect(page.locator("#dash-greeting")).to_contain_text("Evergreen Infotech")
     open_module(page, "settings")
-    expect(page.locator("#account-2fa")).to_have_text("Off")
+    expect(page.locator("#twofa-status")).to_contain_text("off")
     page.locator("#password-open").click()
     expect(page.locator("#password-dialog")).to_be_visible()
     expect(page.locator("#password-dialog [name=current]")).to_be_visible()
@@ -164,7 +164,7 @@ def test_ui_w2_settings(server, page):
     page.keyboard.press("Escape")
     expect(page.locator("#password-dialog")).to_be_hidden()
     page.locator("#delete-account").click()
-    expect(page.locator("#delete-dialog")).to_contain_text("not automated yet")
+    expect(page.locator("#delete-dialog")).to_contain_text("Type your business name")   # FIX-M3: real deletion
     page.locator("#delete-close").click()
     expect(page.locator("#delete-dialog")).to_be_hidden()
     expect(page.locator("#download-all")).to_have_attribute("href", "/api/export/all.json")
