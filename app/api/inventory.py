@@ -9,6 +9,7 @@ file directly), with ?filename=… so only .csv files are accepted. The body is 
 refused as soon as it passes the size limit.
 """
 from fastapi import APIRouter, Body, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse, Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -17,7 +18,7 @@ from app.auth.scope import need
 from app.db.models import Asset
 from app.db.session import engine
 from app.intel.software_status import asset_status
-from app.inventory import catalogue, csv_import, editing, questionnaire, software_rows
+from app.inventory import catalogue, csv_import, editing, questionnaire, software_rows, upload
 from app.inventory.quality import inventory_quality
 from app.services import audit
 from app.services.assessment import recalculate_risk
@@ -46,15 +47,72 @@ async def import_inventory(request: Request, filename: str = ""):
         raw.extend(chunk)
         if len(raw) > csv_import.MAX_BYTES:
             return refused(f"file is bigger than {csv_import.MAX_BYTES // 1_000_000} MB", 413)
-    with Session(engine) as db:
-        result = csv_import.import_csv(db, scope.org_id, bytes(raw))
-        if result["ok"]:
-            recalculate_risk(db)
+    def work():   # CSV-1: in a worker thread, so a long import never freezes the whole site
+        with Session(engine) as db:
+            done = csv_import.import_csv(db, scope.org_id, bytes(raw))
+            if done["ok"]:
+                recalculate_risk(db)
+        return done
+    result = await run_in_threadpool(work)
     if result["ok"]:
         audit.record(scope, "inventory.import", filename[:200], {"assets": result["imported_assets"],
                                                                  "software_rows": result["imported_software"],
                                                                  "warnings": len(result["warnings"])})
     return JSONResponse(result, status_code=200 if result["ok"] else 422)
+
+
+# ---------- CSV-1: upload as a background job, with live steps and a preview ----------
+def no_job():
+    return JSONResponse({"ok": False, "error": "This upload is no longer known (CRQ restarted or it is over an hour old). "
+                                               "Please upload the file again."}, status_code=404)
+
+
+@router.post("/uploads")
+async def upload_start(request: Request, filename: str = ""):
+    """Read the file into memory and start the job; answers at once with the job (state "running")."""
+    scope = need(request, "analyst")
+    if not filename.lower().endswith(".csv"):
+        return JSONResponse({"ok": False, "error": "Please choose a .csv file (in Excel: Save As → CSV UTF-8)."}, status_code=415)
+    raw = bytearray()
+    async for chunk in request.stream():
+        raw.extend(chunk)
+        if len(raw) > csv_import.MAX_BYTES:
+            return JSONResponse({"ok": False, "error": f"The file is bigger than {csv_import.MAX_BYTES // 1_000_000} MB."},
+                                status_code=413)
+    job = upload.start_read(engine, scope.org_id, scope.user_id, filename, bytes(raw))
+    return JSONResponse({"ok": True, **upload.public(job)}, status_code=202)
+
+
+@router.get("/uploads/{job_id}")
+def upload_status(request: Request, job_id: str):
+    scope = need(request)
+    job = upload.get(job_id, scope.org_id)
+    return {"ok": True, **upload.public(job)} if job else no_job()
+
+
+@router.post("/uploads/{job_id}/save")
+def upload_save(request: Request, job_id: str, data: dict = Body(default={})):
+    """{"edits": {system key: {"skip", "name", "criticality", "internet_facing"}}, "version_for": "server" | "app"}."""
+    scope = need(request, "analyst")
+    job = upload.get(job_id, scope.org_id)
+    if not job:
+        return no_job()
+    edits = data.get("edits") if isinstance(data.get("edits"), dict) else {}
+    if not upload.start_save(engine, job, scope, edits, data.get("version_for")):
+        return JSONResponse({"ok": False, "error": "This upload is not waiting to be saved.", **upload.public(job)}, status_code=409)
+    return JSONResponse({"ok": True, **upload.public(job)}, status_code=202)
+
+
+@router.post("/uploads/{job_id}/cancel")
+def upload_cancel(request: Request, job_id: str):
+    scope = need(request, "analyst")
+    job = upload.get(job_id, scope.org_id)
+    if not job:
+        return no_job()
+    if not upload.cancel(job):
+        return JSONResponse({"ok": False, "error": "Too late to cancel: your systems are already saved.", **upload.public(job)},
+                            status_code=409)
+    return {"ok": True, **upload.public(job)}
 
 
 @router.get("")

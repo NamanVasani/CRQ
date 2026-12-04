@@ -25,6 +25,7 @@
   <script src="/static/js/security.js" defer></script>
   <script src="/static/js/alerts.js" defer></script>
   <script src="/static/js/customer.js" defer></script>
+  <script src="/static/js/upload.js" defer></script>
   <script src="/static/js/actionplan.js" defer></script>
   <script src="/static/js/reports.js" defer></script>
   <script src="/static/js/settings.js" defer></script>
@@ -224,13 +225,9 @@
       </form>
     </section>
     <section class="card biz-panel" id="biz-upload-card" role="tabpanel" aria-labelledby="biz-tab-csv" hidden>
-      <div class="card-head"><h2>Upload a list (Excel / CSV)</h2><p>For a long list, from Excel or Google Sheets</p></div>
+      <div class="card-head"><h2>Upload a list (Excel / CSV)</h2><a href="/api/inventory/template.csv" download class="small-link" id="biz-template">Download template</a></div>
       <div class="card-body">
-        <ol class="steps-list">
-          <li><a href="/api/inventory/template.csv" download>Download the template</a></li>
-          <li>Fill one row per software (Excel or Google Sheets)</li>
-          <li>Save as CSV and drop it below</li>
-        </ol>
+        <p id="biz-upload-how" class="hint">Save your list as CSV and drop it below. You see every row before anything is saved.</p>
         <form id="biz-upload" class="upload-form">
           <div id="biz-drop" class="drop-zone">
             <p>Drag your file here or</p>
@@ -238,9 +235,14 @@
             <input id="biz-upload-file" class="visually-hidden" type="file" accept=".csv,text/csv">
             <p id="biz-upload-name" class="hint" aria-live="polite">No file chosen</p>
           </div>
-          <button type="submit" class="button button-primary">Upload</button>
+          <button type="submit" class="button button-primary" id="biz-upload-go">Upload</button>
         </form>
-        <p class="hint">We check every row first. If something is wrong, we show the row and save nothing.</p>
+        <div id="biz-upload-progress" class="upload-progress" hidden>
+          <ol id="biz-upload-steps" class="upload-steps" aria-live="polite"></ol>
+          <progress id="biz-upload-bar" max="100" value="0" aria-label="Upload progress"></progress>
+          <div class="form-actions"><button type="button" class="button" id="biz-upload-cancel">Cancel</button></div>
+        </div>
+        <div id="biz-upload-preview" class="upload-preview" hidden></div>
         <div id="biz-upload-result" class="import-result" role="status" aria-live="polite"></div>
       </div>
     </section>
@@ -550,7 +552,7 @@
             <label>Name <input name="name" required maxlength="200"></label>
             <label>Type <input name="asset_type" required maxlength="200" placeholder="server, website, laptops…"></label>
             <label>Criticality
-              <select name="criticality_tier"><option value="critical">critical</option><option value="high" selected>high</option><option value="medium">medium</option></select>
+              <select name="criticality_tier"><option value="critical">critical</option><option value="high" selected>high</option><option value="medium">medium</option><option value="low">low</option></select>
             </label>
             <label>Owner <input name="owner" maxlength="200" placeholder="optional"></label>
             <label class="check"><input type="checkbox" name="internet_facing"> Reachable from the internet</label>

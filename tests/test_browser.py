@@ -746,7 +746,8 @@ def test_browser_v2_my_business_upload_a_list(server, page, tmp_path):
                     "Shop counter PC,desktop,high,no,,,,,Microsoft,Windows,10\n")
     page.locator("#biz-upload-file").set_input_files(str(good))
     page.locator("#biz-upload button[type=submit]").click()
-    expect(page.locator("#biz-upload-result")).to_contain_text("Added 1 thing(s)")
+    page.locator("#biz-preview-save").click()   # CSV-1: a preview first, then save
+    expect(page.locator("#biz-upload-result")).to_contain_text("Done: 1 system saved")
     expect(page.locator("#biz-rows")).to_contain_text("Shop counter PC")
     expect(page.locator("#biz-rows tr", has_text="Shop counter PC").locator(".status")).to_have_text("Out of support")   # R1-A: Windows 10, never "up to date"
     page.locator("#biz-rows tr", has_text="Shop counter PC").get_by_role("button", name="Delete Shop counter PC").click()

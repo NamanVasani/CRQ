@@ -32,7 +32,8 @@ import math
 
 RULE_VERSION = "lambda-v2"
 
-BASE_RATE = {"critical": 1.2, "high": 0.6, "medium": 0.2}
+# CSV-1: "low" (an unimportant system) is attacked half as often as "medium"; existing data keeps its numbers.
+BASE_RATE = {"critical": 1.2, "high": 0.6, "medium": 0.2, "low": 0.1}
 INTERNET_FACTOR = 1.5
 KEV_FACTOR = 2.5
 EOL_FACTOR = 2.0   # R1-A: software past its end-of-life date gets no fixes, so break-ins are likelier

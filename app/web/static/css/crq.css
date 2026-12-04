@@ -651,3 +651,32 @@ body[data-role="viewer"] #habits-list button[aria-pressed="true"] { pointer-even
   .biz-table td:nth-child(5)::before { content: "Status"; }
   .biz-table td:last-child { display: flex; flex-wrap: wrap; gap: 8px; }
 }
+
+/* CSV-1: upload with live steps and a preview */
+.upload-progress { display: grid; gap: 12px; }
+.upload-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.upload-steps.is-compact { gap: 2px; font-size: 0.9em; color: var(--muted, #5B6675); margin-bottom: 12px; }
+.upload-step { display: flex; align-items: center; gap: 8px; }
+.upload-step.is-todo { color: #8A94A3; }
+.upload-step.is-doing { font-weight: 600; }
+.upload-step.is-failed { color: #B42318; }
+.step-mark { display: inline-grid; place-items: center; width: 18px; height: 18px; flex: none; }
+.upload-step.is-done .step-mark { color: var(--accent, #0F6B5C); font-weight: 700; }
+.step-detail { color: #5B6675; font-size: 0.85em; }
+/* no animation (calm UI rule): the working step is a half-filled ring; the changing label and bar show it moves */
+.spinner { border: 3px solid #D0D7E0; border-top-color: var(--accent); border-right-color: var(--accent); border-radius: 50%; width: 14px; height: 14px; box-sizing: border-box; }
+#biz-upload-bar { width: 100%; height: 10px; }
+.upload-summary { font-weight: 600; }
+.version-question { border: 1px solid #D0D7E0; border-radius: 10px; padding: 10px 14px; margin: 0 0 12px; display: grid; gap: 4px; }
+.preview-table td { vertical-align: top; }
+.preview-table input.preview-name { width: 100%; min-width: 12em; }
+.preview-row { display: block; font-size: 0.8em; }
+.preview-table tr.has-problem { background: #FEF3F2; }
+.preview-table tr.is-skipped { opacity: 0.55; }
+.preview-problems p { margin: 0; color: #B42318; }
+.upload-notes { margin: 10px 0; }
+.upload-preview .table-wrap { max-height: 520px; overflow: auto; border: 1px solid var(--border); border-radius: 10px; }
+.upload-preview thead th { position: sticky; top: 0; background: var(--surface); z-index: 1; }
+.preview-table td, .preview-table th { padding: 6px 8px; font-size: 0.9em; }
+.preview-table .preview-programs { min-width: 16em; }
+.preview-table .preview-loss { white-space: nowrap; }
