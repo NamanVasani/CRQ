@@ -101,6 +101,7 @@ def test_ui_w2_security_habits(server, page):
     page.locator("#habits-list li[data-key=wifi]").get_by_role("button", name="Not sure").click()
     expect(page.locator("#habits-list li[data-key=wifi] button[data-answer=unsure]")).to_have_attribute("aria-pressed", "true")
     expect(page.locator("#habits-score")).to_have_text("6 / 100")   # not sure counts as no
+    expect(page.locator("#habits-list li[data-key=wifi] .habit-saved")).to_contain_text("✓ Saved")   # FIX-M2: saved before reload
     page.reload()
     open_module(page, "habits")
     expect(page.locator("#habits-list li[data-key=wifi] button[data-answer=unsure]")).to_have_attribute("aria-pressed", "true")
