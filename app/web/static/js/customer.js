@@ -27,7 +27,7 @@
     return `₹${plain.format(Math.abs(value) >= 1000 ? Math.round(value / 100) * 100 : value)}`;
   };
   window.crqRupees = rupees;
-  const errorsOf = result => (result.errors || []).map(e => (typeof e === 'string' ? e : `${e.row ? `row ${e.row}: ` : ''}${e.message}`));
+  const errorsOf = result => (result.errors || []).map(e => (typeof e === 'string' ? e : (e.text || `${e.row ? `Row ${e.row}: ` : ''}${e.message}`)));
 
   // ---------- Dashboard (UI-W1: the approved wireframe) ----------
   const greeting = () => {

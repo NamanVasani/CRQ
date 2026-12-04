@@ -126,7 +126,7 @@ def validate_software(data):
             errors.append("product is missing (vendor or version given without a product)")
         return None, errors, warnings
     if not version:
-        warnings.append(f"version of {product} is missing (saved; its CVE matches will show as \"unknown\")")
+        warnings.append(f"version of {product} is missing (saved; add it later so CRQ can check it for known security holes)")
     return {"vendor": vendor, "product": product, "version": version or None}, errors, warnings
 
 

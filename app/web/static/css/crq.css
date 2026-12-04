@@ -598,3 +598,53 @@ label.stack, div.stack { display: grid; gap: 4px; font-weight: 500; color: var(-
   .column-value { font-size: 11px; }
 }
 #action-budget-form, #action-budget-result { margin-left: 0; margin-right: 0; }
+
+/* ---------- R1-C: owner-friendly cleanup ---------- */
+/* the dark menu reaches the bottom of long pages on desktop (the sticky menu alone left white below it in full-page views) */
+@media (min-width: 801px) {
+  .layout { background: linear-gradient(to right, var(--navy) 240px, transparent 240px); }
+}
+/* "Saving…" after 300 ms (busy.js) */
+.busy { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 50; display: inline-flex; align-items: center; gap: 8px;
+        padding: 8px 16px; border-radius: 999px; background: var(--navy); color: #FFFFFF; font-weight: 600; font-size: 14px; box-shadow: var(--shadow); }
+.busy[hidden] { display: none; }
+/* a still ring, not a moving one: the page has no animations (tests/test_offline_ui.py) */
+.spinner { width: 14px; height: 14px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .35); border-top-color: #FFFFFF; }
+body[aria-busy="true"] { cursor: progress; }
+/* the status chip: calm for owners (dashboard.js), detail only in the Advanced view */
+.chip.is-stale { color: var(--muted); background: var(--surface-2); border-color: transparent; }
+.chip.is-stale .dot { background: var(--warn); }
+/* viewers (read-only role) do not see buttons that change things; they see one calm note instead */
+.viewer-note { display: none; margin-top: 6px; padding: 8px 12px; border-radius: 8px; background: var(--surface-2); color: var(--muted); font-size: 14px; }
+body[data-role="viewer"] .viewer-note { display: block; }
+body[data-role="viewer"] #mod-business .tabs,
+body[data-role="viewer"] #mod-business .biz-panel,
+body[data-role="viewer"] #biz-rows button,
+body[data-role="viewer"] #mod-actions .task-card > .button,
+body[data-role="viewer"] #action-done button,
+body[data-role="viewer"] #mod-actions .budget-card,
+body[data-role="viewer"] #habits-list button[aria-pressed="false"],
+body[data-role="viewer"] #progress-save,
+body[data-role="viewer"] #profile-form .form-actions,
+body[data-role="viewer"] #getting-started .button { display: none !important; }
+body[data-role="viewer"] #habits-list button[aria-pressed="true"] { pointer-events: none; }
+/* phone: shorter header, and My Business as one card per system (labels come from the table header) */
+@media (max-width: 640px) {
+  .topbar { padding: 8px 12px; gap: 6px; }
+  .topbar .eyebrow, #user-email, #user-role, #summary-link, #security-link { display: none; }
+  .brand h1 { font-size: 15px; }
+  .topbar-status { gap: 6px; }
+  .topbar .button-small { min-height: 36px; padding: 6px 12px; }
+  .biz-table, .biz-table tbody { display: block; }
+  .biz-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .biz-table tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px 12px; padding: 12px 4px; border-bottom: 1px solid var(--border); }
+  .biz-table td { display: block; padding: 2px 0; border: 0; min-width: 0; overflow-wrap: anywhere; }
+  .biz-table td.asset-name, .biz-table td:last-child, .biz-table td[colspan] { grid-column: 1 / -1; }
+  .biz-table td.asset-name { font-weight: 700; font-size: 16px; }
+  .biz-table td:not([colspan]):not(.asset-name):not(:last-child)::before { display: block; color: var(--muted); font-size: 12px; font-weight: 600; }
+  .biz-table td:nth-child(2)::before { content: "Software"; }
+  .biz-table td:nth-child(3)::before { content: "Version"; }
+  .biz-table td:nth-child(4)::before { content: "Loss if hit"; }
+  .biz-table td:nth-child(5)::before { content: "Status"; }
+  .biz-table td:last-child { display: flex; flex-wrap: wrap; gap: 8px; }
+}

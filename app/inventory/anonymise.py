@@ -14,7 +14,7 @@ import io
 import string
 import sys
 
-from app.inventory.csv_import import MAX_BYTES, unescape_cell
+from app.inventory.csv_import import ALIASES, MAX_BYTES, header_key, unescape_cell
 
 
 def _owner_code(n):
@@ -32,7 +32,7 @@ def anonymise(text):
     reader = csv.DictReader(io.StringIO(text))
     if reader.fieldnames is None:
         raise ValueError("the file is empty")
-    header = [h.strip().lower() for h in reader.fieldnames]
+    header = [ALIASES.get(header_key(h), header_key(h)) for h in reader.fieldnames]   # R1-C: plain or old column names
     if "asset_name" not in header:
         raise ValueError("no asset_name column: is this a CRQ inventory CSV?")
     assets, owners = {}, {}

@@ -8,6 +8,7 @@
   <!-- Everything is served by CRQ itself (S1-T12): no CDN, works offline. -->
   <link rel="stylesheet" href="/static/css/crq.css">
   <script src="/static/js/auth.js" defer></script>
+  <script src="/static/js/busy.js" defer></script>
   <script src="/static/vendor/chart.umd.js" defer></script>
   <script src="/static/js/explain.js" defer></script>
   <script src="/static/js/ai.js" defer></script>
@@ -31,6 +32,7 @@
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
+  <div id="busy" class="busy" role="status" aria-live="polite" hidden><span class="spinner" aria-hidden="true"></span>Saving…</div>
   <div class="layout">
   <nav class="modules-nav" id="modules-nav" aria-label="Modules">
     <a class="side-brand" href="#home"><span aria-hidden="true">CRQ<span class="side-dot">.</span></span><span class="visually-hidden">CRQ home: Dashboard</span></a>
@@ -156,6 +158,7 @@
         <div>
           <h2 class="module-title" id="mod-business-title" tabindex="-1">My Business</h2>
           <p class="page-sub">Tell CRQ what software you use. Choose the way that suits you.</p>
+          <p class="viewer-note">You can look but not change things here (your role is viewer). Ask an owner if something needs changing.</p>
         </div>
       </div>
       <div class="help-box" role="note">
@@ -258,6 +261,7 @@
         <div>
           <h2 class="module-title" id="mod-actions-title" tabindex="-1">Action Plan</h2>
           <p class="page-sub">Do these in order. Best value first.</p>
+          <p class="viewer-note">You can look but not change things here (your role is viewer). Ask an owner if something needs changing.</p>
         </div>
         <div class="stat-boxes">
           <div class="stat-box"><span class="kpi-label">Done</span><strong id="action-done-stat">–</strong></div>
@@ -297,6 +301,7 @@
         <div>
           <h2 class="module-title" id="mod-habits-title" tabindex="-1">Security Habits</h2>
           <p class="page-sub">Each "Yes" lowers your risk. Be honest — it only helps you.</p>
+          <p class="viewer-note">You can look but not change things here (your role is viewer). Ask an owner if something needs changing.</p>
         </div>
         <div class="stat-box score-box" aria-label="Your security habits score">
           <span class="kpi-label">Your score</span>
@@ -364,13 +369,13 @@
       <form id="invite-form" class="inv-toolbar">
         <label>Invite someone as
           <select name="role"><option value="viewer">viewer</option><option value="analyst">analyst</option><option value="owner">owner</option></select></label>
-        <button type="submit" class="button button-primary">Create invite code</button>
+        <button type="submit" class="button button-primary">Create invite link</button>
       </form>
       <div id="people-message" class="import-result" aria-live="polite"></div>
       <div id="backup-box" hidden>
         <h3 class="sub-head">Backups (whole installation) <a class="info" href="#term-backup" title="Backup: A copy of the whole CRQ database, so data can be restored if something breaks." aria-label="What does Backup mean?">ⓘ</a></h3>
-        <p class="hint">A copy of the database on this computer (data/crq-backups, newest 7 kept). Each new backup is restored once on a
-          temporary copy and compared table by table (restore drill). To restore, see docs/evidence/S7/S7-T7-backup.md.</p>
+        <p class="hint">A safety copy of all CRQ data, kept on this computer (the newest 7). Each new copy is test-opened right away to make
+          sure it really works. To bring a copy back, ask the person who set up CRQ.</p>
         <button type="button" id="make-backup" class="button">Make a backup now</button>
         <ul id="backup-list" class="hint"></ul>
       </div>
@@ -421,7 +426,7 @@
     <section class="card" id="advanced-card" aria-label="Advanced view">
       <div class="card-head"><h2>Expert view</h2><p>For IT people and auditors. Off for most owners.</p></div>
       <div class="card-body">
-        <label class="check"><input type="checkbox" id="advanced-toggle"> Show advanced details (CVE lists, charts, maths): the Advanced view with the loss curve, tornado chart, budget planner, snapshots, audit log and glossary</label>
+        <label class="check"><input type="checkbox" id="advanced-toggle"> Show advanced details for your IT person: lists of known weaknesses, charts, how the numbers are worked out, budget planner, saved checks, change log and glossary</label>
         <p class="hint">Off by default. Remembered on this computer and browser only. Nothing is deleted when it is off: it is only hidden.</p>
       </div>
     </section>
@@ -855,7 +860,7 @@
       <article class="card report-card">
         <h3>For insurer / bank</h3>
         <p class="hint">Risk in ₹ + habits + readiness: the 1-page summary is what they usually ask for</p>
-        <a id="insurer-report-link" class="button button-primary" href="/summary">Open &amp; save as PDF</a>
+        <a id="insurer-report-link" class="button button-primary" href="/summary?for=insurer">Open &amp; save as PDF</a>
       </article>
       <p class="hint report-note">Each report opens as a print-ready page: use your browser's Print → "Save as PDF". CRQ does not make the PDF file itself.</p>
     </section>

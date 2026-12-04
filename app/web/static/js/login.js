@@ -46,6 +46,9 @@
   }
 
   document.addEventListener('DOMContentLoaded', async () => {
+    // R1-C: an invite link (/login?invite=CODE) fills the invite code in, so the new person only types e-mail and password.
+    const invite = new URLSearchParams(location.search).get('invite');
+    if (invite) q('#login-form').invite.value = invite.slice(0, 200);
     q('#login-form').addEventListener('submit', event => { event.preventDefault(); send('/api/auth/login'); });
     q('#signup-button').addEventListener('click', () => {
       if (q('#login-form').reportValidity()) send('/api/auth/signup');

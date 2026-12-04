@@ -59,7 +59,7 @@ def test_report_lists_what_was_not_assessed(with_unknown):
 
 
 def test_report_includes_the_fix_plan_with_a_budget(with_unknown):
-    assert "No fix plan yet" in html(report_api.report_page(OWNER))
+    assert "No budget plan in this report" in html(report_api.report_page(OWNER))
     planner_api.save_options(OWNER, [{"name": "Patch Log4j", "cost_inr": 40000,
                                        "fixes": [{"asset_id": "EIS-WEB-01", "cve_id": "CVE-2021-44228"}]}])
     assert "no budget was given" in html(report_api.report_page(OWNER))

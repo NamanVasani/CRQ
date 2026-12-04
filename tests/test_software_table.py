@@ -82,7 +82,7 @@ def test_software_table_add_many_rows_all_or_nothing(stored_db):
 
     status, result = body(inventory_api.software_add(OWNER, new))
     assert status == 201 and result["added"] == 3
-    assert result["warnings"] == ['row 2: version of Windows is unknown (you chose "I don\'t know"; its CVE matches will show as "unknown")']
+    assert result["warnings"] == ['row 2: version of Windows is unknown (you chose "I don\'t know"; add it later so CRQ can check it for known security holes)']
     rows = {r["product"]: r for r in rows_of("EIS-WEB-01")}
     assert rows["TallyPrime"]["version"] == "4.1" and rows["TallyPrime"]["in_catalogue"]
     assert rows["Windows"]["version"] is None and rows["Windows"]["version_status"] == "owner_unknown"

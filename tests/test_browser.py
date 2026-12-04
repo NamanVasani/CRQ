@@ -440,8 +440,8 @@ def test_browser_isolation_owner_sees_people_and_makes_an_invite(server, page):
     expect(page.locator("#member-rows")).to_contain_text(BROWSER_EMAIL)
     page.locator("#invite-form select[name=role]").select_option("viewer")
     page.locator("#invite-form button[type=submit]").click()
-    expect(page.locator("#people-message")).to_contain_text("Invite code for a viewer:")
-    code = page.locator("#people-message").inner_text().split(": ")[1].split(" ")[0]
+    expect(page.locator("#people-message")).to_contain_text("Invite link for a viewer:")
+    code = page.locator("#people-message").inner_text().split("invite=")[1].split(" ")[0]
     viewer = page.context.browser.new_page()
     viewer.goto(server + "/login")
     viewer.fill("[name=email]", "new-viewer@example.in")

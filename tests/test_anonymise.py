@@ -23,7 +23,7 @@ def test_names_and_owners_are_replaced_consistently():
 
 
 def test_software_and_rupee_numbers_are_kept():
-    before, after = _rows(template_csv()), _rows(anonymise(template_csv())[0])
+    before, after = _rows(template_csv(friendly=False)), _rows(anonymise(template_csv())[0])
     keep = [c for c in COLUMNS if c not in ("asset_name", "owner")]
     assert [[r[c] for c in keep] for r in before] == [[r[c] for c in keep] for r in after]
     assert list(after[0].keys()) == list(COLUMNS)

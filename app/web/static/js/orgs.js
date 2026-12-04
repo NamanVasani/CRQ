@@ -25,6 +25,7 @@
     if (me.org) select.value = me.org.id;
     select.hidden = (me.orgs || []).length < 2;
     q('#user-role').textContent = me.org ? me.org.role : 'no organisation';
+    document.body.dataset.role = me.org ? me.org.role : 'none';   // R1-C: CSS hides edit buttons for viewers
   }
 
   async function loadMembers() {
@@ -103,7 +104,11 @@
       event.preventDefault();
       const role = event.target.role.value;
       const result = await (await fetch('/api/orgs/current/invites', json('POST', { role }))).json();
-      say(result.ok ? `Invite code for a ${role}: ${result.code} (${result.note})` : problems(result));
+      // R1-C: a link the owner can paste into WhatsApp or an e-mail ("an analyst", "an owner", "a viewer")
+      const article = /^[aeiou]/.test(role) ? 'an' : 'a';
+      const link = `${location.origin}/login?invite=${encodeURIComponent(result.code ?? '')}`;
+      say(result.ok ? `Invite link for ${article} ${role}: ${link} . Send it to them on WhatsApp or by e-mail; they open it, `
+        + `type their e-mail and a new password, then "Create account". (Invite code: ${result.code}. ${result.note})` : problems(result));
     });
     q('#make-backup').addEventListener('click', async () => {
       say('Making a backup and restoring it on a copy…');

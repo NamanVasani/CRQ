@@ -24,7 +24,7 @@ def test_inventory_api_add_edit_delete(stored_db):
     asset = result["asset"]
     assert asset["source"] == "manual" and asset["loss_likely_inr"] == 300_000
     assert [s["product"] for s in asset["software"]] == ["TallyPrime", "Windows Server"]
-    assert result["warnings"] == ['version of Windows Server is missing (saved; its CVE matches will show as "unknown")']
+    assert result["warnings"] == ['version of Windows Server is missing (saved; add it later so CRQ can check it for known security holes)']
     assert len(inventory_api.inventory_list(OWNER)["assets"]) == 12
 
     edited = {**NEW, "name": "Tally server (main)", "software": [{"vendor": "Tally Solutions", "product": "TallyPrime", "version": "5.0"}]}

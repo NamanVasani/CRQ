@@ -48,7 +48,7 @@
       const ids = make('p', '', 'Weakness IDs (CVE, for your IT person): ');
       task.cves.forEach((cve, index) => { ids.append(index ? ', ' : '', make('code', '', cve)); });
       box.append(ids);
-    } else box.append(make('p', '', 'No weakness IDs: this is a habit or protection, not one program to update.'));
+    } else box.append(make('p', '', 'This is a good habit for the whole business, not one program to update. It is the same question as in Security Habits: marking it done there or here changes both.'));
     details.addEventListener('click', () => {
       box.hidden = !box.hidden;
       details.setAttribute('aria-expanded', String(!box.hidden));
@@ -111,7 +111,7 @@
       undo.type = 'button';
       undo.setAttribute('aria-label', `Undo: ${task.task}`);
       undo.addEventListener('click', () => mark(task, false));
-      item.append(make('span', 'task-done', '✓ '), task.task, make('span', 'hint', ` (${task.done_on}) `), undo);
+      item.append(make('span', 'task-done', '✓ '), task.task, make('span', 'hint', task.done_on ? ` (${task.done_on}) ` : ' (answered yes in Security Habits) '), undo);
       doneList.append(item);
     }
   }

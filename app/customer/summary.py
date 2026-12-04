@@ -13,6 +13,7 @@ simulated years land in it) and a bad year (P95: about 1 year in 20 is worse). W
 "set_turnover" asks the owner to add it.
 """
 import json
+import re
 
 from sqlalchemy import select
 
@@ -36,6 +37,19 @@ CHANGE_WORDS = {
     "habits.change": "Your security habits changed",
     "action.done": "You marked a task done: {target}",
 }
+
+
+INTERNAL_ID = re.compile(r"\s*\((?:A-[0-9a-f]+|#\d+)\)")
+
+
+def plain_target(action, target):
+    """R1-C: what changed, in plain words: "Backup drive (A-02d9894c)" → "Backup drive"; "control:mfa" → the task."""
+    if action == "action.done" and target.startswith("control:"):
+        task = actions.CONTROL_TASKS.get(target.split(":", 1)[1])
+        return task[0] if task else "a security habit"
+    if action == "action.done" and target.startswith("update:"):
+        return "a software update"
+    return INTERNAL_ID.sub("", target)
 
 
 def biggest_risk(payload):
@@ -70,7 +84,7 @@ def recent_changes(db, org_id):
                       .order_by(AuditEntry.id.desc()).limit(1))
     if entry is not None:
         items.append({"kind": "change", "date": entry.created_at[:10],
-                      "text": CHANGE_WORDS[entry.action].format(target=entry.target[:80]) + "."})
+                      "text": CHANGE_WORDS[entry.action].format(target=plain_target(entry.action, entry.target)[:80]) + "."})
     if not items:
         items.append({"kind": "none", "date": "", "text": "Nothing new yet. CRQ checks every day for new attacks on your software."})
     return items
