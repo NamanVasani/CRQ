@@ -52,6 +52,9 @@ def no_internet_and_temp_feed_cache(tmp_path, monkeypatch):
     monkeypatch.setattr(adapters, "sleep", lambda seconds: None)
     monkeypatch.setattr(adapters, "CACHE_DIR", tmp_path / "feed-cache")
     monkeypatch.setenv("CRQ_SCHEDULER", "off")   # no daily timer inside tests (S3-T2)
+    monkeypatch.setenv("CRQ_NVD_QUEUE", "off")   # R1-A: no background NVD thread; tests call lookup.run_queue themselves
+    import app.intel.lookup as lookup
+    monkeypatch.setattr(lookup, "state", {})
     # S6-T7: tests never read a locally built model score list; test_mlscore.py writes its own.
     monkeypatch.setenv("CRQ_ML_SCORES", str(tmp_path / "no-crq-model-scores.csv.gz"))
     monkeypatch.delenv("CRQ_ML_MODEL", raising=False)

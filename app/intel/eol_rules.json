@@ -1,0 +1,684 @@
+{
+ "updated": "2026-12-04",
+ "checked_against": "endoflife.date API (fetched 2026-12-04) and the vendor pages in each 'source'",
+ "note": "End-of-life (EOL) rules for common Indian SME software (R1-A). entry: catalogue/alias id from app/intel/names.py; cycle: the version branch (null = the product itself is the branch, e.g. 'Windows 10'). eol: the date free security fixes stop (YYYY-MM-DD). estimate: true when the vendor publishes no firm date. Software past its eol date shows 'Out of support' and raises the asset's likelihood (docs/lambda_rule.md).",
+ "rules": [
+  {
+   "entry": "microsoft-windows-10",
+   "name": "Windows 10",
+   "eol": "2025-10-14",
+   "source": "https://learn.microsoft.com/lifecycle/products/windows-10-home-and-pro",
+   "estimate": false,
+   "note": "Microsoft stopped free security updates. Paid Extended Security Updates (ESU) exist; LTSC editions run longer."
+  },
+  {
+   "entry": "microsoft-windows",
+   "cycle": "10",
+   "name": "Windows 10",
+   "eol": "2025-10-14",
+   "source": "https://learn.microsoft.com/lifecycle/products/windows-10-home-and-pro",
+   "estimate": false,
+   "note": "Microsoft stopped free security updates. Paid Extended Security Updates (ESU) exist; LTSC editions run longer."
+  },
+  {
+   "entry": "microsoft-windows-7",
+   "name": "Windows 7",
+   "eol": "2020-01-14",
+   "source": "https://learn.microsoft.com/lifecycle/products/windows-7",
+   "estimate": false
+  },
+  {
+   "entry": "microsoft-windows",
+   "cycle": "7",
+   "name": "Windows 7",
+   "eol": "2020-01-14",
+   "source": "https://learn.microsoft.com/lifecycle/products/windows-7",
+   "estimate": false
+  },
+  {
+   "entry": "microsoft-windows-8-1",
+   "name": "Windows 8.1",
+   "eol": "2023-01-10",
+   "source": "https://learn.microsoft.com/lifecycle/products/windows-81",
+   "estimate": false
+  },
+  {
+   "entry": "microsoft-windows",
+   "cycle": "8.1",
+   "name": "Windows 8.1",
+   "eol": "2023-01-10",
+   "source": "https://learn.microsoft.com/lifecycle/products/windows-81",
+   "estimate": false
+  },
+  {
+   "entry": "microsoft-windows",
+   "cycle": "8",
+   "name": "Windows 8",
+   "eol": "2016-01-12",
+   "source": "https://learn.microsoft.com/lifecycle/products/windows-8",
+   "estimate": false
+  },
+  {
+   "entry": "microsoft-windows-11",
+   "cycle": "21H2",
+   "name": "Windows 11 21H2 (Home/Pro)",
+   "eol": "2023-10-10",
+   "source": "https://endoflife.date/windows",
+   "estimate": false,
+   "note": "Home and Pro editions; Enterprise/Education get one more year. Install the newest Windows 11 feature update."
+  },
+  {
+   "entry": "microsoft-windows-11",
+   "cycle": "22H2",
+   "name": "Windows 11 22H2 (Home/Pro)",
+   "eol": "2024-10-08",
+   "source": "https://endoflife.date/windows",
+   "estimate": false,
+   "note": "Home and Pro editions; Enterprise/Education get one more year. Install the newest Windows 11 feature update."
+  },
+  {
+   "entry": "microsoft-windows-11",
+   "cycle": "23H2",
+   "name": "Windows 11 23H2 (Home/Pro)",
+   "eol": "2025-11-11",
+   "source": "https://endoflife.date/windows",
+   "estimate": false,
+   "note": "Home and Pro editions; Enterprise/Education get one more year. Install the newest Windows 11 feature update."
+  },
+  {
+   "entry": "microsoft-windows-11",
+   "cycle": "24H2",
+   "name": "Windows 11 24H2 (Home/Pro)",
+   "eol": "2026-10-13",
+   "source": "https://endoflife.date/windows",
+   "estimate": false,
+   "note": "Home and Pro editions; Enterprise/Education get one more year. Install the newest Windows 11 feature update."
+  },
+  {
+   "entry": "microsoft-windows-server-2008",
+   "name": "Windows Server 2008 / 2008 R2",
+   "eol": "2020-01-14",
+   "source": "https://learn.microsoft.com/lifecycle/products/windows-server-2008-r2",
+   "estimate": false
+  },
+  {
+   "entry": "microsoft-windows-server-2012",
+   "name": "Windows Server 2012 / 2012 R2",
+   "eol": "2023-10-10",
+   "source": "https://learn.microsoft.com/lifecycle/products/windows-server-2012-r2",
+   "estimate": false,
+   "note": "Paid Extended Security Updates run to 2026-10-13 only for customers who bought them."
+  },
+  {
+   "entry": "microsoft-windows-server-2016",
+   "name": "Windows Server 2016",
+   "eol": "2027-01-12",
+   "source": "https://learn.microsoft.com/lifecycle/products/windows-server-2016",
+   "estimate": false
+  },
+  {
+   "entry": "microsoft-windows-server",
+   "cycle": "2008",
+   "name": "Windows Server 2008",
+   "eol": "2020-01-14",
+   "source": "https://endoflife.date/windows-server",
+   "estimate": false
+  },
+  {
+   "entry": "microsoft-windows-server",
+   "cycle": "2008 R2",
+   "name": "Windows Server 2008 R2",
+   "eol": "2020-01-14",
+   "source": "https://endoflife.date/windows-server",
+   "estimate": false
+  },
+  {
+   "entry": "microsoft-windows-server",
+   "cycle": "2012",
+   "name": "Windows Server 2012",
+   "eol": "2023-10-10",
+   "source": "https://endoflife.date/windows-server",
+   "estimate": false
+  },
+  {
+   "entry": "microsoft-windows-server",
+   "cycle": "2012 R2",
+   "name": "Windows Server 2012 R2",
+   "eol": "2023-10-10",
+   "source": "https://endoflife.date/windows-server",
+   "estimate": false
+  },
+  {
+   "entry": "microsoft-windows-server",
+   "cycle": "2016",
+   "name": "Windows Server 2016",
+   "eol": "2027-01-12",
+   "source": "https://endoflife.date/windows-server",
+   "estimate": false
+  },
+  {
+   "entry": "microsoft-office",
+   "cycle": "2010",
+   "name": "Office 2010",
+   "eol": "2020-10-13",
+   "source": "https://endoflife.date/office",
+   "estimate": false,
+   "note": "Move to Microsoft 365 or a supported Office version."
+  },
+  {
+   "entry": "microsoft-office",
+   "cycle": "2013",
+   "name": "Office 2013",
+   "eol": "2023-04-11",
+   "source": "https://endoflife.date/office",
+   "estimate": false,
+   "note": "Move to Microsoft 365 or a supported Office version."
+  },
+  {
+   "entry": "microsoft-office",
+   "cycle": "2016",
+   "name": "Office 2016",
+   "eol": "2025-10-14",
+   "source": "https://endoflife.date/office",
+   "estimate": false,
+   "note": "Move to Microsoft 365 or a supported Office version."
+  },
+  {
+   "entry": "microsoft-office",
+   "cycle": "2019",
+   "name": "Office 2019",
+   "eol": "2025-10-14",
+   "source": "https://endoflife.date/office",
+   "estimate": false,
+   "note": "Move to Microsoft 365 or a supported Office version."
+  },
+  {
+   "entry": "microsoft-office",
+   "cycle": "2021",
+   "name": "Office 2021",
+   "eol": "2026-10-13",
+   "source": "https://endoflife.date/office",
+   "estimate": false,
+   "note": "Move to Microsoft 365 or a supported Office version."
+  },
+  {
+   "entry": "oracle-java-jre",
+   "cycle": "8",
+   "name": "Java 8 (Oracle)",
+   "eol": "2022-03-31",
+   "source": "https://www.oracle.com/java/technologies/java-se-support-roadmap.html",
+   "estimate": false,
+   "note": "Oracle's free public updates for business use ended in January 2019; only paid Oracle Java SE subscriptions get fixes (to 2030). Free alternative: a supported OpenJDK build (e.g. Temurin 21)."
+  },
+  {
+   "entry": "oracle-java-jre",
+   "cycle": "1.8",
+   "name": "Java 8 (Oracle)",
+   "eol": "2022-03-31",
+   "source": "https://www.oracle.com/java/technologies/java-se-support-roadmap.html",
+   "estimate": false,
+   "note": "Oracle's free public updates for business use ended in January 2019; only paid Oracle Java SE subscriptions get fixes (to 2030). Free alternative: a supported OpenJDK build (e.g. Temurin 21)."
+  },
+  {
+   "entry": "oracle-java-jre",
+   "cycle": "6",
+   "name": "Java 6 (Oracle)",
+   "eol": "2018-12-31",
+   "source": "https://endoflife.date/oracle-jdk",
+   "estimate": false
+  },
+  {
+   "entry": "oracle-java-jre",
+   "cycle": "1.6",
+   "name": "Java 6 (Oracle)",
+   "eol": "2018-12-31",
+   "source": "https://endoflife.date/oracle-jdk",
+   "estimate": false
+  },
+  {
+   "entry": "oracle-java-jre",
+   "cycle": "7",
+   "name": "Java 7 (Oracle)",
+   "eol": "2019-07-31",
+   "source": "https://endoflife.date/oracle-jdk",
+   "estimate": false
+  },
+  {
+   "entry": "oracle-java-jre",
+   "cycle": "1.7",
+   "name": "Java 7 (Oracle)",
+   "eol": "2019-07-31",
+   "source": "https://endoflife.date/oracle-jdk",
+   "estimate": false
+  },
+  {
+   "entry": "php-group-php",
+   "cycle": "5.6",
+   "name": "PHP 5.6",
+   "eol": "2018-12-31",
+   "source": "https://www.php.net/supported-versions.php",
+   "estimate": false
+  },
+  {
+   "entry": "php-group-php",
+   "cycle": "7.0",
+   "name": "PHP 7.0",
+   "eol": "2019-01-10",
+   "source": "https://www.php.net/supported-versions.php",
+   "estimate": false
+  },
+  {
+   "entry": "php-group-php",
+   "cycle": "7.1",
+   "name": "PHP 7.1",
+   "eol": "2019-12-01",
+   "source": "https://www.php.net/supported-versions.php",
+   "estimate": false
+  },
+  {
+   "entry": "php-group-php",
+   "cycle": "7.2",
+   "name": "PHP 7.2",
+   "eol": "2020-11-30",
+   "source": "https://www.php.net/supported-versions.php",
+   "estimate": false
+  },
+  {
+   "entry": "php-group-php",
+   "cycle": "7.3",
+   "name": "PHP 7.3",
+   "eol": "2021-12-06",
+   "source": "https://www.php.net/supported-versions.php",
+   "estimate": false
+  },
+  {
+   "entry": "php-group-php",
+   "cycle": "7.4",
+   "name": "PHP 7.4",
+   "eol": "2022-11-28",
+   "source": "https://www.php.net/supported-versions.php",
+   "estimate": false
+  },
+  {
+   "entry": "php-group-php",
+   "cycle": "8.0",
+   "name": "PHP 8.0",
+   "eol": "2023-11-26",
+   "source": "https://www.php.net/supported-versions.php",
+   "estimate": false
+  },
+  {
+   "entry": "php-group-php",
+   "cycle": "8.1",
+   "name": "PHP 8.1",
+   "eol": "2025-12-31",
+   "source": "https://www.php.net/supported-versions.php",
+   "estimate": false
+  },
+  {
+   "entry": "php-group-php",
+   "cycle": "8.2",
+   "name": "PHP 8.2",
+   "eol": "2026-12-31",
+   "source": "https://www.php.net/supported-versions.php",
+   "estimate": false
+  },
+  {
+   "entry": "wordpress-wordpress",
+   "cycle": "3.7",
+   "name": "WordPress 3.7",
+   "eol": "2022-12-01",
+   "source": "https://endoflife.date/wordpress",
+   "estimate": false,
+   "note": "WordPress stopped security fixes for these old branches. Update to the newest WordPress."
+  },
+  {
+   "entry": "wordpress-wordpress",
+   "cycle": "3.8",
+   "name": "WordPress 3.8",
+   "eol": "2022-12-01",
+   "source": "https://endoflife.date/wordpress",
+   "estimate": false,
+   "note": "WordPress stopped security fixes for these old branches. Update to the newest WordPress."
+  },
+  {
+   "entry": "wordpress-wordpress",
+   "cycle": "3.9",
+   "name": "WordPress 3.9",
+   "eol": "2022-12-01",
+   "source": "https://endoflife.date/wordpress",
+   "estimate": false,
+   "note": "WordPress stopped security fixes for these old branches. Update to the newest WordPress."
+  },
+  {
+   "entry": "wordpress-wordpress",
+   "cycle": "4.0",
+   "name": "WordPress 4.0",
+   "eol": "2022-12-01",
+   "source": "https://endoflife.date/wordpress",
+   "estimate": false,
+   "note": "WordPress stopped security fixes for these old branches. Update to the newest WordPress."
+  },
+  {
+   "entry": "wordpress-wordpress",
+   "cycle": "4.1",
+   "name": "WordPress 4.1",
+   "eol": "2025-07-31",
+   "source": "https://endoflife.date/wordpress",
+   "estimate": false,
+   "note": "WordPress stopped security fixes for these old branches. Update to the newest WordPress."
+  },
+  {
+   "entry": "wordpress-wordpress",
+   "cycle": "4.2",
+   "name": "WordPress 4.2",
+   "eol": "2025-07-31",
+   "source": "https://endoflife.date/wordpress",
+   "estimate": false,
+   "note": "WordPress stopped security fixes for these old branches. Update to the newest WordPress."
+  },
+  {
+   "entry": "wordpress-wordpress",
+   "cycle": "4.3",
+   "name": "WordPress 4.3",
+   "eol": "2025-07-31",
+   "source": "https://endoflife.date/wordpress",
+   "estimate": false,
+   "note": "WordPress stopped security fixes for these old branches. Update to the newest WordPress."
+  },
+  {
+   "entry": "wordpress-wordpress",
+   "cycle": "4.4",
+   "name": "WordPress 4.4",
+   "eol": "2025-07-31",
+   "source": "https://endoflife.date/wordpress",
+   "estimate": false,
+   "note": "WordPress stopped security fixes for these old branches. Update to the newest WordPress."
+  },
+  {
+   "entry": "wordpress-wordpress",
+   "cycle": "4.5",
+   "name": "WordPress 4.5",
+   "eol": "2025-07-31",
+   "source": "https://endoflife.date/wordpress",
+   "estimate": false,
+   "note": "WordPress stopped security fixes for these old branches. Update to the newest WordPress."
+  },
+  {
+   "entry": "wordpress-wordpress",
+   "cycle": "4.6",
+   "name": "WordPress 4.6",
+   "eol": "2025-07-31",
+   "source": "https://endoflife.date/wordpress",
+   "estimate": false,
+   "note": "WordPress stopped security fixes for these old branches. Update to the newest WordPress."
+  },
+  {
+   "entry": "tally-solutions-tally-erp-9",
+   "name": "Tally.ERP 9",
+   "eol": "2026-08-16",
+   "source": "https://tallysolutions.com/mena/upgrade-tally-erp-9-to-tallyprime-free/",
+   "estimate": true,
+   "note": "Tally no longer updates Tally.ERP 9 and stops TSS renewals from 16 Aug 2026. The software still runs, but it gets no fixes; move to TallyPrime."
+  },
+  {
+   "entry": "fortinet-fortios",
+   "cycle": "6.0",
+   "name": "FortiOS 6.0",
+   "eol": "2022-09-29",
+   "source": "https://support.fortinet.com/Information/ProductLifeCycle.aspx",
+   "estimate": false,
+   "note": "Fortinet no longer fixes this branch. Upgrade the firewall to a supported FortiOS branch (7.4 or newer)."
+  },
+  {
+   "entry": "fortinet-fortios",
+   "cycle": "6.2",
+   "name": "FortiOS 6.2",
+   "eol": "2023-09-28",
+   "source": "https://support.fortinet.com/Information/ProductLifeCycle.aspx",
+   "estimate": false,
+   "note": "Fortinet no longer fixes this branch. Upgrade the firewall to a supported FortiOS branch (7.4 or newer)."
+  },
+  {
+   "entry": "fortinet-fortios",
+   "cycle": "6.4",
+   "name": "FortiOS 6.4",
+   "eol": "2024-09-30",
+   "source": "https://support.fortinet.com/Information/ProductLifeCycle.aspx",
+   "estimate": false,
+   "note": "Fortinet no longer fixes this branch. Upgrade the firewall to a supported FortiOS branch (7.4 or newer)."
+  },
+  {
+   "entry": "fortinet-fortios",
+   "cycle": "7.0",
+   "name": "FortiOS 7.0",
+   "eol": "2025-09-30",
+   "source": "https://support.fortinet.com/Information/ProductLifeCycle.aspx",
+   "estimate": false,
+   "note": "Fortinet no longer fixes this branch. Upgrade the firewall to a supported FortiOS branch (7.4 or newer)."
+  },
+  {
+   "entry": "fortinet-fortios",
+   "cycle": "7.2",
+   "name": "FortiOS 7.2",
+   "eol": "2026-09-30",
+   "source": "https://support.fortinet.com/Information/ProductLifeCycle.aspx",
+   "estimate": false,
+   "note": "Fortinet no longer fixes this branch. Upgrade the firewall to a supported FortiOS branch (7.4 or newer)."
+  },
+  {
+   "entry": "google-android",
+   "cycle": "9",
+   "name": "Android 9",
+   "eol": "2022-01-01",
+   "source": "https://endoflife.date/android",
+   "estimate": true,
+   "note": "Google does not publish exact dates; this follows its monthly security bulletins."
+  },
+  {
+   "entry": "google-android",
+   "cycle": "10",
+   "name": "Android 10",
+   "eol": "2023-03-06",
+   "source": "https://endoflife.date/android",
+   "estimate": true,
+   "note": "Google does not publish exact dates; this follows its monthly security bulletins."
+  },
+  {
+   "entry": "google-android",
+   "cycle": "11",
+   "name": "Android 11",
+   "eol": "2024-02-05",
+   "source": "https://endoflife.date/android",
+   "estimate": true,
+   "note": "Google does not publish exact dates; this follows its monthly security bulletins."
+  },
+  {
+   "entry": "google-android",
+   "cycle": "12",
+   "name": "Android 12",
+   "eol": "2025-03-03",
+   "source": "https://endoflife.date/android",
+   "estimate": true,
+   "note": "Google does not publish exact dates; this follows its monthly security bulletins."
+  },
+  {
+   "entry": "google-android",
+   "cycle": "12.1",
+   "name": "Android 12.1",
+   "eol": "2025-03-03",
+   "source": "https://endoflife.date/android",
+   "estimate": true,
+   "note": "Google does not publish exact dates; this follows its monthly security bulletins."
+  },
+  {
+   "entry": "google-android",
+   "cycle": "13",
+   "name": "Android 13",
+   "eol": "2026-03-02",
+   "source": "https://endoflife.date/android",
+   "estimate": true,
+   "note": "Google does not publish exact dates; this follows its monthly security bulletins."
+  },
+  {
+   "entry": "apple-ios",
+   "cycle": "12",
+   "name": "iOS 12",
+   "eol": "2023-01-23",
+   "source": "https://endoflife.date/ios",
+   "estimate": true,
+   "note": "Apple does not publish end dates; old iOS versions just stop getting fixes."
+  },
+  {
+   "entry": "apple-ios",
+   "cycle": "13",
+   "name": "iOS 13",
+   "eol": "2020-09-16",
+   "source": "https://endoflife.date/ios",
+   "estimate": true,
+   "note": "Apple does not publish end dates; old iOS versions just stop getting fixes."
+  },
+  {
+   "entry": "apple-ios",
+   "cycle": "14",
+   "name": "iOS 14",
+   "eol": "2021-10-26",
+   "source": "https://endoflife.date/ios",
+   "estimate": true,
+   "note": "Apple does not publish end dates; old iOS versions just stop getting fixes."
+  },
+  {
+   "entry": "oracle-mysql",
+   "cycle": "5.6",
+   "name": "MySQL 5.6",
+   "eol": "2021-02-28",
+   "source": "https://endoflife.date/mysql",
+   "estimate": false
+  },
+  {
+   "entry": "oracle-mysql",
+   "cycle": "5.7",
+   "name": "MySQL 5.7",
+   "eol": "2023-10-31",
+   "source": "https://endoflife.date/mysql",
+   "estimate": false
+  },
+  {
+   "entry": "oracle-mysql",
+   "cycle": "8.0",
+   "name": "MySQL 8.0",
+   "eol": "2026-04-30",
+   "source": "https://endoflife.date/mysql",
+   "estimate": false
+  },
+  {
+   "entry": "python-software-foundation-python",
+   "cycle": "2.7",
+   "name": "Python 2.7",
+   "eol": "2020-01-01",
+   "source": "https://devguide.python.org/versions/",
+   "estimate": false
+  },
+  {
+   "entry": "python-software-foundation-python",
+   "cycle": "3.6",
+   "name": "Python 3.6",
+   "eol": "2021-12-23",
+   "source": "https://devguide.python.org/versions/",
+   "estimate": false
+  },
+  {
+   "entry": "python-software-foundation-python",
+   "cycle": "3.7",
+   "name": "Python 3.7",
+   "eol": "2023-06-27",
+   "source": "https://devguide.python.org/versions/",
+   "estimate": false
+  },
+  {
+   "entry": "python-software-foundation-python",
+   "cycle": "3.8",
+   "name": "Python 3.8",
+   "eol": "2024-10-07",
+   "source": "https://devguide.python.org/versions/",
+   "estimate": false
+  },
+  {
+   "entry": "python-software-foundation-python",
+   "cycle": "3.9",
+   "name": "Python 3.9",
+   "eol": "2025-10-31",
+   "source": "https://devguide.python.org/versions/",
+   "estimate": false
+  },
+  {
+   "entry": "python-software-foundation-python",
+   "cycle": "3.10",
+   "name": "Python 3.10",
+   "eol": "2026-10-01",
+   "source": "https://devguide.python.org/versions/",
+   "estimate": false
+  },
+  {
+   "entry": "centos-centos",
+   "cycle": "7",
+   "name": "CentOS 7",
+   "eol": "2024-06-30",
+   "source": "https://endoflife.date/centos",
+   "estimate": false
+  },
+  {
+   "entry": "centos-centos",
+   "cycle": "8",
+   "name": "CentOS 8",
+   "eol": "2021-12-31",
+   "source": "https://endoflife.date/centos",
+   "estimate": false
+  },
+  {
+   "entry": "canonical-ubuntu",
+   "cycle": "14.04",
+   "name": "Ubuntu 14.04 LTS",
+   "eol": "2019-04-02",
+   "source": "https://ubuntu.com/about/release-cycle",
+   "estimate": false,
+   "note": "Standard support ended; only paid Ubuntu Pro (ESM) still gets fixes."
+  },
+  {
+   "entry": "canonical-ubuntu",
+   "cycle": "16.04",
+   "name": "Ubuntu 16.04 LTS",
+   "eol": "2021-04-02",
+   "source": "https://ubuntu.com/about/release-cycle",
+   "estimate": false,
+   "note": "Standard support ended; only paid Ubuntu Pro (ESM) still gets fixes."
+  },
+  {
+   "entry": "canonical-ubuntu",
+   "cycle": "18.04",
+   "name": "Ubuntu 18.04 LTS",
+   "eol": "2023-05-31",
+   "source": "https://ubuntu.com/about/release-cycle",
+   "estimate": false,
+   "note": "Standard support ended; only paid Ubuntu Pro (ESM) still gets fixes."
+  },
+  {
+   "entry": "canonical-ubuntu",
+   "cycle": "20.04",
+   "name": "Ubuntu 20.04 LTS",
+   "eol": "2025-05-31",
+   "source": "https://ubuntu.com/about/release-cycle",
+   "estimate": false,
+   "note": "Standard support ended; only paid Ubuntu Pro (ESM) still gets fixes."
+  },
+  {
+   "entry": "wordpress-wordpress",
+   "cycle": "3",
+   "name": "WordPress 3.6 or older",
+   "eol": "2013-10-24",
+   "source": "https://endoflife.date/wordpress",
+   "estimate": false,
+   "note": "Update to the newest WordPress."
+  }
+ ]
+}

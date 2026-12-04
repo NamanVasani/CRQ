@@ -3,11 +3,12 @@
 Written down openly, with a version number, and explained in docs/lambda_rule.md. Every factor
 says where it comes from. The user can replace the result for an asset (an "override").
 
-    λ = base rate (criticality) × internet factor × KEV factor × chance an attempt succeeds
+    λ = base rate (criticality) × internet factor × KEV factor × end-of-life factor × chance an attempt succeeds
 
 - base rate: attack attempts per year by criticality tier (CRQ default, carried over from the demo);
 - internet factor ×1.5 when the asset is reachable from the internet;
 - KEV factor ×2.5 when any counted CVE is in CISA's Known Exploited Vulnerabilities list;
+- end-of-life factor ×2 when any software on the asset is past its end-of-life date (R1-A);
 - chance an attempt succeeds = 1 - Π(1 - weight × EPSS), kept between 1% and 95%.
 
 v2 (RISK-T2, options B + D of docs/evidence/RISK/RISK-T1-wiki-figure.md):
@@ -34,6 +35,7 @@ RULE_VERSION = "lambda-v2"
 BASE_RATE = {"critical": 1.2, "high": 0.6, "medium": 0.2}
 INTERNET_FACTOR = 1.5
 KEV_FACTOR = 2.5
+EOL_FACTOR = 2.0   # R1-A: software past its end-of-life date gets no fixes, so break-ins are likelier
 LABEL_WEIGHT = {"affected": 1.0, "possibly_affected": 0.5, "hand-typed": 1.0}
 SUCCESS_MIN, SUCCESS_MAX = 0.01, 0.95
 OVERRIDE_MAX = 365.0   # at most one successful attack per day; anything above is a typing mistake
@@ -42,6 +44,9 @@ SOURCES = {
     "base_rate": "CRQ default (carried over from the original demo; not from a published report). Override it if you know better.",
     "internet_factor": "CRQ default: internet-facing systems are attacked more often. Rule of thumb.",
     "kev_factor": "CRQ default: CISA KEV means attackers already use this CVE in real attacks. Rule of thumb.",
+    "eol_factor": "CRQ default (R1-A): software past its maker's end-of-life date (app/intel/eol_rules.json) gets no "
+                  "security fixes, so every new weakness stays open. Rule of thumb (×2, below the KEV ×2.5, because no specific "
+                  "attack is known yet).",
     "epss": "FIRST EPSS: chance of exploitation in the next 30 days (heuristic use, see note).",
     "weight": "CRQ rule v1: affected counts 1.0, possibly affected 0.5, hand-typed CVEs 1.0.",
     "probability": "CRQ rule v2 (RISK-T2): at most one successful break-in per asset per year; chance = 1 - e^(-λ).",
@@ -53,10 +58,10 @@ HEURISTIC_NOTE = ("Heuristic: EPSS is a 30-day chance, not a yearly one. CRQ v1 
 
 RULE = {
     "version": RULE_VERSION,
-    "formula": "λ = base rate (criticality) × internet factor × KEV factor × (1 - Π(1 - weight × EPSS)), "
+    "formula": "λ = base rate (criticality) × internet factor × KEV factor × end-of-life factor × (1 - Π(1 - weight × EPSS)), "
                f"success chance kept between {SUCCESS_MIN:.0%} and {SUCCESS_MAX:.0%}; each product counted once; "
                "chance of a break-in this year = 1 - e^(-λ) (at most one per asset per year)",
-    "base_rate": BASE_RATE, "internet_factor": INTERNET_FACTOR, "kev_factor": KEV_FACTOR, "label_weight": LABEL_WEIGHT,
+    "base_rate": BASE_RATE, "internet_factor": INTERNET_FACTOR, "kev_factor": KEV_FACTOR, "eol_factor": EOL_FACTOR, "label_weight": LABEL_WEIGHT,
     "sources": SOURCES, "heuristic_note": HEURISTIC_NOTE, "document": "docs/lambda_rule.md",
 }
 
@@ -97,7 +102,10 @@ def asset_lambda(asset, cve_labels, intel, risk_multiplier=1.0, controls=None):
     base = BASE_RATE[asset.criticality_tier]
     internet = INTERNET_FACTOR if asset.internet_facing else 1.0
     kev_factor = KEV_FACTOR if kev else 1.0
-    tef = base * internet * kev_factor * risk_multiplier
+    from app.intel.eol import asset_ended   # here: app.intel imports the risk package
+    ended = asset_ended(asset)
+    eol_factor = EOL_FACTOR if ended else 1.0
+    tef = base * internet * kev_factor * eol_factor * risk_multiplier
     control = (controls or {}).get("lambda", 1.0)
     rule_lef = tef * vulnerability * control
     override = check_override(getattr(asset, "lambda_override", None))
@@ -106,6 +114,7 @@ def asset_lambda(asset, cve_labels, intel, risk_multiplier=1.0, controls=None):
         {"name": f"base rate ({asset.criticality_tier})", "value": base, "source": SOURCES["base_rate"]},
         {"name": "internet-facing" if asset.internet_facing else "internal only", "value": internet, "source": SOURCES["internet_factor"]},
         {"name": "a CVE is in KEV" if kev else "no CVE in KEV", "value": kev_factor, "source": SOURCES["kev_factor"]},
+        *([{"name": "out of support: " + ", ".join(ended), "value": eol_factor, "source": SOURCES["eol_factor"]}] if ended else []),
         {"name": "chance an attempt succeeds (from EPSS, heuristic)", "value": round(vulnerability, 4), "source": SOURCES["epss"]},
     ]
     if any(getattr(intel[cve], "crq_model", None) is not None for cve in known):
@@ -119,6 +128,8 @@ def asset_lambda(asset, cve_labels, intel, risk_multiplier=1.0, controls=None):
         parts.append(f"{INTERNET_FACTOR:g} (internet-facing)")
     if kev:
         parts.append(f"{KEV_FACTOR:g} (KEV)")
+    if ended:
+        parts.append(f"{EOL_FACTOR:g} (out of support)")
     parts.append(f"{vulnerability:.2f} (success chance from EPSS, heuristic)")
     parts += [f"{a['factor']:g} ({a['control'].replace('_', ' ')} control)" for a in (controls or {}).get("applied", [])]
     text = f"λ = {' × '.join(parts)} = {rule_lef:.3g} per year"
@@ -128,7 +139,7 @@ def asset_lambda(asset, cve_labels, intel, risk_multiplier=1.0, controls=None):
     text += f"; chance of a successful break-in this year = 1 - e^(-{lef:.3g}) = {probability:.1%} (at most once a year)"
     return {
         "version": RULE_VERSION, "tef": tef, "vulnerability": vulnerability, "lef": lef, "probability": probability, "rule_lef": rule_lef,
-        "override": override, "steps": steps, "text": text, "note": HEURISTIC_NOTE,
+        "override": override, "steps": steps, "eol": ended, "text": text, "note": HEURISTIC_NOTE,
         "cves": [finding_lambda(asset, cve_labels[cve], intel[cve], controls) | {"cve_id": cve} for cve in known],
     }
 

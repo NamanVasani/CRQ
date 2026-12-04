@@ -1,0 +1,67 @@
+{
+ "note": "Trimmed recorded-style NVD answer for tests (R1-A): one real FortiOS CVE in CISA KEV with its published affected branches (Fortinet PSIRT FG-IR-24-015).",
+ "vulnerabilities": [
+  {
+   "cve": {
+    "id": "CVE-2024-21762",
+    "lastModified": "2025-01-01T00:00:00.000",
+    "configurations": [
+     {
+      "nodes": [
+       {
+        "operator": "OR",
+        "negate": false,
+        "cpeMatch": [
+         {
+          "vulnerable": true,
+          "criteria": "cpe:2.3:o:fortinet:fortios:*:*:*:*:*:*:*:*",
+          "versionStartIncluding": "6.0.0",
+          "versionEndExcluding": "6.0.18",
+          "matchCriteriaId": "X0"
+         },
+         {
+          "vulnerable": true,
+          "criteria": "cpe:2.3:o:fortinet:fortios:*:*:*:*:*:*:*:*",
+          "versionStartIncluding": "6.2.0",
+          "versionEndExcluding": "6.2.16",
+          "matchCriteriaId": "X1"
+         },
+         {
+          "vulnerable": true,
+          "criteria": "cpe:2.3:o:fortinet:fortios:*:*:*:*:*:*:*:*",
+          "versionStartIncluding": "6.4.0",
+          "versionEndExcluding": "6.4.15",
+          "matchCriteriaId": "X2"
+         },
+         {
+          "vulnerable": true,
+          "criteria": "cpe:2.3:o:fortinet:fortios:*:*:*:*:*:*:*:*",
+          "versionStartIncluding": "7.0.0",
+          "versionEndExcluding": "7.0.14",
+          "matchCriteriaId": "X3"
+         },
+         {
+          "vulnerable": true,
+          "criteria": "cpe:2.3:o:fortinet:fortios:*:*:*:*:*:*:*:*",
+          "versionStartIncluding": "7.2.0",
+          "versionEndExcluding": "7.2.7",
+          "matchCriteriaId": "X4"
+         },
+         {
+          "vulnerable": true,
+          "criteria": "cpe:2.3:o:fortinet:fortios:*:*:*:*:*:*:*:*",
+          "versionStartIncluding": "7.4.0",
+          "versionEndExcluding": "7.4.3",
+          "matchCriteriaId": "X5"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ],
+ "totalResults": 1,
+ "timestamp": "2025-01-01T00:00:00.000"
+}

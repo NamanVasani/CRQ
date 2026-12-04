@@ -117,6 +117,8 @@ def simulate_asset_parts(asset, intel, risk_multiplier=1.0, controls=None, seed=
     control = (controls or {}).get("lambda", 1.0)
     if extra or rate["override"] is not None or control != 1.0:
         inputs += (extra, rate["override"]) + ((control,) if control != 1.0 else ())
+    if rate.get("eol"):
+        inputs += ({"eol": rate["eol"]},)   # R1-A: only assets with out-of-support software get new years
     if seed or iterations != ITERATIONS:
         inputs += ({"seed": seed, "iterations": iterations},)
     # The turnover cap is NOT part of the seed: with and without it the same random years are used, so the cap

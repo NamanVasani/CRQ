@@ -10,10 +10,13 @@ refused as soon as it passes the size limit.
 """
 from fastapi import APIRouter, Body, Request
 from fastapi.responses import JSONResponse, Response
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.auth.scope import need
+from app.db.models import Asset
 from app.db.session import engine
+from app.intel.software_status import asset_status
 from app.inventory import catalogue, csv_import, editing, questionnaire, software_rows
 from app.inventory.quality import inventory_quality
 from app.services import audit
@@ -190,3 +193,32 @@ def catalogue_versions(request: Request, entry_id: str):
     if found is None:
         return JSONResponse({"ok": False, "errors": ["product not in the catalogue"]}, status_code=404)
     return {"versions": found}
+
+
+# ---------- truthful statuses and end of life (R1-A) ----------
+@router.get("/status")
+def inventory_status(request: Request):
+    """Per asset and per software row: the status code, its words, one plain step, KEV count and end of life."""
+    scope = need(request)
+    with Session(engine) as db:
+        assets = db.scalars(select(Asset).where(Asset.org_id == scope.org_id).order_by(Asset.name))
+        return {"assets": [{"asset_id": a.id, "asset_name": a.name, **asset_status(db, a)} for a in assets]}
+
+
+@router.get("/end-of-life")
+def end_of_life(request: Request):
+    """R1-A, for the Action Plan: every software row that is out of support or ends within 180 days.
+
+    Each item: asset_id, asset_name, software, version, product (EOL rule name), eol_date, state
+    ("ended" | "ends_soon"), days (negative = days since it ended), source (URL), estimate (bool), note."""
+    scope = need(request)
+    items = []
+    with Session(engine) as db:
+        for asset in db.scalars(select(Asset).where(Asset.org_id == scope.org_id).order_by(Asset.name)):
+            for row in asset_status(db, asset)["eol"]:
+                items.append({"asset_id": asset.id, "asset_name": asset.name, "software": row["software"],
+                              "version": row["version"], "product": row["name"], "eol_date": row["eol_date"],
+                              "state": row["state"], "days": row["days"], "source": row["source"],
+                              "estimate": row["estimate"], "note": row["note"]})
+    items.sort(key=lambda i: (i["days"], i["asset_name"]))
+    return {"items": items}

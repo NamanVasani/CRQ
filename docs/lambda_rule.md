@@ -16,7 +16,7 @@
 ## Formula
 
 ```
-λ = base rate (criticality) × internet factor × KEV factor × success chance
+λ = base rate (criticality) × internet factor × KEV factor × end-of-life factor × success chance
 success chance = 1 - Π over products (1 - product chance),  product chance = 1 - Π over its CVEs (1 - weight × EPSS)
                (= 1 - Π(1 - weight × EPSS) over the asset's distinct counted CVEs), kept between 1% and 95%
 chance of a break-in this year (v2) = 1 - e^(-λ)          at most one break-in per asset per year
@@ -27,6 +27,7 @@ chance of a break-in this year (v2) = 1 - e^(-λ)          at most one break-in 
 | Base rate (attack attempts per year) | critical 1.2 · high 0.6 · medium 0.2 | CRQ default, carried over from the original demo. **Not** from a published report. Override it if you know better. |
 | Internet factor | ×1.5 if reachable from the internet | CRQ default, rule of thumb |
 | KEV factor | ×2.5 if any counted CVE is in CISA KEV | CRQ default, rule of thumb |
+| End-of-life factor (R1-A) | ×2 if any software on the asset is past its end-of-life date in `app/intel/eol_rules.json` (e.g. Windows 10 after 2025-10-14, FortiOS 7.0 after 2025-09-30) | CRQ default, rule of thumb: no more security fixes, so every new weakness stays open; below KEV's ×2.5 because no specific attack is known |
 | EPSS | per CVE, 0–1 | FIRST EPSS (downloaded daily) |
 | Weight per finding | affected 1.0 · possibly affected 0.5 · hand-typed 1.0 | CRQ rule v1 (see below) |
 

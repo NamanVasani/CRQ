@@ -115,11 +115,12 @@
     return preset ? preset.key : 'custom';
   }
 
+  // R1-A: the status comes from the server (app/intel/software_status.py) and is never "up to date" by default:
+  // checked / N problems / out of support / version needed / can't check / managed by provider / checking.
   function statusOf(asset) {
-    if (asset.weaknesses > 0) return ['is-bad', `${asset.weaknesses} weakness${asset.weaknesses === 1 ? '' : 'es'}`];
-    if (!asset.software.length) return ['is-warn', 'Add software'];
-    if (asset.needs_version) return ['is-warn', 'Add version'];
-    return ['is-good', 'Up to date'];
+    const check = asset.check;
+    if (!check) return ['is-muted', 'Not checked yet', ''];
+    return [check.kind, check.label, check.advice || ''];
   }
 
   function rowButton(label, name, onClick, extra = '') {
@@ -163,9 +164,12 @@
       else if (size === 'custom') sizeCell.append(make('span', 'biz-size', `about ${rupees(asset.loss_likely_inr)}`));
       else sizeCell.append(make('span', 'biz-size', SIZE_WORDS[size]), make('span', 'hint', ` · about ${rupees(asset.loss_likely_inr)}`));
       if (asset.loss_note) sizeCell.append(make('div', 'hint loss-note', asset.loss_note));   // RISK-T2: capped / please check
-      const [kind, words] = statusOf(asset);
+      const [kind, words, advice] = statusOf(asset);
       const statusCell = make('td');
-      statusCell.append(make('span', `status ${kind}`, words));
+      const badge = make('span', `status ${kind}`, words);
+      if (advice) badge.title = advice;
+      statusCell.append(badge);
+      if (advice && kind !== 'is-good') statusCell.append(make('div', 'status-advice', advice));
       const actions = make('td');
       const box = make('div', 'row-actions');
       box.append(rowButton('Edit', asset.name, () => startEdit(asset)),
