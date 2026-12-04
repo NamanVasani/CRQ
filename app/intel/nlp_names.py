@@ -44,6 +44,8 @@ def index():
     """[(entry id, name grams)], idf per gram."""
     rows = []
     for entry in names.entries():
+        if entry.get("picker"):
+            continue   # FIX-M1: products added for the My Business dropdown are picked, not typed; the recorded experiment is unchanged
         vendor = names.clean_vendor(entry["vendor"])
         for name in {entry["product"], *entry["aliases"]}:
             cleaned = names.clean(name)

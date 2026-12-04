@@ -1,6 +1,6 @@
 {
  "updated": "2026-12-04",
- "note": "Extra products for the name matcher (S3-T5) that are not in the inventory catalogue (app/inventory/catalogue.json), e.g. the demo assets. Same fields as the catalogue. cpe: the NVD CPE 2.3 part:vendor:product prefix, or null when not certain. cloud: true for services the provider runs and patches (never version-matched). Extra aliases for catalogue products go in catalogue_aliases.",
+ "note": "Extra products for the name matcher (S3-T5) that are not in the inventory catalogue (app/inventory/catalogue.json), e.g. the demo assets. Same fields as the catalogue. cpe: the NVD CPE 2.3 part:vendor:product prefix, or null when not certain. cloud: true for services the provider runs and patches (never version-matched). Extra aliases for catalogue products go in catalogue_aliases. picker: true marks products added for the My Business dropdown (FIX-M1); the exact-name matcher uses them, the NLP suggestion experiment does not.",
  "products": [
   {
    "id": "progress-moveit-transfer",
@@ -201,7 +201,8 @@
    "product": "iPadOS",
    "aliases": [],
    "cpe": "cpe:2.3:o:apple:ipados",
-   "cloud": false
+   "cloud": false,
+   "picker": true
   },
   {
    "id": "rocky-enterprise-software-foundation-rocky-linux",
@@ -209,7 +210,8 @@
    "product": "Rocky Linux",
    "aliases": [],
    "cpe": "cpe:2.3:o:rockylinux:rocky_linux",
-   "cloud": false
+   "cloud": false,
+   "picker": true
   },
   {
    "id": "almalinux-almalinux",
@@ -217,7 +219,8 @@
    "product": "AlmaLinux",
    "aliases": [],
    "cpe": "cpe:2.3:o:almalinux:almalinux",
-   "cloud": false
+   "cloud": false,
+   "picker": true
   },
   {
    "id": "linux-mint-linux-mint",
@@ -225,7 +228,8 @@
    "product": "Linux Mint",
    "aliases": [],
    "cpe": null,
-   "cloud": false
+   "cloud": false,
+   "picker": true
   },
   {
    "id": "proxmox-proxmox-virtual-environment",
@@ -233,7 +237,8 @@
    "product": "Proxmox Virtual Environment",
    "aliases": [],
    "cpe": null,
-   "cloud": false
+   "cloud": false,
+   "picker": true
   },
   {
    "id": "microsoft-onedrive",
@@ -241,7 +246,8 @@
    "product": "OneDrive",
    "aliases": [],
    "cpe": null,
-   "cloud": true
+   "cloud": true,
+   "picker": true
   },
   {
    "id": "google-google-drive",
@@ -249,7 +255,8 @@
    "product": "Google Drive",
    "aliases": [],
    "cpe": null,
-   "cloud": true
+   "cloud": true,
+   "picker": true
   },
   {
    "id": "zoho-zoho-desk",
@@ -257,7 +264,8 @@
    "product": "Zoho Desk",
    "aliases": [],
    "cpe": null,
-   "cloud": true
+   "cloud": true,
+   "picker": true
   },
   {
    "id": "zoho-zoho-people",
@@ -265,7 +273,8 @@
    "product": "Zoho People",
    "aliases": [],
    "cpe": null,
-   "cloud": true
+   "cloud": true,
+   "picker": true
   },
   {
    "id": "zoho-manageengine-servicedesk-plus",
@@ -273,7 +282,8 @@
    "product": "ManageEngine ServiceDesk Plus",
    "aliases": [],
    "cpe": "cpe:2.3:a:zohocorp:manageengine_servicedesk_plus",
-   "cloud": false
+   "cloud": false,
+   "picker": true
   },
   {
    "id": "rediff-rediffmail-pro",
@@ -281,7 +291,8 @@
    "product": "Rediffmail Pro",
    "aliases": [],
    "cpe": null,
-   "cloud": true
+   "cloud": true,
+   "picker": true
   },
   {
    "id": "hostinger-hostinger-web-hosting",
@@ -289,7 +300,8 @@
    "product": "Hostinger Web Hosting",
    "aliases": [],
    "cpe": null,
-   "cloud": true
+   "cloud": true,
+   "picker": true
   },
   {
    "id": "godaddy-godaddy-website-builder",
@@ -297,7 +309,8 @@
    "product": "GoDaddy Website Builder",
    "aliases": [],
    "cpe": null,
-   "cloud": true
+   "cloud": true,
+   "picker": true
   },
   {
    "id": "apache-openoffice",
@@ -305,7 +318,8 @@
    "product": "OpenOffice",
    "aliases": [],
    "cpe": "cpe:2.3:a:apache:openoffice",
-   "cloud": false
+   "cloud": false,
+   "picker": true
   },
   {
    "id": "sap-sap-business-one",
@@ -313,7 +327,8 @@
    "product": "SAP Business One",
    "aliases": [],
    "cpe": null,
-   "cloud": false
+   "cloud": false,
+   "picker": true
   },
   {
    "id": "khatabook-khatabook",
@@ -321,7 +336,8 @@
    "product": "Khatabook",
    "aliases": [],
    "cpe": null,
-   "cloud": true
+   "cloud": true,
+   "picker": true
   },
   {
    "id": "mybillbook-mybillbook",
@@ -329,7 +345,8 @@
    "product": "myBillBook",
    "aliases": [],
    "cpe": null,
-   "cloud": true
+   "cloud": true,
+   "picker": true
   },
   {
    "id": "gofrugal-gofrugal-retaileasy",
@@ -337,7 +354,8 @@
    "product": "Gofrugal RetailEasy",
    "aliases": [],
    "cpe": null,
-   "cloud": false
+   "cloud": false,
+   "picker": true
   },
   {
    "id": "shopware-shopware",
@@ -345,7 +363,8 @@
    "product": "Shopware",
    "aliases": [],
    "cpe": "cpe:2.3:a:shopware:shopware",
-   "cloud": false
+   "cloud": false,
+   "picker": true
   },
   {
    "id": "ghost-foundation-ghost",
@@ -353,7 +372,8 @@
    "product": "Ghost",
    "aliases": [],
    "cpe": "cpe:2.3:a:ghost:ghost",
-   "cloud": false
+   "cloud": false,
+   "picker": true
   },
   {
    "id": "chamilo-chamilo-lms",
@@ -361,7 +381,8 @@
    "product": "Chamilo LMS",
    "aliases": [],
    "cpe": "cpe:2.3:a:chamilo:chamilo_lms",
-   "cloud": false
+   "cloud": false,
+   "picker": true
   },
   {
    "id": "mediawiki-mediawiki",
@@ -369,7 +390,8 @@
    "product": "MediaWiki",
    "aliases": [],
    "cpe": "cpe:2.3:a:mediawiki:mediawiki",
-   "cloud": false
+   "cloud": false,
+   "picker": true
   },
   {
    "id": "nextcloud-nextcloud-server",
@@ -377,7 +399,8 @@
    "product": "Nextcloud Server",
    "aliases": [],
    "cpe": "cpe:2.3:a:nextcloud:nextcloud_server",
-   "cloud": false
+   "cloud": false,
+   "picker": true
   },
   {
    "id": "owncloud-owncloud-server",
@@ -385,7 +408,8 @@
    "product": "ownCloud Server",
    "aliases": [],
    "cpe": "cpe:2.3:a:owncloud:owncloud",
-   "cloud": false
+   "cloud": false,
+   "picker": true
   },
   {
    "id": "seafile-seafile-server",
@@ -393,7 +417,8 @@
    "product": "Seafile Server",
    "aliases": [],
    "cpe": "cpe:2.3:a:seafile:seafile_server",
-   "cloud": false
+   "cloud": false,
+   "picker": true
   },
   {
    "id": "discourse-discourse",
@@ -401,7 +426,8 @@
    "product": "Discourse",
    "aliases": [],
    "cpe": "cpe:2.3:a:discourse:discourse",
-   "cloud": false
+   "cloud": false,
+   "picker": true
   },
   {
    "id": "phpbb-phpbb",
@@ -409,7 +435,8 @@
    "product": "phpBB",
    "aliases": [],
    "cpe": "cpe:2.3:a:phpbb:phpbb",
-   "cloud": false
+   "cloud": false,
+   "picker": true
   },
   {
    "id": "gitea-gitea",
@@ -417,7 +444,8 @@
    "product": "Gitea",
    "aliases": [],
    "cpe": "cpe:2.3:a:gitea:gitea",
-   "cloud": false
+   "cloud": false,
+   "picker": true
   },
   {
    "id": "jetbrains-teamcity",
@@ -425,7 +453,8 @@
    "product": "TeamCity",
    "aliases": [],
    "cpe": "cpe:2.3:a:jetbrains:teamcity",
-   "cloud": false
+   "cloud": false,
+   "picker": true
   },
   {
    "id": "zabbix-zabbix",
@@ -433,7 +462,8 @@
    "product": "Zabbix",
    "aliases": [],
    "cpe": "cpe:2.3:a:zabbix:zabbix",
-   "cloud": false
+   "cloud": false,
+   "picker": true
   },
   {
    "id": "elastic-kibana",
@@ -441,7 +471,8 @@
    "product": "Kibana",
    "aliases": [],
    "cpe": "cpe:2.3:a:elastic:kibana",
-   "cloud": false
+   "cloud": false,
+   "picker": true
   },
   {
    "id": "adminer-adminer",
@@ -449,7 +480,8 @@
    "product": "Adminer",
    "aliases": [],
    "cpe": "cpe:2.3:a:adminer:adminer",
-   "cloud": false
+   "cloud": false,
+   "picker": true
   },
   {
    "id": "osticket-osticket",
@@ -457,7 +489,8 @@
    "product": "osTicket",
    "aliases": [],
    "cpe": "cpe:2.3:a:osticket:osticket",
-   "cloud": false
+   "cloud": false,
+   "picker": true
   },
   {
    "id": "suitecrm-suitecrm",
@@ -465,7 +498,8 @@
    "product": "SuiteCRM",
    "aliases": [],
    "cpe": "cpe:2.3:a:salesagility:suitecrm",
-   "cloud": false
+   "cloud": false,
+   "picker": true
   },
   {
    "id": "matomo-matomo",
@@ -473,7 +507,8 @@
    "product": "Matomo",
    "aliases": [],
    "cpe": "cpe:2.3:a:matomo:matomo",
-   "cloud": false
+   "cloud": false,
+   "picker": true
   },
   {
    "id": "redmine-redmine",
@@ -481,7 +516,8 @@
    "product": "Redmine",
    "aliases": [],
    "cpe": "cpe:2.3:a:redmine:redmine",
-   "cloud": false
+   "cloud": false,
+   "picker": true
   },
   {
    "id": "openproject-openproject",
@@ -489,7 +525,8 @@
    "product": "OpenProject",
    "aliases": [],
    "cpe": "cpe:2.3:a:openproject:openproject",
-   "cloud": false
+   "cloud": false,
+   "picker": true
   },
   {
    "id": "8x8-jitsi-meet",
@@ -497,7 +534,8 @@
    "product": "Jitsi Meet",
    "aliases": [],
    "cpe": "cpe:2.3:a:jitsi:jitsi_meet",
-   "cloud": false
+   "cloud": false,
+   "picker": true
   },
   {
    "id": "n8n-n8n",
@@ -505,7 +543,8 @@
    "product": "n8n",
    "aliases": [],
    "cpe": "cpe:2.3:a:n8n:n8n",
-   "cloud": false
+   "cloud": false,
+   "picker": true
   },
   {
    "id": "vaultwarden-vaultwarden",
@@ -513,7 +552,8 @@
    "product": "Vaultwarden",
    "aliases": [],
    "cpe": "cpe:2.3:a:dani-garcia:vaultwarden",
-   "cloud": false
+   "cloud": false,
+   "picker": true
   },
   {
    "id": "bitwarden-bitwarden",
@@ -521,7 +561,8 @@
    "product": "Bitwarden",
    "aliases": [],
    "cpe": null,
-   "cloud": true
+   "cloud": true,
+   "picker": true
   },
   {
    "id": "plesk-plesk",
@@ -529,7 +570,8 @@
    "product": "Plesk",
    "aliases": [],
    "cpe": null,
-   "cloud": false
+   "cloud": false,
+   "picker": true
   },
   {
    "id": "wix-wix",
@@ -537,7 +579,8 @@
    "product": "Wix",
    "aliases": [],
    "cpe": null,
-   "cloud": true
+   "cloud": true,
+   "picker": true
   },
   {
    "id": "eclipse-jetty",
@@ -545,7 +588,8 @@
    "product": "Jetty",
    "aliases": [],
    "cpe": "cpe:2.3:a:eclipse:jetty",
-   "cloud": false
+   "cloud": false,
+   "picker": true
   },
   {
    "id": "caddy-caddy",
@@ -553,7 +597,8 @@
    "product": "Caddy",
    "aliases": [],
    "cpe": null,
-   "cloud": false
+   "cloud": false,
+   "picker": true
   },
   {
    "id": "microsoft-net",
@@ -561,7 +606,8 @@
    "product": ".NET",
    "aliases": [],
    "cpe": "cpe:2.3:a:microsoft:.net",
-   "cloud": false
+   "cloud": false,
+   "picker": true
   },
   {
    "id": "microsoft-net-framework",
@@ -569,7 +615,8 @@
    "product": ".NET Framework",
    "aliases": [],
    "cpe": "cpe:2.3:a:microsoft:.net_framework",
-   "cloud": false
+   "cloud": false,
+   "picker": true
   },
   {
    "id": "sqlite-sqlite",
@@ -577,7 +624,8 @@
    "product": "SQLite",
    "aliases": [],
    "cpe": "cpe:2.3:a:sqlite:sqlite",
-   "cloud": false
+   "cloud": false,
+   "picker": true
   },
   {
    "id": "google-chrome-remote-desktop",
@@ -585,7 +633,8 @@
    "product": "Chrome Remote Desktop",
    "aliases": [],
    "cpe": null,
-   "cloud": true
+   "cloud": true,
+   "picker": true
   },
   {
    "id": "rustdesk-rustdesk",
@@ -593,7 +642,8 @@
    "product": "RustDesk",
    "aliases": [],
    "cpe": null,
-   "cloud": false
+   "cloud": false,
+   "picker": true
   },
   {
    "id": "sophos-sophos-firewall",
@@ -601,7 +651,8 @@
    "product": "Sophos Firewall",
    "aliases": [],
    "cpe": "cpe:2.3:o:sophos:sfos",
-   "cloud": false
+   "cloud": false,
+   "picker": true
   },
   {
    "id": "sophos-sophos-utm",
@@ -609,23 +660,26 @@
    "product": "Sophos UTM",
    "aliases": [],
    "cpe": null,
-   "cloud": false
+   "cloud": false,
+   "picker": true
   },
   {
    "id": "cisco-ios",
    "vendor": "Cisco",
-   "product": "IOS",
+   "product": "Cisco IOS",
    "aliases": [],
    "cpe": "cpe:2.3:o:cisco:ios",
-   "cloud": false
+   "cloud": false,
+   "picker": true
   },
   {
    "id": "cisco-ios-xe",
    "vendor": "Cisco",
-   "product": "IOS XE",
+   "product": "Cisco IOS XE",
    "aliases": [],
    "cpe": "cpe:2.3:o:cisco:ios_xe",
-   "cloud": false
+   "cloud": false,
+   "picker": true
   },
   {
    "id": "cisco-meraki",
@@ -633,7 +687,8 @@
    "product": "Meraki",
    "aliases": [],
    "cpe": null,
-   "cloud": true
+   "cloud": true,
+   "picker": true
   },
   {
    "id": "opnsense-opnsense",
@@ -641,7 +696,8 @@
    "product": "OPNsense",
    "aliases": [],
    "cpe": null,
-   "cloud": false
+   "cloud": false,
+   "picker": true
   },
   {
    "id": "tp-link-tp-link-router",
@@ -649,7 +705,8 @@
    "product": "TP-Link router",
    "aliases": [],
    "cpe": null,
-   "cloud": false
+   "cloud": false,
+   "picker": true
   },
   {
    "id": "tp-link-omada-controller",
@@ -657,7 +714,8 @@
    "product": "Omada Controller",
    "aliases": [],
    "cpe": null,
-   "cloud": false
+   "cloud": false,
+   "picker": true
   },
   {
    "id": "d-link-d-link-router",
@@ -665,7 +723,8 @@
    "product": "D-Link router",
    "aliases": [],
    "cpe": null,
-   "cloud": false
+   "cloud": false,
+   "picker": true
   },
   {
    "id": "netgear-netgear-router",
@@ -673,7 +732,8 @@
    "product": "Netgear router",
    "aliases": [],
    "cpe": null,
-   "cloud": false
+   "cloud": false,
+   "picker": true
   },
   {
    "id": "ubiquiti-unifi-network",
@@ -681,7 +741,8 @@
    "product": "UniFi Network",
    "aliases": [],
    "cpe": null,
-   "cloud": false
+   "cloud": false,
+   "picker": true
   },
   {
    "id": "juniper-junos-os",
@@ -689,7 +750,8 @@
    "product": "Junos OS",
    "aliases": [],
    "cpe": "cpe:2.3:o:juniper:junos",
-   "cloud": false
+   "cloud": false,
+   "picker": true
   },
   {
    "id": "western-digital-my-cloud-os",
@@ -697,7 +759,8 @@
    "product": "My Cloud OS",
    "aliases": [],
    "cpe": null,
-   "cloud": false
+   "cloud": false,
+   "picker": true
   },
   {
    "id": "veeam-veeam-backup-replication",
@@ -705,7 +768,8 @@
    "product": "Veeam Backup & Replication",
    "aliases": [],
    "cpe": "cpe:2.3:a:veeam:veeam_backup_\\&_replication",
-   "cloud": false
+   "cloud": false,
+   "picker": true
   },
   {
    "id": "hikvision-hikvision-cctv-nvr",
@@ -713,7 +777,8 @@
    "product": "Hikvision CCTV / NVR",
    "aliases": [],
    "cpe": null,
-   "cloud": false
+   "cloud": false,
+   "picker": true
   },
   {
    "id": "cp-plus-cp-plus-cctv-dvr",
@@ -721,7 +786,8 @@
    "product": "CP Plus CCTV / DVR",
    "aliases": [],
    "cpe": null,
-   "cloud": false
+   "cloud": false,
+   "picker": true
   },
   {
    "id": "bitdefender-bitdefender-gravityzone",
@@ -729,7 +795,8 @@
    "product": "Bitdefender GravityZone",
    "aliases": [],
    "cpe": null,
-   "cloud": true
+   "cloud": true,
+   "picker": true
   },
   {
    "id": "mcafee-mcafee-total-protection",
@@ -737,7 +804,8 @@
    "product": "McAfee Total Protection",
    "aliases": [],
    "cpe": null,
-   "cloud": false
+   "cloud": false,
+   "picker": true
   },
   {
    "id": "net-protector-net-protector-antivirus",
@@ -745,7 +813,8 @@
    "product": "Net Protector Antivirus",
    "aliases": [],
    "cpe": null,
-   "cloud": false
+   "cloud": false,
+   "picker": true
   },
   {
    "id": "phonepe-phonepe-for-business",
@@ -753,7 +822,8 @@
    "product": "PhonePe for Business",
    "aliases": [],
    "cpe": null,
-   "cloud": true
+   "cloud": true,
+   "picker": true
   },
   {
    "id": "cashfree-cashfree-payments",
@@ -761,7 +831,8 @@
    "product": "Cashfree Payments",
    "aliases": [],
    "cpe": null,
-   "cloud": true
+   "cloud": true,
+   "picker": true
   },
   {
    "id": "instamojo-instamojo",
@@ -769,7 +840,8 @@
    "product": "Instamojo",
    "aliases": [],
    "cpe": null,
-   "cloud": true
+   "cloud": true,
+   "picker": true
   },
   {
    "id": "ccavenue-ccavenue",
@@ -777,7 +849,8 @@
    "product": "CCAvenue",
    "aliases": [],
    "cpe": null,
-   "cloud": true
+   "cloud": true,
+   "picker": true
   },
   {
    "id": "pine-labs-pine-labs-pos",
@@ -785,7 +858,8 @@
    "product": "Pine Labs POS",
    "aliases": [],
    "cpe": null,
-   "cloud": true
+   "cloud": true,
+   "picker": true
   },
   {
    "id": "google-google-meet",
@@ -793,7 +867,8 @@
    "product": "Google Meet",
    "aliases": [],
    "cpe": null,
-   "cloud": true
+   "cloud": true,
+   "picker": true
   },
   {
    "id": "slack-slack",
@@ -801,7 +876,8 @@
    "product": "Slack",
    "aliases": [],
    "cpe": null,
-   "cloud": true
+   "cloud": true,
+   "picker": true
   },
   {
    "id": "freshworks-freshdesk",
@@ -809,7 +885,8 @@
    "product": "Freshdesk",
    "aliases": [],
    "cpe": null,
-   "cloud": true
+   "cloud": true,
+   "picker": true
   },
   {
    "id": "freshworks-freshsales",
@@ -817,7 +894,8 @@
    "product": "Freshsales",
    "aliases": [],
    "cpe": null,
-   "cloud": true
+   "cloud": true,
+   "picker": true
   },
   {
    "id": "dropbox-dropbox",
@@ -825,7 +903,8 @@
    "product": "Dropbox",
    "aliases": [],
    "cpe": null,
-   "cloud": true
+   "cloud": true,
+   "picker": true
   },
   {
    "id": "canva-canva",
@@ -833,7 +912,8 @@
    "product": "Canva",
    "aliases": [],
    "cpe": null,
-   "cloud": true
+   "cloud": true,
+   "picker": true
   },
   {
    "id": "microsoft-internet-explorer",
@@ -841,7 +921,8 @@
    "product": "Internet Explorer",
    "aliases": [],
    "cpe": "cpe:2.3:a:microsoft:internet_explorer",
-   "cloud": false
+   "cloud": false,
+   "picker": true
   },
   {
    "id": "adobe-creative-cloud",
@@ -849,7 +930,8 @@
    "product": "Creative Cloud",
    "aliases": [],
    "cpe": null,
-   "cloud": true
+   "cloud": true,
+   "picker": true
   },
   {
    "id": "filezilla-filezilla-server",
@@ -857,7 +939,8 @@
    "product": "FileZilla Server",
    "aliases": [],
    "cpe": "cpe:2.3:a:filezilla-project:filezilla_server",
-   "cloud": false
+   "cloud": false,
+   "picker": true
   },
   {
    "id": "docker-docker-engine",
@@ -865,7 +948,8 @@
    "product": "Docker Engine",
    "aliases": [],
    "cpe": null,
-   "cloud": false
+   "cloud": false,
+   "picker": true
   },
   {
    "id": "hospital-clinic-clinic-hospital-software-custom",
@@ -873,7 +957,8 @@
    "product": "Clinic/Hospital software (custom)",
    "aliases": [],
    "cpe": null,
-   "cloud": false
+   "cloud": false,
+   "picker": true
   },
   {
    "id": "practo-practo-ray",
@@ -881,7 +966,8 @@
    "product": "Practo Ray",
    "aliases": [],
    "cpe": null,
-   "cloud": true
+   "cloud": true,
+   "picker": true
   },
   {
    "id": "your-own-company-custom-software-made-for-us",
@@ -889,7 +975,8 @@
    "product": "Custom software (made for us)",
    "aliases": [],
    "cpe": null,
-   "cloud": false
+   "cloud": false,
+   "picker": true
   }
  ],
  "catalogue_aliases": {
