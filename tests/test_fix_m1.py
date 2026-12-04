@@ -20,7 +20,7 @@ from app.intel import names
 from app.inventory import validation
 from app.risk import lambda_rule
 
-CATALOG = Path(__file__).parents[1] / "app" / "web" / "static" / "data" / "software-catalog.json"
+CATALOG = Path(__file__).parents[1] / "app" / "web" / "static" / "catalog" / "software-catalog.json"
 playwright_api = pytest.importorskip("playwright.sync_api", reason="Playwright is not installed")
 expect = playwright_api.expect
 

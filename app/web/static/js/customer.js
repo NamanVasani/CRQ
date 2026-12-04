@@ -256,7 +256,7 @@
   }
 
   // ---------- My Business: Company -> Software -> Version picker (FIX-M1) ----------
-  // The list is app/web/static/data/software-catalog.json (offline). Anything not in it can be typed.
+  // The list is app/web/static/catalog/software-catalog.json (offline). Anything not in it can be typed.
   const OTHER = 'Other / not in list';
   const UNKNOWN_VERSION = "I don't know";
   const TYPE_BY_CATEGORY = {
@@ -322,7 +322,7 @@
   }
 
   async function loadCatalog() {
-    try { catalog = (await getJson('/static/data/software-catalog.json')).products || []; } catch { catalog = []; }
+    try { catalog = (await getJson('/static/catalog/software-catalog.json')).products || []; } catch { catalog = []; }
     refreshPicker();
   }
 

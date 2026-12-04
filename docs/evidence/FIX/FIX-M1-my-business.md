@@ -25,7 +25,7 @@ The "Upload a list" card was left alone (another task, CSV-1, is fixing it).
 ## Fixed (after)
 
 1. **Company → Software → Version dropdowns** (type to search). The list is a new offline file,
-   `app/web/static/data/software-catalog.json`: 222 products common in Indian small businesses (Windows 7–11 and
+   `app/web/static/catalog/software-catalog.json`: 222 products common in Indian small businesses (Windows 7–11 and
    Server, macOS, Ubuntu, CentOS, Android, iOS, Microsoft 365/Office/Outlook, Gmail/Google Workspace, Zoho,
    TallyPrime, Tally.ERP 9, Busy, Marg, ERPNext, Odoo, SAP B1, WordPress, Drupal, Joomla, Magento, Moodle,
    Nextcloud, GitLab, Jenkins, Grafana, Zabbix, phpMyAdmin, Apache, Nginx, IIS, Tomcat, Node.js, PHP, Java,
