@@ -463,25 +463,6 @@
     changed();
   }
 
-  // ---------- My Business: upload a list ----------
-  async function upload(event) {
-    event.preventDefault();
-    const file = q('#biz-upload-file').files[0];
-    const out = q('#biz-upload-result');
-    if (!file) { out.className = 'import-result is-error'; out.textContent = 'Choose a CSV file first (or drag it onto the box).'; return; }
-    const response = await fetch(`/api/inventory/import?filename=${encodeURIComponent(file.name)}`, { method: 'POST', body: file });
-    let result = {};
-    try { result = await response.json(); } catch { result = { ok: false, errors: ['Upload failed.'] }; }
-    if (response.status === 403) result = { ok: false, errors: ['Your role can only look, not change things. Ask an owner.'] };
-    out.replaceChildren();
-    out.className = `import-result ${result.ok ? 'is-ok' : 'is-error'}`;
-    if (result.ok) {
-      out.append(make('p', '', `Added ${result.imported_assets} thing(s) with ${result.imported_software} program(s).`));
-      changed();
-    }
-    for (const text of errorsOf(result)) out.append(make('p', '', text));
-  }
-
   document.addEventListener('DOMContentLoaded', async () => {
     q('#biz-start').addEventListener('click', async () => {
       q('#biz-result').replaceChildren();
@@ -493,7 +474,6 @@
     q('#biz-back').addEventListener('click', () => show(current - 1));
     q('#biz-next').addEventListener('click', () => show(current + 1));
     q('#biz-wizard').addEventListener('submit', finish);
-    q('#biz-upload').addEventListener('submit', upload);
     for (const key of TABS) q(`#biz-tab-${key}`).addEventListener('click', () => pickTab(key));
     q('#biz-tab-quick').parentElement.addEventListener('keydown', event => {   // arrow keys move between tabs
       const index = TABS.findIndex(key => q(`#biz-tab-${key}`).getAttribute('aria-selected') === 'true');
@@ -506,17 +486,6 @@
     q('#biz-manual').addEventListener('change', event => { if (event.target.name === 'loss') lossTouched = true; });
     q('#biz-manual').elements.amount.addEventListener('focus', () => { q('#biz-manual').querySelector('input[name="loss"][value="custom"]').checked = true; lossTouched = true; });
     q('#biz-manual-cancel').addEventListener('click', () => { resetManual(); q('#biz-manual-result').replaceChildren(); });
-    const drop = q('#biz-drop');
-    const file = q('#biz-upload-file');
-    const showName = () => { q('#biz-upload-name').textContent = file.files[0] ? file.files[0].name : 'No file chosen'; };
-    file.addEventListener('change', showName);
-    drop.addEventListener('dragover', event => { event.preventDefault(); drop.classList.add('is-over'); });
-    drop.addEventListener('dragleave', () => drop.classList.remove('is-over'));
-    drop.addEventListener('drop', event => {
-      event.preventDefault();
-      drop.classList.remove('is-over');
-      if (event.dataTransfer.files.length) { file.files = event.dataTransfer.files; showName(); }
-    });
     try { sizes = (await getJson('/api/v2/business/questions')).sizes; } catch { sizes = []; }
     loadSummary();
     loadBusiness();

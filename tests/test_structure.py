@@ -22,7 +22,7 @@ def test_public_api_paths():
         "/api/dashboard", "/api/export/{name}", "/api/findings", "/api/findings/{finding_id}", "/api/inventory", "/api/inventory/assets", "/api/inventory/assets/{asset_id}",
         "/api/inventory/catalogue", "/api/inventory/catalogue/{entry_id}/versions", "/api/inventory/end-of-life",
         "/api/inventory/import", "/api/inventory/quality", "/api/inventory/questionnaire", "/api/inventory/software",
-        "/api/inventory/software/{asset_id}/{software_id}", "/api/inventory/status", "/api/inventory/template.csv", "/api/invites/accept", "/api/jobs",
+        "/api/inventory/software/{asset_id}/{software_id}", "/api/inventory/status", "/api/inventory/template.csv", "/api/inventory/uploads", "/api/inventory/uploads/{job_id}", "/api/inventory/uploads/{job_id}/cancel", "/api/inventory/uploads/{job_id}/save", "/api/invites/accept", "/api/jobs",
         "/api/orgs", "/api/orgs/current", "/api/orgs/current/invites", "/api/orgs/current/invites/{invite_id}",
         "/api/orgs/current/members", "/api/orgs/current/members/{user_id}", "/api/orgs/current/members/{user_id}/2fa", "/api/orgs/switch",
         "/api/planner/options", "/api/planner/plan", "/api/report",

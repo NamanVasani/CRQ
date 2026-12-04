@@ -1,0 +1,574 @@
+"""CSV-1: an upload that never gets stuck, with live progress and a preview before anything is saved.
+
+How it works (plain words):
+1. The browser sends the file. CRQ starts a background job and answers at once with a job id.
+2. The job reads the file, checks every row and matches each program to CRQ's software list. The browser
+   asks for the job's state about twice a second and shows each step ("Checking rows (12/50)…") with a ✓.
+3. Nothing is saved yet: the owner sees a preview, one line per system, with problems in plain words. They
+   can fix a value, skip a row, and say which program a single "version" column belongs to.
+4. "Save N systems" saves the good systems (bad ones never block good ones), loads the saved threat-data copies
+   for the new programs (remote NVD look-ups are queued for the background, never waited for) and recalculates
+   the risk ONCE at the end.
+
+Forgiving reading: values in any case; yes/no/y/n/true/false; importance low/medium/high/critical; extra program
+columns (Server, Web server, Database, OS, Framework, Website / web app) become more software on the same system;
+a column that only repeats another is ignored (and said so); no loss amounts → the default size for its
+importance, from the business's turnover (app/customer/business.py presets), shown as "default".
+
+Jobs live in memory (one CRQ process), belong to one organisation, and are forgotten after an hour.
+"""
+import csv
+import io
+import logging
+import re
+import secrets
+import threading
+import time
+
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from app.config import LOGGER_NAME
+from app.db.models import Asset
+from app.inventory import csv_import
+from app.inventory.store import get_or_create_software, new_asset_id, tag_links
+from app.inventory.validation import FALSE_WORDS, MAX_TEXT, TIERS, TRUE_WORDS, check_text, parse_amount
+
+log = logging.getLogger(LOGGER_NAME)
+
+STEP_PAUSE = 0.0        # seconds at the start of each step; only tests set it, to photograph each step
+ROW_PAUSE = 0.0         # seconds per row while checking; only tests set it
+STALL_SECONDS = 120     # a running job with no progress for this long is reported as failed (never a spinner forever)
+JOB_TTL = 3600
+MAX_JOBS = 200
+
+STEP_LABELS = {"upload": "Uploading file", "read": "Reading rows", "check": "Checking rows", "match": "Matching software",
+               "save": "Saving systems", "problems": "Checking for known problems", "risk": "Updating your risk", "done": "Done"}
+READ_STEPS = ("upload", "read", "check", "match")
+SAVE_STEPS = ("save", "problems", "risk", "done")
+
+# Extra columns that name more software on the same system. Keys are header_key() forms.
+PROGRAM_KINDS = {"server": "server", "web server": "server", "webserver": "server", "app server": "server",
+                 "application server": "server", "database": "database", "db": "database", "os": "os",
+                 "operating system": "os", "framework": "framework", "website web app": "app", "website": "app",
+                 "web app": "app", "application": "app", "app": "app", "cms": "app"}
+ROLE_WORDS = {"app": "app", "server": "server", "database": "database", "os": "operating system", "framework": "framework"}
+
+TIER_WORDS = {"critical": "critical", "crit": "critical", "very high": "critical", "high": "high", "hi": "high",
+              "medium": "medium", "med": "medium", "moderate": "medium", "normal": "medium", "mid": "medium",
+              "low": "low", "lo": "low", "minor": "low"}
+YES_WORDS = TRUE_WORDS | {"internet", "public", "online", "external", "exposed"}
+NO_WORDS = FALSE_WORDS | {"internal", "offline", "private", "lan", "local"}
+
+# A version that looks like this server's own version numbers (CSV-1: the owner's file put the SERVER's version in
+# the single "version" column). Checked against the server name in lower case.
+SERVER_VERSIONS = (
+    (("apache http", "httpd", "apache2", "apache web"), r"2\.[024]\.\d+"),
+    (("nginx",), r"1\.\d{1,2}\.\d+"),
+    (("jetty",), r"(9|10|11|12)\.\d+\.\d+.*"),
+    (("tomcat",), r"([7-9]|1[01])\.\d+\.\d+"),
+    (("iis", "internet information"), r"(7|7\.5|8|8\.5|10)(\.0)?"),
+    (("caddy",), r"2\.\d+\.\d+"),
+    (("gunicorn",), r"(19|2[0-9])\.\d+\.\d+"),
+    (("puma",), r"[3-7]\.\d+\.\d+"),
+    (("lighttpd",), r"1\.4\.\d+"),
+    (("litespeed",), r"[5-6]\.\d+(\.\d+)?"),
+)
+GENERIC_SERVER = ("apache",)   # "Apache" alone usually means the web server too
+
+
+def looks_like_server_version(server, version):
+    name, version = (server or "").lower(), (version or "").strip().lower().lstrip("v")
+    if not name or not version:
+        return False
+    for words, pattern in SERVER_VERSIONS:
+        if any(word in name for word in words) or (name in GENERIC_SERVER and words[0] == "apache http"):
+            return re.fullmatch(pattern, version) is not None
+    return False
+
+
+# ---------- jobs ----------
+_jobs = {}
+_lock = threading.Lock()
+
+
+class Cancelled(Exception):
+    pass
+
+
+def _now():
+    return time.time()
+
+
+def _new_job(org_id, user_id, filename):
+    with _lock:
+        for job_id in [j for j, job in _jobs.items() if _now() - job["created"] > JOB_TTL]:
+            del _jobs[job_id]
+        while len(_jobs) >= MAX_JOBS:
+            del _jobs[min(_jobs, key=lambda j: _jobs[j]["created"])]
+        job = {"id": secrets.token_urlsafe(12), "org_id": org_id, "user_id": user_id, "filename": filename[:200],
+               "state": "running", "steps": [{"key": key, "label": STEP_LABELS[key], "state": "todo", "detail": ""}
+                                             for key in READ_STEPS],
+               "progress": {"done": 0, "total": 0}, "preview": None, "result": None, "error": None,
+               "cancel": False, "created": _now(), "updated": _now(), "systems": None, "existing": None}
+        _jobs[job["id"]] = job
+        return job
+
+
+def get(job_id, org_id):
+    """The job if it belongs to this organisation, else None. A job stuck for STALL_SECONDS is marked failed."""
+    job = _jobs.get(job_id)
+    if job is None or job["org_id"] != org_id:
+        return None
+    if job["state"] in ("running", "saving") and _now() - job["updated"] > STALL_SECONDS:
+        _fail(job, "This took too long and was stopped. Nothing was lost; please try again.")
+    return job
+
+
+def public(job):
+    """What the browser sees (no internal fields)."""
+    return {"id": job["id"], "state": job["state"], "filename": job["filename"], "steps": job["steps"],
+            "progress": job["progress"], "preview": job["preview"], "result": job["result"], "error": job["error"]}
+
+
+def _touch(job):
+    job["updated"] = _now()
+    if job["cancel"]:
+        raise Cancelled()
+
+
+def _step(job, key, state, detail=""):
+    for step in job["steps"]:
+        if step["key"] == key:
+            step["state"], step["detail"] = state, detail
+    _touch(job)
+    if state == "doing" and STEP_PAUSE:
+        time.sleep(STEP_PAUSE)
+        _touch(job)
+
+
+def _fail(job, message):
+    job["state"], job["error"] = "error", message
+    for step in job["steps"]:
+        if step["state"] == "doing":
+            step["state"] = "failed"
+    job["updated"] = _now()
+
+
+def cancel(job):
+    """Stop the job. A save that already reached the risk update is finished (it is saved) and can't be cancelled."""
+    if job["state"] in ("running", "preview", "saving") and not job.get("saved"):
+        job["cancel"] = True
+        if job["state"] == "preview":
+            job["state"] = "cancelled"
+    return bool(job["cancel"]) or job["state"] == "cancelled"
+
+
+def _run(job, work):
+    def target():
+        try:
+            work()
+        except Cancelled:
+            job["state"] = "cancelled"
+            for step in job["steps"]:
+                if step["state"] == "doing":
+                    step["state"] = "todo"
+        except Exception:   # never a spinner forever: any surprise becomes a clear error with "try again"
+            log.exception("CSV upload job %s failed", job["id"])
+            _fail(job, "Something went wrong while reading your file. Nothing was saved; please try again.")
+    threading.Thread(target=target, name=f"crq-upload-{job['id'][:6]}", daemon=True).start()
+
+
+# ---------- reading ----------
+def decode(raw):
+    if len(raw) > csv_import.MAX_BYTES:
+        return None, f"The file is bigger than {csv_import.MAX_BYTES // 1_000_000} MB."
+    for encoding in ("utf-8-sig", "cp1252"):   # cp1252: Excel's plain "CSV" on Windows
+        try:
+            content = raw.decode(encoding)
+            break
+        except UnicodeDecodeError:
+            continue
+    else:
+        return None, "This doesn't look like a text CSV file. In Excel use Save As → \"CSV UTF-8\"."
+    if "\x00" in content:
+        return None, "This is not a CSV text file. In Excel use Save As → \"CSV UTF-8\"."
+    try:
+        lines = list(csv.reader(io.StringIO(content, newline="")))
+    except csv.Error:
+        return None, "This file could not be read as a CSV. In Excel use Save As → \"CSV UTF-8\"."
+    if not lines or not any(cell.strip() for cell in lines[0]):
+        return None, "The file is empty. Download the template and fill it in."
+    return lines, None
+
+
+def plan_columns(header):
+    """Which column means what. Returns (used {column: index}, programs [(index, role, label)], notes)."""
+    used, programs, notes = {}, [], []
+    for index, cell in enumerate(header):
+        label = cell.strip()
+        if not label:
+            continue
+        key = csv_import.header_key(label)
+        column = csv_import.ALIASES.get(key)
+        if column:
+            if column in used:
+                notes.append(f"Column '{label}' was not used: '{header[used[column]].strip()}' already gives the "
+                             f"{csv_import.LABEL[column].lower()}.")
+            else:
+                used[column] = index
+        elif key in PROGRAM_KINDS:
+            programs.append((index, PROGRAM_KINDS[key], label))
+        else:
+            notes.append(f"Column '{label}' was not used (CRQ does not need it).")
+    return used, programs, notes
+
+
+def tier_of(value):
+    return TIER_WORDS.get(" ".join(str(value or "").lower().replace("_", " ").replace("-", " ").split()))
+
+
+def yes_no(value):
+    word = str(value or "").strip().lower()
+    return True if word in YES_WORDS else False if word in NO_WORDS else None
+
+
+def default_loss(tier, sizes):
+    """CSV-1: no loss given → the preset size for its importance (critical Large, high Medium, medium Small, low half
+    of Small), range likely/4 to 3×likely, the same shape as the presets."""
+    from app.customer.business import loss_range
+    if tier not in TIERS:
+        return None
+    likely = sizes["small"] * 0.5 if tier == "low" else sizes[{"critical": "large", "high": "medium", "medium": "small"}[tier]]
+    return {**loss_range(likely), "default": True}
+
+
+DEFAULT_WORDS = {"critical": "Large", "high": "Medium", "medium": "Small", "low": "Very small"}
+
+
+def loss_words(loss, tier):
+    if not loss:
+        return "not known yet"
+    from app.customer.profile import rupees as short
+    text = short(loss["loss_likely_inr"])
+    return f"{text} ({DEFAULT_WORDS[tier].lower()}, default for {tier})" if loss.get("default") else text
+
+
+def _program(product, version, role, vendor=""):
+    from app.intel.names import match
+    found = match(vendor, product)
+    return {"vendor": vendor or (found.vendor if found else ""), "product": product, "version": version or None,
+            "role": role, "known": found is not None}
+
+
+def read_system(number, cells, used, programs, sizes):
+    """One CSV row → one system (not saved). Problems are plain words; a system with problems is not saved
+    unless the owner fixes them in the preview."""
+    def cell(column):
+        index = used.get(column)
+        return csv_import.unescape_cell(cells[index].strip()) if index is not None and index < len(cells) else ""
+
+    problems, notes = [], []
+    name = cell("asset_name")
+    if not name:
+        problems.append("The system has no name. Type one or skip this row.")
+    tier_raw, tier = cell("criticality"), tier_of(cell("criticality"))
+    if "criticality" not in used:
+        tier = "medium"
+        notes.append("No 'How important' column: set to medium (change it if needed).")
+    elif tier is None:
+        problems.append(f"'How important' should be low, medium, high or critical; it says '{tier_raw}'." if tier_raw
+                        else "'How important' is empty: pick low, medium, high or critical.")
+    internet_raw, internet = cell("internet_facing"), yes_no(cell("internet_facing"))
+    if "internet_facing" not in used:
+        internet = False
+        notes.append("No 'Reachable from internet' column: set to No (change it if needed).")
+    elif internet is None:
+        problems.append(f"'Internet' should be Yes or No; it says '{internet_raw}'." if internet_raw
+                        else "'Internet' is empty: pick Yes or No.")
+    for label, value in (("Name", name), ("Type", cell("asset_type")), ("Person in charge", cell("owner"))):
+        errors = []
+        check_text(label, value, False, errors)
+        problems.extend(f"{e}." for e in errors)
+
+    amounts, amount_errors = [parse_amount(part, cell(f"loss_{part}_inr"), []) for part in ("low", "likely", "high")], []
+    raw_amounts = [cell(f"loss_{part}_inr") for part in ("low", "likely", "high")]
+    for part, raw in zip(("low", "likely", "high"), raw_amounts):
+        parse_amount(f"Loss {part}", raw, amount_errors)
+    loss = None
+    if amount_errors:
+        problems.extend(f"{e}." for e in amount_errors)
+    elif all(a is not None for a in amounts):
+        low, likely, high = amounts
+        if not low <= likely <= high:
+            problems.append("The three loss amounts should go low ≤ likely ≤ high.")
+        else:
+            loss = {"loss_low_inr": low, "loss_likely_inr": likely, "loss_high_inr": high, "default": False}
+    elif any(a is not None for a in amounts):
+        likely = amounts[1] if amounts[1] is not None else next(a for a in amounts if a is not None)
+        from app.customer.business import loss_range
+        loss = {**loss_range(likely), "default": False}
+        notes.append("Only part of the loss was given: CRQ used it as the likely cost (range ¼× to 3×).")
+    if loss is None and not amount_errors:
+        loss = default_loss(tier, sizes)
+
+    # programs: the main product, then the extra program columns
+    product, version, vendor = cell("product"), cell("version"), cell("vendor")
+    found = []
+    if product:
+        found.append(_program(product, None, "app", vendor))
+    elif version or vendor:
+        notes.append("A version or maker is given without a software name; it was not used.")
+    for index, role, label in programs:
+        value = cells[index].strip() if index < len(cells) else ""
+        if not value:
+            continue
+        if any(value.lower() == p["product"].lower() for p in found):
+            continue   # e.g. 'Website / web app' = 'product': a repeat, not a second program
+        found.append(_program(value, None, role))
+    for p in found:
+        if len(p["product"]) > MAX_TEXT:
+            problems.append(f"The software name '{p['product'][:40]}…' is too long.")
+    version_choice = None
+    servers = [i for i, p in enumerate(found) if p["role"] != "app"]
+    if version and found:
+        if found[0]["role"] == "app" and servers:
+            server = found[servers[0]]
+            looks = looks_like_server_version(server["product"], version)
+            version_choice = {"value": version, "app": 0, "server": servers[0], "looks_like_server": looks}
+        else:
+            found[0]["version"] = version
+    return {"key": str(number), "rows": [number], "name": name, "asset_type": cell("asset_type") or "system",
+            "criticality": tier, "internet_facing": internet, "owner": cell("owner") or None, "loss": loss,
+            "programs": found, "version_choice": version_choice, "problems": problems, "notes": notes, "skip": False}
+
+
+def _merge(systems):
+    """Rows with the same system name (the old one-row-per-program format) become one system."""
+    by_name, merged = {}, []
+    for system in systems:
+        key = system["name"].lower()
+        first = by_name.get(key) if key else None
+        if first is None or first["version_choice"] or system["version_choice"]:
+            if key and first is None:
+                by_name[key] = system
+            elif key:
+                system["problems"].append(f"'{system['name']}' is also on row {first['rows'][0]}. Change the name or skip one.")
+            merged.append(system)
+            continue
+        first["rows"].extend(system["rows"])
+        for program in system["programs"]:
+            if not any((p["product"].lower(), p["version"]) == (program["product"].lower(), program["version"])
+                       for p in first["programs"]):
+                first["programs"].append(program)
+        first["problems"].extend(system["problems"])
+    return merged
+
+
+def apply_version_choice(system, version_for):
+    choice = system["version_choice"]
+    if not choice:
+        return
+    for index in (choice["app"], choice["server"]):
+        system["programs"][index]["version"] = None
+    system["programs"][choice["server"] if version_for == "server" else choice["app"]]["version"] = choice["value"]
+
+
+def _sizes(db, org_id):
+    from app.customer import business, profile
+    return business.presets(profile.org_profile(db, org_id))
+
+
+def _existing(db, org_id):
+    return {name.lower() for name in db.scalars(select(func.lower(Asset.name)).where(Asset.org_id == org_id))}
+
+
+def preview_of(job):
+    systems, existing = job["systems"], job["existing"]
+    counts = {"name": {}}
+    for s in systems:
+        counts["name"][s["name"].lower()] = counts["name"].get(s["name"].lower(), 0) + 1
+    lines = []
+    for s in systems:
+        problems = list(s["problems"])
+        if s["name"] and s["name"].lower() in existing:
+            problems.append(f"'{s['name']}' is already in your list. Change the name or skip this row.")
+        lines.append({**{k: v for k, v in s.items() if k != "problems"}, "problems": problems,
+                      "loss_words": loss_words(s["loss"], s["criticality"]) if s["criticality"] else "–"})
+    return lines
+
+
+def start_read(engine, org_id, user_id, filename, raw):
+    job = _new_job(org_id, user_id, filename)
+
+    def work():
+        _step(job, "upload", "done", f"{len(raw):,} bytes")
+        _step(job, "read", "doing")
+        lines, problem = decode(raw)
+        if problem:
+            _fail(job, problem)
+            return
+        rows = [(n, cells) for n, cells in enumerate(lines[1:], start=2) if any(c.strip() for c in cells)]
+        if not rows:
+            _fail(job, "The file has a header row but no systems under it.")
+            return
+        if len(rows) > csv_import.MAX_ROWS:
+            _fail(job, f"The file has {len(rows):,} rows; the limit is {csv_import.MAX_ROWS:,}. Split it into smaller files.")
+            return
+        used, programs, notes = plan_columns(lines[0])
+        if "asset_name" not in used and "product" not in used:
+            _fail(job, "CRQ could not find a system name column. Use the template's first row as the header.")
+            return
+        job["steps"][1]["label"] = f"Reading {len(rows)} rows"
+        _step(job, "read", "done", f"{len(rows)} rows, {len(lines[0])} columns")
+        job["progress"] = {"done": 0, "total": len(rows)}
+        _step(job, "check", "doing")
+        with Session(engine) as db:
+            sizes, existing = _sizes(db, org_id), _existing(db, org_id)
+        if "asset_name" not in used:
+            used = {**used, "asset_name": used["product"]}
+            notes.append("No system name column: each system is named after its software.")
+        systems = []
+        for done, (number, cells) in enumerate(rows, start=1):
+            systems.append(read_system(number, cells, used, programs, sizes))
+            job["progress"] = {"done": done, "total": len(rows)}
+            job["steps"][2]["label"] = f"Checking rows ({done}/{len(rows)})"
+            _touch(job)
+            if ROW_PAUSE:
+                time.sleep(ROW_PAUSE)
+        _step(job, "check", "done", f"{len(rows)}/{len(rows)}")
+        _step(job, "match", "doing")
+        systems = _merge(systems)
+        choices = [s["version_choice"] for s in systems if s["version_choice"]]
+        version_for = "server" if choices and sum(c["looks_like_server"] for c in choices) * 2 >= len(choices) else "app"
+        for s in systems:
+            apply_version_choice(s, version_for)
+        product_at = used.get("product")
+        for index, role, label in programs:
+            values = [(cells[index].strip().lower() if index < len(cells) else "",
+                       cells[product_at].strip().lower() if product_at is not None and product_at < len(cells) else "")
+                      for _, cells in rows]
+            if product_at is not None and all(not value or value == product for value, product in values):
+                notes.append(f"Column '{label}' was not used: it only repeats '{lines[0][product_at].strip()}'.")
+        programs_total = sum(len(s["programs"]) for s in systems)
+        known = sum(p["known"] for s in systems for p in s["programs"])
+        job["systems"], job["existing"] = systems, existing
+        job["notes"] = notes
+        question = None
+        if choices:
+            sample = next(s for s in systems if s["version_choice"])
+            app_name = sample["programs"][sample["version_choice"]["app"]]["product"]
+            server_name = sample["programs"][sample["version_choice"]["server"]]["product"]
+            looks = sum(c["looks_like_server"] for c in choices)
+            question = {"default": version_for, "rows": len(choices),
+                        "text": "Your file has one 'version' column next to the software and the server. Which one is it for?",
+                        "why": (f"We picked the server: {looks} of {len(choices)} versions look like server versions "
+                                f"(for example {sample['version_choice']['value']} for {server_name}). Change it if that is wrong.")
+                        if version_for == "server" else
+                               (f"We picked the software (for example {app_name}): the versions don't look like server "
+                                "versions. Change it if that is wrong."),
+                        "options": {"server": "The server (e.g. Apache, Nginx)", "app": "The software (e.g. WordPress)"}}
+        _step(job, "match", "done", f"{known} of {programs_total} programs recognised")
+        job["preview"] = {"systems": preview_of(job), "notes": notes, "version_question": question,
+                          "totals": {"rows": len(rows), "systems": len(systems), "programs": programs_total,
+                                     "recognised": known}}
+        job["state"] = "preview"
+        job["updated"] = _now()
+
+    _run(job, work)
+    return job
+
+
+# ---------- saving ----------
+def _apply_edit(system, edit, sizes):
+    """The owner's fixes from the preview: name, importance, internet, skip."""
+    if not isinstance(edit, dict):
+        return
+    system["skip"] = bool(edit.get("skip", system["skip"]))
+    if "name" in edit:
+        system["name"] = str(edit["name"] or "").strip()[:MAX_TEXT + 1]
+        system["problems"] = [p for p in system["problems"] if "no name" not in p and "is also on row" not in p]
+    if "criticality" in edit:
+        tier = tier_of(edit["criticality"])
+        if tier:
+            system["problems"] = [p for p in system["problems"] if "How important" not in p]
+            if system["loss"] is None or system["loss"].get("default"):
+                system["loss"] = default_loss(tier, sizes)
+            system["criticality"] = tier
+    if "internet_facing" in edit:
+        value = edit["internet_facing"] if isinstance(edit["internet_facing"], bool) else yes_no(edit["internet_facing"])
+        if value is not None:
+            system["internet_facing"] = value
+            system["problems"] = [p for p in system["problems"] if "'Internet'" not in p]
+
+
+def start_save(engine, job, scope, edits, version_for):
+    if job["state"] != "preview":
+        return False
+    job["state"], job["error"] = "saving", None
+    job["steps"].extend({"key": key, "label": STEP_LABELS[key], "state": "todo", "detail": ""} for key in SAVE_STEPS)
+
+    def work():
+        from app.intel import lookup
+        from app.services import audit
+        from app.services.assessment import recalculate_risk
+        with Session(engine) as db:
+            sizes = _sizes(db, job["org_id"])
+            existing = _existing(db, job["org_id"])
+            choice = version_for if version_for in ("server", "app") else (job["preview"]["version_question"] or {}).get("default")
+            ready, skipped, taken = [], [], set(existing)
+            for system in job["systems"]:
+                _apply_edit(system, (edits or {}).get(system["key"]), sizes)
+                apply_version_choice(system, choice)
+                reason = ("you chose to skip it" if system["skip"] else
+                          system["problems"][0] if system["problems"] else
+                          "it has no name" if not system["name"] else
+                          f"'{system['name']}' is already in your list" if system["name"].lower() in taken else None)
+                if reason:
+                    skipped.append({"rows": system["rows"], "name": system["name"] or "(no name)", "reason": reason})
+                    continue
+                taken.add(system["name"].lower())
+                ready.append(system)
+            label = f"Saving {len(ready)} systems"
+            job["steps"][len(READ_STEPS)]["label"] = label
+            _step(job, "save", "doing")
+            saved_programs = 0
+            for system in ready:
+                loss = system["loss"] or {}
+                asset = Asset(id=new_asset_id(), source="imported", org_id=job["org_id"], name=system["name"],
+                              asset_type=system["asset_type"][:MAX_TEXT], owner=system["owner"],
+                              criticality_tier=system["criticality"], internet_facing=system["internet_facing"],
+                              loss_low_inr=loss.get("loss_low_inr"), loss_likely_inr=loss.get("loss_likely_inr"),
+                              loss_high_inr=loss.get("loss_high_inr"))
+                links, seen = [], set()
+                for p in system["programs"]:
+                    software = get_or_create_software(db, p["vendor"], p["product"], p["version"])
+                    if id(software) not in seen:
+                        seen.add(id(software))
+                        links.append(software)
+                asset.software = links
+                db.add(asset)
+                db.flush()
+                tag_links(db, asset.id, "imported")
+                saved_programs += len(links)
+                _touch(job)
+            db.commit()
+            _step(job, "save", "done", f"{len(ready)} systems, {saved_programs} programs")
+            job["result"] = {"saved_systems": len(ready), "saved_programs": saved_programs, "skipped": skipped,
+                             "version_for": choice}
+            audit.record(scope, "inventory.import", job["filename"], {"assets": len(ready), "software_rows": saved_programs,
+                                                                      "skipped": len(skipped), "version_for": choice})
+            job["saved"], job["cancel"] = True, False   # saved: from here on it finishes
+            _step(job, "problems", "doing")
+            queued = lookup.prepare(db) if ready else []   # saved copies now; NVD itself later, in the background
+            db.commit()
+            _step(job, "problems", "done", f"{len(queued)} programs will be checked online in the background" if queued else "")
+            _step(job, "risk", "doing")
+            if ready:
+                recalculate_risk(db)   # once, at the end
+            _step(job, "risk", "done")
+        _step(job, "done", "done", f"{len(ready)} systems saved" + (f", {len(skipped)} skipped" if skipped else ""))
+        job["state"] = "done"
+
+    _run(job, work)
+    return True

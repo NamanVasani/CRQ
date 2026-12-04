@@ -1,0 +1,51 @@
+asset_name,asset_type,criticality,internet_facing,product,Type,Website / web app,Server,version
+WordPress - Web Asset 01,Web Application,Critical,Yes,WordPress,CMS,WordPress,Apache HTTP Server,2.4.63
+Drupal - Web Asset 02,Web Application,High,Yes,Drupal,CMS,Drupal,Nginx,1.28.0
+Joomla - Web Asset 03,Web Application,Medium,No,Joomla,CMS,Joomla,Apache HTTP Server,2.4.62
+Magento Open Source - Web Asset 04,Web Application,Low,Yes,Magento Open Source,E-commerce,Magento Open Source,Nginx,1.26.3
+PrestaShop - Web Asset 05,Web Application,Critical,Yes,PrestaShop,E-commerce,PrestaShop,Apache HTTP Server,2.4.63
+Shopware - Web Asset 06,Web Application,High,No,Shopware,E-commerce,Shopware,Nginx,1.28.0
+Matomo - Web Asset 07,Web Application,Medium,Yes,Matomo,Analytics,Matomo,Nginx,1.26.3
+Plausible - Web Asset 08,Web Application,Low,Yes,Plausible,Analytics,Plausible,Caddy,2.9.1
+Redmine - Web Asset 09,Web Application,Critical,No,Redmine,Project management,Redmine,Puma,6.5.0
+OpenProject - Web Asset 10,Web Application,High,Yes,OpenProject,Project management,OpenProject,Puma,6.4.3
+Nextcloud - Web Asset 11,Web Application,Medium,Yes,Nextcloud,File sharing,Nextcloud,Apache HTTP Server,2.4.63
+ownCloud - Web Asset 12,Web Application,Low,No,ownCloud,File sharing,ownCloud,Apache HTTP Server,2.4.62
+Discourse - Web Asset 13,Web Application,Critical,Yes,Discourse,Forum,Discourse,Nginx,1.28.0
+phpBB - Web Asset 14,Web Application,High,Yes,phpBB,Forum,phpBB,Apache HTTP Server,2.4.63
+MediaWiki - Web Asset 15,Web Application,Medium,No,MediaWiki,Wiki,MediaWiki,Apache HTTP Server,2.4.62
+DokuWiki - Web Asset 16,Web Application,Low,Yes,DokuWiki,Wiki,DokuWiki,Nginx,1.26.3
+Moodle - Web Asset 17,Web Application,Critical,Yes,Moodle,LMS,Moodle,Apache HTTP Server,2.4.63
+Canvas LMS - Web Asset 18,Web Application,High,No,Canvas LMS,LMS,Canvas LMS,Puma,6.5.0
+SuiteCRM - Web Asset 19,Web Application,Medium,Yes,SuiteCRM,CRM,SuiteCRM,Apache HTTP Server,2.4.62
+Odoo - Web Asset 20,Web Application,Low,Yes,Odoo,ERP,Odoo,Nginx,1.28.0
+Roundcube - Web Asset 21,Web Application,Critical,No,Roundcube,Webmail,Roundcube,Nginx,1.26.3
+RainLoop - Web Asset 22,Web Application,High,Yes,RainLoop,Webmail,RainLoop,Apache HTTP Server,2.4.63
+GitLab - Web Asset 23,Web Application,Medium,Yes,GitLab,DevOps,GitLab,Puma,6.4.3
+Gitea - Web Asset 24,Web Application,Low,No,Gitea,DevOps,Gitea,Caddy,2.9.1
+Jenkins - Web Asset 25,Web Application,Critical,Yes,Jenkins,CI/CD,Jenkins,Jetty,12.0.16
+TeamCity - Web Asset 26,Web Application,High,Yes,TeamCity,CI/CD,TeamCity,Tomcat,10.1.34
+Grafana - Web Asset 27,Web Application,Medium,No,Grafana,Monitoring,Grafana,Nginx,1.28.0
+Zabbix - Web Asset 28,Web Application,Low,Yes,Zabbix,Monitoring,Zabbix,Apache HTTP Server,2.4.62
+Kibana - Web Asset 29,Web Application,Critical,Yes,Kibana,Monitoring,Kibana,Nginx,1.26.3
+phpMyAdmin - Web Asset 30,Web Application,High,No,phpMyAdmin,Database admin,phpMyAdmin,Apache HTTP Server,2.4.63
+Adminer - Web Asset 31,Web Application,Medium,Yes,Adminer,Database admin,Adminer,Nginx,1.28.0
+Kong Manager - Web Asset 32,Web Application,Low,Yes,Kong Manager,API gateway,Kong Manager,Nginx,1.26.3
+Swagger UI - Web Asset 33,Web Application,Critical,No,Swagger UI,API docs,Swagger UI,Nginx,1.28.0
+Ghost - Web Asset 34,Web Application,High,Yes,Ghost,CMS,Ghost,Nginx,1.26.3
+Hugo site - Web Asset 35,Web Application,Medium,Yes,Hugo site,Static site,Hugo site,Caddy,2.9.1
+Django application - Web Asset 36,Web Application,Low,No,Django application,Custom app,Django application,Gunicorn,23.0.0
+Ruby on Rails application - Web Asset 37,Web Application,Critical,Yes,Ruby on Rails application,Custom app,Ruby on Rails application,Puma,6.5.0
+Laravel application - Web Asset 38,Web Application,High,Yes,Laravel application,Custom app,Laravel application,Nginx,1.28.0
+ASP.NET Core application - Web Asset 39,Web Application,Medium,No,ASP.NET Core application,Custom app,ASP.NET Core application,Microsoft IIS,10.0
+Spring Boot application - Web Asset 40,Web Application,Low,Yes,Spring Boot application,Custom app,Spring Boot application,Embedded Tomcat,10.1.34
+Seafile - Web Asset 41,Web Application,Critical,Yes,Seafile,File sharing,Seafile,Nginx,1.26.3
+Vaultwarden - Web Asset 42,Web Application,High,No,Vaultwarden,Password manager,Vaultwarden,Caddy,2.9.1
+Cachet - Web Asset 43,Web Application,Medium,Yes,Cachet,Status page,Cachet,Nginx,1.28.0
+osTicket - Web Asset 44,Web Application,Low,Yes,osTicket,Helpdesk,osTicket,Apache HTTP Server,2.4.63
+OpenSearch Dashboards - Web Asset 45,Web Application,Critical,No,OpenSearch Dashboards,Monitoring,OpenSearch Dashboards,Nginx,1.26.3
+Meilisearch UI - Web Asset 46,Web Application,High,Yes,Meilisearch UI,Search,Meilisearch UI,Caddy,2.9.1
+Jitsi Meet - Web Asset 47,Web Application,Medium,Yes,Jitsi Meet,Video meetings,Jitsi Meet,Nginx,1.28.0
+n8n - Web Asset 48,Web Application,Low,No,n8n,Automation,n8n,Nginx,1.26.3
+Chamilo - Web Asset 49,Web Application,Critical,Yes,Chamilo,LMS,Chamilo,Apache HTTP Server,2.4.62
+ERPNext - Web Asset 50,Web Application,High,Yes,ERPNext,ERP,ERPNext,Nginx,1.28.0

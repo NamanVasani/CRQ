@@ -29,7 +29,7 @@ REQUIRED_COLUMNS = ("asset_name", "asset_type", "criticality", "internet_facing"
 
 # R1-C: the template uses plain column names an owner understands; the old technical names (and CRQ's own
 # export) are still accepted. FRIENDLY[i] is the plain name of COLUMNS[i].
-FRIENDLY = ("System name", "Type", "How important (medium/high/critical)", "Reachable from internet (yes/no)",
+FRIENDLY = ("System name", "Type", "How important (low/medium/high/critical)", "Reachable from internet (yes/no)",
             "Person in charge", "Loss if hit – low ₹", "Loss if hit – likely ₹", "Loss if hit – high ₹",
             "Software maker", "Software name", "Version")
 LABEL = {column: friendly.split(" (")[0] for column, friendly in zip(COLUMNS, FRIENDLY)}
@@ -40,6 +40,11 @@ ALIASES = {
     "importance": "criticality", "reachable from internet": "internet_facing", "online": "internet_facing",
     "internet facing": "internet_facing", "loss if hit low": "loss_low_inr", "loss if hit likely": "loss_likely_inr",
     "loss if hit high": "loss_high_inr", "software": "product", "maker": "vendor",
+    # CSV-1: more plain headers owners type
+    "internet": "internet_facing", "public": "internet_facing", "exposed to internet": "internet_facing",
+    "asset": "asset_name", "asset name": "asset_name", "system name": "asset_name",
+    "criticality": "criticality", "priority": "criticality", "software name": "product", "program": "product",
+    "software version": "version", "vendor": "vendor",
 }
 
 

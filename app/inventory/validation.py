@@ -7,7 +7,7 @@ A WARNING means it is incomplete but usable (missing version, no loss estimate y
 import math
 import re
 
-TIERS = ("critical", "high", "medium")
+TIERS = ("critical", "high", "medium", "low")   # CSV-1: "low" added (smaller default loss and attack rate)
 MAX_TEXT = 200
 MAX_AMOUNT = 1e13          # ₹10 lakh crore: anything above is a typing mistake
 TRUE_WORDS = {"yes", "y", "true", "1"}
