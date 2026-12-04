@@ -160,9 +160,9 @@
       </div>
       <div class="help-box" role="note">
         <h3>What is this?</h3>
-        <p>The things in your business that attackers could hit: your website, accounts computer, email, payments and so on. CRQ works out your risk from this list, so the more complete it is, the better the answer.</p>
+        <p>A list of the systems and software your business uses. CRQ works out your risk from it.</p>
         <h3>What should I do here?</h3>
-        <p>Pick the way that suits you: "Answer simple questions", "Add manually" or "Upload a list". For each thing, choose how much it would cost you if it stopped or leaked. Already have a list in Excel? Use "Upload a list" instead.</p>
+        <p>Add each system once: answer the simple questions or add it by hand.</p>
       </div>
     <div class="tabs" role="tablist" aria-label="How to add">
       <button type="button" role="tab" id="biz-tab-quick" aria-controls="biz-wizard-card" aria-selected="true">Answer simple questions</button>
@@ -190,25 +190,49 @@
       <form id="biz-manual" class="card-body manual-form" novalidate>
         <div class="form-grid">
           <label>System name <input name="name" required maxlength="200" placeholder="e.g. Office website" autocomplete="off"></label>
-          <label>Type
+          <label>What kind of system?
             <select name="asset_type">
               <option value="Website / web app">Website / web app</option>
-              <option value="Server">Server</option>
               <option value="Office PC / laptops">Office PC / laptops</option>
-              <option value="Cloud service">Cloud service</option>
+              <option value="Server">Server</option>
+              <option value="Accounting / billing">Accounting / billing</option>
               <option value="Email">Email</option>
+              <option value="Cloud service">Cloud service</option>
+              <option value="Payments">Payments</option>
+              <option value="Remote access">Remote access</option>
+              <option value="Network (router / firewall / Wi-Fi)">Network (router / firewall / Wi-Fi)</option>
+              <option value="Storage / backup (NAS)">Storage / backup (NAS)</option>
+              <option value="Phone / tablet">Phone / tablet</option>
+              <option value="Database">Database</option>
               <option value="Other">Other</option>
             </select>
           </label>
-          <label>Software <input name="product" maxlength="200" placeholder="e.g. WordPress" autocomplete="off"></label>
-          <label>Version (optional) <input name="version" maxlength="100" placeholder="e.g. 6.4.2 (leave blank if unsure)" autocomplete="off"></label>
+          <label>How important is it?
+            <select name="importance">
+              <option value="low">Low – we can manage without it for a few days</option>
+              <option value="medium">Medium – it slows the business down</option>
+              <option value="high" selected>High – the business suffers badly</option>
+              <option value="critical">Critical – the business stops without it</option>
+            </select>
+          </label>
         </div>
+        <fieldset class="software-pick">
+          <legend>Main software on it <span class="hint">(type to search)</span></legend>
+          <div class="form-grid">
+            <label>Company <input name="vendor" list="biz-vendor-list" maxlength="200" placeholder="e.g. WordPress, Microsoft" autocomplete="off"></label>
+            <label>Software <input name="product" list="biz-product-list" maxlength="200" placeholder="e.g. WordPress" autocomplete="off"></label>
+            <label>Version <input name="version" list="biz-version-list" maxlength="100" placeholder="Pick, type, or “I don't know”" autocomplete="off"></label>
+          </div>
+          <datalist id="biz-vendor-list"></datalist>
+          <datalist id="biz-product-list"></datalist>
+          <datalist id="biz-version-list"></datalist>
+          <p id="biz-pick-note" class="hint" aria-live="polite">Not in the list? Pick “Other / not in list” or just type the name.</p>
+        </fieldset>
         <fieldset class="loss-choice">
           <legend>If this stopped or leaked, what would it cost you?</legend>
           <div id="biz-manual-sizes" class="choice-row"></div>
           <label class="choice"><input type="radio" name="loss" value="custom"> <span>I know: ₹</span>
             <input name="amount" inputmode="numeric" placeholder="e.g. 3,00,000" aria-label="Your own amount in ₹"></label>
-          <p id="biz-manual-sizes-rule" class="hint">Sizes are based on your turnover band. You can change it any time in Settings.</p>
         </fieldset>
         <label class="check"><input type="checkbox" name="internet_facing"> Reachable from the internet</label>
         <p id="biz-manual-more" class="hint" hidden></p>
@@ -243,7 +267,8 @@
       </div>
     </section>
     <section class="card" id="biz-list-card" aria-labelledby="biz-list-title">
-      <div class="card-head"><h2 id="biz-list-title">Everything you added <span id="biz-count"></span></h2><a href="/api/export/inventory.csv" download class="small-link">Download as CSV</a></div>
+      <div class="card-head"><h2 id="biz-list-title">Your systems <span id="biz-count"></span></h2>
+        <details class="biz-more"><summary aria-label="More options">⋯</summary><a href="/api/export/inventory.csv" download>Download list</a></details></div>
       <div class="table-wrap">
         <table class="biz-table">
           <thead><tr><th>System</th><th>Software</th><th>Version</th><th>Loss if hit</th><th>Status</th><th><span class="visually-hidden">Actions</span></th></tr></thead>

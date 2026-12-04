@@ -123,12 +123,41 @@
     return [check.kind, check.label, check.advice || ''];
   }
 
+  // FIX-M1: show the company with the product ("Google Workspace", "Razorpay Payment Gateway"), never "Workspace".
+  function softwareName(software) {
+    const vendor = (software.vendor || '').trim();
+    const product = software.product || '';
+    return vendor && !product.toLowerCase().startsWith(vendor.toLowerCase()) ? `${vendor} ${product}` : product;
+  }
+
   function rowButton(label, name, onClick, extra = '') {
     const button = make('button', `button button-small ${extra}`.trim(), label);
     button.type = 'button';
     button.setAttribute('aria-label', `${label} ${name}`);
     button.addEventListener('click', onClick);
     return button;
+  }
+
+  // FIX-M1: nothing may hang: every call gives up after 20 seconds with a clear message.
+  async function call(url, options = {}) {
+    const stop = new AbortController();
+    const timer = setTimeout(() => stop.abort(), 20000);
+    try {
+      const response = await fetch(url, { ...options, signal: stop.signal });
+      let data = {};
+      try { data = await response.json(); } catch { data = {}; }
+      if (response.status === 403) return { ok: false, errors: ['Your role can only look, not change things. Ask an owner.'] };
+      if (!response.ok && data.ok === undefined) data = { ok: false, errors: ['CRQ could not do that. Please try again.'] };
+      if (response.ok && data.ok === undefined) data.ok = true;
+      return data;
+    } catch {
+      return { ok: false, errors: ['Could not reach CRQ. Check your internet connection and try again.'] };
+    } finally { clearTimeout(timer); }
+  }
+
+  function setMessage(box, kind, text) {
+    box.className = `import-result ${kind}`;
+    box.replaceChildren(make('p', '', text));
   }
 
   let businessRun = 0;
@@ -140,32 +169,47 @@
     try {
       // RISK-T2: the sizes follow the turnover band, which may have just changed, so read them again.
       [data, sizes] = await Promise.all([getJson('/api/inventory'), getJson('/api/v2/business/questions').then(r => r.sizes).catch(() => sizes)]);
-    } catch { return; }
+    } catch {
+      if (run === businessRun) {
+        const cell = make('td', 'empty', 'Could not load your list. Check your internet connection and reload the page.');
+        cell.colSpan = 6;
+        rows.replaceChildren(Object.assign(make('tr'), {}));
+        rows.firstChild.append(cell);
+      }
+      return;
+    }
     if (run !== businessRun) return;
     inventory = data.assets;
     drawSizes();
     rows.replaceChildren();
     q('#biz-count').textContent = `(${data.assets.length})`;
+    q('#biz-list-card').classList.toggle('is-empty', !data.assets.length);
     if (!data.assets.length) {
       const row = make('tr');
-      const cell = make('td', 'empty', 'Nothing here yet → answer the simple questions, add a system by hand, or upload a list.');
+      const cell = make('td', 'empty');
       cell.colSpan = 6;
+      const first = make('button', 'button button-primary', 'Add your first system');
+      first.type = 'button';
+      first.id = 'biz-add-first';
+      first.addEventListener('click', () => { pickTab('manual'); q('#biz-manual').elements.name.focus(); });
+      cell.append(make('p', '', 'Nothing here yet.'), first);
       row.append(cell);
       rows.append(row);
       return;
     }
     for (const asset of data.assets) {
       const row = make('tr');
-      const software = asset.software.map(s => s.product).join(', ') || '–';
+      row.dataset.assetId = asset.id;
+      const software = asset.software.map(softwareName).join(', ') || '–';
       const versions = asset.software.map(s => s.version || 'not given').join(', ') || '–';
       const size = sizeOf(asset);
       const sizeCell = make('td');
       if (size === null) sizeCell.append(make('span', 'hint', 'Not sure yet'));
-      else if (size === 'custom') sizeCell.append(make('span', 'biz-size', `about ${rupees(asset.loss_likely_inr)}`));
+      else if (size === 'custom') sizeCell.append(make('span', 'biz-size', 'Your amount'), make('span', 'hint', ` · about ${rupees(asset.loss_likely_inr)}`));
       else sizeCell.append(make('span', 'biz-size', SIZE_WORDS[size]), make('span', 'hint', ` · about ${rupees(asset.loss_likely_inr)}`));
       if (asset.loss_note) sizeCell.append(make('div', 'hint loss-note', asset.loss_note));   // RISK-T2: capped / please check
       const [kind, words, advice] = statusOf(asset);
-      const statusCell = make('td');
+      const statusCell = make('td', 'status-cell');
       const badge = make('span', `status ${kind}`, words);
       if (advice) badge.title = advice;
       statusCell.append(badge);
@@ -173,17 +217,27 @@
       const actions = make('td');
       const box = make('div', 'row-actions');
       box.append(rowButton('Edit', asset.name, () => startEdit(asset)),
-                 rowButton('Delete', asset.name, () => removeAsset(asset), 'button-danger'));
+                 rowButton('Delete', asset.name, event => removeAsset(asset, event.currentTarget), 'button-danger'));
       actions.append(box);
       row.append(make('td', 'asset-name', asset.name), make('td', '', software), make('td', '', versions), sizeCell, statusCell, actions);
       rows.append(row);
     }
   }
 
-  async function removeAsset(asset) {
-    if (!window.confirm(`Delete ${asset.name} from your business list? Its software and risk numbers go too.`)) return;
-    const response = await fetch(`/api/inventory/assets/${encodeURIComponent(asset.id)}`, { method: 'DELETE' });
-    q('#biz-list-message').textContent = response.ok ? `${asset.name} deleted.` : 'Could not delete it (your role may only look).';
+  async function removeAsset(asset, button) {
+    if (!window.confirm(`Delete "${asset.name}"? It is removed from your list and your risk.`)) return;
+    const out = q('#biz-list-message');
+    button.disabled = true;
+    button.textContent = 'Deleting…';
+    setMessage(out, 'is-busy', `Deleting ${asset.name}…`);
+    const result = await call(`/api/inventory/assets/${encodeURIComponent(asset.id)}`, { method: 'DELETE' });
+    if (!result.ok) {
+      button.disabled = false;
+      button.textContent = 'Delete';
+      setMessage(out, 'is-error', errorsOf(result)[0] || 'Could not delete it. Please try again.');
+      return;
+    }
+    setMessage(out, 'is-ok', `${asset.name} deleted ✓`);
     if (editing && editing.id === asset.id) resetManual();
     changed();
   }
@@ -201,7 +255,78 @@
     }
   }
 
-  // ---------- My Business: add manually / edit (UI-W1) ----------
+  // ---------- My Business: Company -> Software -> Version picker (FIX-M1) ----------
+  // The list is app/web/static/catalog/software-catalog.json (offline). Anything not in it can be typed.
+  const OTHER = 'Other / not in list';
+  const UNKNOWN_VERSION = "I don't know";
+  const TYPE_BY_CATEGORY = {
+    os: 'Office PC / laptops', 'server-os': 'Server', office: 'Office PC / laptops', email: 'Email', accounting: 'Accounting / billing',
+    web: 'Website / web app', server: 'Server', database: 'Database', remote: 'Remote access', network: 'Network (router / firewall / Wi-Fi)',
+    storage: 'Storage / backup (NAS)', security: 'Office PC / laptops', payments: 'Payments', browser: 'Office PC / laptops',
+    mobile: 'Phone / tablet', cloud: 'Cloud service', clinic: 'Other', tools: 'Other',
+  };
+  // the simple questions and old lists use short words; Edit shows them as the matching dropdown choice
+  const OLD_TYPES = {
+    website: 'Website / web app', 'web app': 'Website / web app', desktop: 'Office PC / laptops', 'desktops and laptops': 'Office PC / laptops',
+    laptop: 'Office PC / laptops', server: 'Server', email: 'Email', 'remote access': 'Remote access', 'payment gateway': 'Payments',
+    database: 'Database', nas: 'Storage / backup (NAS)', 'cloud service': 'Cloud service', router: 'Network (router / firewall / Wi-Fi)',
+    firewall: 'Network (router / firewall / Wi-Fi)', 'file storage': 'Storage / backup (NAS)', accounting: 'Accounting / billing', phone: 'Phone / tablet',
+  };
+  let catalog = [];
+  let typeTouched = false;
+  let importanceTouched = false;
+  const same = (a, b) => (a || '').trim().toLowerCase() === (b || '').trim().toLowerCase();
+
+  function fillList(id, values) {
+    q(id).replaceChildren(...values.map(([value, label]) => {
+      const option = make('option');
+      option.value = value;
+      if (label) option.label = label;
+      return option;
+    }));
+  }
+
+  function entryFor(vendor, product) {
+    const fits = catalog.filter(item => same(item.product, product) && (!vendor || same(item.vendor, vendor)));
+    return fits.length === 1 ? fits[0] : null;
+  }
+
+  function refreshPicker(changedField) {
+    const form = q('#biz-manual');
+    const vendorBox = form.elements.vendor;
+    const productBox = form.elements.product;
+    const versionBox = form.elements.version;
+    for (const box of [vendorBox, productBox]) {
+      if (box.value === OTHER) {
+        box.value = '';
+        box.placeholder = box === vendorBox ? 'Type the company name' : 'Type the software name';
+      }
+    }
+    const knownVendor = catalog.some(item => same(item.vendor, vendorBox.value));
+    const products = catalog.filter(item => !knownVendor || same(item.vendor, vendorBox.value));
+    fillList('#biz-product-list', [...products.map(item => [item.product, knownVendor ? '' : item.vendor]), [OTHER, '']]);
+    const vendorList = [...new Set(catalog.filter(item => !productBox.value || changedField === 'vendor' || same(item.product, productBox.value)).map(item => item.vendor))];
+    fillList('#biz-vendor-list', [...(vendorList.length ? vendorList : [...new Set(catalog.map(item => item.vendor))]).map(v => [v, '']), [OTHER, '']]);
+    if (changedField === 'vendor' && knownVendor && productBox.value && !entryFor(vendorBox.value, productBox.value)) productBox.value = '';
+    const entry = entryFor(vendorBox.value, productBox.value);
+    if (entry && !vendorBox.value) vendorBox.value = entry.vendor;
+    fillList('#biz-version-list', [...(entry ? entry.versions : []).map(v => [v, '']), [UNKNOWN_VERSION, '']]);
+    if (entry && !typeTouched && !editing) form.elements.asset_type.value = TYPE_BY_CATEGORY[entry.category] || 'Other';
+    const note = q('#biz-pick-note');
+    if (!productBox.value.trim()) note.textContent = 'Not in the list? Pick “Other / not in list” or just type the name.';
+    else if (!entry) note.textContent = catalog.some(item => same(item.product, productBox.value)) ? 'Pick the company too.' : 'Not in our list: saved as you typed it. CRQ can\'t check it automatically.';
+    else if (entry.managed) note.textContent = 'Managed by provider: they install the security fixes. No version needed.';
+    else if (entry.cpe) note.textContent = 'CRQ checks this for known problems. The version makes the check exact.';
+    else note.textContent = 'CRQ can\'t check this one automatically, but it still counts in your risk.';
+    versionBox.placeholder = entry && entry.managed ? 'Not needed' : 'Pick, type, or “I don\'t know”';
+  }
+
+  async function loadCatalog() {
+    try { catalog = (await getJson('/static/catalog/software-catalog.json')).products || []; } catch { catalog = []; }
+    refreshPicker();
+  }
+
+  // ---------- My Business: add manually / edit (UI-W1, FIX-M1) ----------
   const TIER_BY_SIZE = { large: 'critical', medium: 'high', small: 'medium' };
   let editing = null;
   let lossTouched = false;
@@ -229,28 +354,26 @@
   function manualData(form) {
     const choice = form.querySelector('input[name="loss"]:checked')?.value;
     let likely = null;
-    let tier = editing ? editing.criticality_tier : 'high';
     if (choice === 'custom') {
       likely = parseAmount(form.elements.amount.value);
       if (likely === null) return { error: 'Type your own amount in ₹ (for example 3,00,000), or pick Small, Medium or Large.' };
-      const large = sizes.find(s => s.key === 'large');
-      const medium = sizes.find(s => s.key === 'medium');
-      if (!editing || lossTouched) tier = large && likely >= large.likely_inr ? 'critical' : medium && likely >= medium.likely_inr ? 'high' : 'medium';
     } else {
       const size = sizes.find(s => s.key === choice);
       if (!size) return { error: 'Choose how much it would cost you.' };
       likely = size.likely_inr;
-      if (!editing || lossTouched) tier = TIER_BY_SIZE[choice];
     }
+    const vendor = form.elements.vendor.value.trim();
     const product = form.elements.product.value.trim();
-    const version = form.elements.version.value.trim();
+    let version = form.elements.version.value.trim();
+    if (same(version, UNKNOWN_VERSION)) version = '';
+    if (vendor && !product) return { error: 'Pick or type the software name too (or clear the company).' };
     const software = editing ? editing.software.map(s => ({ vendor: s.vendor, product: s.product, version: s.version })) : [];
     if (product) {
-      const first = { vendor: software[0] && software[0].product === product ? software[0].vendor : '', product, version };
+      const first = { vendor, product, version };
       if (software.length) software[0] = first; else software.push(first);
     } else if (software.length) software.shift();
     return {
-      name: form.elements.name.value.trim(), asset_type: form.elements.asset_type.value, criticality_tier: tier,
+      name: form.elements.name.value.trim(), asset_type: form.elements.asset_type.value, criticality_tier: form.elements.importance.value,
       internet_facing: form.elements.internet_facing.checked, owner: editing ? editing.owner : null,
       loss_low_inr: Math.round(likely * 0.25 * 100) / 100, loss_likely_inr: likely, loss_high_inr: likely * 3, software,
     };
@@ -260,13 +383,19 @@
     const form = q('#biz-manual');
     editing = null;
     lossTouched = false;
+    typeTouched = false;
+    importanceTouched = false;
     form.reset();
+    for (const option of [...form.elements.asset_type.options]) if (option.dataset.extra) option.remove();
     drawSizes();
     q('#biz-manual-title').textContent = 'Add manually';
     q('#biz-manual-save').textContent = 'Save';
     q('#biz-manual-again').hidden = false;
     q('#biz-manual-cancel').hidden = true;
     q('#biz-manual-more').hidden = true;
+    form.elements.vendor.placeholder = 'e.g. WordPress, Microsoft';
+    form.elements.product.placeholder = 'e.g. WordPress';
+    refreshPicker();
   }
 
   function startEdit(asset) {
@@ -274,9 +403,15 @@
     editing = asset;
     const form = q('#biz-manual');
     form.elements.name.value = asset.name;
-    const type = [...form.elements.asset_type.options].find(o => o.value === asset.asset_type);
-    if (!type) form.elements.asset_type.append(new Option(asset.asset_type, asset.asset_type));
-    form.elements.asset_type.value = asset.asset_type;
+    const type = OLD_TYPES[(asset.asset_type || '').toLowerCase()] || asset.asset_type;
+    if (![...form.elements.asset_type.options].some(o => o.value === type)) {
+      const extra = new Option(type, type);
+      extra.dataset.extra = '1';
+      form.elements.asset_type.append(extra);
+    }
+    form.elements.asset_type.value = type;
+    form.elements.importance.value = asset.criticality_tier;
+    form.elements.vendor.value = asset.software[0]?.vendor || '';
     form.elements.product.value = asset.software[0]?.product || '';
     form.elements.version.value = asset.software[0]?.version || '';
     form.elements.internet_facing.checked = Boolean(asset.internet_facing);
@@ -292,39 +427,51 @@
     q('#biz-manual-cancel').hidden = false;
     const more = q('#biz-manual-more');
     more.hidden = asset.software.length < 2;
-    more.textContent = `${asset.name} has ${asset.software.length} programs. This form changes the first one (${asset.software[0]?.product || ''}); the others are kept.`;
+    more.textContent = `${asset.name} has ${asset.software.length} programs. This form changes the first one (${asset.software[0] ? softwareName(asset.software[0]) : ''}); the others are kept.`;
     q('#biz-manual-result').replaceChildren();
+    refreshPicker();
     pickTab('manual');
-    form.elements.name.focus();
+    q('#biz-manual-card').scrollIntoView({ block: 'start' });
+    form.elements.name.focus({ preventScroll: true });
   }
 
+  let saving = false;
   async function saveManual(event) {
     event.preventDefault();
+    if (saving) return;
     const form = event.target;
     const out = q('#biz-manual-result');
     out.replaceChildren();
     const again = event.submitter && event.submitter.value === 'again';
     if (!form.elements.name.value.trim()) {
-      out.className = 'import-result is-error';
-      out.append(make('p', '', 'Give the system a name (for example "Office website").'));
+      setMessage(out, 'is-error', 'Give the system a name (for example "Office website").');
       form.elements.name.focus();
       return;
     }
     const body = manualData(form);
-    if (body.error) { out.className = 'import-result is-error'; out.append(make('p', '', body.error)); return; }
+    if (body.error) { setMessage(out, 'is-error', body.error); return; }
     const url = editing ? `/api/inventory/assets/${encodeURIComponent(editing.id)}` : '/api/inventory/assets';
-    const result = await sendJson(url, editing ? 'PUT' : 'POST', body);
+    const buttons = [...form.querySelectorAll('.form-actions button')];
+    const pressed = event.submitter || q('#biz-manual-save');
+    const label = pressed.textContent;
+    saving = true;
+    buttons.forEach(button => { button.disabled = true; });
+    pressed.textContent = 'Saving…';
+    setMessage(out, 'is-busy', 'Saving…');
+    const result = await call(url, { method: editing ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    saving = false;
+    buttons.forEach(button => { button.disabled = false; });
+    pressed.textContent = label;
     if (!result.ok) {
       out.className = 'import-result is-error';
-      for (const text of errorsOf(result)) out.append(make('p', '', text));
+      out.replaceChildren(...errorsOf(result).map(text => make('p', '', text.replace(/^an asset named (.*) already exists$/, 'You already have a system called $1. Pick another name, or Edit that one.'))));
+      if (!out.childNodes.length) out.append(make('p', '', 'Could not save. Please try again.'));
       return;
     }
     const name = body.name;
     const wasEditing = Boolean(editing);
     resetManual();
-    out.className = 'import-result is-ok';
-    out.append(make('p', '', wasEditing ? `Saved changes to ${name}.` : `Added ${name}.`));
-    if (!wasEditing && !again) pickTab('quick');
+    setMessage(out, 'is-ok', wasEditing ? `Saved changes to ${name} ✓` : `Added ${name} ✓ It is in your list below.`);
     if (again) form.elements.name.focus();
     changed();
   }
@@ -378,9 +525,9 @@
     const turnoverLabel = make('label', 'stack', 'Yearly turnover in ₹ (optional)');
     const turnoverInput = make('input');
     Object.assign(turnoverInput, { name: 'turnover_inr', inputMode: 'numeric', placeholder: 'e.g. 2,00,00,000 for ₹2 crore',
-      value: prof.turnover_inr ? String(prof.turnover_inr) : '' });
+      value: prof.turnover_inr ? plain.format(prof.turnover_inr) : '' });   // FIX-M1: 2,00,00,000 not 20000000
     turnoverLabel.append(turnoverInput);
-    about.append(turnoverLabel, make('p', 'hint', 'Leave it empty if you prefer not to say. Used to judge whether your risk is Low, Medium or High for a business of your size, and to keep loss sizes realistic.'));
+    about.append(turnoverLabel, make('p', 'hint', 'Leave it empty if you prefer not to say.'));
     about.append(make('p', '', questions.records_question.question));
     const recordList = make('div', 'biz-choices');
     for (const choice of questions.records_question.choices) recordList.append(radio('records', choice.value, choice.label, prof.records_band === choice.value));
@@ -447,8 +594,14 @@
     event.preventDefault();
     const out = q('#biz-result');
     const { answers, losses, about } = collect();
+    const button = q('#biz-finish');
+    button.disabled = true;
+    button.textContent = 'Saving…';   // FIX-M1: visible feedback while it saves
+    setMessage(out, 'is-busy', 'Saving…');
     const profileResult = await sendJson('/api/v2/profile', 'PUT', about);
-    const result = await sendJson('/api/v2/business/wizard', 'POST', { answers, losses });
+    const result = await call('/api/v2/business/wizard', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ answers, losses }) });
+    button.disabled = false;
+    button.textContent = 'Add to my business';
     out.replaceChildren();
     if (!result.ok || profileResult.ok === false) {
       out.className = 'import-result is-error';
@@ -456,7 +609,7 @@
       return;
     }
     out.className = 'import-result is-ok';
-    out.append(make('p', '', result.created.length ? `Added: ${result.created.join(', ')}.` : 'Nothing new to add.'));
+    out.append(make('p', '', result.created.length ? `Added ✓ ${result.created.join(', ')}. They are in your list below.` : 'Nothing new to add.'));
     for (const text of result.warnings || []) out.append(make('p', 'hint', text));
     q('#biz-wizard').hidden = true;
     q('#biz-start').hidden = false;
@@ -483,10 +636,21 @@
       }
     });
     q('#biz-manual').addEventListener('submit', saveManual);
-    q('#biz-manual').addEventListener('change', event => { if (event.target.name === 'loss') lossTouched = true; });
+    q('#biz-manual').addEventListener('change', event => {
+      const name = event.target.name;
+      if (name === 'loss') {
+        lossTouched = true;
+        if (!importanceTouched && !editing && TIER_BY_SIZE[event.target.value]) q('#biz-manual').elements.importance.value = TIER_BY_SIZE[event.target.value];
+      }
+      if (name === 'asset_type') typeTouched = true;
+      if (name === 'importance') importanceTouched = true;
+      if (name === 'vendor' || name === 'product') refreshPicker(name);
+    });
+    for (const name of ['vendor', 'product']) q('#biz-manual').elements[name].addEventListener('input', () => refreshPicker(name));
     q('#biz-manual').elements.amount.addEventListener('focus', () => { q('#biz-manual').querySelector('input[name="loss"][value="custom"]').checked = true; lossTouched = true; });
     q('#biz-manual-cancel').addEventListener('click', () => { resetManual(); q('#biz-manual-result').replaceChildren(); });
     try { sizes = (await getJson('/api/v2/business/questions')).sizes; } catch { sizes = []; }
+    loadCatalog();
     loadSummary();
     loadBusiness();
   });

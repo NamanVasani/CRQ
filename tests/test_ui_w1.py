@@ -115,12 +115,12 @@ def test_ui_w1_my_business_tabs_add_edit_delete(server, page, csp_errors):
     form.get_by_role("button", name="Save", exact=True).click()   # no name: refused in plain words
     expect(page.locator("#biz-manual-result")).to_contain_text("Give the system a name")
     form.get_by_label("System name").fill("Office website")
-    form.get_by_label("Type").select_option("Website / web app")
-    form.get_by_label("Software").fill("WordPress")
+    form.get_by_label("What kind of system?").select_option("Website / web app")
+    form.get_by_label("Software", exact=True).fill("WordPress")
     form.get_by_label(re.compile("^Large")).check()
     form.get_by_label("Reachable from the internet").check()
     form.get_by_role("button", name="Save & add another").click()
-    expect(page.locator("#biz-manual-result")).to_contain_text("Added Office website")
+    expect(page.locator("#biz-manual-result")).to_contain_text("Added Office website ✓")
     expect(form.get_by_label("System name")).to_have_value("")   # ready for the next one
     expect(page.locator("#biz-manual-card")).to_be_visible()
     row = page.locator("#biz-rows tr", has_text="Office website")
@@ -132,9 +132,9 @@ def test_ui_w1_my_business_tabs_add_edit_delete(server, page, csp_errors):
     # Edit: the form fills in, the change is saved, the row shows it
     row.get_by_role("button", name="Edit Office website").click()
     expect(page.locator("#biz-manual-title")).to_have_text("Edit Office website")
-    expect(form.get_by_label("Software")).to_have_value("WordPress")
+    expect(form.get_by_label("Software", exact=True)).to_have_value("WordPress")
     expect(form.get_by_label(re.compile("^Large"))).to_be_checked()
-    form.get_by_label("Version (optional)").fill("6.4.2")
+    form.get_by_label("Version").fill("6.4.2")
     form.get_by_label(re.compile("^Small")).check()
     form.get_by_role("button", name="Save changes").click()
     expect(page.locator("#biz-manual-result")).to_contain_text("Saved changes to Office website")
@@ -150,7 +150,8 @@ def test_ui_w1_my_business_tabs_add_edit_delete(server, page, csp_errors):
     expect(page.locator("#biz-rows tr", has_text="Office website")).to_contain_text("about ₹3 lakh")
     # A system with weaknesses shows the count
     expect(page.locator("#biz-rows tr", has_text="Partner File Exchange").locator(".status")).to_have_text(re.compile(r"^\d+ problems? found"))
-    expect(page.locator("#biz-list-card a[href='/api/export/inventory.csv']")).to_have_text("Download as CSV")
+    page.locator("#biz-list-card .biz-more summary").click()   # FIX-M1: the download sits in a small menu
+    expect(page.locator("#biz-list-card a[href='/api/export/inventory.csv']")).to_have_text("Download list")
     shot(page, "business-list")
     page.locator("#biz-rows tr", has_text="Office website").get_by_role("button", name="Delete Office website").click()
     expect(page.locator("#biz-list-message")).to_contain_text("Office website deleted")

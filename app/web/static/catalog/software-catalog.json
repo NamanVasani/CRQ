@@ -1,0 +1,2415 @@
+{
+ "note": "FIX-M1: the Vendor -> Product -> Version picker on My Business > Add manually. Works offline. vendor/product are stored as typed here and resolve with app/intel/names.py; cpe: the NVD name CRQ uses (null = no public vulnerability list); managed: a service the provider patches. versions: main versions, newest first, suggestions only.",
+ "products": [
+  {
+   "vendor": "Microsoft",
+   "product": "Windows 11",
+   "category": "os",
+   "versions": [
+    "24H2",
+    "23H2",
+    "22H2",
+    "21H2"
+   ],
+   "cpe": null,
+   "managed": false
+  },
+  {
+   "vendor": "Microsoft",
+   "product": "Windows 10",
+   "category": "os",
+   "versions": [
+    "22H2",
+    "21H2",
+    "21H1",
+    "20H2",
+    "1909"
+   ],
+   "cpe": null,
+   "managed": false
+  },
+  {
+   "vendor": "Microsoft",
+   "product": "Windows 8.1",
+   "category": "os",
+   "versions": [
+    "8.1"
+   ],
+   "cpe": null,
+   "managed": false
+  },
+  {
+   "vendor": "Microsoft",
+   "product": "Windows 7",
+   "category": "os",
+   "versions": [
+    "SP1"
+   ],
+   "cpe": null,
+   "managed": false
+  },
+  {
+   "vendor": "Microsoft",
+   "product": "Windows Server 2025",
+   "category": "server-os",
+   "versions": [
+    "2025"
+   ],
+   "cpe": null,
+   "managed": false
+  },
+  {
+   "vendor": "Microsoft",
+   "product": "Windows Server 2022",
+   "category": "server-os",
+   "versions": [
+    "2022"
+   ],
+   "cpe": "cpe:2.3:o:microsoft:windows_server_2022",
+   "managed": false
+  },
+  {
+   "vendor": "Microsoft",
+   "product": "Windows Server 2019",
+   "category": "server-os",
+   "versions": [
+    "2019"
+   ],
+   "cpe": "cpe:2.3:o:microsoft:windows_server_2019",
+   "managed": false
+  },
+  {
+   "vendor": "Microsoft",
+   "product": "Windows Server 2016",
+   "category": "server-os",
+   "versions": [
+    "2016"
+   ],
+   "cpe": "cpe:2.3:o:microsoft:windows_server_2016",
+   "managed": false
+  },
+  {
+   "vendor": "Microsoft",
+   "product": "Windows Server 2012",
+   "category": "server-os",
+   "versions": [
+    "2012 R2",
+    "2012"
+   ],
+   "cpe": null,
+   "managed": false
+  },
+  {
+   "vendor": "Microsoft",
+   "product": "Windows Server 2008",
+   "category": "server-os",
+   "versions": [
+    "2008 R2",
+    "2008"
+   ],
+   "cpe": null,
+   "managed": false
+  },
+  {
+   "vendor": "Apple",
+   "product": "macOS",
+   "category": "os",
+   "versions": [
+    "15",
+    "14",
+    "13",
+    "12",
+    "11",
+    "10.15"
+   ],
+   "cpe": "cpe:2.3:o:apple:macos",
+   "managed": false
+  },
+  {
+   "vendor": "Apple",
+   "product": "iOS",
+   "category": "mobile",
+   "versions": [
+    "18",
+    "17",
+    "16",
+    "15"
+   ],
+   "cpe": "cpe:2.3:o:apple:iphone_os",
+   "managed": false
+  },
+  {
+   "vendor": "Apple",
+   "product": "iPadOS",
+   "category": "mobile",
+   "versions": [
+    "18",
+    "17",
+    "16"
+   ],
+   "cpe": "cpe:2.3:o:apple:ipados",
+   "managed": false
+  },
+  {
+   "vendor": "Google",
+   "product": "Android",
+   "category": "mobile",
+   "versions": [
+    "15",
+    "14",
+    "13",
+    "12",
+    "11",
+    "10"
+   ],
+   "cpe": "cpe:2.3:o:google:android",
+   "managed": false
+  },
+  {
+   "vendor": "Canonical",
+   "product": "Ubuntu",
+   "category": "server-os",
+   "versions": [
+    "24.04",
+    "22.04",
+    "20.04",
+    "18.04",
+    "16.04"
+   ],
+   "cpe": "cpe:2.3:o:canonical:ubuntu_linux",
+   "managed": false
+  },
+  {
+   "vendor": "CentOS",
+   "product": "CentOS",
+   "category": "server-os",
+   "versions": [
+    "8",
+    "7",
+    "6"
+   ],
+   "cpe": null,
+   "managed": false
+  },
+  {
+   "vendor": "Debian",
+   "product": "Debian",
+   "category": "server-os",
+   "versions": [
+    "12",
+    "11",
+    "10",
+    "9"
+   ],
+   "cpe": "cpe:2.3:o:debian:debian_linux",
+   "managed": false
+  },
+  {
+   "vendor": "Red Hat",
+   "product": "Red Hat Enterprise Linux",
+   "category": "server-os",
+   "versions": [
+    "9",
+    "8",
+    "7"
+   ],
+   "cpe": "cpe:2.3:o:redhat:enterprise_linux",
+   "managed": false
+  },
+  {
+   "vendor": "Rocky Enterprise Software Foundation",
+   "product": "Rocky Linux",
+   "category": "server-os",
+   "versions": [
+    "9",
+    "8"
+   ],
+   "cpe": "cpe:2.3:o:rockylinux:rocky_linux",
+   "managed": false
+  },
+  {
+   "vendor": "AlmaLinux",
+   "product": "AlmaLinux",
+   "category": "server-os",
+   "versions": [
+    "9",
+    "8"
+   ],
+   "cpe": "cpe:2.3:o:almalinux:almalinux",
+   "managed": false
+  },
+  {
+   "vendor": "Linux Mint",
+   "product": "Linux Mint",
+   "category": "os",
+   "versions": [
+    "22",
+    "21"
+   ],
+   "cpe": null,
+   "managed": false
+  },
+  {
+   "vendor": "VMware",
+   "product": "ESXi",
+   "category": "server-os",
+   "versions": [
+    "8.0",
+    "7.0",
+    "6.7",
+    "6.5"
+   ],
+   "cpe": "cpe:2.3:a:vmware:esxi",
+   "managed": false
+  },
+  {
+   "vendor": "Proxmox",
+   "product": "Proxmox Virtual Environment",
+   "category": "server-os",
+   "versions": [
+    "8",
+    "7"
+   ],
+   "cpe": null,
+   "managed": false
+  },
+  {
+   "vendor": "Microsoft",
+   "product": "365",
+   "category": "office",
+   "versions": [],
+   "cpe": null,
+   "managed": true
+  },
+  {
+   "vendor": "Microsoft",
+   "product": "365 Apps for enterprise",
+   "category": "office",
+   "versions": [],
+   "cpe": "cpe:2.3:a:microsoft:365_apps",
+   "managed": false
+  },
+  {
+   "vendor": "Microsoft",
+   "product": "Office",
+   "category": "office",
+   "versions": [
+    "2024",
+    "2021",
+    "2019",
+    "2016",
+    "2013",
+    "2010"
+   ],
+   "cpe": "cpe:2.3:a:microsoft:office",
+   "managed": false
+  },
+  {
+   "vendor": "Microsoft",
+   "product": "Outlook",
+   "category": "email",
+   "versions": [
+    "2021",
+    "2019",
+    "2016"
+   ],
+   "cpe": "cpe:2.3:a:microsoft:outlook",
+   "managed": false
+  },
+  {
+   "vendor": "Microsoft",
+   "product": "Exchange Server",
+   "category": "email",
+   "versions": [
+    "2019",
+    "2016",
+    "2013"
+   ],
+   "cpe": "cpe:2.3:a:microsoft:exchange_server",
+   "managed": false
+  },
+  {
+   "vendor": "Microsoft",
+   "product": "Excel",
+   "category": "office",
+   "versions": [
+    "2021",
+    "2019",
+    "2016"
+   ],
+   "cpe": "cpe:2.3:a:microsoft:excel",
+   "managed": false
+  },
+  {
+   "vendor": "Microsoft",
+   "product": "Teams",
+   "category": "office",
+   "versions": [],
+   "cpe": "cpe:2.3:a:microsoft:teams",
+   "managed": false
+  },
+  {
+   "vendor": "Microsoft",
+   "product": "SharePoint Server",
+   "category": "office",
+   "versions": [
+    "2019",
+    "2016"
+   ],
+   "cpe": "cpe:2.3:a:microsoft:sharepoint_server",
+   "managed": false
+  },
+  {
+   "vendor": "Microsoft",
+   "product": "OneDrive",
+   "category": "cloud",
+   "versions": [],
+   "cpe": null,
+   "managed": true
+  },
+  {
+   "vendor": "Microsoft",
+   "product": "Azure",
+   "category": "cloud",
+   "versions": [],
+   "cpe": null,
+   "managed": true
+  },
+  {
+   "vendor": "Google",
+   "product": "Workspace",
+   "category": "office",
+   "versions": [],
+   "cpe": null,
+   "managed": true
+  },
+  {
+   "vendor": "Google",
+   "product": "Gmail",
+   "category": "email",
+   "versions": [],
+   "cpe": null,
+   "managed": true
+  },
+  {
+   "vendor": "Google",
+   "product": "Google Drive",
+   "category": "cloud",
+   "versions": [],
+   "cpe": null,
+   "managed": true
+  },
+  {
+   "vendor": "Zoho",
+   "product": "Zoho Mail",
+   "category": "email",
+   "versions": [],
+   "cpe": null,
+   "managed": true
+  },
+  {
+   "vendor": "Zoho",
+   "product": "Zoho Workplace",
+   "category": "office",
+   "versions": [],
+   "cpe": null,
+   "managed": true
+  },
+  {
+   "vendor": "Zoho",
+   "product": "Zoho Books",
+   "category": "accounting",
+   "versions": [],
+   "cpe": null,
+   "managed": true
+  },
+  {
+   "vendor": "Zoho",
+   "product": "Zoho CRM",
+   "category": "cloud",
+   "versions": [],
+   "cpe": null,
+   "managed": true
+  },
+  {
+   "vendor": "Zoho",
+   "product": "Zoho Invoice",
+   "category": "accounting",
+   "versions": [],
+   "cpe": null,
+   "managed": true
+  },
+  {
+   "vendor": "Zoho",
+   "product": "Zoho Desk",
+   "category": "cloud",
+   "versions": [],
+   "cpe": null,
+   "managed": true
+  },
+  {
+   "vendor": "Zoho",
+   "product": "Zoho People",
+   "category": "cloud",
+   "versions": [],
+   "cpe": null,
+   "managed": true
+  },
+  {
+   "vendor": "Zoho",
+   "product": "ManageEngine Desktop Central",
+   "category": "security",
+   "versions": [],
+   "cpe": "cpe:2.3:a:zohocorp:manageengine_desktop_central",
+   "managed": false
+  },
+  {
+   "vendor": "Zoho",
+   "product": "ManageEngine ADSelfService Plus",
+   "category": "security",
+   "versions": [],
+   "cpe": "cpe:2.3:a:zohocorp:manageengine_adselfservice_plus",
+   "managed": false
+  },
+  {
+   "vendor": "Zoho",
+   "product": "ManageEngine ServiceDesk Plus",
+   "category": "tools",
+   "versions": [],
+   "cpe": "cpe:2.3:a:zohocorp:manageengine_servicedesk_plus",
+   "managed": false
+  },
+  {
+   "vendor": "Rediff",
+   "product": "Rediffmail Pro",
+   "category": "email",
+   "versions": [],
+   "cpe": null,
+   "managed": true
+  },
+  {
+   "vendor": "Amazon",
+   "product": "AWS",
+   "category": "cloud",
+   "versions": [],
+   "cpe": null,
+   "managed": true
+  },
+  {
+   "vendor": "Amazon",
+   "product": "Amazon S3",
+   "category": "cloud",
+   "versions": [],
+   "cpe": null,
+   "managed": true
+  },
+  {
+   "vendor": "Hostinger",
+   "product": "Hostinger Web Hosting",
+   "category": "cloud",
+   "versions": [],
+   "cpe": null,
+   "managed": true
+  },
+  {
+   "vendor": "GoDaddy",
+   "product": "GoDaddy Website Builder",
+   "category": "cloud",
+   "versions": [],
+   "cpe": null,
+   "managed": true
+  },
+  {
+   "vendor": "The Document Foundation",
+   "product": "LibreOffice",
+   "category": "office",
+   "versions": [
+    "24.8",
+    "7.6",
+    "7.5"
+   ],
+   "cpe": "cpe:2.3:a:libreoffice:libreoffice",
+   "managed": false
+  },
+  {
+   "vendor": "Apache",
+   "product": "OpenOffice",
+   "category": "office",
+   "versions": [
+    "4.1"
+   ],
+   "cpe": "cpe:2.3:a:apache:openoffice",
+   "managed": false
+  },
+  {
+   "vendor": "Mozilla",
+   "product": "Thunderbird",
+   "category": "email",
+   "versions": [
+    "128",
+    "115",
+    "102"
+   ],
+   "cpe": "cpe:2.3:a:mozilla:thunderbird",
+   "managed": false
+  },
+  {
+   "vendor": "Tally Solutions",
+   "product": "TallyPrime",
+   "category": "accounting",
+   "versions": [
+    "5.0",
+    "4.1",
+    "4.0",
+    "3.0",
+    "2.1",
+    "2.0",
+    "1.1",
+    "1.0"
+   ],
+   "cpe": null,
+   "managed": false
+  },
+  {
+   "vendor": "Tally Solutions",
+   "product": "Tally.ERP 9",
+   "category": "accounting",
+   "versions": [
+    "6.6.3",
+    "6.6"
+   ],
+   "cpe": null,
+   "managed": false
+  },
+  {
+   "vendor": "Busy Infotech",
+   "product": "BUSY Accounting Software",
+   "category": "accounting",
+   "versions": [
+    "21",
+    "18"
+   ],
+   "cpe": null,
+   "managed": false
+  },
+  {
+   "vendor": "Marg ERP",
+   "product": "Marg ERP 9+",
+   "category": "accounting",
+   "versions": [],
+   "cpe": null,
+   "managed": false
+  },
+  {
+   "vendor": "Vyapar",
+   "product": "Vyapar",
+   "category": "accounting",
+   "versions": [],
+   "cpe": null,
+   "managed": false
+  },
+  {
+   "vendor": "Intuit",
+   "product": "QuickBooks Online",
+   "category": "accounting",
+   "versions": [],
+   "cpe": null,
+   "managed": true
+  },
+  {
+   "vendor": "Frappe",
+   "product": "ERPNext",
+   "category": "accounting",
+   "versions": [
+    "15",
+    "14",
+    "13"
+   ],
+   "cpe": "cpe:2.3:a:frappe:erpnext",
+   "managed": false
+  },
+  {
+   "vendor": "Odoo",
+   "product": "Odoo",
+   "category": "accounting",
+   "versions": [
+    "18",
+    "17",
+    "16",
+    "15",
+    "14"
+   ],
+   "cpe": "cpe:2.3:a:odoo:odoo",
+   "managed": false
+  },
+  {
+   "vendor": "SAP",
+   "product": "SAP Business One",
+   "category": "accounting",
+   "versions": [
+    "10.0",
+    "9.3"
+   ],
+   "cpe": null,
+   "managed": false
+  },
+  {
+   "vendor": "Khatabook",
+   "product": "Khatabook",
+   "category": "accounting",
+   "versions": [],
+   "cpe": null,
+   "managed": true
+  },
+  {
+   "vendor": "MyBillBook",
+   "product": "myBillBook",
+   "category": "accounting",
+   "versions": [],
+   "cpe": null,
+   "managed": true
+  },
+  {
+   "vendor": "Gofrugal",
+   "product": "Gofrugal RetailEasy",
+   "category": "accounting",
+   "versions": [],
+   "cpe": null,
+   "managed": false
+  },
+  {
+   "vendor": "WordPress",
+   "product": "WordPress",
+   "category": "web",
+   "versions": [
+    "6.7",
+    "6.6",
+    "6.5",
+    "6.4",
+    "6.3",
+    "6.2",
+    "6.1",
+    "6.0",
+    "5.9",
+    "5.8"
+   ],
+   "cpe": "cpe:2.3:a:wordpress:wordpress",
+   "managed": false
+  },
+  {
+   "vendor": "WooCommerce",
+   "product": "WooCommerce",
+   "category": "web",
+   "versions": [
+    "9.4",
+    "9.0",
+    "8.9",
+    "8.0",
+    "7.9"
+   ],
+   "cpe": "cpe:2.3:a:woocommerce:woocommerce",
+   "managed": false
+  },
+  {
+   "vendor": "Drupal",
+   "product": "Drupal",
+   "category": "web",
+   "versions": [
+    "11",
+    "10",
+    "9",
+    "8",
+    "7"
+   ],
+   "cpe": "cpe:2.3:a:drupal:drupal",
+   "managed": false
+  },
+  {
+   "vendor": "Joomla",
+   "product": "Joomla!",
+   "category": "web",
+   "versions": [
+    "5",
+    "4",
+    "3"
+   ],
+   "cpe": null,
+   "managed": false
+  },
+  {
+   "vendor": "Adobe",
+   "product": "Magento Open Source",
+   "category": "web",
+   "versions": [
+    "2.4.7",
+    "2.4.6",
+    "2.4.5",
+    "2.3"
+   ],
+   "cpe": "cpe:2.3:a:adobe:magento_open_source",
+   "managed": false
+  },
+  {
+   "vendor": "PrestaShop",
+   "product": "PrestaShop",
+   "category": "web",
+   "versions": [
+    "8.2",
+    "8.1",
+    "8.0",
+    "1.7"
+   ],
+   "cpe": "cpe:2.3:a:prestashop:prestashop",
+   "managed": false
+  },
+  {
+   "vendor": "OpenCart",
+   "product": "OpenCart",
+   "category": "web",
+   "versions": [
+    "4.0",
+    "3.0"
+   ],
+   "cpe": "cpe:2.3:a:opencart:opencart",
+   "managed": false
+  },
+  {
+   "vendor": "Shopware",
+   "product": "Shopware",
+   "category": "web",
+   "versions": [
+    "6.6",
+    "6.5",
+    "6.4",
+    "5"
+   ],
+   "cpe": "cpe:2.3:a:shopware:shopware",
+   "managed": false
+  },
+  {
+   "vendor": "Ghost Foundation",
+   "product": "Ghost",
+   "category": "web",
+   "versions": [
+    "5",
+    "4"
+   ],
+   "cpe": "cpe:2.3:a:ghost:ghost",
+   "managed": false
+  },
+  {
+   "vendor": "Moodle",
+   "product": "Moodle",
+   "category": "web",
+   "versions": [
+    "4.5",
+    "4.4",
+    "4.3",
+    "4.1",
+    "3.11",
+    "3.9"
+   ],
+   "cpe": "cpe:2.3:a:moodle:moodle",
+   "managed": false
+  },
+  {
+   "vendor": "Chamilo",
+   "product": "Chamilo LMS",
+   "category": "web",
+   "versions": [
+    "1.11"
+   ],
+   "cpe": "cpe:2.3:a:chamilo:chamilo_lms",
+   "managed": false
+  },
+  {
+   "vendor": "MediaWiki",
+   "product": "MediaWiki",
+   "category": "web",
+   "versions": [
+    "1.42",
+    "1.41",
+    "1.39",
+    "1.35"
+   ],
+   "cpe": "cpe:2.3:a:mediawiki:mediawiki",
+   "managed": false
+  },
+  {
+   "vendor": "Nextcloud",
+   "product": "Nextcloud Server",
+   "category": "web",
+   "versions": [
+    "30",
+    "29",
+    "28",
+    "27",
+    "26",
+    "25"
+   ],
+   "cpe": "cpe:2.3:a:nextcloud:nextcloud_server",
+   "managed": false
+  },
+  {
+   "vendor": "ownCloud",
+   "product": "ownCloud Server",
+   "category": "web",
+   "versions": [
+    "10.15",
+    "10.13",
+    "10.11"
+   ],
+   "cpe": "cpe:2.3:a:owncloud:owncloud",
+   "managed": false
+  },
+  {
+   "vendor": "Seafile",
+   "product": "Seafile Server",
+   "category": "web",
+   "versions": [
+    "11",
+    "10",
+    "9"
+   ],
+   "cpe": "cpe:2.3:a:seafile:seafile_server",
+   "managed": false
+  },
+  {
+   "vendor": "Discourse",
+   "product": "Discourse",
+   "category": "web",
+   "versions": [
+    "3.3",
+    "3.2",
+    "3.1"
+   ],
+   "cpe": "cpe:2.3:a:discourse:discourse",
+   "managed": false
+  },
+  {
+   "vendor": "phpBB",
+   "product": "phpBB",
+   "category": "web",
+   "versions": [
+    "3.3",
+    "3.2"
+   ],
+   "cpe": "cpe:2.3:a:phpbb:phpbb",
+   "managed": false
+  },
+  {
+   "vendor": "GitLab",
+   "product": "GitLab",
+   "category": "tools",
+   "versions": [
+    "17",
+    "16",
+    "15",
+    "14"
+   ],
+   "cpe": "cpe:2.3:a:gitlab:gitlab",
+   "managed": false
+  },
+  {
+   "vendor": "Gitea",
+   "product": "Gitea",
+   "category": "tools",
+   "versions": [
+    "1.22",
+    "1.21",
+    "1.20"
+   ],
+   "cpe": "cpe:2.3:a:gitea:gitea",
+   "managed": false
+  },
+  {
+   "vendor": "Jenkins",
+   "product": "Jenkins",
+   "category": "tools",
+   "versions": [
+    "2.479",
+    "2.462",
+    "2.440",
+    "2.426"
+   ],
+   "cpe": "cpe:2.3:a:jenkins:jenkins",
+   "managed": false
+  },
+  {
+   "vendor": "JetBrains",
+   "product": "TeamCity",
+   "category": "tools",
+   "versions": [
+    "2024.07",
+    "2023.11",
+    "2023.05"
+   ],
+   "cpe": "cpe:2.3:a:jetbrains:teamcity",
+   "managed": false
+  },
+  {
+   "vendor": "Grafana Labs",
+   "product": "Grafana",
+   "category": "tools",
+   "versions": [
+    "11",
+    "10",
+    "9",
+    "8"
+   ],
+   "cpe": "cpe:2.3:a:grafana:grafana",
+   "managed": false
+  },
+  {
+   "vendor": "Zabbix",
+   "product": "Zabbix",
+   "category": "tools",
+   "versions": [
+    "7.0",
+    "6.4",
+    "6.0",
+    "5.0"
+   ],
+   "cpe": "cpe:2.3:a:zabbix:zabbix",
+   "managed": false
+  },
+  {
+   "vendor": "Elastic",
+   "product": "Kibana",
+   "category": "tools",
+   "versions": [
+    "8",
+    "7"
+   ],
+   "cpe": "cpe:2.3:a:elastic:kibana",
+   "managed": false
+  },
+  {
+   "vendor": "Elastic",
+   "product": "Elasticsearch",
+   "category": "database",
+   "versions": [
+    "8",
+    "7",
+    "6"
+   ],
+   "cpe": "cpe:2.3:a:elastic:elasticsearch",
+   "managed": false
+  },
+  {
+   "vendor": "phpMyAdmin",
+   "product": "phpMyAdmin",
+   "category": "tools",
+   "versions": [
+    "5.2",
+    "5.1",
+    "4.9"
+   ],
+   "cpe": "cpe:2.3:a:phpmyadmin:phpmyadmin",
+   "managed": false
+  },
+  {
+   "vendor": "Adminer",
+   "product": "Adminer",
+   "category": "tools",
+   "versions": [
+    "4.8"
+   ],
+   "cpe": "cpe:2.3:a:adminer:adminer",
+   "managed": false
+  },
+  {
+   "vendor": "Roundcube",
+   "product": "Roundcube Webmail",
+   "category": "email",
+   "versions": [
+    "1.6",
+    "1.5",
+    "1.4"
+   ],
+   "cpe": "cpe:2.3:a:roundcube:webmail",
+   "managed": false
+  },
+  {
+   "vendor": "osTicket",
+   "product": "osTicket",
+   "category": "web",
+   "versions": [
+    "1.18",
+    "1.17",
+    "1.16"
+   ],
+   "cpe": "cpe:2.3:a:osticket:osticket",
+   "managed": false
+  },
+  {
+   "vendor": "SuiteCRM",
+   "product": "SuiteCRM",
+   "category": "web",
+   "versions": [
+    "8.7",
+    "8.6",
+    "7.14",
+    "7.12"
+   ],
+   "cpe": "cpe:2.3:a:salesagility:suitecrm",
+   "managed": false
+  },
+  {
+   "vendor": "Matomo",
+   "product": "Matomo",
+   "category": "web",
+   "versions": [
+    "5",
+    "4"
+   ],
+   "cpe": "cpe:2.3:a:matomo:matomo",
+   "managed": false
+  },
+  {
+   "vendor": "Redmine",
+   "product": "Redmine",
+   "category": "tools",
+   "versions": [
+    "5.1",
+    "5.0",
+    "4.2"
+   ],
+   "cpe": "cpe:2.3:a:redmine:redmine",
+   "managed": false
+  },
+  {
+   "vendor": "OpenProject",
+   "product": "OpenProject",
+   "category": "tools",
+   "versions": [
+    "14",
+    "13",
+    "12"
+   ],
+   "cpe": "cpe:2.3:a:openproject:openproject",
+   "managed": false
+  },
+  {
+   "vendor": "8x8",
+   "product": "Jitsi Meet",
+   "category": "tools",
+   "versions": [],
+   "cpe": "cpe:2.3:a:jitsi:jitsi_meet",
+   "managed": false
+  },
+  {
+   "vendor": "n8n",
+   "product": "n8n",
+   "category": "tools",
+   "versions": [
+    "1"
+   ],
+   "cpe": "cpe:2.3:a:n8n:n8n",
+   "managed": false
+  },
+  {
+   "vendor": "Vaultwarden",
+   "product": "Vaultwarden",
+   "category": "security",
+   "versions": [
+    "1.32",
+    "1.30"
+   ],
+   "cpe": "cpe:2.3:a:dani-garcia:vaultwarden",
+   "managed": false
+  },
+  {
+   "vendor": "Bitwarden",
+   "product": "Bitwarden",
+   "category": "security",
+   "versions": [],
+   "cpe": null,
+   "managed": true
+  },
+  {
+   "vendor": "cPanel",
+   "product": "cPanel",
+   "category": "web",
+   "versions": [
+    "120",
+    "118",
+    "116",
+    "110"
+   ],
+   "cpe": "cpe:2.3:a:cpanel:cpanel",
+   "managed": false
+  },
+  {
+   "vendor": "Webmin",
+   "product": "Webmin",
+   "category": "web",
+   "versions": [
+    "2.1",
+    "2.0",
+    "1.9"
+   ],
+   "cpe": "cpe:2.3:a:webmin:webmin",
+   "managed": false
+  },
+  {
+   "vendor": "Plesk",
+   "product": "Plesk",
+   "category": "web",
+   "versions": [
+    "18.0"
+   ],
+   "cpe": null,
+   "managed": false
+  },
+  {
+   "vendor": "Shopify",
+   "product": "Shopify",
+   "category": "web",
+   "versions": [],
+   "cpe": null,
+   "managed": true
+  },
+  {
+   "vendor": "Wix",
+   "product": "Wix",
+   "category": "web",
+   "versions": [],
+   "cpe": null,
+   "managed": true
+  },
+  {
+   "vendor": "Apache",
+   "product": "Apache HTTP Server",
+   "category": "server",
+   "versions": [
+    "2.4.62",
+    "2.4.58",
+    "2.4.54",
+    "2.4.51",
+    "2.4.49",
+    "2.2"
+   ],
+   "cpe": "cpe:2.3:a:apache:http_server",
+   "managed": false
+  },
+  {
+   "vendor": "F5",
+   "product": "nginx",
+   "category": "server",
+   "versions": [
+    "1.27",
+    "1.26",
+    "1.24",
+    "1.22",
+    "1.20",
+    "1.18"
+   ],
+   "cpe": "cpe:2.3:a:f5:nginx",
+   "managed": false
+  },
+  {
+   "vendor": "Microsoft",
+   "product": "Internet Information Services",
+   "category": "server",
+   "versions": [
+    "10.0",
+    "8.5",
+    "7.5"
+   ],
+   "cpe": "cpe:2.3:a:microsoft:internet_information_services",
+   "managed": false
+  },
+  {
+   "vendor": "Apache",
+   "product": "Tomcat",
+   "category": "server",
+   "versions": [
+    "11",
+    "10.1",
+    "9.0",
+    "8.5",
+    "7.0"
+   ],
+   "cpe": "cpe:2.3:a:apache:tomcat",
+   "managed": false
+  },
+  {
+   "vendor": "Eclipse",
+   "product": "Jetty",
+   "category": "server",
+   "versions": [
+    "12",
+    "11",
+    "10",
+    "9.4"
+   ],
+   "cpe": "cpe:2.3:a:eclipse:jetty",
+   "managed": false
+  },
+  {
+   "vendor": "Caddy",
+   "product": "Caddy",
+   "category": "server",
+   "versions": [
+    "2.8",
+    "2.7"
+   ],
+   "cpe": null,
+   "managed": false
+  },
+  {
+   "vendor": "OpenJS Foundation",
+   "product": "Node.js",
+   "category": "server",
+   "versions": [
+    "22",
+    "20",
+    "18",
+    "16",
+    "14"
+   ],
+   "cpe": "cpe:2.3:a:nodejs:node.js",
+   "managed": false
+  },
+  {
+   "vendor": "PHP Group",
+   "product": "PHP",
+   "category": "server",
+   "versions": [
+    "8.3",
+    "8.2",
+    "8.1",
+    "8.0",
+    "7.4",
+    "7.3",
+    "5.6"
+   ],
+   "cpe": "cpe:2.3:a:php:php",
+   "managed": false
+  },
+  {
+   "vendor": "Oracle",
+   "product": "Java (JRE)",
+   "category": "server",
+   "versions": [
+    "21",
+    "17",
+    "11",
+    "8"
+   ],
+   "cpe": "cpe:2.3:a:oracle:jre",
+   "managed": false
+  },
+  {
+   "vendor": "Python Software Foundation",
+   "product": "Python",
+   "category": "server",
+   "versions": [
+    "3.12",
+    "3.11",
+    "3.10",
+    "3.9",
+    "3.8",
+    "2.7"
+   ],
+   "cpe": "cpe:2.3:a:python:python",
+   "managed": false
+  },
+  {
+   "vendor": "Microsoft",
+   "product": ".NET",
+   "category": "server",
+   "versions": [
+    "8.0",
+    "7.0",
+    "6.0"
+   ],
+   "cpe": "cpe:2.3:a:microsoft:.net",
+   "managed": false
+  },
+  {
+   "vendor": "Microsoft",
+   "product": ".NET Framework",
+   "category": "server",
+   "versions": [
+    "4.8",
+    "4.7.2",
+    "4.6.2",
+    "3.5"
+   ],
+   "cpe": "cpe:2.3:a:microsoft:.net_framework",
+   "managed": false
+  },
+  {
+   "vendor": "Apache",
+   "product": "Log4j",
+   "category": "server",
+   "versions": [
+    "2.24",
+    "2.17.1",
+    "2.14.1"
+   ],
+   "cpe": "cpe:2.3:a:apache:log4j",
+   "managed": false
+  },
+  {
+   "vendor": "OpenSSL",
+   "product": "OpenSSL",
+   "category": "server",
+   "versions": [
+    "3.3",
+    "3.0",
+    "1.1.1",
+    "1.0.2"
+   ],
+   "cpe": "cpe:2.3:a:openssl:openssl",
+   "managed": false
+  },
+  {
+   "vendor": "OpenBSD",
+   "product": "OpenSSH",
+   "category": "server",
+   "versions": [
+    "9.8",
+    "9.6",
+    "9.3",
+    "8.9",
+    "8.2",
+    "7.4"
+   ],
+   "cpe": "cpe:2.3:a:openbsd:openssh",
+   "managed": false
+  },
+  {
+   "vendor": "Squid",
+   "product": "Squid",
+   "category": "server",
+   "versions": [
+    "6",
+    "5",
+    "4"
+   ],
+   "cpe": "cpe:2.3:a:squid-cache:squid",
+   "managed": false
+  },
+  {
+   "vendor": "Oracle",
+   "product": "MySQL",
+   "category": "database",
+   "versions": [
+    "8.4",
+    "8.0",
+    "5.7",
+    "5.6"
+   ],
+   "cpe": "cpe:2.3:a:oracle:mysql",
+   "managed": false
+  },
+  {
+   "vendor": "MariaDB",
+   "product": "MariaDB",
+   "category": "database",
+   "versions": [
+    "11.4",
+    "10.11",
+    "10.6",
+    "10.5",
+    "10.3"
+   ],
+   "cpe": "cpe:2.3:a:mariadb:mariadb",
+   "managed": false
+  },
+  {
+   "vendor": "PostgreSQL",
+   "product": "PostgreSQL",
+   "category": "database",
+   "versions": [
+    "17",
+    "16",
+    "15",
+    "14",
+    "13",
+    "12",
+    "11"
+   ],
+   "cpe": "cpe:2.3:a:postgresql:postgresql",
+   "managed": false
+  },
+  {
+   "vendor": "Microsoft",
+   "product": "SQL Server",
+   "category": "database",
+   "versions": [
+    "2022",
+    "2019",
+    "2017",
+    "2016",
+    "2014",
+    "2012"
+   ],
+   "cpe": "cpe:2.3:a:microsoft:sql_server",
+   "managed": false
+  },
+  {
+   "vendor": "MongoDB",
+   "product": "MongoDB",
+   "category": "database",
+   "versions": [
+    "8.0",
+    "7.0",
+    "6.0",
+    "5.0",
+    "4.4"
+   ],
+   "cpe": "cpe:2.3:a:mongodb:mongodb",
+   "managed": false
+  },
+  {
+   "vendor": "Redis",
+   "product": "Redis",
+   "category": "database",
+   "versions": [
+    "7.4",
+    "7.2",
+    "7.0",
+    "6.2"
+   ],
+   "cpe": "cpe:2.3:a:redis:redis",
+   "managed": false
+  },
+  {
+   "vendor": "Oracle",
+   "product": "Oracle Database",
+   "category": "database",
+   "versions": [
+    "23ai",
+    "19c",
+    "12c",
+    "11g"
+   ],
+   "cpe": "cpe:2.3:a:oracle:database_server",
+   "managed": false
+  },
+  {
+   "vendor": "SQLite",
+   "product": "SQLite",
+   "category": "database",
+   "versions": [
+    "3"
+   ],
+   "cpe": "cpe:2.3:a:sqlite:sqlite",
+   "managed": false
+  },
+  {
+   "vendor": "AnyDesk",
+   "product": "AnyDesk",
+   "category": "remote",
+   "versions": [
+    "9",
+    "8",
+    "7"
+   ],
+   "cpe": "cpe:2.3:a:anydesk:anydesk",
+   "managed": false
+  },
+  {
+   "vendor": "TeamViewer",
+   "product": "TeamViewer",
+   "category": "remote",
+   "versions": [
+    "15",
+    "14",
+    "13"
+   ],
+   "cpe": "cpe:2.3:a:teamviewer:teamviewer",
+   "managed": false
+  },
+  {
+   "vendor": "Microsoft",
+   "product": "Remote Desktop Services",
+   "category": "remote",
+   "versions": [],
+   "cpe": null,
+   "managed": false
+  },
+  {
+   "vendor": "Google",
+   "product": "Chrome Remote Desktop",
+   "category": "remote",
+   "versions": [],
+   "cpe": null,
+   "managed": true
+  },
+  {
+   "vendor": "RustDesk",
+   "product": "RustDesk",
+   "category": "remote",
+   "versions": [
+    "1.3",
+    "1.2"
+   ],
+   "cpe": null,
+   "managed": false
+  },
+  {
+   "vendor": "UltraVNC",
+   "product": "UltraVNC",
+   "category": "remote",
+   "versions": [
+    "1.5",
+    "1.4"
+   ],
+   "cpe": "cpe:2.3:a:ultravnc:ultravnc",
+   "managed": false
+  },
+  {
+   "vendor": "RealVNC",
+   "product": "RealVNC Server",
+   "category": "remote",
+   "versions": [
+    "7",
+    "6"
+   ],
+   "cpe": null,
+   "managed": false
+  },
+  {
+   "vendor": "OpenVPN",
+   "product": "OpenVPN",
+   "category": "remote",
+   "versions": [
+    "2.6",
+    "2.5",
+    "2.4"
+   ],
+   "cpe": "cpe:2.3:a:openvpn:openvpn",
+   "managed": false
+  },
+  {
+   "vendor": "Fortinet",
+   "product": "FortiClient",
+   "category": "remote",
+   "versions": [
+    "7.4",
+    "7.2",
+    "7.0",
+    "6.4"
+   ],
+   "cpe": "cpe:2.3:a:fortinet:forticlient",
+   "managed": false
+  },
+  {
+   "vendor": "Cisco",
+   "product": "AnyConnect Secure Mobility Client",
+   "category": "remote",
+   "versions": [
+    "4.10",
+    "4.9"
+   ],
+   "cpe": "cpe:2.3:a:cisco:anyconnect_secure_mobility_client",
+   "managed": false
+  },
+  {
+   "vendor": "Simon Tatham",
+   "product": "PuTTY",
+   "category": "remote",
+   "versions": [
+    "0.81",
+    "0.80",
+    "0.78"
+   ],
+   "cpe": null,
+   "managed": false
+  },
+  {
+   "vendor": "Fortinet",
+   "product": "FortiOS",
+   "category": "network",
+   "versions": [
+    "7.6",
+    "7.4",
+    "7.2",
+    "7.0",
+    "6.4",
+    "6.2"
+   ],
+   "cpe": "cpe:2.3:o:fortinet:fortios",
+   "managed": false
+  },
+  {
+   "vendor": "Fortinet",
+   "product": "FortiGate",
+   "category": "network",
+   "versions": [
+    "7.4",
+    "7.2",
+    "7.0",
+    "6.4"
+   ],
+   "cpe": "cpe:2.3:o:fortinet:fortios",
+   "managed": false
+  },
+  {
+   "vendor": "Sophos",
+   "product": "Sophos Firewall",
+   "category": "network",
+   "versions": [
+    "21",
+    "20",
+    "19.5",
+    "19"
+   ],
+   "cpe": "cpe:2.3:o:sophos:sfos",
+   "managed": false
+  },
+  {
+   "vendor": "Sophos",
+   "product": "Sophos UTM",
+   "category": "network",
+   "versions": [
+    "9.7"
+   ],
+   "cpe": null,
+   "managed": false
+  },
+  {
+   "vendor": "SonicWall",
+   "product": "SonicOS",
+   "category": "network",
+   "versions": [
+    "7.1",
+    "7.0",
+    "6.5"
+   ],
+   "cpe": "cpe:2.3:o:sonicwall:sonicos",
+   "managed": false
+  },
+  {
+   "vendor": "Cisco",
+   "product": "Cisco IOS",
+   "category": "network",
+   "versions": [
+    "15"
+   ],
+   "cpe": "cpe:2.3:o:cisco:ios",
+   "managed": false
+  },
+  {
+   "vendor": "Cisco",
+   "product": "Cisco IOS XE",
+   "category": "network",
+   "versions": [
+    "17",
+    "16"
+   ],
+   "cpe": "cpe:2.3:o:cisco:ios_xe",
+   "managed": false
+  },
+  {
+   "vendor": "Cisco",
+   "product": "Meraki",
+   "category": "network",
+   "versions": [],
+   "cpe": null,
+   "managed": true
+  },
+  {
+   "vendor": "Palo Alto Networks",
+   "product": "PAN-OS",
+   "category": "network",
+   "versions": [
+    "11.1",
+    "10.2",
+    "10.1",
+    "9.1"
+   ],
+   "cpe": "cpe:2.3:o:paloaltonetworks:pan-os",
+   "managed": false
+  },
+  {
+   "vendor": "Netgate",
+   "product": "pfSense",
+   "category": "network",
+   "versions": [
+    "2.7",
+    "2.6",
+    "2.5"
+   ],
+   "cpe": "cpe:2.3:a:netgate:pfsense",
+   "managed": false
+  },
+  {
+   "vendor": "OPNsense",
+   "product": "OPNsense",
+   "category": "network",
+   "versions": [
+    "24",
+    "23"
+   ],
+   "cpe": null,
+   "managed": false
+  },
+  {
+   "vendor": "MikroTik",
+   "product": "RouterOS",
+   "category": "network",
+   "versions": [
+    "7",
+    "6"
+   ],
+   "cpe": "cpe:2.3:o:mikrotik:routeros",
+   "managed": false
+  },
+  {
+   "vendor": "TP-Link",
+   "product": "TP-Link router",
+   "category": "network",
+   "versions": [],
+   "cpe": null,
+   "managed": false
+  },
+  {
+   "vendor": "TP-Link",
+   "product": "Omada Controller",
+   "category": "network",
+   "versions": [
+    "5"
+   ],
+   "cpe": null,
+   "managed": false
+  },
+  {
+   "vendor": "D-Link",
+   "product": "D-Link router",
+   "category": "network",
+   "versions": [],
+   "cpe": null,
+   "managed": false
+  },
+  {
+   "vendor": "Netgear",
+   "product": "Netgear router",
+   "category": "network",
+   "versions": [],
+   "cpe": null,
+   "managed": false
+  },
+  {
+   "vendor": "Ubiquiti",
+   "product": "UniFi Network",
+   "category": "network",
+   "versions": [
+    "8",
+    "7"
+   ],
+   "cpe": null,
+   "managed": false
+  },
+  {
+   "vendor": "Juniper",
+   "product": "Junos OS",
+   "category": "network",
+   "versions": [
+    "23",
+    "22",
+    "21"
+   ],
+   "cpe": "cpe:2.3:o:juniper:junos",
+   "managed": false
+  },
+  {
+   "vendor": "Synology",
+   "product": "DiskStation Manager",
+   "category": "storage",
+   "versions": [
+    "7.2",
+    "7.1",
+    "7.0",
+    "6.2"
+   ],
+   "cpe": "cpe:2.3:o:synology:diskstation_manager",
+   "managed": false
+  },
+  {
+   "vendor": "QNAP",
+   "product": "QTS",
+   "category": "storage",
+   "versions": [
+    "5.2",
+    "5.1",
+    "5.0",
+    "4.5"
+   ],
+   "cpe": "cpe:2.3:o:qnap:qts",
+   "managed": false
+  },
+  {
+   "vendor": "Western Digital",
+   "product": "My Cloud OS",
+   "category": "storage",
+   "versions": [
+    "5"
+   ],
+   "cpe": null,
+   "managed": false
+  },
+  {
+   "vendor": "Veeam",
+   "product": "Veeam Backup & Replication",
+   "category": "storage",
+   "versions": [
+    "12",
+    "11",
+    "10"
+   ],
+   "cpe": "cpe:2.3:a:veeam:veeam_backup_\\&_replication",
+   "managed": false
+  },
+  {
+   "vendor": "Hikvision",
+   "product": "Hikvision CCTV / NVR",
+   "category": "network",
+   "versions": [],
+   "cpe": null,
+   "managed": false
+  },
+  {
+   "vendor": "CP Plus",
+   "product": "CP Plus CCTV / DVR",
+   "category": "network",
+   "versions": [],
+   "cpe": null,
+   "managed": false
+  },
+  {
+   "vendor": "Quick Heal",
+   "product": "Quick Heal Total Security",
+   "category": "security",
+   "versions": [
+    "24",
+    "23",
+    "22"
+   ],
+   "cpe": null,
+   "managed": false
+  },
+  {
+   "vendor": "Quick Heal",
+   "product": "Seqrite Endpoint Security",
+   "category": "security",
+   "versions": [
+    "8.2",
+    "8.0"
+   ],
+   "cpe": null,
+   "managed": false
+  },
+  {
+   "vendor": "K7 Computing",
+   "product": "K7 Total Security",
+   "category": "security",
+   "versions": [
+    "16"
+   ],
+   "cpe": null,
+   "managed": false
+  },
+  {
+   "vendor": "Microsoft",
+   "product": "Defender Antivirus",
+   "category": "security",
+   "versions": [],
+   "cpe": null,
+   "managed": false
+  },
+  {
+   "vendor": "ESET",
+   "product": "ESET NOD32 Antivirus",
+   "category": "security",
+   "versions": [
+    "17",
+    "16"
+   ],
+   "cpe": null,
+   "managed": false
+  },
+  {
+   "vendor": "Kaspersky",
+   "product": "Kaspersky Anti-Virus",
+   "category": "security",
+   "versions": [
+    "21"
+   ],
+   "cpe": null,
+   "managed": false
+  },
+  {
+   "vendor": "Broadcom",
+   "product": "Symantec Endpoint Protection",
+   "category": "security",
+   "versions": [
+    "14.3"
+   ],
+   "cpe": "cpe:2.3:a:symantec:endpoint_protection",
+   "managed": false
+  },
+  {
+   "vendor": "Trend Micro",
+   "product": "Apex One",
+   "category": "security",
+   "versions": [],
+   "cpe": "cpe:2.3:a:trendmicro:apex_one",
+   "managed": false
+  },
+  {
+   "vendor": "Sophos",
+   "product": "Intercept X",
+   "category": "security",
+   "versions": [],
+   "cpe": null,
+   "managed": false
+  },
+  {
+   "vendor": "Avast",
+   "product": "Avast Antivirus",
+   "category": "security",
+   "versions": [],
+   "cpe": null,
+   "managed": false
+  },
+  {
+   "vendor": "Bitdefender",
+   "product": "Bitdefender GravityZone",
+   "category": "security",
+   "versions": [],
+   "cpe": null,
+   "managed": true
+  },
+  {
+   "vendor": "McAfee",
+   "product": "McAfee Total Protection",
+   "category": "security",
+   "versions": [],
+   "cpe": null,
+   "managed": false
+  },
+  {
+   "vendor": "Net Protector",
+   "product": "Net Protector Antivirus",
+   "category": "security",
+   "versions": [],
+   "cpe": null,
+   "managed": false
+  },
+  {
+   "vendor": "Razorpay",
+   "product": "Payment Gateway",
+   "category": "payments",
+   "versions": [],
+   "cpe": null,
+   "managed": true
+  },
+  {
+   "vendor": "Paytm",
+   "product": "Payment Gateway",
+   "category": "payments",
+   "versions": [],
+   "cpe": null,
+   "managed": true
+  },
+  {
+   "vendor": "PayU",
+   "product": "Payment Gateway",
+   "category": "payments",
+   "versions": [],
+   "cpe": null,
+   "managed": true
+  },
+  {
+   "vendor": "PhonePe",
+   "product": "PhonePe for Business",
+   "category": "payments",
+   "versions": [],
+   "cpe": null,
+   "managed": true
+  },
+  {
+   "vendor": "Cashfree",
+   "product": "Cashfree Payments",
+   "category": "payments",
+   "versions": [],
+   "cpe": null,
+   "managed": true
+  },
+  {
+   "vendor": "Instamojo",
+   "product": "Instamojo",
+   "category": "payments",
+   "versions": [],
+   "cpe": null,
+   "managed": true
+  },
+  {
+   "vendor": "CCAvenue",
+   "product": "CCAvenue",
+   "category": "payments",
+   "versions": [],
+   "cpe": null,
+   "managed": true
+  },
+  {
+   "vendor": "Stripe",
+   "product": "Stripe API",
+   "category": "payments",
+   "versions": [],
+   "cpe": null,
+   "managed": true
+  },
+  {
+   "vendor": "Pine Labs",
+   "product": "Pine Labs POS",
+   "category": "payments",
+   "versions": [],
+   "cpe": null,
+   "managed": true
+  },
+  {
+   "vendor": "Meta",
+   "product": "WhatsApp Business",
+   "category": "tools",
+   "versions": [],
+   "cpe": null,
+   "managed": true
+  },
+  {
+   "vendor": "Zoom",
+   "product": "Zoom Workplace",
+   "category": "tools",
+   "versions": [
+    "6",
+    "5"
+   ],
+   "cpe": null,
+   "managed": false
+  },
+  {
+   "vendor": "Google",
+   "product": "Google Meet",
+   "category": "tools",
+   "versions": [],
+   "cpe": null,
+   "managed": true
+  },
+  {
+   "vendor": "Slack",
+   "product": "Slack",
+   "category": "tools",
+   "versions": [],
+   "cpe": null,
+   "managed": true
+  },
+  {
+   "vendor": "Salesforce",
+   "product": "Salesforce",
+   "category": "cloud",
+   "versions": [],
+   "cpe": null,
+   "managed": true
+  },
+  {
+   "vendor": "Freshworks",
+   "product": "Freshdesk",
+   "category": "cloud",
+   "versions": [],
+   "cpe": null,
+   "managed": true
+  },
+  {
+   "vendor": "Freshworks",
+   "product": "Freshsales",
+   "category": "cloud",
+   "versions": [],
+   "cpe": null,
+   "managed": true
+  },
+  {
+   "vendor": "Dropbox",
+   "product": "Dropbox",
+   "category": "cloud",
+   "versions": [],
+   "cpe": null,
+   "managed": true
+  },
+  {
+   "vendor": "Canva",
+   "product": "Canva",
+   "category": "cloud",
+   "versions": [],
+   "cpe": null,
+   "managed": true
+  },
+  {
+   "vendor": "Google",
+   "product": "Chrome",
+   "category": "browser",
+   "versions": [],
+   "cpe": "cpe:2.3:a:google:chrome",
+   "managed": false
+  },
+  {
+   "vendor": "Mozilla",
+   "product": "Firefox",
+   "category": "browser",
+   "versions": [
+    "133",
+    "128",
+    "115"
+   ],
+   "cpe": "cpe:2.3:a:mozilla:firefox",
+   "managed": false
+  },
+  {
+   "vendor": "Microsoft",
+   "product": "Edge",
+   "category": "browser",
+   "versions": [],
+   "cpe": "cpe:2.3:a:microsoft:edge_chromium",
+   "managed": false
+  },
+  {
+   "vendor": "Opera",
+   "product": "Opera",
+   "category": "browser",
+   "versions": [],
+   "cpe": "cpe:2.3:a:opera:opera_browser",
+   "managed": false
+  },
+  {
+   "vendor": "Brave",
+   "product": "Brave Browser",
+   "category": "browser",
+   "versions": [],
+   "cpe": null,
+   "managed": false
+  },
+  {
+   "vendor": "Microsoft",
+   "product": "Internet Explorer",
+   "category": "browser",
+   "versions": [
+    "11",
+    "10"
+   ],
+   "cpe": "cpe:2.3:a:microsoft:internet_explorer",
+   "managed": false
+  },
+  {
+   "vendor": "Adobe",
+   "product": "Acrobat Reader",
+   "category": "tools",
+   "versions": [
+    "2024",
+    "2020",
+    "DC",
+    "2017"
+   ],
+   "cpe": "cpe:2.3:a:adobe:acrobat_reader",
+   "managed": false
+  },
+  {
+   "vendor": "Adobe",
+   "product": "Photoshop",
+   "category": "tools",
+   "versions": [
+    "2025",
+    "2024",
+    "2023"
+   ],
+   "cpe": "cpe:2.3:a:adobe:photoshop",
+   "managed": false
+  },
+  {
+   "vendor": "Adobe",
+   "product": "Creative Cloud",
+   "category": "tools",
+   "versions": [],
+   "cpe": null,
+   "managed": true
+  },
+  {
+   "vendor": "Autodesk",
+   "product": "AutoCAD",
+   "category": "tools",
+   "versions": [
+    "2025",
+    "2024",
+    "2023",
+    "2022"
+   ],
+   "cpe": "cpe:2.3:a:autodesk:autocad",
+   "managed": false
+  },
+  {
+   "vendor": "7-Zip",
+   "product": "7-Zip",
+   "category": "tools",
+   "versions": [
+    "24.08",
+    "23.01",
+    "22.01",
+    "19.00"
+   ],
+   "cpe": "cpe:2.3:a:7-zip:7-zip",
+   "managed": false
+  },
+  {
+   "vendor": "RARLAB",
+   "product": "WinRAR",
+   "category": "tools",
+   "versions": [
+    "7.01",
+    "6.24",
+    "6.02",
+    "5.61"
+   ],
+   "cpe": "cpe:2.3:a:rarlab:winrar",
+   "managed": false
+  },
+  {
+   "vendor": "VideoLAN",
+   "product": "VLC media player",
+   "category": "tools",
+   "versions": [
+    "3.0"
+   ],
+   "cpe": "cpe:2.3:a:videolan:vlc_media_player",
+   "managed": false
+  },
+  {
+   "vendor": "Notepad++",
+   "product": "Notepad++",
+   "category": "tools",
+   "versions": [
+    "8.7",
+    "8.6",
+    "8.5"
+   ],
+   "cpe": null,
+   "managed": false
+  },
+  {
+   "vendor": "FileZilla",
+   "product": "FileZilla Client",
+   "category": "tools",
+   "versions": [
+    "3.67",
+    "3.66",
+    "3.60"
+   ],
+   "cpe": "cpe:2.3:a:filezilla-project:filezilla_client",
+   "managed": false
+  },
+  {
+   "vendor": "FileZilla",
+   "product": "FileZilla Server",
+   "category": "server",
+   "versions": [
+    "1.8",
+    "1.7",
+    "0.9"
+   ],
+   "cpe": "cpe:2.3:a:filezilla-project:filezilla_server",
+   "managed": false
+  },
+  {
+   "vendor": "Atlassian",
+   "product": "Confluence Data Center",
+   "category": "tools",
+   "versions": [
+    "9.0",
+    "8.9",
+    "8.5",
+    "8.4",
+    "7.19"
+   ],
+   "cpe": "cpe:2.3:a:atlassian:confluence_data_center",
+   "managed": false
+  },
+  {
+   "vendor": "Atlassian",
+   "product": "Jira Software",
+   "category": "tools",
+   "versions": [
+    "10.0",
+    "9.12",
+    "9.4",
+    "8.20"
+   ],
+   "cpe": "cpe:2.3:a:atlassian:jira_software_data_center",
+   "managed": false
+  },
+  {
+   "vendor": "Progress",
+   "product": "MOVEit Transfer",
+   "category": "tools",
+   "versions": [
+    "2024.0",
+    "2023.1",
+    "2023.0"
+   ],
+   "cpe": "cpe:2.3:a:progress:moveit_transfer",
+   "managed": false
+  },
+  {
+   "vendor": "Citrix",
+   "product": "NetScaler ADC",
+   "category": "network",
+   "versions": [
+    "14.1",
+    "13.1",
+    "13.0"
+   ],
+   "cpe": "cpe:2.3:a:citrix:netscaler_application_delivery_controller",
+   "managed": false
+  },
+  {
+   "vendor": "Docker",
+   "product": "Docker Engine",
+   "category": "server",
+   "versions": [
+    "27",
+    "26",
+    "25",
+    "24",
+    "20.10"
+   ],
+   "cpe": null,
+   "managed": false
+  },
+  {
+   "vendor": "Hospital / clinic",
+   "product": "Clinic/Hospital software (custom)",
+   "category": "clinic",
+   "versions": [],
+   "cpe": null,
+   "managed": false
+  },
+  {
+   "vendor": "Practo",
+   "product": "Practo Ray",
+   "category": "clinic",
+   "versions": [],
+   "cpe": null,
+   "managed": true
+  },
+  {
+   "vendor": "Your own company",
+   "product": "Custom software (made for us)",
+   "category": "tools",
+   "versions": [],
+   "cpe": null,
+   "managed": false
+  }
+ ]
+}
