@@ -440,13 +440,12 @@ def test_browser_isolation_owner_sees_people_and_makes_an_invite(server, page):
     expect(page.locator("#member-rows")).to_contain_text(BROWSER_EMAIL)
     page.locator("#invite-form select[name=role]").select_option("viewer")
     page.locator("#invite-form button[type=submit]").click()
-    expect(page.locator("#people-message")).to_contain_text("Invite link for a viewer:")
+    expect(page.locator("#people-message")).to_contain_text("Invite link for a viewer")
     code = page.locator("#people-message").inner_text().split("invite=")[1].split(" ")[0]
     viewer = page.context.browser.new_page()
-    viewer.goto(server + "/login")
+    viewer.goto(server + "/login?invite=" + code)   # R1-C / FIX-M3: the invite link fills the (hidden) code in
     viewer.fill("[name=email]", "new-viewer@example.in")
     viewer.fill("[name=password]", "viewer password 1")
-    viewer.fill("[name=invite]", code)
     viewer.click("#signup-button")
     viewer.wait_for_url(server + "/")
     expect(viewer.locator("#user-role")).to_have_text("viewer")
@@ -482,8 +481,7 @@ def test_browser_report_prints_to_a4_pdf(server, page, tmp_path):
     expect = playwright_api.expect
     page.goto(server)
     advanced(page)   # V2-P4: the expert report link is part of the Advanced view
-    page.click("#report-link")
-    page.wait_for_url(server + "/report")
+    page.goto(server + "/report")   # FIX-M3: the header button is gone; Alerts & Reports has it
     for heading in ("1. Summary", "2. Top risks", "3. Fix plan", "4. Not assessed", "5. Assumptions", "6. Data dates"):
         expect(page.locator("h2", has_text=heading)).to_be_visible()
     page.emulate_media(media="print")
@@ -518,6 +516,7 @@ def test_browser_backup_made_and_drilled_from_the_screen(server, page):
     """S7-T7: the installation owner makes a backup; it is restored on a copy and listed as drilled."""
     expect = playwright_api.expect
     page.goto(server)
+    advanced(page)   # FIX-M3: backups are part of the Expert view
     open_module(page, "settings")
     page.click("#make-backup")
     expect(page.locator("#people-message")).to_contain_text("restore drill passed")
@@ -548,7 +547,7 @@ def test_browser_totp_set_up_log_out_and_log_in_with_a_code(server, page):
     import pyotp
     expect = playwright_api.expect
     page.goto(server)
-    page.click("#security-link")
+    page.goto(server + "/#security")
     page.click("#twofa-start")
     expect(page.locator("#twofa-qr")).to_have_attribute("src", re.compile(r"^data:image/svg\+xml"))
     secret = page.locator("#twofa-secret").inner_text().replace(" ", "")
@@ -602,9 +601,10 @@ def test_browser_modules_each_has_help_and_content(server, page):
         open_module(page, module)
         expect(page).to_have_url(f"{server}/#{module}")
         assert page.locator(".module:visible").count() == 1
-        box = page.locator(f"#mod-{module} .help-box")
-        expect(box).to_contain_text("What is this?")
-        expect(box).to_contain_text("What should I do here?")
+        if module not in ("alerts", "settings"):   # FIX-M3: these two pages are short and plain, no help box
+            box = page.locator(f"#mod-{module} .help-box")
+            expect(box).to_contain_text("What is this?")
+            expect(box).to_contain_text("What should I do here?")
         cards = page.locator(f"#mod-{module} .card:visible")
         assert cards.count() >= 1, module
         assert len(page.locator(f"#mod-{module}").inner_text()) > 400, module
@@ -636,21 +636,22 @@ def test_browser_getting_started_checklist_ticks_itself(server, page):
     expect(page.locator("#dash-loss")).to_contain_text("Expected loss this year ≈ ₹")
     step = lambda key: page.locator(f"#checklist li[data-step='{key}']")
     expect(step("assets")).to_have_attribute("data-done", "true")
-    for key in ("controls", "snapshot", "2fa", "alerts"):
+    for key in ("controls", "snapshot", "2fa"):
         expect(step(key)).to_have_attribute("data-done", "false")
-    expect(page.locator("#checklist-progress")).to_have_text("1 of 5 steps done")
+    expect(step("alerts")).to_be_hidden()   # FIX-M3: this CRQ can't send e-mail / Telegram, so no such step
+    expect(page.locator("#checklist-progress")).to_have_text("1 of 4 steps done")
     step("snapshot").get_by_role("link").click()
     expect(page.locator("#mod-alerts")).to_be_visible()   # UI-W1: #reports is part of Alerts & Reports
     expect(page.locator("#progress-card")).to_be_visible()
     page.locator("#progress-save").click()
-    expect(page.locator("#progress-message")).to_have_text("Today's check is saved.")
+    expect(page.locator("#progress-message")).to_contain_text("Today's check is saved")
     open_module(page, "protections")
     page.locator("#controls-list li[data-key=mfa] input[type=checkbox]").check()
     expect(page.locator("#controls-list li[data-key=mfa]")).to_contain_text("applied")
     open_module(page, "home")
     expect(step("snapshot")).to_contain_text("Done ✓")
     expect(step("controls")).to_contain_text("Done ✓")
-    expect(page.locator("#checklist-progress")).to_have_text("3 of 5 steps done")
+    expect(page.locator("#checklist-progress")).to_have_text("3 of 4 steps done")
 
 
 def test_browser_modules_work_on_a_phone_and_by_keyboard(server, page):
@@ -829,10 +830,8 @@ def test_browser_v2_alerts_in_plain_words_with_details(server, page):
     expect(item.get_by_text("CVE-2021-44228", exact=False)).to_be_hidden()
     item.locator("summary").click()
     expect(item.get_by_text("CVE-2021-44228", exact=False)).to_be_visible()
-    page.get_by_role("link", name="Choose where alerts reach you in Settings").click()
-    expect(page.locator("#mod-settings")).to_be_visible()   # the e-mail / Telegram card lives in Settings (V2-P4)
-    expect(page.locator("#email-on")).to_be_visible()
-    expect(page.locator("#alert-channels")).to_contain_text("Telegram")
+    expect(page.locator("#plain-alert-channels")).to_be_hidden()   # FIX-M3: this CRQ can't send e-mail / Telegram
+    expect(page.locator("#nav-alert-badge")).to_have_text("1")       # a new alert: a number in the menu
     open_module(page, "alerts")
     if os.getenv("CRQ_EVIDENCE_SHOTS"):
         page.screenshot(path=os.path.join(os.environ["CRQ_EVIDENCE_SHOTS"], "V2-P3-alerts.png"), full_page=True)
@@ -848,7 +847,7 @@ def test_browser_v2_reports_progress_compliance_and_one_page_summary(server, pag
     open_module(page, "alerts")   # UI-W1: Alerts & Reports
     expect(page.locator("#progress-rows")).to_contain_text("No saved checks yet")
     page.locator("#progress-save").click()
-    expect(page.locator("#progress-message")).to_have_text("Today's check is saved.")
+    expect(page.locator("#progress-message")).to_contain_text("Today's check is saved")
     expect(page.locator("#progress-rows tr")).to_have_count(1)
     expect(page.locator("#compliance-list > li")).to_have_count(3)
     expect(page.locator("#compliance-list li[data-key=certin]")).to_contain_text("0% · Early stage")
@@ -891,8 +890,8 @@ def test_browser_v2_advanced_view_is_off_by_default_and_reveals_the_expert_cards
         expect(page.locator(f"#modules-nav a[data-module-link={name}]")).to_be_visible()
     for name in EXPERT_MODULES:
         expect(page.locator(f"#modules-nav a[data-module-link={name}]")).to_be_hidden()
-    expect(page.locator("#glossary-link")).to_be_hidden()
-    expect(page.locator("#report-link")).to_be_hidden()
+    expect(page.locator("#glossary-link")).to_have_count(0)   # FIX-M3: the header keeps only Log out
+    expect(page.locator("#report-link")).to_have_count(0)
     page.goto(server + "/#money")   # an expert address while the Advanced view is off
     expect(page.locator("#mod-settings")).to_be_visible()
     expect(page.locator("#advanced-note")).to_contain_text('"Money at risk" is part of the Advanced view')
@@ -939,10 +938,10 @@ def test_browser_v2_settings_change_password_button(server, page):
     expect(page.locator("#password-message")).to_contain_text("the current password is wrong")
     form.locator("[name=current]").fill(BROWSER_PASSWORD)
     form.get_by_role("button", name="Change password").click()
-    expect(page.locator("#password-message")).to_contain_text("Password changed.")
+    expect(page.locator("#password-message")).to_contain_text("Password changed")
     page.locator("#password-close").click()
     expect(page.locator("#security")).to_be_visible()   # 2FA, alert channels, team and downloads are here too
-    expect(page.locator("#alert-channels-card")).to_be_visible()
+    expect(page.locator("#alert-channels-card")).to_be_hidden()   # FIX-M3: shown only when CRQ can send
     expect(page.locator("#people")).to_be_visible()
     expect(page.locator("#export-card a[href='/api/export/inventory.csv']")).to_be_visible()
     page.click("#logout")

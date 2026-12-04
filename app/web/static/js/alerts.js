@@ -33,7 +33,7 @@
       q('#kev-alert-count').textContent = data.alerts.length ? `${data.alerts.length} alert${data.alerts.length === 1 ? '' : 's'}` : 'New attacks on your software';
       if (!data.alerts.length) {
         const row = make('tr');
-        const cell = make('td', 'empty', 'No alerts yet: good news. CRQ checks once a day; choose below where alerts should reach you.');
+        const cell = make('td', 'empty', 'No alerts yet. CRQ checks once a day.');
         cell.colSpan = 4;
         row.append(cell);
         body.append(row);
@@ -58,13 +58,13 @@
   async function loadChannels() {
     try {
       const data = await call('GET', '/api/alerts/channels');
+      // FIX-M3: only channels this CRQ can really send on are shown; none ready = the card stays hidden.
+      q('#alert-channels-card').hidden = !(data.ready.email || data.ready.telegram);
       for (const channel of ['email', 'telegram']) {
         const mine = data.channels[channel];
-        const ready = data.ready[channel];
-        let status = mine ? (channel === 'email' ? `on: ${mine.destination}` : 'on: your chat is linked') : 'off';
-        if (!ready) status += ' · not set up on this CRQ yet (the owner adds its key to .env)';
-        q(`#${channel}-status`).textContent = status;
-        q(`#${channel}-test`).hidden = !mine || !ready;
+        q(`#${channel}-channel`).hidden = !data.ready[channel];
+        q(`#${channel}-status`).textContent = mine ? (channel === 'email' ? `On: ${mine.destination}` : 'On: your chat is linked') : 'Off';
+        q(`#${channel}-test`).hidden = !mine;
         q(`#${channel}-off`).hidden = !mine;
       }
       q('#email-on').hidden = Boolean(data.channels.email);
@@ -75,6 +75,7 @@
   let linkCode = '';
 
   async function act(work, done) {
+    say('Working…');
     try {
       await work();
       say(done);

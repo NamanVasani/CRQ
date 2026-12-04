@@ -103,12 +103,13 @@
     q('#invite-form').addEventListener('submit', async event => {
       event.preventDefault();
       const role = event.target.role.value;
+      say('Making the link…');
       const result = await (await fetch('/api/orgs/current/invites', json('POST', { role }))).json();
       // R1-C: a link the owner can paste into WhatsApp or an e-mail ("an analyst", "an owner", "a viewer")
       const article = /^[aeiou]/.test(role) ? 'an' : 'a';
       const link = `${location.origin}/login?invite=${encodeURIComponent(result.code ?? '')}`;
-      say(result.ok ? `Invite link for ${article} ${role}: ${link} . Send it to them on WhatsApp or by e-mail; they open it, `
-        + `type their e-mail and a new password, then "Create account". (Invite code: ${result.code}. ${result.note})` : problems(result));
+      say(result.ok ? `Invite link for ${article} ${role} (works once, for 7 days). Send it on WhatsApp or by e-mail: ${link}` : problems(result));
+      if (result.ok && navigator.clipboard) navigator.clipboard.writeText(link).then(() => say(`${q('#people-message').textContent} · Copied ✓`)).catch(() => {});
     });
     q('#make-backup').addEventListener('click', async () => {
       say('Making a backup and restoring it on a copy…');

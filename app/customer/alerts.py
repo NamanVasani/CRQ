@@ -30,10 +30,27 @@ def plain_alert(alert):
     text = f"Attackers have started using a known weakness in {what} (on {', '.join(things)})."
     todo = (f"Check which version of {what} you have and update it today; then tell CRQ the version in My Business."
             if unsure else f"Update {what} today. It is at the top of your Action Plan.")
-    return {"id": alert["id"], "date": alert["created_at"][:10], "text": text, "what_to_do": todo,
+    return {"id": alert["id"], "asset_ids": sorted({a["id"] for a in alert["assets"] if a.get("id")}), "date": alert["created_at"][:10], "text": text, "what_to_do": todo,
             "programs": programs, "things": things, "cve_id": alert["cve_id"], "messages_sent": alert["messages_sent"],
             "source": alert["source"], "urgency": urgency(alert["created_at"])}
 
 
 def plain_alerts(org_id, limit=50):
     return [plain_alert(alert) for alert in org_alerts(org_id, limit)]
+
+
+def watching(db, org_id):
+    """FIX-M3: what CRQ watches for new attacks, so "No alerts" can say honestly what it covers.
+    {"programs": all programs listed, "watched": ones CRQ can match against known problems, "names": a few watched names,
+    "not_watched": a few names it can't check automatically}."""
+    from sqlalchemy import select
+    from app.db.models import Asset
+    from app.intel.software_status import asset_status
+    watched, not_watched = [], []
+    for asset in db.scalars(select(Asset).where(Asset.org_id == org_id)).all():
+        for row in asset_status(db, asset)["software"]:
+            words = (row["product"] or row["software"]).split()
+            name = " ".join(w for i, w in enumerate(words) if i == 0 or w.lower() != words[i - 1].lower())
+            (watched if row["status"] in ("checked_ok", "problems", "out_of_support") else not_watched).append(name)
+    return {"programs": len(watched) + len(not_watched), "watched": len(watched),
+            "names": sorted(set(watched))[:5], "not_watched": sorted(set(not_watched))[:5]}

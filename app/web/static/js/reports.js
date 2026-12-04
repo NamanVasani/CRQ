@@ -29,27 +29,104 @@
   };
 
   // ---------- Alerts ----------
+  // FIX-M3: a badge with the number of new alerts in the menu, an honest "No alerts" that says what CRQ watches, the
+  // e-mail / Telegram hint only when this CRQ can send, and "Fix now" opening the matching Action Plan task.
+  function emptyText(watch) {
+    if (!watch.programs) return 'No alerts. Add your software in My Business so CRQ can watch it for attacks.';
+    const names = watch.names.length ? ` (${watch.names.join(', ')}${watch.watched > watch.names.length ? '…' : ''})` : '';
+    let text = `No alerts. CRQ checks every day for new attacks on ${watch.watched} of your ${watch.programs} program(s)${names}.`;
+    if (watch.programs > watch.watched) {
+      text += ` ${watch.programs - watch.watched} can't be checked automatically` +
+        `${watch.not_watched.length ? ` (${watch.not_watched.join(', ')})` : ''}: keep them updated yourself.`;
+    }
+    return text;
+  }
+
+  function showBadge(count) {
+    const badge = q('#nav-alert-badge');
+    if (!badge) return;
+    badge.hidden = !count;
+    badge.textContent = count ? String(count) : '';
+    badge.setAttribute('aria-label', `${count} new alert${count === 1 ? '' : 's'}`);
+  }
+
+  let fixTarget = null;   // asset ids of the alert whose "Fix now" was clicked
+  function showFixTask(tries = 0) {
+    if (!fixTarget || location.hash !== '#actions') return;
+    const card = [...document.querySelectorAll('#mod-actions .task-card[data-key]')]
+      .find(item => fixTarget.some(id => item.dataset.key.startsWith(`update:${id}:`)));
+    if (!card) { if (tries < 25) setTimeout(() => showFixTask(tries + 1), 200); return; }
+    fixTarget = null;
+    card.scrollIntoView({ block: 'center' });
+    card.classList.add('is-target');
+    setTimeout(() => card.classList.remove('is-target'), 4000);
+  }
+
   async function loadAlerts() {
     let data;
     try { data = await (await fetch('/api/v2/alerts')).json(); } catch { return; }
+    if (!data.alerts) return;
     const list = q('#plain-alert-list');
     list.replaceChildren();
-    q('#plain-alert-count').textContent = data.alerts.length ? `${data.alerts.length} alert(s)` : '';
-    if (!data.alerts.length) list.append(make('li', 'empty', 'No alerts. Good news: attackers have not started using a new weakness in your software. CRQ checks every day.'));
+    showBadge(data.new || 0);
+    q('#plain-alert-count').textContent = data.alerts.length ? `${data.alerts.length} alert${data.alerts.length === 1 ? '' : 's'}` : '';
+    q('#plain-alert-channels').hidden = !(data.channels_ready && (data.channels_ready.email || data.channels_ready.telegram));
+    if (!data.alerts.length) list.append(make('li', 'empty', emptyText(data.watching)));
     for (const alert of data.alerts) {
       const item = make('li', `alert-card is-${(alert.urgency || 'Urgent').toLowerCase()}`);
       const details = make('details');
-      details.append(make('summary', '', 'Details'),
-                     make('p', 'hint', `Weakness ID (for your IT person): ${alert.cve_id}. Source: ${alert.source}.`),
-                     make('p', 'hint', alert.messages_sent ? `Sent to you ${alert.messages_sent} time(s).` : 'Not sent to e-mail or Telegram (set one up below).'));
+      details.append(make('summary', '', 'Details for your IT person'),
+                     make('p', 'hint', `Weakness ID: ${alert.cve_id}. Source: ${alert.source}.`));
       const body = make('div', 'alert-body');
       body.append(make('p', 'alert-text', alert.text), make('p', 'alert-todo', `What to do: ${alert.what_to_do}`),
                   make('p', 'hint', `Affects: ${alert.things.join(', ')} · ${alert.date}`), details);
       const fix = Object.assign(make('a', 'button button-primary', 'Fix now'), { href: '#actions' });
       fix.setAttribute('aria-label', `Fix now: ${alert.programs.join(', ') || 'see the Action Plan'}`);
+      fix.addEventListener('click', () => { fixTarget = alert.asset_ids || []; setTimeout(showFixTask, 300); });
       item.append(make('span', `status ${alert.urgency === 'Soon' ? 'is-warn' : 'is-bad'}`, alert.urgency || 'Urgent'), body, fix);
       list.append(item);
     }
+  }
+
+  // ---------- FIX-M3: the three insurer questions ----------
+  async function loadInsurer() {
+    let data;
+    try { data = await (await fetch('/api/v2/insurer')).json(); } catch { return; }
+    if (!data.questions) return;
+    const box = q('#insurer-fields');
+    box.replaceChildren();
+    for (const [key, question] of Object.entries(data.questions)) {
+      const set = make('fieldset', 'insurer-question');
+      set.append(make('legend', '', question));
+      const row = make('div', 'choice-row');
+      for (const [value, words] of [['yes', 'Yes'], ['no', 'No']]) {
+        const label = make('label', 'choice');
+        const input = Object.assign(document.createElement('input'), { type: 'radio', name: key, value });
+        input.checked = data.answers[key] === (value === 'yes');
+        label.append(input, ` ${words}`);
+        row.append(label);
+      }
+      set.append(row);
+      box.append(set);
+    }
+    q('#insurer-form').elements.incidents_note.value = data.answers.incidents_note || '';
+  }
+
+  async function saveInsurer(event) {
+    event.preventDefault();
+    const form = event.target;
+    const message = q('#insurer-message');
+    message.textContent = 'Saving…';
+    const body = { incidents_note: form.elements.incidents_note.value };
+    for (const key of ['remote_access', 'payment_checks', 'incidents']) {
+      const picked = form.querySelector(`input[name="${key}"]:checked`);
+      body[key] = picked ? picked.value === 'yes' : null;
+    }
+    const response = await fetch('/api/v2/insurer', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    let result = {};
+    try { result = await response.json(); } catch { result = {}; }
+    if (response.status === 403) result = { errors: ['Your role can only look. Ask an owner.'] };
+    message.textContent = result.ok ? 'Saved ✓ The insurer / bank report now uses these answers.' : (result.errors || ['Could not save. Try again.']).join(' · ');
   }
 
   // ---------- Reports & Compliance ----------
@@ -128,15 +205,20 @@
     q('#progress-save').addEventListener('click', async () => {
       const message = q('#progress-message');
       message.textContent = 'Saving…';
+      q('#progress-save').disabled = true;
       const response = await fetch('/api/assessments', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
       let result = {};
       try { result = await response.json(); } catch { result = {}; }
-      message.textContent = result.ok ? "Today's check is saved." : 'Could not save (your role may only look).';
+      q('#progress-save').disabled = false;
+      message.textContent = result.ok ? "Today's check is saved ✓" : 'Could not save (your role may only look).';
       if (result.ok) document.dispatchEvent(new CustomEvent('crq:assessment-saved', { detail: result }));
     });
     loadAlerts();
     loadReports();
+    loadInsurer();
+    q('#insurer-form').addEventListener('submit', saveInsurer);
   });
+  window.addEventListener('hashchange', () => { if (location.hash === '#actions') showFixTask(); });
   for (const name of ['crq:assessment-saved', 'crq:inventory-changed']) document.addEventListener(name, loadReports);
-  window.addEventListener('hashchange', () => { if (['#alerts', '#reports'].includes(location.hash)) { loadAlerts(); loadReports(); } });   // UI-W1: one module
+  window.addEventListener('hashchange', () => { if (['#alerts', '#reports', '#insurer-questions'].includes(location.hash)) { loadAlerts(); loadReports(); loadInsurer(); } });   // UI-W1: one module
 })();

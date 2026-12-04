@@ -66,7 +66,7 @@ def render(data, audience="owner"):
                                    f"<td class=\"num\">{e('–' if p['change'] is None else ('+' if p['change'] > 0 else '−' if p['change'] < 0 else '±') + rupees(abs(p['change'])))}</td></tr>"
                                    for p in points) + "</tbody></table>")
     else:
-        progress_html = "<p>No saved checks yet: click \"Save today's check\" in Reports &amp; Compliance once a month.</p>"
+        progress_html = "<p>No saved checks yet: click \"Save today's check\" in Alerts &amp; Reports once a month.</p>"
     recent = "".join(f"<li>{e(item['text'])}</li>" for item in s["recent"])
     demo = "<p class=\"warning\">DEMO DATA: simulated, not a real company.</p>" if data["data_mode"] == "demo" else ""
     biggest = s["biggest_risk"]["text"] if s["biggest_risk"] else "No risks found yet: add your business in My Business."

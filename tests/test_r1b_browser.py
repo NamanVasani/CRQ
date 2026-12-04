@@ -78,7 +78,7 @@ def test_r1b_signup_asks_about_the_business_and_starts_empty(server, browser_pag
     expect(form.get_by_label("Business name")).to_have_value("Sharma & Associates")
     expect(form.get_by_label("Kind of business")).to_have_value("ca")
     expect(form.get_by_label("Number of people")).to_have_value("6")
-    expect(form.get_by_label("Yearly turnover in ₹")).to_have_value("20000000")
+    expect(form.get_by_label("Yearly turnover in ₹")).to_have_value("2,00,00,000")
 
 
 def test_r1b_wizard_presets_sizes_and_skips_versions_for_custom_software(server, browser_page):

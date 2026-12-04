@@ -22,6 +22,7 @@
       if (form.employees.value.trim()) body.employees = form.employees.value.trim();
       if (form.turnover_inr.value.trim() && !form.turnover_secret.checked) body.turnover_inr = form.turnover_inr.value.trim();
     }
+    message.textContent = path.endsWith('signup') ? 'Creating your account…' : 'Logging in…';   // FIX-M3: visible feedback
     const response = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     const result = await response.json().catch(() => ({}));
     if (response.ok && result.ok && result.two_factor) {   // S7-T9: password right, now the code
@@ -61,6 +62,9 @@
     // R1-C: an invite link (/login?invite=CODE) fills the invite code in, so the new person only types e-mail and password.
     const invite = new URLSearchParams(location.search).get('invite');
     if (invite) q('#login-form').invite.value = invite.slice(0, 200);
+    if (invite) { q('#invite-row').hidden = false; q('#invite-hint').hidden = false; }
+    // FIX-M3: after "Delete my account"
+    if (new URLSearchParams(location.search).get('deleted')) q('#login-message').textContent = 'Your account and your business data were deleted.';
     q('#login-form').addEventListener('submit', event => { event.preventDefault(); send('/api/auth/login'); });
     q('#signup-button').addEventListener('click', () => {
       if (q('#login-form').reportValidity()) send('/api/auth/signup');
@@ -74,7 +78,8 @@
     try {
       const status = await (await fetch('/api/auth/status')).json();
       q('#signup-hint').hidden = !status.signup_open;
-      q('#signup-business').hidden = !status.signup_open;
+      q('#signup-business').hidden = !status.signup_open || Boolean(invite);
+      q('#signup-button').hidden = !status.signup_open && !invite;   // FIX-M3: no dead button
       if (status.demo_login) {   // S9-T3: the public online demo (fictional company, reset every night)
         const form = q('#login-form');
         form.email.value = status.demo_login.email;

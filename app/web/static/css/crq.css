@@ -680,3 +680,16 @@ body[data-role="viewer"] #habits-list button[aria-pressed="true"] { pointer-even
 .preview-table td, .preview-table th { padding: 6px 8px; font-size: 0.9em; }
 .preview-table .preview-programs { min-width: 16em; }
 .preview-table .preview-loss { white-space: nowrap; }
+/* FIX-M3: menu badge, clear current page, owner-only parts, Fix-now target, team table and insurer questions on a phone */
+.nav-badge { margin-left: auto; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: #c0392b; color: #fff; font-size: 12px; font-weight: 700; display: inline-grid; place-items: center; }
+.nav-badge[hidden] { display: none; }
+.modules-nav a[aria-current="page"] { box-shadow: inset 4px 0 0 #2fb38a; }
+body:not([data-role="owner"]) .owner-only { display: none; }
+.task-card.is-target { outline: 3px solid #2fb38a; outline-offset: 2px; }
+#people td { overflow-wrap: anywhere; }
+#people table { table-layout: fixed; width: 100%; }
+#people th:nth-child(1) { width: 50%; }
+.insurer-question { border: 0; padding: 0; margin: 0 0 14px; }
+.insurer-question legend { font-weight: 600; margin-bottom: 6px; }
+.import-result.is-ok { color: #1d6b3a; }
+@media (max-width: 560px) { .modules-nav a[aria-current="page"] { box-shadow: inset 0 -3px 0 #2fb38a; } }
