@@ -27,7 +27,7 @@ def test_offline_page_files_load_nothing_from_the_internet():
 def test_offline_every_local_file_the_page_uses_exists():
     page = (WEB_DIR / "index.html").read_text()
     used = re.findall(r'(?:src|href)="(/static/[^"]+)"', page)
-    assert sorted(used) == ["/static/css/crq.css", "/static/js/actionplan.js", "/static/js/ai.js", "/static/js/alerts.js", "/static/js/assessments.js", "/static/js/audit.js", "/static/js/auth.js", "/static/js/controls.js", "/static/js/customer.js", "/static/js/dashboard.js", "/static/js/explain.js", "/static/js/findings.js", "/static/js/inventory.js",
+    assert sorted(used) == ["/static/css/crq.css", "/static/js/actionplan.js", "/static/js/ai.js", "/static/js/alerts.js", "/static/js/assessments.js", "/static/js/audit.js", "/static/js/auth.js", "/static/js/busy.js", "/static/js/controls.js", "/static/js/customer.js", "/static/js/dashboard.js", "/static/js/explain.js", "/static/js/findings.js", "/static/js/inventory.js",
                             "/static/js/modules.js", "/static/js/orgs.js", "/static/js/planner.js", "/static/js/reports.js", "/static/js/scenarios.js", "/static/js/security.js", "/static/js/settings.js", "/static/js/tornado.js", "/static/vendor/chart.umd.js"]
     for url in used:
         assert (WEB_DIR / url.removeprefix("/")).is_file()

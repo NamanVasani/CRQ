@@ -27,6 +27,54 @@ SOFTWARE_COLUMNS = ("vendor", "product", "version")
 COLUMNS = ASSET_COLUMNS + SOFTWARE_COLUMNS
 REQUIRED_COLUMNS = ("asset_name", "asset_type", "criticality", "internet_facing", "product")
 
+# R1-C: the template uses plain column names an owner understands; the old technical names (and CRQ's own
+# export) are still accepted. FRIENDLY[i] is the plain name of COLUMNS[i].
+FRIENDLY = ("System name", "Type", "How important (medium/high/critical)", "Reachable from internet (yes/no)",
+            "Person in charge", "Loss if hit – low ₹", "Loss if hit – likely ₹", "Loss if hit – high ₹",
+            "Software maker", "Software name", "Version")
+LABEL = {column: friendly.split(" (")[0] for column, friendly in zip(COLUMNS, FRIENDLY)}
+ALIASES = {
+    **{column: column for column in COLUMNS},
+    **{friendly: column for column, friendly in zip(COLUMNS, FRIENDLY)},
+    "system": "asset_name", "how important": "criticality",
+    "importance": "criticality", "reachable from internet": "internet_facing", "online": "internet_facing",
+    "internet facing": "internet_facing", "loss if hit low": "loss_low_inr", "loss if hit likely": "loss_likely_inr",
+    "loss if hit high": "loss_high_inr", "software": "product", "maker": "vendor",
+}
+
+
+def header_key(cell):
+    """Normalise a header cell: "Loss if hit – low ₹" → "loss if hit low"; "asset_name" stays "asset_name"."""
+    cell = cell.strip().lower()
+    if cell in ALIASES:
+        return cell
+    words = "".join(ch if ch.isalnum() or ch == "_" else " " for ch in cell.split("(")[0].replace("₹", " "))
+    return " ".join(words.split())
+
+
+ALIASES = {header_key(name) if name not in COLUMNS else name: column for name, column in ALIASES.items()}
+
+# The checks in app.inventory.validation name the technical fields; the CSV messages use the plain column names.
+MESSAGE_WORDS = (
+    ("loss_low", LABEL["loss_low_inr"]), ("loss_likely", LABEL["loss_likely_inr"]), ("loss_high", LABEL["loss_high_inr"]),
+    ("internet_facing", LABEL["internet_facing"]), ("criticality", LABEL["criticality"]),
+)
+
+
+def friendly(message):
+    for technical, label in MESSAGE_WORDS:
+        message = message.replace(technical, f"'{label}'")
+    for start, label in (("name ", "asset_name"), ("type ", "asset_type"), ("owner ", "owner"), ("vendor ", "vendor"),
+                         ("product ", "product"), ("version ", "version")):
+        if message.startswith(start) and not message.startswith("version of"):
+            message = f"'{LABEL[label]}' " + message[len(start):]
+    message = message.replace("product is missing (vendor or version given without a product)",
+                              f"'{LABEL['product']}' is missing (a maker or version is filled in without it)")
+    message = message.replace("(type, criticality, 'Reachable from internet', owner and losses must be the same on every row of one asset)",
+                              "(type, importance, internet, person in charge and losses must be the same on every row of one system)")
+    return message
+
+
 TEMPLATE_ROWS = (
     ("Office website", "web app", "high", "yes", "Priya", "200000", "500000", "2000000", "WordPress", "WordPress", "6.4.2"),
     ("Office website", "web app", "high", "yes", "Priya", "200000", "500000", "2000000", "Apache", "HTTP Server", "2.4.58"),
@@ -34,10 +82,10 @@ TEMPLATE_ROWS = (
 )
 
 
-def template_csv():
+def template_csv(friendly=True):
     out = io.StringIO()
     writer = csv.writer(out, lineterminator="\r\n")
-    writer.writerow(COLUMNS)
+    writer.writerow(FRIENDLY if friendly else COLUMNS)
     writer.writerows(TEMPLATE_ROWS)
     return out.getvalue()
 
@@ -47,11 +95,16 @@ class ImportResult:
         self.errors, self.warnings = [], []
         self.assets, self.software_rows = 0, 0
 
+    @staticmethod
+    def entry(row, message):
+        message = friendly(message)
+        return {"row": row, "message": message, "text": f"Row {row}: {message}" if row else message}
+
     def error(self, row, message):
-        self.errors.append({"row": row, "message": message})
+        self.errors.append(self.entry(row, message))
 
     def warning(self, row, message):
-        self.warnings.append({"row": row, "message": message})
+        self.warnings.append(self.entry(row, message))
 
     def as_dict(self):
         return {"ok": not self.errors, "imported_assets": self.assets if not self.errors else 0,
@@ -88,12 +141,13 @@ def read_rows(raw, result):
     if not lines or not any(cell.strip() for cell in lines[0]):
         result.error(None, "file is empty; download the template and fill it in")
         return None
-    header = [cell.strip().lower() for cell in lines[0]]
+    raw_header = [cell.strip() for cell in lines[0]]
+    header = [ALIASES.get(header_key(cell), header_key(cell)) for cell in raw_header]
     missing = [column for column in REQUIRED_COLUMNS if column not in header]
     if missing:
-        result.error(1, f"missing column(s): {', '.join(missing)}; use the template's header row")
+        result.error(1, f"missing column(s): {', '.join(repr(LABEL[c]) for c in missing)}; use the template's header row")
         return None
-    unknown = [column for column in header if column and column not in COLUMNS]
+    unknown = [cell for cell, column in zip(raw_header, header) if column and column not in COLUMNS]
     if unknown:
         result.warning(1, f"unknown column(s) ignored: {', '.join(unknown)}")
     rows = []

@@ -58,7 +58,8 @@ def report_data(org_id, budget=None, prepared_by=None, language="en"):
     total = round(data["aggregate_ale"] + scenarios["total"]["ale"], 2)
     summary = {"total_ale": total, "cve_ale": data["aggregate_ale"], "cve_ale_error": data.get("aggregate_ale_error"),
                "cve_p95": data["aggregate_p95"], "other_ale": scenarios["total"]["ale"], "other_p95": scenarios["total"]["p95"],
-               "assets": len(data["assets"]), "iterations": ITERATIONS}
+               "assets": len(data["assets"]), "iterations": ITERATIONS,
+               "cves_counted": len({c["cve_id"] for a in data["assets"] for c in a["cves"]})}
 
     top_assets = [{"name": a["name"], "ale": a["ale"], "ale_error": a.get("ale_error"), "p95": a["p95"],
                    "cves": [c["cve_id"] for c in a["cves"]], "kev": any(c["kev"] for c in a["cves"])}
@@ -94,7 +95,7 @@ def report_data(org_id, budget=None, prepared_by=None, language="en"):
     }
     assumptions = [
         f"Figures are estimates for planning, not predictions: averages over {ITERATIONS:,} simulated years (Monte Carlo).",
-        f"How often an asset is successfully attacked (λ) follows the written λ rule {RULE_VERSION} (docs/lambda_rule.md). {HEURISTIC_NOTE}",
+        f"How often an asset is successfully attacked (λ) follows the written λ rule {RULE_VERSION}. {HEURISTIC_NOTE}",
         "Loss if hit (low · likely · high) is your own estimate per asset; CRQ adds a secondary loss of "
         + " / ".join(f"{s:.0%}" for s in SECONDARY_SHARE) + " (fines, lost customers, clean-up; CRQ default).",
         f"Risks that are not software bugs use labelled defaults unless you changed them: {SCENARIO_SOURCE}",
@@ -125,6 +126,20 @@ def e(value):
     return escape(str(value if value is not None else ""))
 
 
+def bad_year(p95, ale):
+    """R1-C: a 1-in-20 figure of ₹0 next to a positive average means the loss is rare, not that it is ₹0."""
+    if p95 or not ale:
+        return rupees(p95)
+    return "rare: ₹0 in 19 of 20 years"
+
+
+def software_label(s):
+    """R1-C: say honestly when no known weakness (CVE) was found: the figure is then an estimate, not CVE risk."""
+    if s["cves_counted"]:
+        return f"Software weaknesses ({s['cves_counted']} known CVE{'s' if s['cves_counted'] != 1 else ''} found)"
+    return "Software risk (estimated; 0 known CVEs found, see section 4)"
+
+
 def rows(items, cells):
     return "".join("<tr>" + "".join(f"<td{' class=\"num\"' if num else ''}>{e(fn(item))}</td>" for fn, num in cells) + "</tr>"
                    for item in items)
@@ -144,7 +159,8 @@ def render_html(report):
     elif report["fix_options"]:
         plan_html = "<p>Fix options exist but no budget was given. Open the report with a budget (Budget planner card) to include the plan.</p>"
     else:
-        plan_html = "<p>No fix plan yet: add fix options and a budget in the Budget planner.</p>"
+        plan_html = ("<p>No budget plan in this report. The Action Plan page lists the fixes in order, with cost, time and the ₹ "
+                     "each saves a year; the owner summary (/summary) shows the top five.</p>")
     unknown = na["unknown_findings"]
     not_checked = na["software_not_checked"]
     snapshot = report["data_dates"]["latest_snapshot"]
@@ -173,18 +189,20 @@ def render_html(report):
   <h2>1. Summary</h2>
   <div class="kpis">
     <div><span>Expected loss per year (all risks)</span><strong>{e(rupees(s['total_ale']))}</strong></div>
-    <div><span>Software weaknesses (CVE)</span><strong>{e(money(s['cve_ale'], s['cve_ale_error']))}</strong><em>bad year (P95) {e(rupees(s['cve_p95']))}</em></div>
-    <div><span>Other risks (phishing, ransomware…)</span><strong>{e(rupees(s['other_ale']))}</strong><em>bad year (P95) {e(rupees(s['other_p95']))}</em></div>
+    <div><span>{e(software_label(s))}</span><strong>{e(money(s['cve_ale'], s['cve_ale_error']))}</strong><em>bad year (1 in 20, P95) {e(bad_year(s['cve_p95'], s['cve_ale']))}</em></div>
+    <div><span>Other risks (phishing, ransomware…)</span><strong>{e(rupees(s['other_ale']))}</strong><em>bad year (1 in 20, P95) {e(bad_year(s['other_p95'], s['other_ale']))}</em></div>
   </div>
-  <p>{e(s['assets'])} assets assessed. Expected loss = the average yearly loss over {e(f"{s['iterations']:,}")} simulated years. Every figure can be
-  explained step by step on the dashboard ("Explain this number").</p>
+  <p>{e(s['assets'])} assets assessed. Expected loss = the average yearly loss over {e(f"{s['iterations']:,}")} simulated years. A "bad year" is the loss
+  that only 1 year in 20 is worse than (P95); "rare" means a loss happens in fewer than 1 year in 20, so the average is above ₹0
+  while a bad year shows ₹0. Every figure can be explained step by step in the Advanced view (Settings → "Show advanced details",
+  then "Explain this number").</p>
 </section>
 
 <section>
   <h2>2. Top risks</h2>
-  <table><thead><tr><th>Asset</th><th>CVEs counted</th><th class="num">Expected / year</th><th class="num">Bad year (P95)</th></tr></thead><tbody>
-  {rows(report['top_assets'], [(lambda a: a['name'] + (' (known exploited, KEV)' if a['kev'] else ''), False), (lambda a: ', '.join(a['cves']) or '–', False),
-                               (lambda a: money(a['ale'], a['ale_error']), True), (lambda a: rupees(a['p95']), True)])}
+  <table><thead><tr><th>Asset</th><th>CVEs counted</th><th class="num">Expected / year</th><th class="num">Bad year (1 in 20, P95)</th></tr></thead><tbody>
+  {rows(report['top_assets'], [(lambda a: a['name'] + (' (known exploited, KEV)' if a['kev'] else ''), False), (lambda a: ', '.join(a['cves']) or 'none found', False),
+                               (lambda a: money(a['ale'], a['ale_error']), True), (lambda a: bad_year(a['p95'], a['ale']), True)])}
   </tbody></table>
   <table><thead><tr><th>Risk that is not a software bug</th><th class="num">Expected / year</th><th>Values</th></tr></thead><tbody>
   {rows(report['top_scenarios'], [(lambda x: x['name'], False), (lambda x: rupees(x['ale']), True),

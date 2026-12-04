@@ -81,9 +81,34 @@ function renderLastRefresh() {
   box.className = `last-refresh is-${job.status}`;
 }
 
+// R1-C: owners see one calm, true sentence about the threat data; "Degraded…" and the details stay in the Advanced view.
+// The daily lists (KEV, EPSS) decide it; the big NVD list is a saved copy that is allowed to be older (it rarely changes
+// for old programs, and without an API key NVD often answers "too many requests", which is not the owner's problem).
+const OWNER_STALE_DAYS = 3;
+function ownerFreshness() {
+  const feeds = latest?.feeds || {};
+  const daily = ['kev', 'epss'].map(name => feeds[name]).filter(Boolean);
+  const times = (daily.length ? daily : Object.values(feeds)).map(feed => feed.last_success_at);
+  if (!times.length || times.some(time => !time)) return { text: 'Threat data: first download not finished yet', stale: true };
+  const oldest = Math.min(...times.map(time => new Date(time).getTime()));
+  const days = Math.floor((Date.now() - oldest) / 86400000);
+  if (days < 1) return { text: 'Threat data up to date', stale: false };
+  const words = days === 1 ? '1 day' : `${days} days`;
+  return { text: `Threat data last updated ${words} ago`, stale: days >= OWNER_STALE_DAYS };
+}
+
 function renderStatus() {
   const chip = $('#status-chip');
   const state = connection === 'open' ? (latest?.poll_status?.state || 'starting') : connection;
+  const expert = document.body.classList.contains('advanced');
+  if (!expert && connection === 'open' && latest && (state === 'live' || state === 'degraded')) {
+    const fresh = ownerFreshness();
+    chip.className = `chip ${fresh.stale ? 'is-stale' : 'is-live'}`;
+    chip.title = state === 'degraded' ? 'Some threat data could not be refreshed this time. Details: Settings → Show advanced details.' : '';
+    $('#status-text').textContent = fresh.text;
+    return;
+  }
+  chip.title = '';
   const label = { live: 'Live', degraded: 'Degraded: some data failed to refresh', refreshing: 'Refreshing data…',
                   starting: 'Starting…', connecting: 'Connecting…', reconnecting: 'Reconnecting…' }[state] || state;
   chip.className = `chip ${state === 'live' ? 'is-live' : state === 'degraded' ? 'is-degraded' : state === 'reconnecting' ? 'is-offline' : ''}`;
@@ -286,4 +311,5 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   connect();
   setInterval(renderFeeds, 30000);   // keep "data from … ago" current
+  document.addEventListener('crq:advanced', renderStatus);   // R1-C: owner words or expert detail
 });

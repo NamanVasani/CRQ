@@ -44,7 +44,14 @@ def e(value):
     return escape(str(value if value is not None else ""))
 
 
-def render(data):
+AUDIENCE = {   # R1-C: the same facts, headed for who reads them
+    "owner": ("Cyber risk summary for the owner", "Cyber risk summary"),
+    "insurer": ("Cyber risk summary for your insurer or bank", "Cyber risk summary for insurer / bank"),
+}
+
+
+def render(data, audience="owner"):
+    eyebrow, title = AUDIENCE.get(audience, AUDIENCE["owner"])
     s = data["summary"]
     tasks = "".join(f"<tr><td>{e(t['task'])}</td><td class=\"num\">{e(rupees(t['cost_inr']) if t['cost_inr'] else 'Free')}</td>"
                     f"<td>{e(t['time'])}</td><td class=\"num\">{e(rupees(t['saved_inr']))}</td></tr>" for t in data["tasks"])
@@ -68,7 +75,7 @@ def render(data):
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Cyber risk summary · {e(data['company'])}</title>
+  <title>{e(title)} · {e(data['company'])}</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="/static/css/report.css">
   <script src="/static/js/report.js" defer></script>
@@ -77,7 +84,7 @@ def render(data):
 <div class="toolbar no-print"><button type="button" id="print">Print / Save as PDF</button> <a href="/#reports">Back to CRQ</a></div>
 <main class="report owner-summary">
 <header>
-  <p class="eyebrow">Cyber risk summary for the owner</p>
+  <p class="eyebrow">{e(eyebrow)}</p>
   <h1>{e(data['company'])}</h1>
   <p class="meta">{e(data['generated_at'][:10])}{(' · prepared by ' + e(data['prepared_by'])) if data['prepared_by'] else ''} · CRQ</p>
   {demo}

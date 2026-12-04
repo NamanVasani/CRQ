@@ -112,7 +112,7 @@ def check(data):
     return answers, errors
 
 
-def save(db, org_id, answers):
+def save(db, org_id, answers, sync_actions=True):
     """Merge answers into the stored ones. Returns True when a ₹-model protection changed. Does not commit.
     "unsure" is stored as no, and the key is remembered as not sure; yes or no forgets it."""
     stored_unsure = read_settings(db, org_id, PREFIX).get("unsure", [])
@@ -130,6 +130,9 @@ def save(db, org_id, answers):
     if controls:
         stored = read_settings(db, org_id, control_model.PREFIX).get("answers", {})
         write_setting(db, org_id, control_model.PREFIX + "answers", {**stored, **controls})
+        if sync_actions:   # R1-C: the Action Plan shows the same answer (its task is done or open again)
+            from app.customer import actions
+            actions.sync_from_habits(db, org_id, controls)
     if habits:
         stored = read_settings(db, org_id, PREFIX).get("answers", {})
         write_setting(db, org_id, PREFIX + "answers", {**stored, **habits})

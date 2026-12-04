@@ -14,7 +14,7 @@ GET  /api/v2/reports              V2-P3 progress over time (saved checks) and co
 GET  /summary                     V2-P3 the 1-page owner summary, print-ready (browser "Save as PDF")
 Every route reads and changes only the logged-in user's organisation; changes are in the audit log.
 """
-from fastapi import APIRouter, Body, Request
+from fastapi import APIRouter, Body, Query, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 from sqlalchemy.orm import Session
 
@@ -157,8 +157,8 @@ def reports(request: Request):
 
 
 @page_router.get("/summary", include_in_schema=False)
-def owner_summary(request: Request):
+def owner_summary(request: Request, for_: str = Query("", alias="for")):
     scope = need(request)
     with Session(engine) as db:
         data = owner_report.owner_data(db, scope.org_id, scope.email)
-    return HTMLResponse(owner_report.render(data))
+    return HTMLResponse(owner_report.render(data, audience="insurer" if for_ == "insurer" else "owner"))

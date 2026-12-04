@@ -32,7 +32,7 @@ def test_questionnaire_answers_create_self_reported_rows(stored_db):
     status, result = answer({"tally": "prime4", "website": "unknown", "windows": "win10", "remote": "no"})
     assert status == 200 and result["ok"]
     assert result["created"] == ["Accounts computer (Tally)", "Company website", "Staff computers"]
-    assert 'Company website: version of WordPress is missing (saved; its CVE matches will show as "unknown")' in result["warnings"]
+    assert 'Company website: version of WordPress is missing (saved; add it later so CRQ can check it for known security holes)' in result["warnings"]
     assert count(stored_db) == 14
     with Session(stored_db) as db:
         tally = db.scalar(select(Asset).where(Asset.name == "Accounts computer (Tally)"))

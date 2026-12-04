@@ -22,6 +22,7 @@ from sqlalchemy import select
 
 from app import calibration
 from app.clock import utcnow
+from app.customer import habits
 from app.db.models import COUNTED_LABELS, Asset, asset_cve_labels
 from app.risk import controls as control_model
 from app.risk import planner
@@ -96,11 +97,13 @@ def action_plan(db, org_id, budget=None):
     inputs = collect_inputs(db, org_id)
     marks = done_marks(db, org_id)
     answers = inputs["controls"].get("answers", {})
-    every = update_tasks(db, org_id) + control_tasks(answers)
-    done = [{**task, "done_on": marks[task["key"]]} for task in every if task["key"] in marks]
-    done += [{"key": f"control:{key}", "kind": "habit", "task": CONTROL_TASKS[key][0], "done_on": marks[f"control:{key}"],
-              "cves": []} for key in CONTROL_TASKS if answers.get(key) and f"control:{key}" in marks]
-    open_tasks = [task for task in every if task["key"] not in marks]
+    updates = update_tasks(db, org_id)
+    # R1-C: a habit task is done exactly when its Security Habits answer is "yes" (one source of truth);
+    # the mark only remembers the date it was ticked.
+    done = [{**task, "done_on": marks[task["key"]]} for task in updates if task["key"] in marks]
+    done += [{"key": f"control:{key}", "kind": "habit", "task": CONTROL_TASKS[key][0], "done_on": marks.get(f"control:{key}", ""),
+              "cves": []} for key in CONTROL_TASKS if answers.get(key)]
+    open_tasks = [task for task in updates if task["key"] not in marks] + control_tasks(answers)
     names = set()
     for task in open_tasks:   # the planner needs unique names
         name, number = task["task"], 2
@@ -145,8 +148,19 @@ def mark(db, org_id, key, done):
     else:
         marks.pop(key, None)
     write_setting(db, org_id, PREFIX + "done", marks or None)
-    if key.startswith("control:"):
-        stored = read_settings(db, org_id, control_model.PREFIX)
-        answers = {**stored.get("answers", {}), key.split(":", 1)[1]: bool(done)}
-        write_setting(db, org_id, control_model.PREFIX + "answers", answers)
+    if key.startswith("control:"):   # R1-C: the same answer the Security Habits page shows
+        habits.save(db, org_id, {key.split(":", 1)[1]: bool(done)}, sync_actions=False)
     return None
+
+
+def sync_from_habits(db, org_id, controls):
+    """R1-C: Security Habits answered {control: yes/no}: tick the matching task off (with today's date) or put it back."""
+    marks = dict(done_marks(db, org_id))
+    for control, yes in controls.items():
+        key = f"control:{control}"
+        if yes:
+            marks.setdefault(key, utcnow()[:10])
+        else:
+            marks.pop(key, None)
+    if marks != done_marks(db, org_id):
+        write_setting(db, org_id, PREFIX + "done", marks or None)

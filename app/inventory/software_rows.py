@@ -65,7 +65,7 @@ def check_row(db, org_id, item):
     elif not unknown and not clean["version"]:
         errors.append(f"{clean['product']}: {PICK_A_VERSION}")
     if unknown:
-        warnings = [f"version of {clean['product']} is unknown (you chose \"I don't know\"; its CVE matches will show as \"unknown\")"]
+        warnings = [f"version of {clean['product']} is unknown (you chose \"I don't know\"; add it later so CRQ can check it for known security holes)"]
     clean.update(asset_id=asset_id, version_status="owner_unknown" if unknown else "known")
     return clean, errors, warnings
 
