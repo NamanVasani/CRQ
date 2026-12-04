@@ -693,3 +693,28 @@ body:not([data-role="owner"]) .owner-only { display: none; }
 .insurer-question legend { font-weight: 600; margin-bottom: 6px; }
 .import-result.is-ok { color: #1d6b3a; }
 @media (max-width: 560px) { .modules-nav a[aria-current="page"] { box-shadow: inset 0 -3px 0 #2fb38a; } }
+/* FIX-M1: My Business: software picker, small "⋯" menu, busy messages, empty state, phone cards */
+.software-pick { border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px; margin: 0; }
+.software-pick legend { font-weight: 600; padding: 0 4px; }
+.software-pick .form-grid { margin: 4px 0; }
+#biz-pick-note { margin: 4px 0 0; }
+.import-result.is-busy { color: var(--muted); }
+.biz-more { position: relative; }
+.biz-more summary { list-style: none; cursor: pointer; min-width: 44px; min-height: 44px; display: grid; place-items: center; border-radius: 8px; font-size: 20px; color: var(--muted); }
+.biz-more summary::-webkit-details-marker { display: none; }
+.biz-more[open] summary, .biz-more summary:hover { background: var(--surface-2); }
+.biz-more a { position: absolute; right: 0; top: 46px; z-index: 5; white-space: nowrap; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; box-shadow: 0 4px 14px rgba(15, 23, 42, .12); }
+#biz-list-card.is-empty .biz-table thead, #biz-list-card.is-empty .biz-more { display: none; }
+#biz-rows td.empty { padding: 20px 8px; }
+#biz-rows td.empty p { margin: 0 0 10px; }
+.manual-form { grid-template-columns: minmax(0, 1fr); }
+.manual-form .form-grid > label, .manual-form fieldset { min-width: 0; }
+.manual-form select, .manual-form .form-grid input { width: 100%; min-width: 0; text-overflow: ellipsis; }
+@media (max-width: 640px) {
+  .biz-table { min-width: 0; width: 100%; }
+  .biz-table td.status-cell { grid-column: 1 / -1; }
+  .biz-table .status { white-space: normal; }
+  .status-advice { max-width: none; }
+  .biz-table td:last-child .row-actions { justify-content: flex-start; }
+  #biz-rows td.empty::before { content: none; }
+}

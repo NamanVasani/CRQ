@@ -194,6 +194,702 @@
    ],
    "cpe": null,
    "cloud": true
+  },
+  {
+   "id": "apple-ipados",
+   "vendor": "Apple",
+   "product": "iPadOS",
+   "aliases": [],
+   "cpe": "cpe:2.3:o:apple:ipados",
+   "cloud": false
+  },
+  {
+   "id": "rocky-enterprise-software-foundation-rocky-linux",
+   "vendor": "Rocky Enterprise Software Foundation",
+   "product": "Rocky Linux",
+   "aliases": [],
+   "cpe": "cpe:2.3:o:rockylinux:rocky_linux",
+   "cloud": false
+  },
+  {
+   "id": "almalinux-almalinux",
+   "vendor": "AlmaLinux",
+   "product": "AlmaLinux",
+   "aliases": [],
+   "cpe": "cpe:2.3:o:almalinux:almalinux",
+   "cloud": false
+  },
+  {
+   "id": "linux-mint-linux-mint",
+   "vendor": "Linux Mint",
+   "product": "Linux Mint",
+   "aliases": [],
+   "cpe": null,
+   "cloud": false
+  },
+  {
+   "id": "proxmox-proxmox-virtual-environment",
+   "vendor": "Proxmox",
+   "product": "Proxmox Virtual Environment",
+   "aliases": [],
+   "cpe": null,
+   "cloud": false
+  },
+  {
+   "id": "microsoft-onedrive",
+   "vendor": "Microsoft",
+   "product": "OneDrive",
+   "aliases": [],
+   "cpe": null,
+   "cloud": true
+  },
+  {
+   "id": "google-google-drive",
+   "vendor": "Google",
+   "product": "Google Drive",
+   "aliases": [],
+   "cpe": null,
+   "cloud": true
+  },
+  {
+   "id": "zoho-zoho-desk",
+   "vendor": "Zoho",
+   "product": "Zoho Desk",
+   "aliases": [],
+   "cpe": null,
+   "cloud": true
+  },
+  {
+   "id": "zoho-zoho-people",
+   "vendor": "Zoho",
+   "product": "Zoho People",
+   "aliases": [],
+   "cpe": null,
+   "cloud": true
+  },
+  {
+   "id": "zoho-manageengine-servicedesk-plus",
+   "vendor": "Zoho",
+   "product": "ManageEngine ServiceDesk Plus",
+   "aliases": [],
+   "cpe": "cpe:2.3:a:zohocorp:manageengine_servicedesk_plus",
+   "cloud": false
+  },
+  {
+   "id": "rediff-rediffmail-pro",
+   "vendor": "Rediff",
+   "product": "Rediffmail Pro",
+   "aliases": [],
+   "cpe": null,
+   "cloud": true
+  },
+  {
+   "id": "hostinger-hostinger-web-hosting",
+   "vendor": "Hostinger",
+   "product": "Hostinger Web Hosting",
+   "aliases": [],
+   "cpe": null,
+   "cloud": true
+  },
+  {
+   "id": "godaddy-godaddy-website-builder",
+   "vendor": "GoDaddy",
+   "product": "GoDaddy Website Builder",
+   "aliases": [],
+   "cpe": null,
+   "cloud": true
+  },
+  {
+   "id": "apache-openoffice",
+   "vendor": "Apache",
+   "product": "OpenOffice",
+   "aliases": [],
+   "cpe": "cpe:2.3:a:apache:openoffice",
+   "cloud": false
+  },
+  {
+   "id": "sap-sap-business-one",
+   "vendor": "SAP",
+   "product": "SAP Business One",
+   "aliases": [],
+   "cpe": null,
+   "cloud": false
+  },
+  {
+   "id": "khatabook-khatabook",
+   "vendor": "Khatabook",
+   "product": "Khatabook",
+   "aliases": [],
+   "cpe": null,
+   "cloud": true
+  },
+  {
+   "id": "mybillbook-mybillbook",
+   "vendor": "MyBillBook",
+   "product": "myBillBook",
+   "aliases": [],
+   "cpe": null,
+   "cloud": true
+  },
+  {
+   "id": "gofrugal-gofrugal-retaileasy",
+   "vendor": "Gofrugal",
+   "product": "Gofrugal RetailEasy",
+   "aliases": [],
+   "cpe": null,
+   "cloud": false
+  },
+  {
+   "id": "shopware-shopware",
+   "vendor": "Shopware",
+   "product": "Shopware",
+   "aliases": [],
+   "cpe": "cpe:2.3:a:shopware:shopware",
+   "cloud": false
+  },
+  {
+   "id": "ghost-foundation-ghost",
+   "vendor": "Ghost Foundation",
+   "product": "Ghost",
+   "aliases": [],
+   "cpe": "cpe:2.3:a:ghost:ghost",
+   "cloud": false
+  },
+  {
+   "id": "chamilo-chamilo-lms",
+   "vendor": "Chamilo",
+   "product": "Chamilo LMS",
+   "aliases": [],
+   "cpe": "cpe:2.3:a:chamilo:chamilo_lms",
+   "cloud": false
+  },
+  {
+   "id": "mediawiki-mediawiki",
+   "vendor": "MediaWiki",
+   "product": "MediaWiki",
+   "aliases": [],
+   "cpe": "cpe:2.3:a:mediawiki:mediawiki",
+   "cloud": false
+  },
+  {
+   "id": "nextcloud-nextcloud-server",
+   "vendor": "Nextcloud",
+   "product": "Nextcloud Server",
+   "aliases": [],
+   "cpe": "cpe:2.3:a:nextcloud:nextcloud_server",
+   "cloud": false
+  },
+  {
+   "id": "owncloud-owncloud-server",
+   "vendor": "ownCloud",
+   "product": "ownCloud Server",
+   "aliases": [],
+   "cpe": "cpe:2.3:a:owncloud:owncloud",
+   "cloud": false
+  },
+  {
+   "id": "seafile-seafile-server",
+   "vendor": "Seafile",
+   "product": "Seafile Server",
+   "aliases": [],
+   "cpe": "cpe:2.3:a:seafile:seafile_server",
+   "cloud": false
+  },
+  {
+   "id": "discourse-discourse",
+   "vendor": "Discourse",
+   "product": "Discourse",
+   "aliases": [],
+   "cpe": "cpe:2.3:a:discourse:discourse",
+   "cloud": false
+  },
+  {
+   "id": "phpbb-phpbb",
+   "vendor": "phpBB",
+   "product": "phpBB",
+   "aliases": [],
+   "cpe": "cpe:2.3:a:phpbb:phpbb",
+   "cloud": false
+  },
+  {
+   "id": "gitea-gitea",
+   "vendor": "Gitea",
+   "product": "Gitea",
+   "aliases": [],
+   "cpe": "cpe:2.3:a:gitea:gitea",
+   "cloud": false
+  },
+  {
+   "id": "jetbrains-teamcity",
+   "vendor": "JetBrains",
+   "product": "TeamCity",
+   "aliases": [],
+   "cpe": "cpe:2.3:a:jetbrains:teamcity",
+   "cloud": false
+  },
+  {
+   "id": "zabbix-zabbix",
+   "vendor": "Zabbix",
+   "product": "Zabbix",
+   "aliases": [],
+   "cpe": "cpe:2.3:a:zabbix:zabbix",
+   "cloud": false
+  },
+  {
+   "id": "elastic-kibana",
+   "vendor": "Elastic",
+   "product": "Kibana",
+   "aliases": [],
+   "cpe": "cpe:2.3:a:elastic:kibana",
+   "cloud": false
+  },
+  {
+   "id": "adminer-adminer",
+   "vendor": "Adminer",
+   "product": "Adminer",
+   "aliases": [],
+   "cpe": "cpe:2.3:a:adminer:adminer",
+   "cloud": false
+  },
+  {
+   "id": "osticket-osticket",
+   "vendor": "osTicket",
+   "product": "osTicket",
+   "aliases": [],
+   "cpe": "cpe:2.3:a:osticket:osticket",
+   "cloud": false
+  },
+  {
+   "id": "suitecrm-suitecrm",
+   "vendor": "SuiteCRM",
+   "product": "SuiteCRM",
+   "aliases": [],
+   "cpe": "cpe:2.3:a:salesagility:suitecrm",
+   "cloud": false
+  },
+  {
+   "id": "matomo-matomo",
+   "vendor": "Matomo",
+   "product": "Matomo",
+   "aliases": [],
+   "cpe": "cpe:2.3:a:matomo:matomo",
+   "cloud": false
+  },
+  {
+   "id": "redmine-redmine",
+   "vendor": "Redmine",
+   "product": "Redmine",
+   "aliases": [],
+   "cpe": "cpe:2.3:a:redmine:redmine",
+   "cloud": false
+  },
+  {
+   "id": "openproject-openproject",
+   "vendor": "OpenProject",
+   "product": "OpenProject",
+   "aliases": [],
+   "cpe": "cpe:2.3:a:openproject:openproject",
+   "cloud": false
+  },
+  {
+   "id": "8x8-jitsi-meet",
+   "vendor": "8x8",
+   "product": "Jitsi Meet",
+   "aliases": [],
+   "cpe": "cpe:2.3:a:jitsi:jitsi_meet",
+   "cloud": false
+  },
+  {
+   "id": "n8n-n8n",
+   "vendor": "n8n",
+   "product": "n8n",
+   "aliases": [],
+   "cpe": "cpe:2.3:a:n8n:n8n",
+   "cloud": false
+  },
+  {
+   "id": "vaultwarden-vaultwarden",
+   "vendor": "Vaultwarden",
+   "product": "Vaultwarden",
+   "aliases": [],
+   "cpe": "cpe:2.3:a:dani-garcia:vaultwarden",
+   "cloud": false
+  },
+  {
+   "id": "bitwarden-bitwarden",
+   "vendor": "Bitwarden",
+   "product": "Bitwarden",
+   "aliases": [],
+   "cpe": null,
+   "cloud": true
+  },
+  {
+   "id": "plesk-plesk",
+   "vendor": "Plesk",
+   "product": "Plesk",
+   "aliases": [],
+   "cpe": null,
+   "cloud": false
+  },
+  {
+   "id": "wix-wix",
+   "vendor": "Wix",
+   "product": "Wix",
+   "aliases": [],
+   "cpe": null,
+   "cloud": true
+  },
+  {
+   "id": "eclipse-jetty",
+   "vendor": "Eclipse",
+   "product": "Jetty",
+   "aliases": [],
+   "cpe": "cpe:2.3:a:eclipse:jetty",
+   "cloud": false
+  },
+  {
+   "id": "caddy-caddy",
+   "vendor": "Caddy",
+   "product": "Caddy",
+   "aliases": [],
+   "cpe": null,
+   "cloud": false
+  },
+  {
+   "id": "microsoft-net",
+   "vendor": "Microsoft",
+   "product": ".NET",
+   "aliases": [],
+   "cpe": "cpe:2.3:a:microsoft:.net",
+   "cloud": false
+  },
+  {
+   "id": "microsoft-net-framework",
+   "vendor": "Microsoft",
+   "product": ".NET Framework",
+   "aliases": [],
+   "cpe": "cpe:2.3:a:microsoft:.net_framework",
+   "cloud": false
+  },
+  {
+   "id": "sqlite-sqlite",
+   "vendor": "SQLite",
+   "product": "SQLite",
+   "aliases": [],
+   "cpe": "cpe:2.3:a:sqlite:sqlite",
+   "cloud": false
+  },
+  {
+   "id": "google-chrome-remote-desktop",
+   "vendor": "Google",
+   "product": "Chrome Remote Desktop",
+   "aliases": [],
+   "cpe": null,
+   "cloud": true
+  },
+  {
+   "id": "rustdesk-rustdesk",
+   "vendor": "RustDesk",
+   "product": "RustDesk",
+   "aliases": [],
+   "cpe": null,
+   "cloud": false
+  },
+  {
+   "id": "sophos-sophos-firewall",
+   "vendor": "Sophos",
+   "product": "Sophos Firewall",
+   "aliases": [],
+   "cpe": "cpe:2.3:o:sophos:sfos",
+   "cloud": false
+  },
+  {
+   "id": "sophos-sophos-utm",
+   "vendor": "Sophos",
+   "product": "Sophos UTM",
+   "aliases": [],
+   "cpe": null,
+   "cloud": false
+  },
+  {
+   "id": "cisco-ios",
+   "vendor": "Cisco",
+   "product": "IOS",
+   "aliases": [],
+   "cpe": "cpe:2.3:o:cisco:ios",
+   "cloud": false
+  },
+  {
+   "id": "cisco-ios-xe",
+   "vendor": "Cisco",
+   "product": "IOS XE",
+   "aliases": [],
+   "cpe": "cpe:2.3:o:cisco:ios_xe",
+   "cloud": false
+  },
+  {
+   "id": "cisco-meraki",
+   "vendor": "Cisco",
+   "product": "Meraki",
+   "aliases": [],
+   "cpe": null,
+   "cloud": true
+  },
+  {
+   "id": "opnsense-opnsense",
+   "vendor": "OPNsense",
+   "product": "OPNsense",
+   "aliases": [],
+   "cpe": null,
+   "cloud": false
+  },
+  {
+   "id": "tp-link-tp-link-router",
+   "vendor": "TP-Link",
+   "product": "TP-Link router",
+   "aliases": [],
+   "cpe": null,
+   "cloud": false
+  },
+  {
+   "id": "tp-link-omada-controller",
+   "vendor": "TP-Link",
+   "product": "Omada Controller",
+   "aliases": [],
+   "cpe": null,
+   "cloud": false
+  },
+  {
+   "id": "d-link-d-link-router",
+   "vendor": "D-Link",
+   "product": "D-Link router",
+   "aliases": [],
+   "cpe": null,
+   "cloud": false
+  },
+  {
+   "id": "netgear-netgear-router",
+   "vendor": "Netgear",
+   "product": "Netgear router",
+   "aliases": [],
+   "cpe": null,
+   "cloud": false
+  },
+  {
+   "id": "ubiquiti-unifi-network",
+   "vendor": "Ubiquiti",
+   "product": "UniFi Network",
+   "aliases": [],
+   "cpe": null,
+   "cloud": false
+  },
+  {
+   "id": "juniper-junos-os",
+   "vendor": "Juniper",
+   "product": "Junos OS",
+   "aliases": [],
+   "cpe": "cpe:2.3:o:juniper:junos",
+   "cloud": false
+  },
+  {
+   "id": "western-digital-my-cloud-os",
+   "vendor": "Western Digital",
+   "product": "My Cloud OS",
+   "aliases": [],
+   "cpe": null,
+   "cloud": false
+  },
+  {
+   "id": "veeam-veeam-backup-replication",
+   "vendor": "Veeam",
+   "product": "Veeam Backup & Replication",
+   "aliases": [],
+   "cpe": "cpe:2.3:a:veeam:veeam_backup_\\&_replication",
+   "cloud": false
+  },
+  {
+   "id": "hikvision-hikvision-cctv-nvr",
+   "vendor": "Hikvision",
+   "product": "Hikvision CCTV / NVR",
+   "aliases": [],
+   "cpe": null,
+   "cloud": false
+  },
+  {
+   "id": "cp-plus-cp-plus-cctv-dvr",
+   "vendor": "CP Plus",
+   "product": "CP Plus CCTV / DVR",
+   "aliases": [],
+   "cpe": null,
+   "cloud": false
+  },
+  {
+   "id": "bitdefender-bitdefender-gravityzone",
+   "vendor": "Bitdefender",
+   "product": "Bitdefender GravityZone",
+   "aliases": [],
+   "cpe": null,
+   "cloud": true
+  },
+  {
+   "id": "mcafee-mcafee-total-protection",
+   "vendor": "McAfee",
+   "product": "McAfee Total Protection",
+   "aliases": [],
+   "cpe": null,
+   "cloud": false
+  },
+  {
+   "id": "net-protector-net-protector-antivirus",
+   "vendor": "Net Protector",
+   "product": "Net Protector Antivirus",
+   "aliases": [],
+   "cpe": null,
+   "cloud": false
+  },
+  {
+   "id": "phonepe-phonepe-for-business",
+   "vendor": "PhonePe",
+   "product": "PhonePe for Business",
+   "aliases": [],
+   "cpe": null,
+   "cloud": true
+  },
+  {
+   "id": "cashfree-cashfree-payments",
+   "vendor": "Cashfree",
+   "product": "Cashfree Payments",
+   "aliases": [],
+   "cpe": null,
+   "cloud": true
+  },
+  {
+   "id": "instamojo-instamojo",
+   "vendor": "Instamojo",
+   "product": "Instamojo",
+   "aliases": [],
+   "cpe": null,
+   "cloud": true
+  },
+  {
+   "id": "ccavenue-ccavenue",
+   "vendor": "CCAvenue",
+   "product": "CCAvenue",
+   "aliases": [],
+   "cpe": null,
+   "cloud": true
+  },
+  {
+   "id": "pine-labs-pine-labs-pos",
+   "vendor": "Pine Labs",
+   "product": "Pine Labs POS",
+   "aliases": [],
+   "cpe": null,
+   "cloud": true
+  },
+  {
+   "id": "google-google-meet",
+   "vendor": "Google",
+   "product": "Google Meet",
+   "aliases": [],
+   "cpe": null,
+   "cloud": true
+  },
+  {
+   "id": "slack-slack",
+   "vendor": "Slack",
+   "product": "Slack",
+   "aliases": [],
+   "cpe": null,
+   "cloud": true
+  },
+  {
+   "id": "freshworks-freshdesk",
+   "vendor": "Freshworks",
+   "product": "Freshdesk",
+   "aliases": [],
+   "cpe": null,
+   "cloud": true
+  },
+  {
+   "id": "freshworks-freshsales",
+   "vendor": "Freshworks",
+   "product": "Freshsales",
+   "aliases": [],
+   "cpe": null,
+   "cloud": true
+  },
+  {
+   "id": "dropbox-dropbox",
+   "vendor": "Dropbox",
+   "product": "Dropbox",
+   "aliases": [],
+   "cpe": null,
+   "cloud": true
+  },
+  {
+   "id": "canva-canva",
+   "vendor": "Canva",
+   "product": "Canva",
+   "aliases": [],
+   "cpe": null,
+   "cloud": true
+  },
+  {
+   "id": "microsoft-internet-explorer",
+   "vendor": "Microsoft",
+   "product": "Internet Explorer",
+   "aliases": [],
+   "cpe": "cpe:2.3:a:microsoft:internet_explorer",
+   "cloud": false
+  },
+  {
+   "id": "adobe-creative-cloud",
+   "vendor": "Adobe",
+   "product": "Creative Cloud",
+   "aliases": [],
+   "cpe": null,
+   "cloud": true
+  },
+  {
+   "id": "filezilla-filezilla-server",
+   "vendor": "FileZilla",
+   "product": "FileZilla Server",
+   "aliases": [],
+   "cpe": "cpe:2.3:a:filezilla-project:filezilla_server",
+   "cloud": false
+  },
+  {
+   "id": "docker-docker-engine",
+   "vendor": "Docker",
+   "product": "Docker Engine",
+   "aliases": [],
+   "cpe": null,
+   "cloud": false
+  },
+  {
+   "id": "hospital-clinic-clinic-hospital-software-custom",
+   "vendor": "Hospital / clinic",
+   "product": "Clinic/Hospital software (custom)",
+   "aliases": [],
+   "cpe": null,
+   "cloud": false
+  },
+  {
+   "id": "practo-practo-ray",
+   "vendor": "Practo",
+   "product": "Practo Ray",
+   "aliases": [],
+   "cpe": null,
+   "cloud": true
+  },
+  {
+   "id": "your-own-company-custom-software-made-for-us",
+   "vendor": "Your own company",
+   "product": "Custom software (made for us)",
+   "aliases": [],
+   "cpe": null,
+   "cloud": false
   }
  ],
  "catalogue_aliases": {

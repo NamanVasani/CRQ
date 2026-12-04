@@ -721,7 +721,7 @@ def test_browser_v2_my_business_wizard_adds_things_with_their_cost(server, page)
     if os.getenv("CRQ_EVIDENCE_SHOTS"):
         page.screenshot(path=os.path.join(os.environ["CRQ_EVIDENCE_SHOTS"], "V2-P1-wizard-last-step.png"), full_page=True)
     page.locator("#biz-finish").click()
-    expect(page.locator("#biz-result")).to_contain_text("Added: Company website, Accounts computer")
+    expect(page.locator("#biz-result")).to_contain_text("Added ✓ Company website, Accounts computer")
     expect(page.locator("#biz-rows tr")).to_have_count(13)
     website = page.locator("#biz-rows tr", has_text="Company website")
     expect(website).to_contain_text("WordPress")
