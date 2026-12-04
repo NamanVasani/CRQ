@@ -35,14 +35,14 @@
     return hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
   };
 
+  // FIX-M2: systems and the named other risks in one ranked list (the server's "where"), so the first bar is the Biggest risk.
   function drawSystems(data) {
     const list = q('#dash-systems');
     list.replaceChildren();
-    const rows = data.systems.filter(item => item.expected_loss > 0).slice(0, 6);
-    if (data.other_risks_total > 0) rows.push({ name: 'Other risks (phishing, ransomware…)', expected_loss: data.other_risks_total });
+    const rows = data.where || [];
     if (!rows.length) {
       const empty = make('li', 'hint');
-      empty.append('Nothing to show yet → ', Object.assign(make('a', '', 'add your software'), { href: '#business' }), '.');
+      empty.append('Nothing to show yet → ', Object.assign(make('a', '', 'add your systems'), { href: '#business' }), '.');
       list.append(empty);
       return;
     }
@@ -54,7 +54,9 @@
       fill.style.width = `${Math.max(2, Math.round(100 * row.expected_loss / most))}%`;   // CSSOM, allowed by the strict CSP
       bar.append(fill);
       bar.setAttribute('aria-hidden', 'true');
-      item.append(make('span', 'system-name', row.name), bar, make('span', 'amount', `${rupees(row.expected_loss)}/yr`));
+      const name = make('span', 'system-name', row.name);
+      if (row.kind === 'other') name.append(make('span', 'hint', ' · not tied to one system'));
+      item.append(name, bar, make('span', 'amount', `${rupees(row.expected_loss)}/yr`));
       list.append(item);
     }
   }
@@ -66,6 +68,9 @@
     try { data = await getJson('/api/v2/summary'); } catch { return; }
     if (run !== summaryRun) return;
     if (!data || !data.level) return;
+    // FIX-M2: no systems yet → one clear empty state instead of numbers that only guess
+    q('#dash-empty').hidden = !!data.has_assets;
+    q('#dash-full').hidden = !data.has_assets;
     const checked = data.last_checked ? ` · Last checked: ${data.last_checked.slice(0, 10)}` : '';
     q('#dash-greeting').textContent = `${greeting()}, ${data.company}${checked}`;
     const level = q('#dash-level');
@@ -78,7 +83,6 @@
     q('#dash-badyear').textContent = [data.likely_range?.words, data.bad_year?.words].filter(Boolean).join('. ');
     q('#dash-habits').textContent = String(data.habits_score ?? '–');
     q('#dash-habits-bar').style.width = `${data.habits_score || 0}%`;
-    q('#dash-loss').textContent = data.expected_loss_words;
     q('#dash-rule').textContent = data.rule;
     const cap = q('#dash-cap');   // RISK-T3: the cap note, or a nudge to add the turnover
     cap.replaceChildren();
@@ -93,9 +97,9 @@
     if (data.biggest_risk) biggest.textContent = data.biggest_risk.text;
     else biggest.append('Tell CRQ about your business → ', Object.assign(make('a', '', 'My Business'), { href: '#business' }), '.');
     const quick = data.quickest_fix;
-    q('#dash-quick-name').textContent = quick ? quick.task : 'No fixes needed right now';
+    q('#dash-quick-name').textContent = quick ? quick.task : 'Nothing to do right now';
     q('#dash-quick').textContent = quick
-      ? `${quick.cost_inr ? rupees(quick.cost_inr) : 'Free'} · ${quick.time} · saves about ${rupees(quick.saved_inr)} a year` : '';
+      ? `${quick.urgent ? 'Urgent · ' : ''}${quick.cost_inr ? rupees(quick.cost_inr) : 'Free'} · ${quick.time}${quick.saved_inr > 0 ? ` · saves about ${rupees(quick.saved_inr)} a year` : ''}` : '';
     const recent = q('#dash-recent');
     recent.replaceChildren();
     for (const item of data.recent) {

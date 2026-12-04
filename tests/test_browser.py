@@ -607,7 +607,7 @@ def test_browser_modules_each_has_help_and_content(server, page):
             expect(box).to_contain_text("What should I do here?")
         cards = page.locator(f"#mod-{module} .card:visible")
         assert cards.count() >= 1, module
-        assert len(page.locator(f"#mod-{module}").inner_text()) > 400, module
+        assert len(page.locator(f"#mod-{module}").inner_text()) > 300, module   # FIX-M2: help is folded
         expect(page.locator(f"#modules-nav a[data-module-link={module}]")).to_have_attribute("aria-current", "page")
         if shots:
             page.wait_for_timeout(300)
@@ -633,7 +633,7 @@ def test_browser_getting_started_checklist_ticks_itself(server, page):
     """UX-T1: the Dashboard checklist ticks steps from real data (demo assets exist; snapshot and controls don't yet)."""
     expect = playwright_api.expect
     page.goto(server)
-    expect(page.locator("#dash-loss")).to_contain_text("Expected loss this year ≈ ₹")
+    expect(page.locator("#dash-likely")).to_contain_text("₹")
     step = lambda key: page.locator(f"#checklist li[data-step='{key}']")
     expect(step("assets")).to_have_attribute("data-done", "true")
     for key in ("controls", "snapshot", "2fa"):
@@ -680,10 +680,10 @@ def test_browser_v2_dashboard_says_how_safe_in_plain_words(server, page):
     expect = playwright_api.expect
     page.goto(server)
     expect(page.locator("#dash-level")).to_have_attribute("data-level", re.compile("^(Low|Medium|High)$"))
-    expect(page.locator("#dash-loss")).to_contain_text("Expected loss this year ≈ ₹")
+    expect(page.locator("#dash-likely")).to_contain_text("₹")
     expect(page.locator("#dash-rule")).to_contain_text("turnover")
     expect(page.locator("#dash-biggest")).to_contain_text("a year on average")
-    expect(page.locator("#dash-quick")).to_contain_text("saves about ₹")
+    expect(page.locator("#dash-quick")).to_contain_text("₹")
     assert page.locator("#dash-recent li").count() >= 1
     text = page.locator("#mod-home").inner_text()
     for word in ("P95", "P50", "λ", "CVE"):
@@ -769,7 +769,7 @@ def test_browser_v2_action_plan_budget_details_and_mark_done(server, page):
     log4j = page.locator("#action-rows > li", has_text="Log4j")
     expect(log4j.locator(".action-details")).to_be_hidden()
     expect(log4j.locator("code", has_text="CVE-2021-44228")).to_be_hidden()   # hidden until Details
-    log4j.get_by_role("button", name="Details for your IT person").click()
+    log4j.get_by_role("button", name="How to do it").click()
     expect(log4j.locator("code", has_text="CVE-2021-44228")).to_be_visible()
     page.locator("#action-budget-form input[name=budget]").fill("20,000")
     page.locator("#action-budget-form button[type=submit]").click()
@@ -779,10 +779,10 @@ def test_browser_v2_action_plan_budget_details_and_mark_done(server, page):
         page.screenshot(path=os.path.join(os.environ["CRQ_EVIDENCE_SHOTS"], "V2-P2-action-plan.png"), full_page=True)
     page.locator("#action-budget-clear").click()
     expect(page.locator("#action-budget-result")).to_have_text("")
-    mfa = page.locator("#action-rows > li", has_text="2-step login")
+    mfa = page.locator("#action-rows > li", has_text="2-step login for email")
     mfa.get_by_role("button", name=re.compile("^Mark done")).click()
     expect(page.locator("#action-message")).to_contain_text("Done: Turn on 2-step login")
-    expect(page.locator("#action-done")).to_contain_text("2-step login")
+    expect(page.locator("#action-done")).to_contain_text("2-step login for email")
     expect(rows).to_have_count(count - 1)
     open_module(page, "habits")
     expect(page.locator("#habits-list li[data-key=mfa] button[data-answer=yes]")).to_have_attribute("aria-pressed", "true")
@@ -798,15 +798,15 @@ def test_browser_v2_security_habits_score_and_rupees(server, page):
     page.goto(server)
     open_module(page, "habits")
     expect(page.locator("#habits-score")).to_have_text("0 / 100")
-    expect(page.locator("#habits-list > li")).to_have_count(14)
+    expect(page.locator("#habits-list > li")).to_have_count(16)   # FIX-M2: + 2 payment-safety questions
     mfa = page.locator("#habits-list li[data-key=mfa]")
-    expect(mfa).to_contain_text("would save about ₹")
+    expect(mfa).to_contain_text("saves about ₹")
     mfa.get_by_role("button", name="Yes").click()   # UI-W2: Yes / No / Not sure buttons
-    expect(page.locator("#habits-score")).to_have_text("7 / 100")
+    expect(page.locator("#habits-score")).to_have_text("6 / 100")
     expect(page.locator("#habits-list li[data-key=mfa]")).to_contain_text("This saves you about ₹")
     page.locator("#habits-list li[data-key=logs]").get_by_role("button", name="Yes").click()
-    expect(page.locator("#habits-score")).to_have_text("14 / 100")
-    expect(page.locator("#habits-list li[data-key=logs]")).to_contain_text("not counted in ₹ yet")
+    expect(page.locator("#habits-score")).to_have_text("12 / 100")
+    expect(page.locator("#habits-list li[data-key=logs]")).to_contain_text("counts for your score")
     expect(page.locator("#habits-saved")).to_contain_text("save you about ₹")
     if os.getenv("CRQ_EVIDENCE_SHOTS"):
         page.screenshot(path=os.path.join(os.environ["CRQ_EVIDENCE_SHOTS"], "V2-P2-security-habits.png"), full_page=True)
@@ -856,7 +856,7 @@ def test_browser_v2_reports_progress_compliance_and_one_page_summary(server, pag
     for key in ("report_6h", "logs", "incident_plan"):
         page.locator(f"#habits-list li[data-key={key}]").get_by_role("button", name="Yes").click()
         expect(page.locator(f"#habits-list li[data-key={key}] button[data-answer=yes]")).to_have_attribute("aria-pressed", "true")
-    expect(page.locator("#habits-score")).to_have_text("21 / 100")   # all three answers saved
+    expect(page.locator("#habits-score")).to_have_text("19 / 100")   # all three answers saved
     open_module(page, "alerts")
     expect(page.locator("#compliance-list li[data-key=certin]")).to_contain_text("50% · Partly ready")
     page.locator("#progress-save").click()

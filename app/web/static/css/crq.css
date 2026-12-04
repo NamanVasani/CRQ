@@ -718,3 +718,12 @@ body:not([data-role="owner"]) .owner-only { display: none; }
   .biz-table td:last-child .row-actions { justify-content: flex-start; }
   #biz-rows td.empty::before { content: none; }
 }
+/* FIX-M2: Dashboard empty state, Action Plan steps and urgent tag, Security Habits per-answer feedback, folded help */
+.dash-empty { display: grid; gap: 10px; justify-items: start; padding: 28px; }
+.dash-empty h3 { font-size: 20px; }
+details.help-box > summary { cursor: pointer; font-weight: 600; color: var(--accent); }
+details.help-box[open] > summary { margin-bottom: 6px; }
+.task-steps { margin: 6px 0 6px 20px; display: grid; gap: 4px; }
+.action-tag.tag-urgent { background: #b42318; color: #fff; }
+.task-card.is-urgent { border-left: 4px solid #b42318; }
+.habit-saved { display: block; font-size: 13px; color: var(--accent); min-height: 1em; }
