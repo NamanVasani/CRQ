@@ -45,7 +45,7 @@ Each badge has one plain next step under it. Screenshot: `R1-A-business-statuses
 
 ## Tests
 `tests/test_r1a_statuses.py` (unit + Hypothesis: "checked" only when truly checked; EOL branch never matches a longer
-number) and `tests/test_r1a_ui.py` (Playwright, all badges). Full suite: 813 passed, 0 skipped; ruff clean.
+number) and `tests/test_r1a_ui.py` (Playwright, all badges). Full suite: 830 passed (after rebasing on R1-C), 0 skipped; ruff clean.
 
 ## Open questions for Naman
 1. Exchange Server 2019 (demo data) is also past end of life (2025-10-14) but no rule was added, so the demo numbers
