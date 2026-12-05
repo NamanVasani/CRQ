@@ -428,6 +428,7 @@
   }
 
   document.addEventListener('DOMContentLoaded', () => {
+    if (!q('#biz-upload')) return;   // BLANK-5: this screen is emptied for a redesign
     const input = q('#biz-upload-file');
     const drop = q('#biz-drop');
     const showName = () => { q('#biz-upload-name').textContent = input.files[0] ? input.files[0].name : 'No file chosen'; };

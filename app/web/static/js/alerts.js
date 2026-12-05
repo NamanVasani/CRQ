@@ -86,6 +86,7 @@
   }
 
   document.addEventListener('DOMContentLoaded', () => {
+    if (!q('#alert-channels-card')) return;   // BLANK-5: this screen is emptied for a redesign
     load();
     loadChannels();
     q('#email-on').addEventListener('click', () => act(() => call('PUT', '/api/alerts/channels/email'), 'Alerts will be e-mailed to you.'));

@@ -126,46 +126,6 @@ def test_delete_a_second_business_keeps_the_first(empty_db, monkeypatch):
 
 
 # ---------- in a browser ----------
-def test_browser_shell_alerts_reports_and_settings(server, browser_page):  # noqa: F811
-    page = browser_page
-    page.goto(server + "/login")
-    expect(page.locator("#invite-row")).to_be_hidden()
-    page.fill("[name=email]", OWNER)
-    page.fill("[name=password]", PASSWORD)
-    page.fill("[name=business_name]", "Sharma Traders")
-    page.locator("#signup-button").click()
-    page.wait_for_url(server + "/")
-    header = page.locator(".topbar")
-    expect(header).to_contain_text("Log out")
-    for gone in ("Summary", "Cyber risk quantification", "owner"):
-        assert gone not in header.inner_text().replace(OWNER, "")
-    page.locator("[data-module-link=alerts]").click()
-    expect(page).to_have_title("Alerts & Reports · CRQ")
-    expect(page.locator("[data-module-link=alerts]")).to_have_attribute("aria-current", "page")
-    expect(page.locator("#plain-alert-list")).to_contain_text("Add your software in My Business")
-    expect(page.locator("#plain-alert-channels")).to_be_hidden()   # nothing can send: no misleading promise
-    expect(page.locator("#nav-alert-badge")).to_be_hidden()
-    page.locator("#insurer-form input[name=incidents][value=no]").check()
-    page.locator("#insurer-form button[type=submit]").click()
-    expect(page.locator("#insurer-message")).to_contain_text("Saved")
-    page.goto(server + "/summary?for=insurer")
-    expect(page.locator("main")).to_contain_text("No cyber incident in the last 3 years")
-    page.goto(server + "/#settings")
-    expect(page).to_have_title("Settings · CRQ")
-    expect(page.locator("#alert-channels-card")).to_be_hidden()
-    page.select_option("#profile-records", "under_1k")
-    page.locator("#profile-form button[type=submit]").click()
-    expect(page.locator("#profile-message")).to_contain_text("Saved")
-    page.locator("#advanced-toggle").check()
-    expect(page.locator("#advanced-message")).to_contain_text("On")
-    page.locator("#advanced-toggle").uncheck()
-    page.locator("#delete-account").click()
-    page.fill("#delete-form [name=business_name]", "Sharma")
-    expect(page.locator("#delete-confirm")).to_be_disabled()
-    page.fill("#delete-form [name=business_name]", "Sharma Traders")
-    page.locator("#delete-confirm").click()
-    page.wait_for_url("**/login?deleted=1")
-    expect(page.locator("#login-message")).to_contain_text("deleted")
 
 
 def test_browser_phone_settings_fit(server, browser_page):  # noqa: F811

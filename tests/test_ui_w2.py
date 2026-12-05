@@ -4,7 +4,6 @@ browser. The browser fixtures (server, page) come from tests/test_browser.py."""
 # ruff: noqa: F811
 import json
 import os
-import re
 from datetime import datetime, timedelta, timezone
 
 import app.api.customer as customer_api
@@ -57,124 +56,12 @@ def test_export_all_my_data_in_one_file(stored_db):
 
 
 # ---------- browser ----------
-def test_ui_w2_action_plan(server, page):
-    page.set_viewport_size({"width": 1300, "height": 900})
-    page.goto(server)
-    open_module(page, "actions")
-    cards = page.locator("#action-rows > li")
-    expect(cards.first).to_contain_text("Saves / yr")
-    total = cards.count()
-    expect(page.locator("#action-done-stat")).to_have_text(f"0 / {total}")
-    expect(page.locator("#action-risk-now")).to_contain_text("₹")
-    first = cards.first
-    for label in ("Cost", "Time", "Saves / yr"):
-        expect(first.locator(".task-figure", has_text=label)).to_have_count(1)
-    details = first.get_by_role("button", name="How to do it")
-    expect(details).to_have_attribute("aria-expanded", "false")
-    details.click()
-    expect(details).to_have_attribute("aria-expanded", "true")
-    expect(first.locator(".action-details")).to_be_visible()
-    assert first.locator(".task-steps li").count() >= 3   # FIX-M2: simple steps
-    page.locator("#action-budget").fill("₹ 50,000")
-    page.get_by_role("button", name="Pick the best fixes").click()
-    expect(page.locator("#action-budget-result")).to_contain_text("With ₹50,000")
-    shot(page, "action-plan")
-    page.locator("#action-budget-clear").click()
-    cards.first.get_by_role("button", name=re.compile("^Mark done")).click()
-    expect(page.locator("#action-done-stat")).to_have_text(f"1 / {total}")
-    expect(cards).to_have_count(total - 1)
 
 
-def test_ui_w2_security_habits(server, page):
-    page.set_viewport_size({"width": 1300, "height": 900})
-    page.goto(server)
-    open_module(page, "habits")
-    expect(page.locator("#habits-score")).to_have_text("0 / 100")
-    row = page.locator("#habits-list li[data-key=own_accounts]")
-    group = row.get_by_role("group")
-    expect(group.get_by_role("button")).to_have_text(["Yes", "No", "Not sure"])
-    expect(row.locator("button[aria-pressed=true]")).to_have_count(0)   # FIX-M2: not answered yet, nothing pressed
-    expect(row).to_contain_text("Not answered yet")
-    row.get_by_role("button", name="Yes", exact=True).click()
-    expect(page.locator("#habits-score")).to_have_text("6 / 100")   # live score (1 of 16)
-    expect(page.locator("#habits-list li[data-key=own_accounts] button[data-answer=yes]")).to_have_attribute("aria-pressed", "true")
-    page.locator("#habits-list li[data-key=wifi]").get_by_role("button", name="Not sure").click()
-    expect(page.locator("#habits-list li[data-key=wifi] button[data-answer=unsure]")).to_have_attribute("aria-pressed", "true")
-    expect(page.locator("#habits-score")).to_have_text("6 / 100")   # not sure counts as no
-    expect(page.locator("#habits-list li[data-key=wifi] .habit-saved")).to_contain_text("✓ Saved")   # FIX-M2: saved before reload
-    page.reload()
-    open_module(page, "habits")
-    expect(page.locator("#habits-list li[data-key=wifi] button[data-answer=unsure]")).to_have_attribute("aria-pressed", "true")
-    for button in page.locator("#habits-list li[data-key=wifi] button").all():
-        assert button.bounding_box()["height"] >= 44
-    shot(page, "security-habits")
 
 
-def test_ui_w2_alerts_and_reports(server, page):
-    from app.services import alerts
-    alerts.run_kev_alerts({"CVE-2014-0160": "2022-05-04"})   # baseline
-    alerts.run_kev_alerts({"CVE-2014-0160": "2022-05-04", "CVE-2021-44228": "2026-11-29"})
-    page.set_viewport_size({"width": 1300, "height": 900})
-    page.goto(server)
-    open_module(page, "alerts")
-    card = page.locator("#plain-alert-list > li")
-    expect(card).to_have_count(1)
-    expect(card.locator(".status")).to_have_text("Urgent")
-    expect(card).to_contain_text("Affects: Logistics Customer Portal")
-    card.get_by_role("link", name=re.compile("^Fix now")).click()
-    expect(page.locator("#mod-actions")).to_be_visible()
-    open_module(page, "alerts")
-    reports = page.locator("#owner-summary-card .report-card")
-    expect(reports).to_have_count(3)
-    expect(reports.locator("h3")).to_have_text(["Owner summary", "IT detail report", "For insurer / bank"])
-    expect(page.locator("#it-report-link")).to_have_attribute("href", "/report")
-    expect(page.locator("#compliance-card")).to_contain_text("Readiness only, not a certificate")
-    expect(page.locator("#compliance-list .bar")).to_have_count(3)
-    expect(page.locator("#progress-chart")).to_be_hidden()   # no saved check yet
-    page.locator("#progress-save").click()
-    expect(page.locator("#progress-chart .column")).to_have_count(1)
-    page.locator("#progress-save").click()
-    expect(page.locator("#progress-chart .column")).to_have_count(2)
-    expect(page.locator("#progress-chart .column-value").first).to_contain_text("₹")
-    shot(page, "alerts-reports")
 
 
-def test_ui_w2_settings(server, page):
-    page.set_viewport_size({"width": 1300, "height": 900})
-    page.goto(server)
-    open_module(page, "settings")
-    titles = page.locator("#mod-settings .settings-grid > .card h2")
-    expect(titles).to_have_text(["Business profile", "My account", "Your team",
-                                 "Alerts on your phone", "Your data", "Expert view"])
-    form = page.locator("#profile-form")
-    expect(form.get_by_label("Business name")).to_have_value("Evergreen Infotech Solutions")
-    form.get_by_label("Business name").fill("Evergreen Infotech")
-    form.get_by_label("Yearly turnover in ₹").fill("8,00,00,000")   # R1-B: the exact figure
-    form.get_by_label("Kind of business").select_option("clinic")
-    form.get_by_label("Number of people").fill("25")
-    form.get_by_role("button", name="Save").click()
-    expect(page.locator("#profile-message")).to_contain_text("Saved")
-    expect(page.locator("#company")).to_have_text("Evergreen Infotech")
-    open_module(page, "home")
-    expect(page.locator("#dash-share")).to_contain_text("% of your yearly turnover")   # the band is used at once
-    expect(page.locator("#dash-greeting")).to_contain_text("Evergreen Infotech")
-    open_module(page, "settings")
-    expect(page.locator("#twofa-status")).to_contain_text("off")
-    page.locator("#password-open").click()
-    expect(page.locator("#password-dialog")).to_be_visible()
-    expect(page.locator("#password-dialog [name=current]")).to_be_visible()
-    shot(page, "settings-password-dialog", full=False)
-    page.keyboard.press("Escape")
-    expect(page.locator("#password-dialog")).to_be_hidden()
-    page.locator("#delete-account").click()
-    expect(page.locator("#delete-dialog")).to_contain_text("Type your business name")   # FIX-M3: real deletion
-    page.locator("#delete-close").click()
-    expect(page.locator("#delete-dialog")).to_be_hidden()
-    expect(page.locator("#download-all")).to_have_attribute("href", "/api/export/all.json")
-    page.locator("#advanced-toggle").check()   # Expert view reveals the old advanced modules
-    expect(page.locator("#modules-nav a[data-module-link=money]")).to_be_visible()
-    page.locator("#advanced-toggle").uncheck()
-    shot(page, "settings")
 
 
 def test_ui_w2_phone_width(server, page):

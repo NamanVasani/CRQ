@@ -169,6 +169,7 @@
   async function loadBusiness() {
     const run = ++businessRun;
     const rows = q('#biz-rows');
+    if (!rows) return;   // BLANK-5: this screen is emptied for a redesign
     let data;
     try {
       // RISK-T2: the sizes follow the turnover band, which may have just changed, so read them again.
@@ -326,6 +327,7 @@
   }
 
   async function loadCatalog() {
+    if (!q('#biz-manual')) return;   // BLANK-5: this screen is emptied for a redesign
     try { catalog = (await getJson('/static/catalog/software-catalog.json')).products || []; } catch { catalog = []; }
     refreshPicker();
   }
@@ -621,6 +623,7 @@
   }
 
   document.addEventListener('DOMContentLoaded', async () => {
+    if (!q('#biz-start')) { loadSummary(); return; }   // BLANK-5: this screen is emptied for a redesign (the Dashboard part still loads)
     q('#biz-start').addEventListener('click', async () => {
       q('#biz-result').replaceChildren();
       await buildWizard();

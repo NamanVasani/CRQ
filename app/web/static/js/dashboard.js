@@ -182,6 +182,7 @@ function renderAssets(data) {
 
 function renderAlerts(data) {
   const box = $('#alerts');
+  if (!box) return;   // BLANK-5: the live events card lived on the emptied Alerts & Reports screen
   box.replaceChildren();
   $('#alert-count').textContent = data.threats.length ? `${data.threats.length} active` : '';
   if (!data.threats.length) {

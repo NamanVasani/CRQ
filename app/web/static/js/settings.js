@@ -22,7 +22,7 @@
     if (box) box.checked = on;
     const said = q('#advanced-message');
     if (said) said.textContent = on ? 'On. The detailed pages are now in the menu, under "Advanced view".' : 'Off. Most owners never need it.';
-    if (on) q('#advanced-note').hidden = true;
+    if (on && q('#advanced-note')) q('#advanced-note').hidden = true;
     document.dispatchEvent(new CustomEvent('crq:advanced', { detail: on }));
   }
   window.crqSetAdvanced = setAdvanced;
@@ -150,6 +150,7 @@
   }
 
   document.addEventListener('DOMContentLoaded', () => {
+    if (!q('#profile-form')) return;   // BLANK-5: this screen is emptied for a redesign
     q('#profile-form').addEventListener('submit', saveProfile);
     q('#profile-form').addEventListener('input', () => { profileDirty = true; });
     q('#profile-form').addEventListener('change', () => { profileDirty = true; });

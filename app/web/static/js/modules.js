@@ -21,8 +21,10 @@
     const note = q('#advanced-note');
     if (note) note.hidden = true;
     if (module.classList.contains('advanced-only') && !document.body.classList.contains('advanced')) {
-      note.textContent = `"${module.querySelector('.module-title').textContent}" is part of the Advanced view. Turn it on below to see it.`;
-      note.hidden = false;
+      if (note) {
+        note.textContent = `"${module.querySelector('.module-title').textContent}" is part of the Advanced view. Turn it on below to see it.`;
+        note.hidden = false;
+      }
       module = q('#mod-settings');
       target = null;
     }
@@ -68,7 +70,8 @@
       // FIX-M3: the alerts step is shown only when this CRQ can send e-mail or Telegram (alerts always show in the app)
       ['alerts', () => getJson('/api/alerts/channels').then(data => {
         const ready = Boolean(data.ready.email || data.ready.telegram);
-        q('#checklist li[data-step="alerts"]').hidden = !ready;
+        const step = q('#checklist li[data-step="alerts"]');
+        if (step) step.hidden = !ready;
         return ready ? Boolean(data.channels.email || data.channels.telegram) : true;
       })],
     ];

@@ -4,6 +4,8 @@
 
 (() => {
   const q = selector => document.querySelector(selector);
+  // BLANK-5: the Action Plan and Security Habits screens are emptied for a redesign; nothing to render into.
+  if (!q('#action-card')) return;
   const make = (tag, className, text) => {
     const node = document.createElement(tag);
     if (className) node.className = className;
