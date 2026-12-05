@@ -113,21 +113,6 @@ def test_status_badge_is_calm_for_owners(server, page):
     assert "is-degraded" not in (page.locator("#status-chip").get_attribute("class") or "")
 
 
-def test_phone_business_cards_and_short_header(server, page):
-    page.set_viewport_size({"width": 390, "height": 844})
-    page.goto(server)
-    open_module(page, "business")
-    expect(page.locator("#biz-rows tr").first).to_contain_text("Delete")
-    label = page.evaluate("getComputedStyle(document.querySelector('#biz-rows tr td:nth-child(2)'), '::before').content")
-    assert label == '"Software"'   # one card per system, each value labelled
-    assert page.evaluate("document.documentElement.scrollWidth") <= 390
-    delete = page.locator("#biz-rows tr").first.locator("button", has_text="Delete")
-    box = delete.bounding_box()
-    assert box and box["x"] + box["width"] <= 390   # the row's buttons are on screen, not cut off
-    assert page.locator("header.topbar").bounding_box()["height"] <= 140
-    shot(page, "phone-header", full=False)
-    page.locator("#biz-list-card").scroll_into_view_if_needed()
-    shot(page, "phone-business", full=False)
 
 
 def test_desktop_sidebar_reaches_the_bottom(server, page):
@@ -141,58 +126,10 @@ def test_desktop_sidebar_reaches_the_bottom(server, page):
     assert "rgb(255, 255, 255)" not in color.split("|")[1] or "gradient" in color
 
 
-def test_viewer_sees_no_edit_buttons_and_invite_link(server, page):
-    open_module(page, "settings")
-    page.locator("#invite-form select[name=role]").select_option("analyst")
-    page.locator("#invite-form button[type=submit]").click()
-    message = page.locator("#people-message")
-    expect(message).to_contain_text("Invite link for an analyst")
-    page.locator("#invite-form select[name=role]").select_option("viewer")
-    page.locator("#invite-form button[type=submit]").click()
-    expect(message).to_contain_text("Invite link for a viewer")
-    link = re.search(r"(http\S+/login\?invite=\S+)", message.inner_text()).group(1)
-    viewer = page.context.browser.new_page()
-    viewer.goto(link)
-    expect(viewer.locator("[name=invite]")).to_have_value(link.split("invite=")[1])
-    viewer.fill("[name=email]", "r1c-viewer@example.in")
-    viewer.fill("[name=password]", "viewer password 1")
-    viewer.click("#signup-button")
-    viewer.wait_for_url(server + "/")
-    open_module(viewer, "business")
-    expect(viewer.locator("#biz-rows tr").first).to_be_visible()
-    assert viewer.locator("#biz-rows button:visible").count() == 0
-    expect(viewer.locator("#biz-tab-quick")).to_be_hidden()
-    open_module(viewer, "actions")
-    expect(viewer.locator("#action-rows > li").first).to_be_visible()
-    assert viewer.locator("#mod-actions button:visible", has_text="Mark done").count() == 0
-    open_module(viewer, "habits")
-    expect(viewer.locator("#habits-list li").first).to_be_visible()
-    assert viewer.locator("#habits-list button:visible").count() == viewer.locator("#habits-list button[aria-pressed=true]").count()
-    expect(viewer.locator("#mod-habits .viewer-note")).to_be_visible()
-    shot(viewer, "viewer-habits")
 
 
-def test_slow_save_shows_saving(server, page):
-    page.route("**/api/v2/habits", lambda route: (page.wait_for_timeout(900), route.continue_())
-               if route.request.method == "PUT" else route.continue_())
-    open_module(page, "habits")
-    page.locator("#habits-list li").first.locator("button[data-answer=yes]").click()
-    expect(page.locator("#busy")).to_be_visible()
-    expect(page.locator("#busy")).to_be_hidden(timeout=10_000)
 
 
-def test_habits_and_plan_agree_in_the_browser(server, page):
-    open_module(page, "actions")
-    mfa = page.locator("#action-rows > li", has_text="2-step login for email")
-    mfa.get_by_role("button", name=re.compile("Mark done")).click()
-    expect(page.locator("#action-message")).to_contain_text("Done:")
-    open_module(page, "habits")
-    expect(page.locator("#habits-list li[data-key=mfa] button[data-answer=yes]")).to_have_attribute("aria-pressed", "true")
-    page.locator("#habits-list li[data-key=mfa] button[data-answer=no]").click()
-    expect(page.locator("#habits-message")).to_have_text("Saved.")
-    open_module(page, "actions")
-    expect(page.locator("#action-rows > li", has_text="2-step login for email")).to_have_count(1)
-    expect(page.locator("#action-done")).not_to_contain_text("2-step login for email")
 
 
 def test_it_report_helpers():

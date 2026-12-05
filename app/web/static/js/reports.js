@@ -50,6 +50,15 @@
     badge.setAttribute('aria-label', `${count} new alert${count === 1 ? '' : 's'}`);
   }
 
+  // BLANK-5: the Alerts & Reports screen is emptied for a redesign. Only the menu badge (new alerts) still updates.
+  if (!q('#plain-alerts')) {
+    const badgeOnly = async () => {
+      try { const data = await (await fetch('/api/v2/alerts')).json(); if (data.alerts) showBadge(data.new || 0); } catch { /* offline: no badge */ }
+    };
+    document.addEventListener('DOMContentLoaded', badgeOnly);
+    return;
+  }
+
   let fixTarget = null;   // asset ids of the alert whose "Fix now" was clicked
   function showFixTask(tries = 0) {
     if (!fixTarget || location.hash !== '#actions') return;

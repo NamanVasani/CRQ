@@ -89,6 +89,7 @@
     const me = event.detail;
     renderSwitch(me);
     const owner = me.org && me.org.role === 'owner';
+    if (!q('#people')) return;   // BLANK-5: this screen is emptied for a redesign (People lived in Settings)
     q('#people').hidden = !owner;
     if (owner) loadMembers();
     q('#backup-box').hidden = !(owner && me.org.id === 1);   // backups hold every org: installation owner only
@@ -100,6 +101,7 @@
       const result = await (await fetch('/api/orgs/switch', json('POST', { org_id: Number(event.target.value) }))).json();
       if (result.ok) location.reload();
     });
+    if (!q('#invite-form')) return;   // BLANK-5: this screen is emptied for a redesign
     q('#invite-form').addEventListener('submit', async event => {
       event.preventDefault();
       const role = event.target.role.value;

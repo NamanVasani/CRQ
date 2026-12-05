@@ -431,26 +431,6 @@ def test_browser_auth_login_shows_user_and_logout_locks_the_dashboard(server, pa
     expect(page.locator("#login-message")).to_have_text("e-mail or password is wrong")
 
 
-def test_browser_isolation_owner_sees_people_and_makes_an_invite(server, page):
-    """S7-T2: the owner's People card lists members and makes a one-time invite code; a viewer can't see it."""
-    expect = playwright_api.expect
-    page.goto(server)
-    open_module(page, "settings")
-    expect(page.locator("#user-role")).to_have_text("owner")
-    expect(page.locator("#member-rows")).to_contain_text(BROWSER_EMAIL)
-    page.locator("#invite-form select[name=role]").select_option("viewer")
-    page.locator("#invite-form button[type=submit]").click()
-    expect(page.locator("#people-message")).to_contain_text("Invite link for a viewer")
-    code = page.locator("#people-message").inner_text().split("invite=")[1].split(" ")[0]
-    viewer = page.context.browser.new_page()
-    viewer.goto(server + "/login?invite=" + code)   # R1-C / FIX-M3: the invite link fills the (hidden) code in
-    viewer.fill("[name=email]", "new-viewer@example.in")
-    viewer.fill("[name=password]", "viewer password 1")
-    viewer.click("#signup-button")
-    viewer.wait_for_url(server + "/")
-    expect(viewer.locator("#user-role")).to_have_text("viewer")
-    expect(viewer.locator("#people")).to_be_hidden()
-    expect(viewer.locator("#inventory-rows tr")).to_have_count(11)   # same org: same data, read only
 
 
 def test_browser_planner_picks_fixes_within_the_budget(server, page):
@@ -512,16 +492,6 @@ def test_browser_compare_two_snapshots_shows_change_per_asset(server, page):
     expect(page.locator("#compare-notes")).to_contain_text("protections (controls) changed")
 
 
-def test_browser_backup_made_and_drilled_from_the_screen(server, page):
-    """S7-T7: the installation owner makes a backup; it is restored on a copy and listed as drilled."""
-    expect = playwright_api.expect
-    page.goto(server)
-    advanced(page)   # FIX-M3: backups are part of the Expert view
-    open_module(page, "settings")
-    page.click("#make-backup")
-    expect(page.locator("#people-message")).to_contain_text("restore drill passed")
-    expect(page.locator("#backup-list li")).to_have_count(1)
-    expect(page.locator("#backup-list")).to_contain_text("restore drill OK ✓")
 
 
 def test_browser_audit_edit_an_asset_then_see_it_in_the_log(server, page):
@@ -541,36 +511,6 @@ def test_browser_audit_edit_an_asset_then_see_it_in_the_log(server, page):
     expect(first).to_contain_text('owner: null → "Meera"')
 
 
-def test_browser_totp_set_up_log_out_and_log_in_with_a_code(server, page):
-    """S7-T9: turn on 2FA from the Security card (the test computes the code from the secret, like a phone
-    app would), see the 10 recovery codes, log out, then log in with password + code."""
-    import pyotp
-    expect = playwright_api.expect
-    page.goto(server)
-    page.goto(server + "/#security")
-    page.click("#twofa-start")
-    expect(page.locator("#twofa-qr")).to_have_attribute("src", re.compile(r"^data:image/svg\+xml"))
-    secret = page.locator("#twofa-secret").inner_text().replace(" ", "")
-    totp = pyotp.TOTP(secret)
-    page.fill("#twofa-enable-form [name=code]", totp.now())
-    page.click("#twofa-enable-form button[type=submit]")
-    expect(page.locator("#twofa-codes li")).to_have_count(10)
-    expect(page.locator("#twofa-status")).to_contain_text("ON")
-
-    page.click("#logout")
-    page.wait_for_url(server + "/login")
-    page.fill("[name=email]", BROWSER_EMAIL)
-    page.fill("[name=password]", BROWSER_PASSWORD)
-    page.click("#login-button")
-    expect(page.locator("#code-form")).to_be_visible()
-    page.fill("#code-form [name=code]", "000000" if totp.now() != "000000" else "111111")
-    page.click("#code-button")
-    expect(page.locator("#code-message")).to_contain_text("wrong")
-    # The code of the NEXT 30 seconds: always newer than the one used for setup (no replay), and +1 step is allowed.
-    page.fill("#code-form [name=code]", totp.at(time.time() + 30))
-    page.click("#code-button")
-    page.wait_for_url(server + "/")
-    expect(page.locator("#user-email")).to_have_text(BROWSER_EMAIL)
 
 
 def test_browser_explainer_plain_words_with_the_ai_off(server, page):
@@ -589,69 +529,8 @@ def test_browser_explainer_plain_words_with_the_ai_off(server, page):
 
 
 
-def test_browser_modules_each_has_help_and_content(server, page):
-    """UX-T1: every module opens from the menu, starts with a "What is this? / What should I do here?" box and
-    shows content (or an empty state that says what to do). Refresh keeps the module; ⓘ links open the glossary."""
-    expect = playwright_api.expect
-    page.set_viewport_size({"width": 1300, "height": 900})
-    page.goto(server)
-    expect(page.locator("#mod-home")).to_be_visible()   # no address: the Dashboard
-    shots = os.getenv("CRQ_EVIDENCE_SHOTS")
-    for module in MODULES:
-        open_module(page, module)
-        expect(page).to_have_url(f"{server}/#{module}")
-        assert page.locator(".module:visible").count() == 1
-        if module not in ("alerts", "settings"):   # FIX-M3: these two pages are short and plain, no help box
-            box = page.locator(f"#mod-{module} .help-box")
-            expect(box).to_contain_text("What is this?")
-            expect(box).to_contain_text("What should I do here?")
-        cards = page.locator(f"#mod-{module} .card:visible")
-        assert cards.count() >= 1, module
-        assert len(page.locator(f"#mod-{module}").inner_text()) > 300, module   # FIX-M2: help is folded
-        expect(page.locator(f"#modules-nav a[data-module-link={module}]")).to_have_attribute("aria-current", "page")
-        if shots:
-            page.wait_for_timeout(300)
-            page.screenshot(path=os.path.join(shots, f"UX-T1-{module}.png"), full_page=True)
-    page.reload()   # hash routing: refresh keeps the module
-    expect(page.locator("#mod-glossary")).to_be_visible()
-    open_module(page, "money")
-    page.locator("#mod-money .help-box a.info[href='#term-monte-carlo']").click()
-    expect(page.locator("#mod-glossary")).to_be_visible()
-    expect(page.locator("#term-monte-carlo")).to_be_in_viewport()
-    for term in ("cve", "kev", "epss", "cvss", "lambda", "p95", "snapshot"):
-        expect(page.locator(f"#term-{term}")).to_have_count(1)
-    page.goto(server + "/#security")   # an old card address opens the module that holds it
-    expect(page.locator("#mod-settings")).to_be_visible()
-    # Empty states say what to do next.
-    open_module(page, "history")
-    expect(page.locator("#assessment-rows")).to_contain_text("click \"Save a snapshot now\"")
-    open_module(page, "plan")
-    expect(page.locator("#plan-options")).to_contain_text("No fix options yet →")
 
 
-def test_browser_getting_started_checklist_ticks_itself(server, page):
-    """UX-T1: the Dashboard checklist ticks steps from real data (demo assets exist; snapshot and controls don't yet)."""
-    expect = playwright_api.expect
-    page.goto(server)
-    expect(page.locator("#dash-likely")).to_contain_text("₹")
-    step = lambda key: page.locator(f"#checklist li[data-step='{key}']")
-    expect(step("assets")).to_have_attribute("data-done", "true")
-    for key in ("controls", "snapshot", "2fa"):
-        expect(step(key)).to_have_attribute("data-done", "false")
-    expect(step("alerts")).to_be_hidden()   # FIX-M3: this CRQ can't send e-mail / Telegram, so no such step
-    expect(page.locator("#checklist-progress")).to_have_text("1 of 4 steps done")
-    step("snapshot").get_by_role("link").click()
-    expect(page.locator("#mod-alerts")).to_be_visible()   # UI-W1: #reports is part of Alerts & Reports
-    expect(page.locator("#progress-card")).to_be_visible()
-    page.locator("#progress-save").click()
-    expect(page.locator("#progress-message")).to_contain_text("Today's check is saved")
-    open_module(page, "protections")
-    page.locator("#controls-list li[data-key=mfa] input[type=checkbox]").check()
-    expect(page.locator("#controls-list li[data-key=mfa]")).to_contain_text("applied")
-    open_module(page, "home")
-    expect(step("snapshot")).to_contain_text("Done ✓")
-    expect(step("controls")).to_contain_text("Done ✓")
-    expect(page.locator("#checklist-progress")).to_have_text("3 of 4 steps done")
 
 
 def test_browser_modules_work_on_a_phone_and_by_keyboard(server, page):
@@ -692,261 +571,17 @@ def test_browser_v2_dashboard_says_how_safe_in_plain_words(server, page):
         page.screenshot(path=os.path.join(os.environ["CRQ_EVIDENCE_SHOTS"], "V2-P1-dashboard.png"), full_page=True)
 
 
-def test_browser_v2_my_business_wizard_adds_things_with_their_cost(server, page):
-    """V2-P1: the simple-questions wizard creates assets with software and a Small / Medium / Large / own ₹ cost."""
-    expect = playwright_api.expect
-    page.goto(server)
-    open_module(page, "business")
-    expect(page.locator("#biz-rows tr")).to_have_count(11)   # the demo data
-    page.locator("#biz-start").click()
-    expect(page.locator("#biz-step-count")).to_have_text(re.compile(r"Question 1 of \d+"))
-    page.locator("#biz-wizard [name=turnover_inr]").fill("3,00,00,000")   # R1-B: the first step asks the turnover as a number
-    page.get_by_label("1,000 to 10,000").check()                # and the records kept
-    page.locator("#biz-next").click()
-    page.get_by_label("WordPress", exact=True).check()   # website
-    # RISK-T2: with a turnover the sizes follow it (Large = 5% of ₹3 crore = ₹15 lakh); R1-B: a website starts as Small
-    expect(page.locator("[data-step=website] input[name=loss-website][value=small]")).to_be_checked()
-    expect(page.locator("[data-step=website]")).to_contain_text("Large: about ₹15 lakh")
-    page.locator("[data-step=website] input[name=loss-website][value=large]").check()
-    page.locator("#biz-next").click()
-    page.get_by_label("TallyPrime", exact=True).check()   # accounting
-    page.locator("[data-step=accounting] input[name=loss-accounting][value=custom]").check()
-    page.locator("[name=amount-accounting]").fill("3,00,000")
-    page.locator("#biz-back").click()
-    expect(page.locator("[data-step=website]")).to_be_visible()   # Back keeps the answers
-    expect(page.get_by_label("WordPress", exact=True)).to_be_checked()
-    page.locator("#biz-next").click()
-    while page.locator("#biz-next").is_visible():
-        page.locator("#biz-next").click()
-    if os.getenv("CRQ_EVIDENCE_SHOTS"):
-        page.screenshot(path=os.path.join(os.environ["CRQ_EVIDENCE_SHOTS"], "V2-P1-wizard-last-step.png"), full_page=True)
-    page.locator("#biz-finish").click()
-    expect(page.locator("#biz-result")).to_contain_text("Added ✓ Company website, Accounts computer")
-    expect(page.locator("#biz-rows tr")).to_have_count(13)
-    website = page.locator("#biz-rows tr", has_text="Company website")
-    expect(website).to_contain_text("WordPress")
-    expect(website).to_contain_text("Large")
-    expect(website).to_contain_text("about ₹15 lakh")
-    expect(page.locator("#biz-rows tr", has_text="Accounts computer")).to_contain_text("about ₹3 lakh")
-    open_module(page, "home")
-    expect(page.locator("#dash-rule")).to_contain_text("about ₹3 crore, your figure")
-    expect(page.locator("#dash-recent")).to_contain_text("My Business questions")
-    if os.getenv("CRQ_EVIDENCE_SHOTS"):
-        open_module(page, "business")
-        page.screenshot(path=os.path.join(os.environ["CRQ_EVIDENCE_SHOTS"], "V2-P1-my-business.png"), full_page=True)
 
 
-def test_browser_v2_my_business_upload_a_list(server, page, tmp_path):
-    """V2-P1: "Upload a list" uses the same CSV import as before; a bad file saves nothing and says why."""
-    expect = playwright_api.expect
-    page.goto(server)
-    open_module(page, "business")
-    page.locator("#biz-tab-csv").click()   # UI-W1: the "Upload a list" tab
-    good = tmp_path / "list.csv"
-    good.write_text("asset_name,asset_type,criticality,internet_facing,owner,loss_low_inr,loss_likely_inr,loss_high_inr,vendor,product,version\n"
-                    "Shop counter PC,desktop,high,no,,,,,Microsoft,Windows,10\n")
-    page.locator("#biz-upload-file").set_input_files(str(good))
-    page.locator("#biz-upload button[type=submit]").click()
-    page.locator("#biz-preview-save").click()   # CSV-1: a preview first, then save
-    expect(page.locator("#biz-upload-result")).to_contain_text("Done: 1 system saved")
-    expect(page.locator("#biz-rows")).to_contain_text("Shop counter PC")
-    expect(page.locator("#biz-rows tr", has_text="Shop counter PC").locator(".status")).to_have_text("Out of support")   # R1-A: Windows 10, never "up to date"
-    page.locator("#biz-rows tr", has_text="Shop counter PC").get_by_role("button", name="Delete Shop counter PC").click()
-    expect(page.locator("#biz-list-message")).to_contain_text("Shop counter PC deleted")
-    expect(page.locator("#biz-rows")).not_to_contain_text("Shop counter PC")
 
 
-def test_browser_v2_action_plan_budget_details_and_mark_done(server, page):
-    """V2-P2: a ranked to-do list with cost, time and ₹ saved; a budget marks what fits; Details reveals the CVE
-    IDs; Mark done moves a task to Done (a protection task answers that habit "yes"); Undo puts it back."""
-    expect = playwright_api.expect
-    page.goto(server)
-    open_module(page, "actions")
-    rows = page.locator("#action-rows > li")   # UI-W2: task cards
-    expect(rows.first).to_contain_text("₹")
-    count = rows.count()
-    assert count >= 6
-    log4j = page.locator("#action-rows > li", has_text="Log4j")
-    expect(log4j.locator(".action-details")).to_be_hidden()
-    expect(log4j.locator("code", has_text="CVE-2021-44228")).to_be_hidden()   # hidden until Details
-    log4j.get_by_role("button", name="How to do it").click()
-    expect(log4j.locator("code", has_text="CVE-2021-44228")).to_be_visible()
-    page.locator("#action-budget-form input[name=budget]").fill("20,000")
-    page.locator("#action-budget-form button[type=submit]").click()
-    expect(page.locator("#action-budget-result")).to_contain_text("With ₹20,000")
-    assert page.locator("#action-rows .action-tag").count() >= 1
-    if os.getenv("CRQ_EVIDENCE_SHOTS"):
-        page.screenshot(path=os.path.join(os.environ["CRQ_EVIDENCE_SHOTS"], "V2-P2-action-plan.png"), full_page=True)
-    page.locator("#action-budget-clear").click()
-    expect(page.locator("#action-budget-result")).to_have_text("")
-    mfa = page.locator("#action-rows > li", has_text="2-step login for email")
-    mfa.get_by_role("button", name=re.compile("^Mark done")).click()
-    expect(page.locator("#action-message")).to_contain_text("Done: Turn on 2-step login")
-    expect(page.locator("#action-done")).to_contain_text("2-step login for email")
-    expect(rows).to_have_count(count - 1)
-    open_module(page, "habits")
-    expect(page.locator("#habits-list li[data-key=mfa] button[data-answer=yes]")).to_have_attribute("aria-pressed", "true")
-    open_module(page, "actions")
-    page.get_by_role("button", name=re.compile("^Undo: Turn on 2-step login")).click()
-    expect(rows).to_have_count(count)
 
 
-def test_browser_v2_security_habits_score_and_rupees(server, page):
-    """V2-P2: plain yes/no questions, a score out of 100 and the ₹ each yes saves; answers save at once and
-    are the same protections the expert view shows."""
-    expect = playwright_api.expect
-    page.goto(server)
-    open_module(page, "habits")
-    expect(page.locator("#habits-score")).to_have_text("0 / 100")
-    expect(page.locator("#habits-list > li")).to_have_count(16)   # FIX-M2: + 2 payment-safety questions
-    mfa = page.locator("#habits-list li[data-key=mfa]")
-    expect(mfa).to_contain_text("saves about ₹")
-    mfa.get_by_role("button", name="Yes").click()   # UI-W2: Yes / No / Not sure buttons
-    expect(page.locator("#habits-score")).to_have_text("6 / 100")
-    expect(page.locator("#habits-list li[data-key=mfa]")).to_contain_text("This saves you about ₹")
-    page.locator("#habits-list li[data-key=logs]").get_by_role("button", name="Yes").click()
-    expect(page.locator("#habits-score")).to_have_text("12 / 100")
-    expect(page.locator("#habits-list li[data-key=logs]")).to_contain_text("counts for your score")
-    expect(page.locator("#habits-saved")).to_contain_text("save you about ₹")
-    if os.getenv("CRQ_EVIDENCE_SHOTS"):
-        page.screenshot(path=os.path.join(os.environ["CRQ_EVIDENCE_SHOTS"], "V2-P2-security-habits.png"), full_page=True)
-    open_module(page, "protections")   # the expert view shows the same answer
-    expect(page.locator("#controls-list li[data-key=mfa] input[type=checkbox]")).to_be_checked()
 
 
-def test_browser_v2_alerts_in_plain_words_with_details(server, page):
-    """V2-P3: only this organisation's alerts, in plain words with what to do; the CVE ID only under Details;
-    the e-mail / Telegram channels are set up on the same page (unchanged S8-T2 buttons)."""
-    from app.services import alerts
-    alerts.run_kev_alerts({"CVE-2014-0160": "2022-05-04"})   # baseline
-    alerts.run_kev_alerts({"CVE-2014-0160": "2022-05-04", "CVE-2021-44228": "2026-11-29"})
-    expect = playwright_api.expect
-    page.goto(server)
-    open_module(page, "alerts")
-    item = page.locator("#plain-alert-list > li")
-    expect(item).to_have_count(1)
-    expect(item).to_contain_text("Attackers have started using a known weakness in Apache Log4j 2.14.1")
-    expect(item).to_contain_text("What to do: Update Apache Log4j 2.14.1 today")
-    expect(item.get_by_text("CVE-2021-44228", exact=False)).to_be_hidden()
-    item.locator("summary").click()
-    expect(item.get_by_text("CVE-2021-44228", exact=False)).to_be_visible()
-    expect(page.locator("#plain-alert-channels")).to_be_hidden()   # FIX-M3: this CRQ can't send e-mail / Telegram
-    expect(page.locator("#nav-alert-badge")).to_have_text("1")       # a new alert: a number in the menu
-    open_module(page, "alerts")
-    if os.getenv("CRQ_EVIDENCE_SHOTS"):
-        page.screenshot(path=os.path.join(os.environ["CRQ_EVIDENCE_SHOTS"], "V2-P3-alerts.png"), full_page=True)
-    open_module(page, "home")
-    expect(page.locator("#dash-recent")).to_contain_text("Attackers have started using")
 
 
-def test_browser_v2_reports_progress_compliance_and_one_page_summary(server, page):
-    """V2-P3: save today's check → progress; habits move the readiness bars (with the honest disclaimer);
-    the 1-page owner summary prints to ONE A4 page."""
-    expect = playwright_api.expect
-    page.goto(server)
-    open_module(page, "alerts")   # UI-W1: Alerts & Reports
-    expect(page.locator("#progress-rows")).to_contain_text("No saved checks yet")
-    page.locator("#progress-save").click()
-    expect(page.locator("#progress-message")).to_contain_text("Today's check is saved")
-    expect(page.locator("#progress-rows tr")).to_have_count(1)
-    expect(page.locator("#compliance-list > li")).to_have_count(3)
-    expect(page.locator("#compliance-list li[data-key=certin]")).to_contain_text("0% · Early stage")
-    expect(page.locator("#compliance-disclaimer")).to_contain_text("not a certification")
-    open_module(page, "habits")
-    for key in ("report_6h", "logs", "incident_plan"):
-        page.locator(f"#habits-list li[data-key={key}]").get_by_role("button", name="Yes").click()
-        expect(page.locator(f"#habits-list li[data-key={key}] button[data-answer=yes]")).to_have_attribute("aria-pressed", "true")
-    expect(page.locator("#habits-score")).to_have_text("19 / 100")   # all three answers saved
-    open_module(page, "alerts")
-    expect(page.locator("#compliance-list li[data-key=certin]")).to_contain_text("50% · Partly ready")
-    page.locator("#progress-save").click()
-    expect(page.locator("#progress-rows tr")).to_have_count(2)
-    if os.getenv("CRQ_EVIDENCE_SHOTS"):
-        page.locator("#compliance-list details").first.locator("summary").click()
-        page.screenshot(path=os.path.join(os.environ["CRQ_EVIDENCE_SHOTS"], "V2-P3-reports-compliance.png"), full_page=True)
-    page.locator("#owner-summary-link").click()
-    page.wait_for_url(server + "/summary")
-    for heading in ("Am I safe?", "Do these first", "Progress over time", "Compliance readiness"):
-        expect(page.locator("h2", has_text=heading)).to_be_visible()
-    expect(page.locator("body")).not_to_contain_text("P95")
-    if os.getenv("CRQ_EVIDENCE_SHOTS"):
-        page.screenshot(path=os.path.join(os.environ["CRQ_EVIDENCE_SHOTS"], "V2-P3-owner-summary.png"), full_page=True)
-    page.emulate_media(media="print")
-    expect(page.locator("#print")).to_be_hidden()
-    pdf = page.pdf(format="A4", print_background=True)
-    assert pdf.startswith(b"%PDF")
-    assert len(re.findall(rb"/Type\s*/Page[^s]", pdf)) == 1   # one page
-    if os.getenv("CRQ_EVIDENCE_SHOTS"):
-        with open(os.path.join(os.environ["CRQ_EVIDENCE_SHOTS"], "V2-P3-owner-summary.pdf"), "wb") as out:
-            out.write(pdf)
 
 
-def test_browser_v2_advanced_view_is_off_by_default_and_reveals_the_expert_cards(server, page):
-    """V2-P4: a new customer sees only the 7 customer modules; the expert modules (maths, CVE lists, loss curve,
-    tornado, glossary) appear only after switching the Advanced view on in Settings, which this browser remembers."""
-    expect = playwright_api.expect
-    page.goto(server)
-    for name in CUSTOMER_MODULES:
-        expect(page.locator(f"#modules-nav a[data-module-link={name}]")).to_be_visible()
-    for name in EXPERT_MODULES:
-        expect(page.locator(f"#modules-nav a[data-module-link={name}]")).to_be_hidden()
-    expect(page.locator("#glossary-link")).to_have_count(0)   # FIX-M3: the header keeps only Log out
-    expect(page.locator("#report-link")).to_have_count(0)
-    page.goto(server + "/#money")   # an expert address while the Advanced view is off
-    expect(page.locator("#mod-settings")).to_be_visible()
-    expect(page.locator("#advanced-note")).to_contain_text('"Money at risk" is part of the Advanced view')
-    open_module(page, "alerts")
-    expect(page.locator("#kev-alerts")).to_be_hidden()
-    if os.getenv("CRQ_EVIDENCE_SHOTS"):
-        open_module(page, "settings")
-        page.screenshot(path=os.path.join(os.environ["CRQ_EVIDENCE_SHOTS"], "V2-P4-settings.png"), full_page=True)
-    open_module(page, "settings")
-    page.locator("#advanced-toggle").check()
-    expect(page.locator("#advanced-note")).to_be_hidden()
-    for name in EXPERT_MODULES:
-        expect(page.locator(f"#modules-nav a[data-module-link={name}]")).to_be_visible()
-    page.reload()   # remembered in this browser
-    expect(page.locator("#modules-nav a[data-module-link=money]")).to_be_visible()
-    page.click("#modules-nav a[data-module-link=money]")
-    expect(page.locator("#kpi-p95")).to_contain_text("₹")   # the maths is back
-    expect(page.locator("#curve")).to_be_visible()
-    page.click("#modules-nav a[data-module-link=alerts]")
-    expect(page.locator("#kev-alerts")).to_be_visible()
-    if os.getenv("CRQ_EVIDENCE_SHOTS"):
-        page.screenshot(path=os.path.join(os.environ["CRQ_EVIDENCE_SHOTS"], "V2-P4-advanced-on.png"))
-    page.click("#modules-nav a[data-module-link=settings]")
-    page.locator("#advanced-toggle").uncheck()
-    expect(page.locator("#modules-nav a[data-module-link=money]")).to_be_hidden()
 
 
-def test_browser_v2_settings_change_password_button(server, page):
-    """V2-P4: change your own password from Settings (POST /api/auth/password); a wrong current password or two
-    different new ones are refused in plain words; the new password works at the next log-in."""
-    expect = playwright_api.expect
-    page.goto(server)
-    open_module(page, "settings")
-    page.locator("#password-open").click()   # UI-W2: the form is in a dialog
-    form = page.locator("#password-form")
-    form.locator("[name=current]").fill(BROWSER_PASSWORD)
-    form.locator("[name=new]").fill("a brand new password")
-    form.locator("[name=again]").fill("a different password")
-    form.get_by_role("button", name="Change password").click()
-    expect(page.locator("#password-message")).to_have_text("The two new passwords are not the same.")
-    form.locator("[name=current]").fill("not my password")
-    form.locator("[name=again]").fill("a brand new password")
-    form.get_by_role("button", name="Change password").click()
-    expect(page.locator("#password-message")).to_contain_text("the current password is wrong")
-    form.locator("[name=current]").fill(BROWSER_PASSWORD)
-    form.get_by_role("button", name="Change password").click()
-    expect(page.locator("#password-message")).to_contain_text("Password changed")
-    page.locator("#password-close").click()
-    expect(page.locator("#security")).to_be_visible()   # 2FA, alert channels, team and downloads are here too
-    expect(page.locator("#alert-channels-card")).to_be_hidden()   # FIX-M3: shown only when CRQ can send
-    expect(page.locator("#people")).to_be_visible()
-    expect(page.locator("#export-card a[href='/api/export/inventory.csv']")).to_be_visible()
-    page.click("#logout")
-    page.wait_for_url(server + "/login")
-    page.fill("[name=email]", BROWSER_EMAIL)
-    page.fill("[name=password]", "a brand new password")
-    page.click("#login-button")
-    page.wait_for_url(server + "/")

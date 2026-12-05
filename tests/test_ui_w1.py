@@ -52,28 +52,6 @@ def csp_errors(page):
     return errors
 
 
-def test_ui_w1_six_modules_in_order_with_the_wireframe_look(server, page, csp_errors):
-    page.set_viewport_size({"width": 1300, "height": 900})
-    page.goto(server)
-    links = page.locator("#modules-nav > ul > li:not(.advanced-only) a")
-    assert [text.strip() for text in links.all_inner_texts()] == SIX
-    nav = page.locator("#modules-nav")
-    assert nav.evaluate("n => getComputedStyle(n).backgroundColor") == "rgb(15, 27, 45)"            # #0F1B2D
-    active = page.locator("#modules-nav a[aria-current=page]")
-    expect(active).to_have_text("Dashboard")
-    assert active.evaluate("n => getComputedStyle(n).backgroundColor") == "rgb(30, 52, 80)"        # #1E3450
-    assert page.locator(".side-dot").evaluate("n => getComputedStyle(n).color") == "rgb(60, 199, 174)"   # #3CC7AE
-    assert page.evaluate("getComputedStyle(document.body).backgroundColor") == "rgb(244, 246, 249)"     # #F4F6F9
-    assert page.locator("#dash-add").evaluate("n => getComputedStyle(n).backgroundColor") == "rgb(14, 124, 107)"  # #0E7C6B
-    assert "Inter" in page.evaluate("getComputedStyle(document.body).fontFamily")
-    expect(page.locator("#dash-systems .amount").first).to_be_visible()
-    for selector in ("#modules-nav a:not([aria-current])", "#modules-nav a[aria-current=page]", "#dash-greeting", ".kpi-label",
-                     "#dash-level", "#dash-add", "#dash-share", "#dash-systems .amount", "#dash-cap", ".dash-card p"):
-        assert contrast(page, selector) >= 4.5, selector
-    page.goto(server + "/#reports")   # the old Reports address opens Alerts & Reports
-    expect(page.locator("#mod-alerts")).to_be_visible()
-    expect(page.locator("#mod-alerts-title")).to_have_text("Alerts & Reports")
-    assert not [e for e in csp_errors if "Content Security Policy" in e], csp_errors
 
 
 def test_ui_w1_dashboard(server, page, csp_errors):
@@ -98,71 +76,6 @@ def test_ui_w1_dashboard(server, page, csp_errors):
     assert not [e for e in csp_errors if "Content Security Policy" in e], csp_errors
 
 
-def test_ui_w1_my_business_tabs_add_edit_delete(server, page, csp_errors):
-    page.set_viewport_size({"width": 1300, "height": 900})
-    page.goto(server)
-    open_module(page, "business")
-    tabs = page.get_by_role("tab")
-    expect(tabs).to_have_text(["Answer simple questions", "Add manually", "Upload a list"])
-    expect(page.locator("#biz-wizard-card")).to_be_visible()
-    expect(page.locator("#biz-manual-card")).to_be_hidden()
-    page.locator("#biz-tab-quick").focus()
-    page.keyboard.press("ArrowRight")   # arrow keys move between tabs
-    expect(page.locator("#biz-tab-manual")).to_have_attribute("aria-selected", "true")
-    expect(page.locator("#biz-manual-card")).to_be_visible()
-    shot(page, "business-manual")
-    form = page.locator("#biz-manual")
-    form.get_by_role("button", name="Save", exact=True).click()   # no name: refused in plain words
-    expect(page.locator("#biz-manual-result")).to_contain_text("Give the system a name")
-    form.get_by_label("System name").fill("Office website")
-    form.get_by_label("What kind of system?").select_option("Website / web app")
-    form.get_by_label("Software", exact=True).fill("WordPress")
-    form.get_by_label(re.compile("^Large")).check()
-    form.get_by_label("Reachable from the internet").check()
-    form.get_by_role("button", name="Save & add another").click()
-    expect(page.locator("#biz-manual-result")).to_contain_text("Added Office website ✓")
-    expect(form.get_by_label("System name")).to_have_value("")   # ready for the next one
-    expect(page.locator("#biz-manual-card")).to_be_visible()
-    row = page.locator("#biz-rows tr", has_text="Office website")
-    expect(row).to_contain_text("WordPress")
-    expect(row).to_contain_text("not given")
-    expect(row.locator(".status")).to_have_text("Version needed to check")   # R1-A
-    expect(row).to_contain_text("Large")
-    expect(page.locator("#biz-count")).to_have_text("(12)")
-    # Edit: the form fills in, the change is saved, the row shows it
-    row.get_by_role("button", name="Edit Office website").click()
-    expect(page.locator("#biz-manual-title")).to_have_text("Edit Office website")
-    expect(form.get_by_label("Software", exact=True)).to_have_value("WordPress")
-    expect(form.get_by_label(re.compile("^Large"))).to_be_checked()
-    form.get_by_label("Version").fill("6.4.2")
-    form.get_by_label(re.compile("^Small")).check()
-    form.get_by_role("button", name="Save changes").click()
-    expect(page.locator("#biz-manual-result")).to_contain_text("Saved changes to Office website")
-    row = page.locator("#biz-rows tr", has_text="Office website")
-    expect(row).to_contain_text("6.4.2")
-    expect(row).to_contain_text("Small")
-    expect(row.locator(".status")).not_to_have_text("Version needed to check")
-    expect(row.locator(".status")).not_to_have_text(re.compile("Checked|Up to date"))   # no NVD data in tests: never "checked"
-    # Own amount
-    row.get_by_role("button", name="Edit Office website").click()
-    form.get_by_label("Your own amount in ₹").fill("3,00,000")
-    form.get_by_role("button", name="Save changes").click()
-    expect(page.locator("#biz-rows tr", has_text="Office website")).to_contain_text("about ₹3 lakh")
-    # A system with weaknesses shows the count
-    expect(page.locator("#biz-rows tr", has_text="Partner File Exchange").locator(".status")).to_have_text(re.compile(r"^\d+ problems? found"))
-    page.locator("#biz-list-card .biz-more summary").click()   # FIX-M1: the download sits in a small menu
-    expect(page.locator("#biz-list-card a[href='/api/export/inventory.csv']")).to_have_text("Download list")
-    shot(page, "business-list")
-    page.locator("#biz-rows tr", has_text="Office website").get_by_role("button", name="Delete Office website").click()
-    expect(page.locator("#biz-list-message")).to_contain_text("Office website deleted")
-    expect(page.locator("#biz-rows")).not_to_contain_text("Office website")
-    page.locator("#biz-tab-csv").click()
-    expect(page.locator("#biz-drop")).to_contain_text("Drag your file here")
-    expect(page.locator("#biz-upload-card a[href='/api/inventory/template.csv']")).to_be_visible()
-    page.locator("#biz-upload button[type=submit]").click()
-    expect(page.locator("#biz-upload-result")).to_contain_text("Choose a CSV file first")
-    shot(page, "business-upload")
-    assert not [e for e in csp_errors if "Content Security Policy" in e], csp_errors
 
 
 def test_ui_w1_phone_width_and_touch_targets(server, page):
