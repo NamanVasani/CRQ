@@ -294,7 +294,7 @@
     const wrap = make('div', 'table-wrap');
     const table = make('table', 'biz-table preview-table');
     const head = make('tr');
-    for (const title of ['Save', 'System', 'Programs + versions', 'How important', 'Internet', 'Loss size', 'Problems']) head.append(make('th', '', title));
+    for (const title of ['Save', 'System', 'Programs + versions', 'How important', 'Internet', 'Problems']) head.append(make('th', '', title));
     const thead = make('thead');
     thead.append(head);
     const body = make('tbody');
@@ -346,7 +346,7 @@
     const tier = select(TIERS, system.criticality, 'How important', value => { edit().criticality = value; refreshRows(); });
     const internet = select([['true', 'Yes'], ['false', 'No']], system.internet_facing, 'Reachable from the internet',
       value => { edit().internet_facing = value === 'true'; refreshRows(); });
-    const cells = [make('td'), nameCell, make('td', 'preview-programs'), make('td'), make('td'), make('td', 'preview-loss', system.loss_words), make('td', 'preview-problems')];
+    const cells = [make('td'), nameCell, make('td', 'preview-programs'), make('td'), make('td'), make('td', 'preview-problems')];
     cells[0].append(keep);
     cells[3].append(tier);
     cells[4].append(internet);

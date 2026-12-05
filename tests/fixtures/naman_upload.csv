@@ -1,0 +1,6 @@
+asset_name,asset_type,criticality,internet_facing,product,Type,Website / web app,Server,version
+WordPress - Web Asset 01,Web Application,Critical,Yes,WordPress,CMS,WordPress,Apache HTTP Server,2.4.63
+Drupal - Web Asset 02,Web Application,High,Yes,Drupal,CMS,Drupal,Nginx,1.28.0
+Joomla - Web Asset 03,Web Application,Medium,No,Joomla,CMS,Joomla,Apache HTTP Server,2.4.62
+Magento Open Source - Web Asset 04,Web Application,Low,Yes,Magento Open Source,E-commerce,Magento Open Source,Nginx,1.26.3
+Jenkins - Web Asset 25,Web Application,Critical,Yes,Jenkins,CI/CD,Jenkins,Jetty,12.0.16

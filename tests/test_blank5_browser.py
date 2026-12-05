@@ -9,7 +9,7 @@ from tests.test_browser import page, server  # noqa: F401  (pytest fixtures)
 
 playwright_api = pytest.importorskip("playwright.sync_api", reason="Playwright is not installed")
 
-EMPTIED = {"business": "My Business", "actions": "Action Plan", "habits": "Security Habits",
+EMPTIED = {"actions": "Action Plan", "habits": "Security Habits",
            "alerts": "Alerts & Reports", "settings": "Settings"}
 MENU = ["Dashboard", "My Business", "Action Plan", "Security Habits", "Alerts & Reports", "Settings"]
 

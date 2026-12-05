@@ -26,6 +26,7 @@
   <script src="/static/js/alerts.js" defer></script>
   <script src="/static/js/customer.js" defer></script>
   <script src="/static/js/upload.js" defer></script>
+  <script src="/static/js/mybusiness.js" defer></script>
   <script src="/static/js/actionplan.js" defer></script>
   <script src="/static/js/reports.js" defer></script>
   <script src="/static/js/settings.js" defer></script>
@@ -157,8 +158,73 @@
     </section>
     </section>
 
-    <section class="module customer" id="mod-business" data-module="business" aria-labelledby="mod-business-title" hidden>
-      <h2 class="module-title" id="mod-business-title" tabindex="-1">My Business</h2>
+    <section class="module customer mb" id="mod-business" data-module="business" aria-labelledby="mod-business-title" hidden>
+      <div class="mb-head">
+        <h2 class="module-title" id="mod-business-title" tabindex="-1">My Business</h2>
+        <p id="mb-count" class="mb-count" aria-live="polite">Loading…</p>
+      </div>
+      <section class="mb-card" id="mb-list-card" aria-label="Your systems">
+        <p id="mb-empty" class="mb-empty" hidden>No systems yet. Add the software your business uses and CRQ checks each one for you.</p>
+        <ul id="mb-rows" class="mb-rows"></ul>
+        <div id="mb-list-message" class="import-result" role="status" aria-live="polite"></div>
+      </section>
+      <section class="mb-card" id="mb-add-card" aria-labelledby="mb-add-title">
+        <h3 id="mb-add-title" class="mb-card-title">Add a system</h3>
+        <div class="mb-choices" role="tablist" aria-label="How to add">
+          <button type="button" role="tab" id="mb-tab-manual" class="mb-chip" aria-controls="mb-manual" aria-selected="true">Add manually</button>
+          <button type="button" role="tab" id="mb-tab-csv" class="mb-chip" aria-controls="mb-csv" aria-selected="false" tabindex="-1">Import CSV</button>
+        </div>
+        <form id="mb-manual" class="mb-form" role="tabpanel" aria-labelledby="mb-tab-manual" novalidate>
+          <div class="mb-fields">
+            <label>Company <input name="vendor" list="mb-vendor-list" maxlength="200" placeholder="Type or pick, e.g. Microsoft" autocomplete="off"></label>
+            <label>Software <input name="product" list="mb-product-list" maxlength="200" placeholder="Type or pick, e.g. Windows 11" autocomplete="off"></label>
+            <label>Version <input name="version" list="mb-version-list" maxlength="100" placeholder="Pick, type, or “I don't know”" autocomplete="off"></label>
+          </div>
+          <datalist id="mb-vendor-list"></datalist>
+          <datalist id="mb-product-list"></datalist>
+          <datalist id="mb-version-list"></datalist>
+          <fieldset class="mb-importance">
+            <legend>How important is it?</legend>
+            <div class="mb-chip-row" id="mb-manual-importance"></div>
+          </fieldset>
+          <div class="mb-actions"><button type="submit" class="mb-button mb-primary" id="mb-manual-save">Add system</button></div>
+          <div id="mb-manual-result" class="import-result" role="status" aria-live="polite"></div>
+        </form>
+        <div id="mb-csv" class="mb-form" role="tabpanel" aria-labelledby="mb-tab-csv" hidden>
+          <form id="biz-upload" class="upload-form">
+            <div id="biz-drop" class="drop-zone">
+              <p>Drag your CSV file here or</p>
+              <label class="mb-button" for="biz-upload-file">choose a file</label>
+              <input id="biz-upload-file" class="visually-hidden" type="file" accept=".csv,text/csv">
+              <p id="biz-upload-name" class="hint" aria-live="polite">No file chosen</p>
+            </div>
+            <button type="submit" class="mb-button mb-primary" id="biz-upload-go">Import</button>
+          </form>
+          <div id="biz-upload-progress" class="upload-progress" hidden>
+            <ol id="biz-upload-steps" class="upload-steps" aria-live="polite"></ol>
+            <progress id="biz-upload-bar" max="100" value="0" aria-label="Import progress"></progress>
+            <div class="mb-actions"><button type="button" class="mb-button" id="biz-upload-cancel">Cancel</button></div>
+          </div>
+          <div id="biz-upload-preview" class="upload-preview" hidden></div>
+          <div id="biz-upload-result" class="import-result" role="status" aria-live="polite"></div>
+        </div>
+      </section>
+      <dialog id="mb-edit" class="dialog mb-dialog" aria-labelledby="mb-edit-title">
+        <form id="mb-edit-form" method="dialog" class="mb-form" novalidate>
+          <h2 id="mb-edit-title">Edit</h2>
+          <label>Version <input name="version" list="mb-edit-versions" maxlength="100" placeholder="Pick, type, or “I don't know”" autocomplete="off"></label>
+          <datalist id="mb-edit-versions"></datalist>
+          <fieldset class="mb-importance">
+            <legend>How important is it?</legend>
+            <div class="mb-chip-row" id="mb-edit-importance"></div>
+          </fieldset>
+          <div id="mb-edit-result" class="import-result" role="status" aria-live="polite"></div>
+          <div class="mb-actions">
+            <button type="submit" class="mb-button mb-primary" id="mb-edit-save" value="save">Save</button>
+            <button type="button" class="mb-button" id="mb-edit-cancel">Cancel</button>
+          </div>
+        </form>
+      </dialog>
     </section>
 
     <section class="module customer" id="mod-actions" data-module="actions" aria-labelledby="mod-actions-title" hidden>
