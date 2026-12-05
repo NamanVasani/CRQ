@@ -1,0 +1,141 @@
+// WF-1: the app shell, styled like the owner's wireframe. One page at a time (#dashboard, #business, #simulation,
+// #actions, #habits, #alerts, #reports, #settings and #howcalc), the business card in the sidebar, the alerts
+// badge, and the helpers every screen uses (window.CRQ). Every text from the server goes in with textContent.
+'use strict';
+
+(() => {
+  const PAGES = ['dashboard', 'business', 'simulation', 'actions', 'habits', 'alerts', 'reports', 'settings', 'howcalc'];
+  const q = selector => document.querySelector(selector);
+  const make = (tag, className, text) => {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined && text !== null) node.textContent = text;
+    return node;
+  };
+
+  // every call gives up after 30 seconds with a clear message, so nothing hangs
+  async function call(url, options = {}) {
+    const stop = new AbortController();
+    const timer = setTimeout(() => stop.abort(), 30000);
+    try {
+      const response = await fetch(url, { ...options, signal: stop.signal });
+      let data = {};
+      try { data = await response.json(); } catch { data = {}; }
+      if (response.status === 403) return { ok: false, errors: ['Your role can only look, not change things. Ask an owner.'] };
+      if (!response.ok && data.ok === undefined) data = { ...data, ok: false, errors: data.errors || [data.detail || 'CRQ could not do that. Please try again.'] };
+      if (response.ok && data.ok === undefined) data.ok = true;
+      return data;
+    } catch {
+      return { ok: false, errors: ['Could not reach CRQ. Check your internet connection and try again.'] };
+    } finally { clearTimeout(timer); }
+  }
+  const getJson = url => call(url);
+  const sendJson = (url, method, body) => call(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const errorText = result => {
+    const first = (result.errors || [])[0];
+    const text = typeof first === 'string' ? first : (first && (first.text || first.message)) || 'Could not save. Please try again.';
+    return text.charAt(0).toUpperCase() + text.slice(1);
+  };
+  function say(box, kind, text) {
+    if (!box) return;
+    box.className = `msg ${kind ? `is-${kind}` : ''}`.trim();
+    box.textContent = text || '';
+  }
+
+  // ₹ in the way Indian owners say it: ₹75,000 · ₹4.2 lakh · ₹1.3 crore
+  function indian(value) {
+    const whole = Math.round(Math.abs(value)).toString();
+    const last = whole.slice(-3);
+    const rest = whole.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ',');
+    return (value < 0 ? '-' : '') + (rest ? `${rest},${last}` : last);
+  }
+  function rupees(value) {
+    const amount = Number(value) || 0;
+    const size = Math.abs(amount);
+    const short = (n, unit) => `₹${(Math.round(n * 10) / 10).toFixed(1).replace(/\.0$/, '')} ${unit}`;
+    if (size >= 1e7) return short(amount / 1e7, 'crore');
+    if (size >= 1e5) return short(amount / 1e5, 'lakh');
+    if (size >= 1000) return `₹${indian(Math.round(amount / 100) * 100)}`;
+    return `₹${indian(amount)}`;
+  }
+  const plural = (n, word, many) => `${n} ${n === 1 ? word : (many || `${word}s`)}`;
+
+  // ---------- pages ----------
+  let current = null;
+  function pageFromHash() {
+    const name = (location.hash || '').slice(1).split(/[?-]/)[0];
+    if (name === 'settings' && location.hash.startsWith('#settings-')) return 'settings';
+    return PAGES.includes(name) ? name : 'dashboard';
+  }
+  function show() {
+    const name = pageFromHash();
+    for (const page of document.querySelectorAll('[data-page]')) page.hidden = page.dataset.page !== name;
+    for (const link of document.querySelectorAll('[data-page-link]')) {
+      const on = link.dataset.pageLink === name;
+      link.classList.toggle('is-on', on);
+      if (on) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current');
+    }
+    const changed = current !== name;
+    current = name;
+    const target = location.hash.startsWith('#settings-') ? document.getElementById(location.hash.slice(1)) : null;
+    if (target) target.scrollIntoView({ block: 'start' });
+    else if (changed) window.scrollTo(0, 0);
+    document.dispatchEvent(new CustomEvent('crq:page', { detail: name }));
+  }
+
+  // ---------- sidebar: the business card, alerts badge and threat data note ----------
+  async function sidebar() {
+    const [prof, me] = await Promise.all([getJson('/api/v2/profile'), getJson('/api/auth/me')]);
+    const name = (prof && prof.business_name) || (me && me.org && me.org.name) || 'Your business';
+    q('#org-name').textContent = name;
+    const facts = [];
+    if (prof && prof.employees) facts.push(plural(prof.employees, 'person', 'people'));
+    if (prof && prof.turnover_inr) facts.push(`${rupees(prof.turnover_inr)} turnover`);
+    const sector = prof && prof.sector && (prof.sectors || []).find(s => s.key === prof.sector);
+    q('#org-facts').textContent = facts.length ? facts.join(' · ') : (sector ? sector.label : 'Add your details in Settings');
+    window.CRQ.profile = prof;
+    document.dispatchEvent(new CustomEvent('crq:profile', { detail: prof }));
+  }
+  async function badge() {
+    const data = await getJson('/api/v2/alerts');
+    const box = q('#nav-alert-badge');
+    const count = data && data.ok ? data.new || 0 : 0;
+    box.hidden = !count;
+    box.textContent = count ? String(count) : '';
+    if (count) box.setAttribute('aria-label', `${count} new`);
+  }
+  async function feeds() {
+    const data = await getJson('/health/feeds');
+    if (!data || !data.feeds) return;
+    const times = Object.values(data.feeds).map(f => f.last_success_at).filter(Boolean).sort();
+    const newest = times[times.length - 1];
+    if (!newest) return;
+    const hours = (Date.now() - new Date(newest).getTime()) / 36e5;
+    const when = hours < 24 ? 'in the last day' : hours < 48 ? 'yesterday' : `on ${new Date(newest).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}`;
+    q('#feed-note').textContent = `Threat data refreshed ${when} · NVD, EPSS, CISA KEV`;
+  }
+
+  function busy(text) {
+    const box = q('#busy');
+    if (!box) return () => {};
+    q('#busy-text').textContent = text || 'Working…';
+    box.hidden = false;
+    return () => { box.hidden = true; };
+  }
+
+  window.CRQ = { q, make, call, getJson, sendJson, errorText, say, rupees, indian, plural, busy, profile: null,
+                 refreshSidebar: sidebar, refreshBadge: badge, page: () => current };
+
+  document.addEventListener('DOMContentLoaded', () => {
+    window.addEventListener('hashchange', show);
+    show();
+    sidebar();
+    badge();
+    feeds();
+  });
+  // any change to the risk (systems, tasks, habits, profile) refreshes every screen that shows it
+  for (const event of ['crq:inventory-changed', 'crq:risk-changed']) {
+    document.addEventListener(event, () => { sidebar(); badge(); });
+  }
+  document.addEventListener('crq:alerts-changed', badge);
+})();

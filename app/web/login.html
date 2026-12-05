@@ -3,68 +3,54 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>CRQ · Log in</title>
+  <title>CRQ · Sign in</title>
   <link rel="icon" href="data:,">
-  <!-- Served by CRQ itself (S1-T12): no CDN, works offline. -->
+  <!-- Served by CRQ itself: no CDN, works offline. Styled like the wireframe's "Welcome back". -->
   <link rel="stylesheet" href="/static/css/crq.css">
   <script src="/static/js/login.js" defer></script>
 </head>
 <body>
-  <main class="container login-page">
-    <section class="card login-card" aria-labelledby="login-title">
-      <div class="brand">
-        <span class="logo" aria-hidden="true">CRQ</span>
-        <div>
-          <p class="eyebrow">Cyber safety for your business</p>
-          <h1 id="login-title">Log in</h1>
-        </div>
-      </div>
+<div class="login">
+  <main class="login-left">
+    <section class="login-box" aria-labelledby="login-title">
+      <span class="logo"><svg width="26" height="28" viewBox="0 0 26 28" aria-hidden="true"><path class="logo-shield" d="M13 2 L23 6 V13 C23 20 18 24.5 13 26 C8 24.5 3 20 3 13 V6 Z"></path><text class="logo-rupee" x="13" y="18.5" text-anchor="middle">₹</text></svg>CRQ</span>
+      <h1 id="login-title">Welcome back</h1>
+      <p class="sub" id="login-sub">Sign in to see your risk in rupees.</p>
       <!-- method="post" + buttons enabled only once login.js has loaded: a password never ends up in a URL. -->
       <form id="login-form" class="login-form" method="post" action="/login">
         <p id="demo-hint" class="hint" hidden></p>
-        <label>E-mail <input name="email" type="email" autocomplete="username" required maxlength="254"></label>
-        <label>Password <input name="password" type="password" autocomplete="current-password" required maxlength="256"></label>
-        <label id="invite-row" hidden>Invite code <input name="invite" autocomplete="off" maxlength="200"></label>
-        <p id="signup-hint" class="hint" hidden>No account yet on this computer: the first account you create becomes the owner.
-          Use at least 10 characters for the password.</p>
-        <!-- R1-B: about the business, asked once when creating an account (not needed with an invite code) -->
-        <fieldset id="signup-business" class="signup-business" hidden>
-          <legend>About your business (for a new account)</legend>
-          <label>Business name <input name="business_name" maxlength="120" autocomplete="organization"></label>
-          <label>Kind of business
-            <select name="sector">
-              <option value="">Choose…</option>
-              <option value="ca">CA / accounting / tax practice</option>
-              <option value="clinic">Clinic / hospital / diagnostic lab</option>
-              <option value="manufacturing">Manufacturing</option>
-              <option value="retail">Retail / trading / distribution</option>
-              <option value="it">IT services / software</option>
-              <option value="school">School / college / coaching</option>
-              <option value="other">Other</option>
-            </select></label>
-          <label>Number of people (staff, including you) <input name="employees" inputmode="numeric" maxlength="6" placeholder="e.g. 6"></label>
-          <label>Yearly turnover in ₹ (optional) <input name="turnover_inr" inputmode="numeric" maxlength="20" placeholder="e.g. 2,00,00,000 for ₹2 crore"></label>
-          <label class="inline"><input type="checkbox" name="turnover_secret"> Prefer not to say the turnover</label>
-        </fieldset>
-        <p id="invite-hint" class="hint" hidden>You were invited: type your e-mail and a new password (10+ characters), then "Create account".</p>
-        <div class="form-actions">
-          <button type="submit" id="login-button" class="button button-primary" disabled>Log in</button>
-          <button type="button" id="signup-button" class="button" disabled>Create account</button>
-        </div>
+        <label class="field">Email <input name="email" type="email" autocomplete="username" required maxlength="254" placeholder="you@business.in"></label>
+        <label class="field">Password <input name="password" type="password" autocomplete="current-password" required maxlength="256" placeholder="Your password"></label>
+        <label class="field" id="invite-row" hidden>Invite code <input name="invite" autocomplete="off" maxlength="200"></label>
+        <label class="field" id="signup-business" hidden>Business name <input name="business_name" maxlength="120" autocomplete="organization" placeholder="e.g. Mehta &amp; Co."></label>
+        <p id="signup-hint" class="hint" hidden>Use at least 10 characters for the password. You can add your business details later in Settings.</p>
+        <p id="invite-hint" class="hint" hidden>You were invited: type your email and a new password (10+ characters), then “Create account”.</p>
+        <button type="submit" id="login-button" class="btn btn-dark" disabled>Sign in</button>
+        <button type="button" id="signup-button" class="btn btn-orange" hidden disabled>Create account</button>
         <div id="login-message" class="import-result" role="alert" aria-live="polite"></div>
       </form>
-      <!-- S7-T9: second step for accounts with two-factor log-in. Shown by login.js after a correct password. -->
+      <!-- Second step for accounts with 2-step login. Shown by login.js after a correct password. -->
       <form id="code-form" class="login-form" method="post" action="/login" hidden>
-        <p class="hint">Two-factor log-in is on for this account. Open your authenticator app (Google Authenticator,
-          Microsoft Authenticator, Authy…) and type the 6-digit code for CRQ. Lost your phone? Type one of your recovery codes.</p>
-        <label>Code <input name="code" autocomplete="one-time-code" required maxlength="20" spellcheck="false"></label>
-        <div class="form-actions">
-          <button type="submit" id="code-button" class="button button-primary" disabled>Confirm code</button>
-          <button type="button" id="code-back" class="button">Back</button>
-        </div>
+        <p class="sub">2-step login is on. Type the 6-digit code from your authenticator app, or one of your recovery codes.</p>
+        <label class="field">Code <input name="code" autocomplete="one-time-code" required maxlength="20" spellcheck="false"></label>
+        <button type="submit" id="code-button" class="btn btn-dark" disabled>Confirm code</button>
+        <button type="button" id="code-back" class="btn">Back</button>
         <div id="code-message" class="import-result" role="alert" aria-live="polite"></div>
       </form>
+      <div class="login-links" id="login-links">
+        <hr class="login-rule">
+        <span id="signup-switch" hidden>New here? <button type="button" class="linkish" id="signup-open">Check my risk — free</button></span>
+        <span id="login-switch" hidden>Have an account? <button type="button" class="linkish" id="login-open">Sign in</button></span>
+      </div>
     </section>
   </main>
+  <aside class="login-right" aria-label="What you get">
+    <div class="login-pitch">
+      <span class="eyebrow">What you get</span>
+      <p class="login-quote">“You could lose about ₹X this year, mainly because of Y. Do these 3 things and your risk drops to about ₹W.”</p>
+      <p>Plus a report to show your bank or insurer.</p>
+    </div>
+  </aside>
+</div>
 </body>
 </html>

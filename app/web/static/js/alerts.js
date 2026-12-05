@@ -1,110 +1,105 @@
-// Exploit alerts (S8-T1): newly KEV-listed weaknesses that match this organisation's findings.
-// S8-T2: each user chooses where alerts reach them (e-mail, Telegram) and can send a test message.
-// Plain JavaScript; server text goes in with textContent (never as HTML).
+// WF-1 Alerts (wireframe "Web app · Alerts"): All / Act today / Reminders / Resolved.
+// "Act today" and older alerts come from GET /api/v2/alerts (a hole in your own software newly on CISA's list of
+// holes attackers use now). Reminders are the out-of-support programs still on your Action Plan. Dismiss moves an
+// alert to Resolved (PUT /api/v2/alerts/resolved) and Bring back undoes it.
 'use strict';
 
 (() => {
-  const q = selector => document.querySelector(selector);
-  const make = (tag, className, text) => {
-    const node = document.createElement(tag);
-    if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
+  const { q, make, getJson, sendJson, errorText, say } = window.CRQ;
+  let tab = 'all';
+  let items = [];
+  let watching = null;
+
+  function when(date) {
+    if (!date) return '';
+    const day = new Date(`${date}T00:00:00`);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const days = Math.round((today - day) / 864e5);
+    if (days === 0) return 'Today';
+    if (days === 1) return 'Yesterday';
+    return day.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+  }
+
+  function button(text, style, onClick, href) {
+    const node = make(href ? 'a' : 'button', `btn ${style}`.trim(), text);
+    if (href) node.href = href; else { node.type = 'button'; node.addEventListener('click', onClick); }
     return node;
-  };
+  }
+
+  async function resolve(item, resolved, control) {
+    control.disabled = true;
+    const result = await sendJson('/api/v2/alerts/resolved', 'PUT', { id: item.id, resolved });
+    if (!result.ok) { control.disabled = false; say(q('#al-message'), 'error', errorText(result)); return; }
+    say(q('#al-message'), 'ok', resolved ? 'Moved to Resolved ✓' : 'Back in your alerts ✓');
+    document.dispatchEvent(new Event('crq:alerts-changed'));
+    load();
+  }
+
+  function card(item) {
+    const box = make('div', 'card alert-card');
+    const main = make('div', 'alert-main');
+    const meta = make('div', 'alert-meta');
+    const pill = item.kind === 'reminder' ? make('span', 'pill pill-peach', 'Reminder')
+      : item.resolved ? make('span', 'pill pill-yellow', 'Resolved')
+        : item.urgent ? make('span', 'pill pill-orange', 'Act today') : make('span', 'pill pill-peach', 'Reminder');
+    meta.append(pill, make('span', '', item.when));
+    main.append(meta, make('span', 'alert-title', item.title), make('p', 'alert-text', item.text));
+    const actions = make('div', 'btn-row');
+    if (item.kind === 'reminder') actions.append(button('Open task', 'btn-dark', null, '#actions'));
+    else if (item.resolved) {
+      actions.append(button('See dashboard', '', null, '#dashboard'));
+      const back = button('Bring back', '', () => resolve(item, false, back));
+      actions.append(back);
+    } else {
+      actions.append(button('Show me how', 'btn-orange', null, '#actions'));
+      const dismiss = button('Dismiss', '', () => resolve(item, true, dismiss));
+      dismiss.setAttribute('aria-label', `Dismiss: ${item.title}`);
+      actions.append(dismiss);
+    }
+    box.append(main, actions);
+    return box;
+  }
+
+  function draw() {
+    for (const node of document.querySelectorAll('#page-alerts .tab')) node.setAttribute('aria-selected', String(node.dataset.tab === tab));
+    const shown = items.filter(item => (tab === 'all' ? !item.resolved
+      : tab === 'today' ? item.urgent && !item.resolved
+        : tab === 'reminders' ? !item.urgent && !item.resolved : item.resolved));
+    const list = q('#al-list');
+    if (shown.length) { list.replaceChildren(...shown.map(card)); return; }
+    const empty = make('div', 'card');
+    const words = {
+      all: 'No alerts right now. ', today: 'Nothing to do today. ', reminders: 'No reminders. ', resolved: 'Nothing resolved yet. ',
+    }[tab];
+    let watched = '';
+    if (watching && watching.programs) {
+      watched = `CRQ watches ${watching.watched} of your ${watching.programs} programs every night`
+        + (watching.names && watching.names.length ? ` (${watching.names.join(', ')}…)` : '') + '.';
+    } else watched = 'Add your systems in My Business and CRQ watches them every night.';
+    empty.append(make('p', 'empty', words + (tab === 'resolved' ? '' : watched)));
+    list.replaceChildren(empty);
+  }
 
   async function load() {
-    try {
-      const data = await (await fetch('/api/alerts?limit=50')).json();
-      const body = q('#kev-alert-rows');
-      body.replaceChildren();
-      for (const alert of data.alerts) {
-        const row = make('tr');
-        const assets = make('td');
-        for (const asset of alert.assets) {
-          const line = make('div', '', `${asset.name}${asset.software.length ? ` (${asset.software.join(', ')})` : ''}: ${asset.label_text}`);
-          assets.append(line);
-        }
-        const when = make('td', '', new Date(alert.created_at).toLocaleString());
-        if (alert.messages_sent) when.append(make('div', 'hint', `${alert.messages_sent} message${alert.messages_sent === 1 ? '' : 's'} sent`));
-        row.append(when, make('td', '', alert.cve_id), assets,
-          make('td', '', alert.date_added || 'not given'));
-        body.append(row);
-      }
-      q('#kev-alert-count').textContent = data.alerts.length ? `${data.alerts.length} alert${data.alerts.length === 1 ? '' : 's'}` : 'New attacks on your software';
-      if (!data.alerts.length) {
-        const row = make('tr');
-        const cell = make('td', 'empty', 'No alerts yet. CRQ checks once a day.');
-        cell.colSpan = 4;
-        row.append(cell);
-        body.append(row);
-      }
-    } catch (error) { /* the rest of the page still works */ }
-  }
-
-  const say = text => { q('#alert-channel-message').textContent = text; };
-
-  async function call(method, url, body) {
-    const options = { method, headers: {} };
-    if (body !== undefined) {
-      options.headers['Content-Type'] = 'application/json';
-      options.body = JSON.stringify(body);
+    const [data, plan] = await Promise.all([getJson('/api/v2/alerts'), getJson('/api/v2/actions')]);
+    if (!data.ok) return;
+    watching = data.watching;
+    items = data.alerts.map(alert => ({
+      kind: 'alert', id: alert.id, resolved: alert.resolved, urgent: alert.urgency === 'Urgent', when: when(alert.date),
+      title: alert.what_to_do.split('.')[0] + '.', text: `${alert.text} (${alert.cve_id}, on the CISA list of holes in active use.)`,
+    }));
+    for (const task of (plan && plan.tasks) || []) {
+      if (!task.key.startsWith('upgrade:')) continue;
+      items.push({ kind: 'reminder', urgent: false, resolved: false, when: 'Out of support', title: task.task, text: task.why });
     }
-    const response = await fetch(url, options);
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data.error || data.detail || `failed (${response.status})`);
-    return data;
-  }
-
-  async function loadChannels() {
-    try {
-      const data = await call('GET', '/api/alerts/channels');
-      // FIX-M3: only channels this CRQ can really send on are shown; none ready = the card stays hidden.
-      q('#alert-channels-card').hidden = !(data.ready.email || data.ready.telegram);
-      for (const channel of ['email', 'telegram']) {
-        const mine = data.channels[channel];
-        q(`#${channel}-channel`).hidden = !data.ready[channel];
-        q(`#${channel}-status`).textContent = mine ? (channel === 'email' ? `On: ${mine.destination}` : 'On: your chat is linked') : 'Off';
-        q(`#${channel}-test`).hidden = !mine;
-        q(`#${channel}-off`).hidden = !mine;
-      }
-      q('#email-on').hidden = Boolean(data.channels.email);
-      q('#telegram-link').hidden = Boolean(data.channels.telegram) || !data.ready.telegram;
-    } catch (error) { /* the rest of the page still works */ }
-  }
-
-  let linkCode = '';
-
-  async function act(work, done) {
-    say('Working…');
-    try {
-      await work();
-      say(done);
-    } catch (error) {
-      say(error.message);
-    }
-    loadChannels();
+    draw();
   }
 
   document.addEventListener('DOMContentLoaded', () => {
-    if (!q('#alert-channels-card')) return;   // BLANK-5: this screen is emptied for a redesign
-    load();
-    loadChannels();
-    q('#email-on').addEventListener('click', () => act(() => call('PUT', '/api/alerts/channels/email'), 'Alerts will be e-mailed to you.'));
-    for (const channel of ['email', 'telegram']) {
-      q(`#${channel}-test`).addEventListener('click', () => act(() => call('POST', `/api/alerts/channels/${channel}/test`), 'Test message sent. Check that it arrived.'));
-      q(`#${channel}-off`).addEventListener('click', () => act(() => call('DELETE', `/api/alerts/channels/${channel}`), 'Stopped.'));
+    for (const node of document.querySelectorAll('#page-alerts .tab')) {
+      node.addEventListener('click', () => { tab = node.dataset.tab; draw(); });
     }
-    q('#telegram-link').addEventListener('click', () => act(async () => {
-      const data = await call('POST', '/api/alerts/channels/telegram/link');
-      linkCode = data.code;
-      q('#telegram-bot').textContent = data.bot ? `@${data.bot}` : 'your CRQ bot';
-      q('#telegram-code').textContent = data.message;
-      q('#telegram-steps').hidden = false;
-    }, 'Send the message below to the bot, then press "I sent it".'));
-    q('#telegram-check').addEventListener('click', () => act(async () => {
-      const data = await call('POST', '/api/alerts/channels/telegram/link/check', { code: linkCode });
-      if (!data.linked) throw new Error('CRQ has not seen the message yet. Send it, wait a few seconds, then try again.');
-      q('#telegram-steps').hidden = true;
-    }, 'Telegram linked. Alerts will arrive in that chat.'));
   });
+  document.addEventListener('crq:page', event => { if (event.detail === 'alerts') load(); });
 })();

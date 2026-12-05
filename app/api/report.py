@@ -3,6 +3,7 @@
 ?budget=2,00,000 adds the budget planner's best plan. Any role may read it; only the user's own org.
 No paid PDF service: the browser makes the PDF.
 """
+from app.services import audit
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 
@@ -26,6 +27,7 @@ def report_page(request: Request, budget: str = ""):
     amount, errors = budget_of(budget)
     if errors:
         return HTMLResponse(f"<p>{errors[0]}</p>", status_code=422)
+    audit.record(scope, "report.opened", "report")
     return HTMLResponse(render_html(report_data(scope.org_id, amount, scope.email, user_language(scope.user_id))))
 
 

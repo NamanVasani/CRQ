@@ -5,650 +5,606 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>CRQ · Cyber Risk</title>
   <link rel="icon" href="data:,">
-  <!-- Everything is served by CRQ itself (S1-T12): no CDN, works offline. -->
+  <!-- Everything is served by CRQ itself: no CDN, works offline (strict CSP: no inline styles or scripts). -->
   <link rel="stylesheet" href="/static/css/crq.css">
   <script src="/static/js/auth.js" defer></script>
   <script src="/static/js/busy.js" defer></script>
-  <script src="/static/vendor/chart.umd.js" defer></script>
-  <script src="/static/js/explain.js" defer></script>
-  <script src="/static/js/ai.js" defer></script>
+  <script src="/static/js/app.js" defer></script>
   <script src="/static/js/dashboard.js" defer></script>
-  <script src="/static/js/findings.js" defer></script>
-  <script src="/static/js/inventory.js" defer></script>
-  <script src="/static/js/scenarios.js" defer></script>
-  <script src="/static/js/controls.js" defer></script>
-  <script src="/static/js/assessments.js" defer></script>
-  <script src="/static/js/tornado.js" defer></script>
-  <script src="/static/js/orgs.js" defer></script>
-  <script src="/static/js/planner.js" defer></script>
-  <script src="/static/js/audit.js" defer></script>
-  <script src="/static/js/security.js" defer></script>
-  <script src="/static/js/alerts.js" defer></script>
-  <script src="/static/js/customer.js" defer></script>
   <script src="/static/js/upload.js" defer></script>
   <script src="/static/js/mybusiness.js" defer></script>
+  <script src="/static/js/simulation.js" defer></script>
   <script src="/static/js/actionplan.js" defer></script>
+  <script src="/static/js/alerts.js" defer></script>
   <script src="/static/js/reports.js" defer></script>
   <script src="/static/js/settings.js" defer></script>
-  <script src="/static/js/modules.js" defer></script>
 </head>
 <body>
-  <a class="skip-link" href="#main">Skip to content</a>
-  <div id="busy" class="busy" role="status" aria-live="polite" hidden><span class="spinner" aria-hidden="true"></span>Saving…</div>
-  <div class="layout">
-  <nav class="modules-nav" id="modules-nav" aria-label="Modules">
-    <a class="side-brand" href="#home"><span aria-hidden="true">CRQ<span class="side-dot">.</span></span><span class="visually-hidden">CRQ home: Dashboard</span></a>
-    <ul>
-      <li><a href="#home" data-module-link="home">Dashboard</a></li>
-      <li><a href="#business" data-module-link="business">My Business</a></li>
-      <li><a href="#actions" data-module-link="actions">Action Plan</a></li>
-      <li><a href="#habits" data-module-link="habits">Security Habits</a></li>
-      <li><a href="#alerts" data-module-link="alerts">Alerts &amp; Reports <span id="nav-alert-badge" class="nav-badge" hidden></span></a></li>
-      <li><a href="#settings" data-module-link="settings">Settings</a></li>
-      <li class="nav-group advanced-only" aria-hidden="true">Advanced view</li>
-      <li class="advanced-only"><a href="#assets" data-module-link="assets"><span class="nav-num" aria-hidden="true">·</span>My assets</a></li>
-      <li class="advanced-only"><a href="#weaknesses" data-module-link="weaknesses"><span class="nav-num" aria-hidden="true">·</span>Weaknesses found</a></li>
-      <li class="advanced-only"><a href="#money" data-module-link="money"><span class="nav-num" aria-hidden="true">·</span>Money at risk</a></li>
-      <li class="advanced-only"><a href="#protections" data-module-link="protections"><span class="nav-num" aria-hidden="true">·</span>My protections</a></li>
-      <li class="advanced-only"><a href="#plan" data-module-link="plan"><span class="nav-num" aria-hidden="true">·</span>Plan &amp; budget</a></li>
-      <li class="advanced-only"><a href="#history" data-module-link="history"><span class="nav-num" aria-hidden="true">·</span>History &amp; reports</a></li>
-      <li class="advanced-only"><a href="#team" data-module-link="team"><span class="nav-num" aria-hidden="true">·</span>Audit log</a></li>
-      <li class="advanced-only"><a href="#glossary" data-module-link="glossary"><span class="nav-num" aria-hidden="true">?</span>Glossary</a></li>
-    </ul>
-  </nav>
-  <div class="main-col">
-  <header class="topbar">
+<a class="skip-link" href="#main">Skip to content</a>
+<div id="busy" class="busy" role="status" aria-live="polite" hidden><span class="spinner" aria-hidden="true"></span><span id="busy-text">Working…</span></div>
+<div class="app">
+  <nav class="side" id="side" aria-label="CRQ sections">
     <div class="brand">
-      <div>
-        <p class="eyebrow">Your business</p>
-        <h1 id="company">Evergreen Infotech Solutions</h1>
-      </div>
+      <a class="logo" href="#dashboard"><svg width="26" height="28" viewBox="0 0 26 28" aria-hidden="true"><path class="logo-shield" d="M13 2 L23 6 V13 C23 20 18 24.5 13 26 C8 24.5 3 20 3 13 V6 Z"></path><text class="logo-rupee" x="13" y="18.5" text-anchor="middle">₹</text></svg>CRQ</a>
     </div>
-    <div class="topbar-status">
-      <span id="demo-badge" hidden role="status" class="badge badge-demo">DEMO DATA · simulated events, not real threat activity</span>
-      <span id="status-chip" class="chip" role="status" aria-live="polite"><span class="dot"></span><span id="status-text">Connecting…</span></span>
-      <span id="user-box" class="user-box">
-        <select id="org-switch" aria-label="Organisation" title="Organisation you are looking at"></select>
-        <span id="user-role" class="chip" hidden></span>
-        <span id="user-email" class="hint"></span>
-        <button type="button" id="logout" class="button button-small">Log out</button></span>
+    <div class="org-card" id="org-card">
+      <span class="org-name" id="org-name">Your business</span>
+      <span class="org-facts" id="org-facts"></span>
+      <span class="pill pill-yellow" id="demo-badge" hidden>DEMO DATA · made-up company</span>
     </div>
-  </header>
+    <a class="nav-link" href="#dashboard" data-page-link="dashboard">Dashboard</a>
+    <a class="nav-link" href="#business" data-page-link="business">My Business</a>
+    <a class="nav-link" href="#simulation" data-page-link="simulation">Loss simulation</a>
+    <a class="nav-link" href="#actions" data-page-link="actions">Action Plan</a>
+    <a class="nav-link" href="#habits" data-page-link="habits">Security Habits</a>
+    <a class="nav-link" href="#alerts" data-page-link="alerts">Alerts<span class="nav-badge" id="nav-alert-badge" hidden></span></a>
+    <a class="nav-link" href="#reports" data-page-link="reports">Reports</a>
+    <a class="nav-link" href="#settings" data-page-link="settings">Settings</a>
+    <div class="feed-note" id="feed-note">Threat data: NVD, EPSS, CISA KEV and end-of-life dates</div>
+    <div class="side-user" id="user-box"><span id="user-email"></span><button type="button" class="linkish" id="logout">Log out</button></div>
+  </nav>
 
-  <main class="container" id="main">
-    <section class="module customer" id="mod-home" data-module="home" aria-labelledby="mod-home-title" hidden>
-      <div class="page-head">
-        <div>
-          <h2 class="module-title" id="mod-home-title" tabindex="-1">Dashboard</h2>
-          <p id="dash-greeting" class="page-sub">Hello</p>
-        </div>
-        <a id="dash-add" class="button button-primary" href="#business">+ Add software</a>
-      </div>
-      <details class="help-box" role="note">
-        <summary>What is this page? (help)</summary>
-        <h3>What is this?</h3>
-        <p>Your cyber risk in one look: a level (Low, Medium or High), the money you could expect to lose to cyber attacks this year, your biggest risk, the quickest fix and what changed recently.</p>
-        <h3>What should I do here?</h3>
-        <p>Start with My Business and answer the simple questions about your website, accounts software and email. Then do the quickest fix shown below and follow the Getting started list.</p>
-      </details>
-    <section class="card dash-empty" id="dash-empty" aria-labelledby="dash-empty-title" hidden>
-      <h3 id="dash-empty-title">Add your systems to see your risk</h3>
-      <p>Tell CRQ which software your business uses (accounts, email, computers, website). It then shows your risk and a to-do list made for you.</p>
-      <a class="button button-primary" href="#business">Add your systems</a>
-    </section>
-    <div id="dash-full">
-    <section class="card summary-card" aria-label="Risk summary">
-      <div class="summary-col">
-        <p class="kpi-label">Your risk level</p>
-        <p id="dash-level" class="risk-pill" data-level="">Checking…</p>
-        <p id="dash-share" class="hint"></p>
-      </div>
-      <div class="summary-col">
-        <p class="kpi-label">Expected loss this year</p>
-        <p id="dash-likely" class="big-figure">–</p>
-        <p id="dash-badyear" class="hint"></p>
-      </div>
-      <div class="summary-col">
-        <p class="kpi-label">Security habits score</p>
-        <p class="big-figure"><span id="dash-habits">–</span><span class="out-of"> / 100</span></p>
-        <div class="bar" aria-hidden="true"><span id="dash-habits-bar"></span></div>
-        <a href="#habits" class="small-link">Improve your score</a>
-      </div>
-      <div class="summary-foot">
-        <p id="dash-rule" class="hint"></p>
-        <p id="dash-cap" class="note-box" hidden></p>
-      </div>
-    </section>
-    <section class="dash-cards" aria-label="Highlights">
-      <article class="card dash-card" id="dash-biggest-card">
-        <h3>Biggest risk</h3>
-        <strong id="dash-biggest-name" class="card-title"></strong>
-        <p id="dash-biggest">–</p>
-        <a href="#actions" class="small-link" id="dash-biggest-link">See your to-do list</a>
-      </article>
-      <article class="card dash-card" id="dash-quick-card">
-        <h3>Do this first</h3>
-        <strong id="dash-quick-name" class="card-title"></strong>
-        <p id="dash-quick">–</p>
-        <a href="#actions" class="small-link">How to do it</a>
-      </article>
-      <article class="card dash-card" id="dash-recent-card">
-        <h3>What changed</h3>
-        <ul id="dash-recent" class="dash-recent"><li>–</li></ul>
-        <a href="#reports" class="small-link">View history</a>
-      </article>
-    </section>
-    <section class="card" id="dash-systems-card" aria-labelledby="dash-systems-title">
-      <div class="card-head"><h2 id="dash-systems-title">Where the risk is</h2><p>Average loss a year</p></div>
-      <ul id="dash-systems" class="risk-bars"><li class="hint">Loading…</li></ul>
-    </section>
-    </div>
-    <section class="card" id="getting-started" aria-label="Getting started">
-      <div class="card-head"><h2>Getting started</h2><p id="checklist-progress" role="status">Checking…</p></div>
-      <div class="card-body">
-        <ol id="checklist" class="checklist">
-          <li data-step="assets" class="step"><span class="step-tick" aria-hidden="true"></span><a href="#business">Tell CRQ about your business</a> <span class="step-where hint">in My Business</span> <span class="step-state">To do</span></li>
-          <li data-step="controls" class="step"><span class="step-tick" aria-hidden="true"></span><a href="#habits">Answer the security habits questions</a> <span class="step-where hint">in Security Habits</span> <span class="step-state">To do</span></li>
-          <li data-step="snapshot" class="step"><span class="step-tick" aria-hidden="true"></span><a href="#reports">Save today's check</a> <span class="step-where hint">in Alerts &amp; Reports</span> <span class="step-state">To do</span></li>
-          <li data-step="2fa" class="step"><span class="step-tick" aria-hidden="true"></span><a href="#security">Turn on 2-step login</a> <span class="step-where hint">in Settings</span> <span class="step-state">To do</span></li>
-          <li data-step="alerts" class="step" hidden><span class="step-tick" aria-hidden="true"></span><a href="#alert-channels-card">Set up alerts (e-mail or Telegram)</a> <span class="step-where hint">in Settings</span> <span class="step-state">To do</span></li>
-        </ol>
-        <p class="hint">Each step ticks itself when CRQ sees it done. You can do them in any order.</p>
-      </div>
-    </section>
-    </section>
+  <main class="main" id="main" tabindex="-1">
 
-    <section class="module customer mb" id="mod-business" data-module="business" aria-labelledby="mod-business-title" hidden>
-      <div class="mb-head">
-        <h2 class="module-title" id="mod-business-title" tabindex="-1">My Business</h2>
-        <p id="mb-count" class="mb-count" aria-live="polite">Loading…</p>
-      </div>
-      <section class="mb-card" id="mb-list-card" aria-label="Your systems">
-        <p id="mb-empty" class="mb-empty" hidden>No systems yet. Add the software your business uses and CRQ checks each one for you.</p>
-        <ul id="mb-rows" class="mb-rows"></ul>
-        <div id="mb-list-message" class="import-result" role="status" aria-live="polite"></div>
-      </section>
-      <section class="mb-card" id="mb-add-card" aria-labelledby="mb-add-title">
-        <h3 id="mb-add-title" class="mb-card-title">Add a system</h3>
-        <div class="mb-choices" role="tablist" aria-label="How to add">
-          <button type="button" role="tab" id="mb-tab-manual" class="mb-chip" aria-controls="mb-manual" aria-selected="true">Add manually</button>
-          <button type="button" role="tab" id="mb-tab-csv" class="mb-chip" aria-controls="mb-csv" aria-selected="false" tabindex="-1">Import CSV</button>
+    <!-- ===================== 1. Dashboard ===================== -->
+    <section class="page" id="page-dashboard" data-page="dashboard" aria-labelledby="dash-title">
+      <header class="page-head">
+        <div class="page-title">
+          <h1 id="dash-title">Good morning</h1>
+          <p class="sub" id="dash-sub">Your cyber risk in rupees</p>
         </div>
-        <form id="mb-manual" class="mb-form" role="tabpanel" aria-labelledby="mb-tab-manual" novalidate>
-          <div class="mb-fields">
-            <label>Company <input name="vendor" list="mb-vendor-list" maxlength="200" placeholder="Type or pick, e.g. Microsoft" autocomplete="off"></label>
-            <label>Software <input name="product" list="mb-product-list" maxlength="200" placeholder="Type or pick, e.g. Windows 11" autocomplete="off"></label>
-            <label>Version <input name="version" list="mb-version-list" maxlength="100" placeholder="Pick, type, or “I don't know”" autocomplete="off"></label>
+        <div class="head-actions">
+          <a class="btn" href="/summary#pdf" target="_blank" rel="noopener" id="dash-summary">Download owner summary</a>
+          <a class="btn btn-orange" href="#actions">See action plan</a>
+        </div>
+      </header>
+      <p class="profile-nudge" id="dash-profile" hidden><a href="#settings">Add your business details for accurate numbers</a></p>
+      <div class="alert-banner" role="status" id="dash-alert" hidden>
+        <span><strong>New alert:</strong> <span id="dash-alert-text"></span></span>
+        <a class="btn btn-dark" href="#alerts">View alert</a>
+      </div>
+      <div class="card" id="dash-empty" hidden>
+        <div class="stack">
+          <h2 class="card-title">Add your systems to see your risk in rupees</h2>
+          <p class="text">Tell CRQ which software your business uses. We check each one against real threat data and work out what a cyber attack could cost you.</p>
+          <span><a class="btn btn-orange" href="#business">Add a system</a></span>
+        </div>
+      </div>
+      <div id="dash-full" hidden>
+        <div class="page">
+          <div class="card-dark">
+            <div class="hero">
+              <div class="hero-main">
+                <span class="eyebrow">Expected loss this year</span>
+                <div class="hero-num">
+                  <span class="hero-big" id="dash-loss">–</span>
+                  <span class="pill pill-peach" id="dash-level"></span>
+                </div>
+                <p class="hero-range" id="dash-range"></p>
+                <div class="scale" aria-hidden="true"><span class="scale-mark" id="dash-mark"></span></div>
+                <div class="scale-words" aria-hidden="true"><span>Low</span><span>Medium</span><span>High</span><span>Very high</span></div>
+              </div>
+              <div class="dark-box">
+                <span class="eyebrow">Biggest risk</span>
+                <span class="dark-box-title" id="dash-biggest">–</span>
+                <span class="dark-box-text" id="dash-biggest-text"></span>
+                <span class="dark-box-bottom"><span class="eyebrow">Do this first</span></span>
+                <a class="do-first" href="#actions" id="dash-first">See your action plan →</a>
+              </div>
+            </div>
           </div>
-          <datalist id="mb-vendor-list"></datalist>
-          <datalist id="mb-product-list"></datalist>
-          <datalist id="mb-version-list"></datalist>
-          <fieldset class="mb-importance">
-            <legend>How important is it?</legend>
-            <div class="mb-chip-row" id="mb-manual-importance"></div>
-          </fieldset>
-          <div class="mb-actions"><button type="submit" class="mb-button mb-primary" id="mb-manual-save">Add system</button></div>
-          <div id="mb-manual-result" class="import-result" role="status" aria-live="polite"></div>
-        </form>
-        <div id="mb-csv" class="mb-form" role="tabpanel" aria-labelledby="mb-tab-csv" hidden>
-          <form id="biz-upload" class="upload-form">
+          <div class="row" id="dash-scenarios"></div>
+          <div class="row">
+            <div class="col c-520">
+              <div class="card">
+                <div class="card-title-row">
+                  <h2 class="card-title">Your systems</h2>
+                  <a class="link-strong" href="#business">Edit list</a>
+                </div>
+                <div class="table-wrap">
+                  <table class="tbl">
+                    <thead><tr><th>System</th><th>Status</th><th>What to do</th></tr></thead>
+                    <tbody id="dash-systems"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+            <div class="col c-300">
+              <div class="card">
+                <h2 class="card-title">Top 3 fixes</h2>
+                <ol class="fix-list" id="dash-fixes"></ol>
+                <div class="fix-total" id="dash-fix-total" hidden></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== 2. My Business ===================== -->
+    <section class="page" id="page-business" data-page="business" aria-labelledby="mb-title" hidden>
+      <header class="page-head">
+        <div class="page-title">
+          <h1 id="mb-title">My Business</h1>
+          <p class="sub">Tell CRQ what you use. We check each one against real threat data.</p>
+        </div>
+        <div class="head-actions">
+          <button type="button" class="btn" id="mb-upload-open">Upload CSV list</button>
+          <button type="button" class="btn btn-orange" id="mb-add-open">Add a system</button>
+        </div>
+      </header>
+      <div class="row">
+        <div class="col c-240">
+          <div class="card card-fill card-strong">
+            <div class="stack">
+              <span class="card-name">Answer simple questions</span>
+              <span class="text">“Do you have a website?” “How do staff log in remotely?”</span>
+              <span><button type="button" class="btn btn-dark" id="mb-questions-open">Start questions</button></span>
+            </div>
+          </div>
+        </div>
+        <div class="col c-240">
+          <div class="card card-fill">
+            <div class="stack">
+              <span class="card-name">Pick from lists</span>
+              <span class="text">Choose software and versions from dropdowns.</span>
+              <span><button type="button" class="btn" id="mb-picker-open">Open picker</button></span>
+            </div>
+          </div>
+        </div>
+        <div class="col c-240">
+          <div class="card card-fill">
+            <div class="stack">
+              <span class="card-name">Upload a CSV</span>
+              <span class="text">Drop an Excel/CSV list from your IT person.</span>
+              <span><button type="button" class="btn" id="mb-csv-open">Choose file</button></span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="row">
+        <div class="col c-600">
+          <div class="card">
+            <h2 class="card-title" id="mb-count" aria-live="polite">Loading…</h2>
+            <p class="empty" id="mb-empty" hidden>No systems yet. Add the software your business uses and CRQ checks each one for you.</p>
+            <div class="table-wrap" id="mb-table">
+              <table class="tbl tbl-wide">
+                <thead><tr><th>Name</th><th>Type</th><th>Version</th><th>On the internet?</th><th>How important</th><th>Check result</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
+                <tbody id="mb-rows"></tbody>
+              </table>
+            </div>
+            <p class="msg" id="mb-list-message" role="status" aria-live="polite"></p>
+          </div>
+        </div>
+        <div class="col c-300">
+          <div class="card">
+            <form id="mb-manual" class="stack-14" novalidate>
+              <h2 class="card-title" id="mb-add-title">Add a system</h2>
+              <label class="field">Company <input name="vendor" list="mb-vendor-list" maxlength="200" placeholder="e.g. AnyDesk Software" autocomplete="off"></label>
+              <label class="field">Software name <input name="product" list="mb-product-list" maxlength="200" placeholder="e.g. AnyDesk" autocomplete="off"></label>
+              <label class="field">Version (if you know) <input name="version" list="mb-version-list" maxlength="100" placeholder="e.g. 6.4.2" autocomplete="off"></label>
+              <datalist id="mb-vendor-list"></datalist>
+              <datalist id="mb-product-list"></datalist>
+              <datalist id="mb-version-list"></datalist>
+              <fieldset class="fieldset">
+                <legend>How important is it?</legend>
+                <div class="choice-row" id="mb-manual-importance"></div>
+              </fieldset>
+              <fieldset class="fieldset">
+                <legend>Can people reach it from the internet?</legend>
+                <div class="choice-row" id="mb-manual-internet"></div>
+              </fieldset>
+              <label class="field">If it stopped for a week, the cost would be <input name="cost" inputmode="numeric" maxlength="20" placeholder="₹ your estimate — or leave blank for a default"></label>
+              <button type="submit" class="btn btn-orange btn-wide" id="mb-manual-save">Save and check</button>
+              <p class="msg" id="mb-manual-result" role="status" aria-live="polite"></p>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <dialog id="mb-csv" class="dialog dialog-wide" aria-labelledby="mb-csv-title">
+        <div class="dialog-body">
+          <div class="card-title-row"><h2 class="card-title" id="mb-csv-title">Upload a CSV</h2><button type="button" class="btn-small" id="mb-csv-close">Close</button></div>
+          <form id="biz-upload" class="stack-12">
             <div id="biz-drop" class="drop-zone">
-              <p>Drag your CSV file here or</p>
-              <label class="mb-button" for="biz-upload-file">choose a file</label>
+              <p>Drop your Excel/CSV list here or</p>
+              <label class="btn" for="biz-upload-file">Choose file</label>
               <input id="biz-upload-file" class="visually-hidden" type="file" accept=".csv,text/csv">
               <p id="biz-upload-name" class="hint" aria-live="polite">No file chosen</p>
             </div>
-            <button type="submit" class="mb-button mb-primary" id="biz-upload-go">Import</button>
+            <span><button type="submit" class="btn btn-orange" id="biz-upload-go">Import</button></span>
           </form>
-          <div id="biz-upload-progress" class="upload-progress" hidden>
+          <div id="biz-upload-progress" class="stack-12" hidden>
             <ol id="biz-upload-steps" class="upload-steps" aria-live="polite"></ol>
             <progress id="biz-upload-bar" max="100" value="0" aria-label="Import progress"></progress>
-            <div class="mb-actions"><button type="button" class="mb-button" id="biz-upload-cancel">Cancel</button></div>
+            <span><button type="button" class="btn" id="biz-upload-cancel">Cancel</button></span>
           </div>
           <div id="biz-upload-preview" class="upload-preview" hidden></div>
           <div id="biz-upload-result" class="import-result" role="status" aria-live="polite"></div>
         </div>
-      </section>
-      <dialog id="mb-edit" class="dialog mb-dialog" aria-labelledby="mb-edit-title">
-        <form id="mb-edit-form" method="dialog" class="mb-form" novalidate>
-          <h2 id="mb-edit-title">Edit</h2>
-          <label>Version <input name="version" list="mb-edit-versions" maxlength="100" placeholder="Pick, type, or “I don't know”" autocomplete="off"></label>
+      </dialog>
+
+      <dialog id="mb-questions" class="dialog dialog-wide" aria-labelledby="mb-questions-title">
+        <form class="dialog-body" id="mb-questions-form" novalidate>
+          <div class="card-title-row"><h2 class="card-title" id="mb-questions-title">Answer simple questions</h2><button type="button" class="btn-small" id="mb-questions-close">Close</button></div>
+          <div class="q-list" id="mb-questions-list"></div>
+          <p class="msg" id="mb-questions-result" role="status" aria-live="polite"></p>
+          <span><button type="submit" class="btn btn-orange" id="mb-questions-save">Add these systems</button></span>
+        </form>
+      </dialog>
+
+      <dialog id="mb-edit" class="dialog" aria-labelledby="mb-edit-title">
+        <form id="mb-edit-form" method="dialog" class="dialog-body" novalidate>
+          <h2 class="card-title" id="mb-edit-title">Edit</h2>
+          <label class="field">Version (if you know) <input name="version" list="mb-edit-versions" maxlength="100" autocomplete="off"></label>
           <datalist id="mb-edit-versions"></datalist>
-          <fieldset class="mb-importance">
+          <fieldset class="fieldset">
             <legend>How important is it?</legend>
-            <div class="mb-chip-row" id="mb-edit-importance"></div>
+            <div class="choice-row" id="mb-edit-importance"></div>
           </fieldset>
-          <div id="mb-edit-result" class="import-result" role="status" aria-live="polite"></div>
-          <div class="mb-actions">
-            <button type="submit" class="mb-button mb-primary" id="mb-edit-save" value="save">Save</button>
-            <button type="button" class="mb-button" id="mb-edit-cancel">Cancel</button>
+          <fieldset class="fieldset">
+            <legend>Can people reach it from the internet?</legend>
+            <div class="choice-row" id="mb-edit-internet"></div>
+          </fieldset>
+          <p class="msg" id="mb-edit-result" role="status" aria-live="polite"></p>
+          <div class="btn-row">
+            <button type="submit" class="btn btn-orange" id="mb-edit-save" value="save">Save and check</button>
+            <button type="button" class="btn" id="mb-edit-cancel">Cancel</button>
           </div>
         </form>
       </dialog>
     </section>
 
-    <section class="module customer" id="mod-actions" data-module="actions" aria-labelledby="mod-actions-title" hidden>
-      <h2 class="module-title" id="mod-actions-title" tabindex="-1">Action Plan</h2>
-    </section>
-
-    <section class="module customer" id="mod-habits" data-module="habits" aria-labelledby="mod-habits-title" hidden>
-      <h2 class="module-title" id="mod-habits-title" tabindex="-1">Security Habits</h2>
-    </section>
-
-    <section class="module customer" id="mod-settings" data-module="settings" aria-labelledby="mod-settings-title" hidden>
-      <h2 class="module-title" id="mod-settings-title" tabindex="-1">Settings</h2>
-    </section>
-
-    <section class="module advanced-only" id="mod-assets" data-module="assets" aria-labelledby="mod-assets-title" hidden>
-      <h2 class="module-title" id="mod-assets-title" tabindex="-1">My assets</h2>
-      <div class="help-box" role="note">
-        <h3>What is this?</h3>
-        <p>Your assets <a class="info" href="#term-asset" title="Asset: Anything of yours that could be attacked: a server, a website, the office laptops, a shop app." aria-label="What does Asset mean?">ⓘ</a> are the things that could be attacked: servers, websites, laptops. CRQ needs to know them and the software on them, because every risk number starts from this list.</p>
-        <h3>What should I do here?</h3>
-        <p>Add each asset with "+ Add asset", list its software and version, or upload a spreadsheet. Not sure of versions? Use the simple questions. Then fill in whatever "What to fill in next" asks for.</p>
-      </div>
-    <section class="card quality" id="quality" aria-label="Data quality">
-      <div class="quality-head">
-        <span class="label">How complete is your list? (data quality)</span>
-        <strong id="quality-coverage" class="quality-coverage">–</strong>
-        <span id="quality-summary" class="quality-summary"></span>
-      </div>
-      <div class="quality-bar" aria-hidden="true"><span id="quality-fill"></span></div>
-      <details id="quality-todo-box" hidden>
-        <summary>What to fill in next</summary>
-        <ul id="quality-todo"></ul>
-      </details>
-    </section>
-    <section class="card" id="inventory" aria-label="Inventory">
-      <div class="card-head"><h2>Your assets and software (inventory) <a class="info" href="#term-asset" title="Asset: Anything of yours that could be attacked: a server, a website, the office laptops, a shop app." aria-label="What does Asset mean?">ⓘ</a></h2><p>Your systems and the software on them</p></div>
-      <div class="card-body">
-        <div class="inv-toolbar">
-          <h3 class="sub-head">Your assets</h3>
-          <button type="button" id="add-asset" class="button">+ Add asset</button>
+    <!-- ===================== 3. Loss simulation ===================== -->
+    <section class="page" id="page-simulation" data-page="simulation" aria-labelledby="sim-title" hidden>
+      <header class="page-head">
+        <div class="page-title">
+          <h1 id="sim-title">Loss simulation</h1>
+          <p class="sub" id="sim-sub">We played out 10,000 imaginary years for your business</p>
         </div>
+        <div class="head-actions"><a class="btn" href="#howcalc">How we calculate</a></div>
+      </header>
+      <div class="card" id="sim-empty" hidden><p class="empty">Add your systems in <a href="#business">My Business</a> first. Then CRQ plays out 10,000 imaginary years for your business.</p></div>
+      <div class="page" id="sim-full" hidden>
+        <div class="row">
+          <div class="col c-220">
+            <div class="card-dark">
+              <div class="stack-6">
+                <span class="eyebrow">Expected loss</span>
+                <span class="figure-32" id="sim-expected">–</span>
+                <span class="note" id="sim-expected-note">Average over 10,000 years</span>
+              </div>
+            </div>
+          </div>
+          <div class="col c-220">
+            <div class="card">
+              <div class="stack-6">
+                <span class="eyebrow">Most years</span>
+                <span class="figure-32" id="sim-most">–</span>
+                <span class="note">What a normal year looks like</span>
+              </div>
+            </div>
+          </div>
+          <div class="col c-220">
+            <div class="card">
+              <div class="stack-6">
+                <span class="eyebrow">Bad year (1 in 20)</span>
+                <span class="figure-32" id="sim-bad">–</span>
+                <span class="note">Plan your savings / insurance for this</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="row">
+          <div class="col c-560">
+            <div class="card">
+              <div class="stack-12">
+                <h2 class="card-title">How often each loss happened</h2>
+                <div class="bars" id="sim-bars" role="img" aria-label="How many of the simulated years had each loss">
+                </div>
+                <div class="axis" id="sim-axis"></div>
+                <div class="legend">
+                  <span><span class="swatch band-most"></span>Most years</span>
+                  <span><span class="swatch band-worse"></span>Worse years</span>
+                  <span><span class="swatch band-bad"></span>Bad years (1 in 20 and worse)</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="col c-300 col-stack">
+            <div class="card">
+              <form class="stack-12" id="sim-whatif">
+                <h2 class="card-title">What if I fix…</h2>
+                <div id="sim-whatif-list"></div>
+                <p class="empty" id="sim-whatif-empty" hidden>Nothing left to fix in your Action Plan.</p>
+                <div class="new-loss"><span>New expected loss</span><strong id="sim-new" aria-live="polite">–</strong></div>
+              </form>
+            </div>
+            <div class="card">
+              <div class="stack-10">
+                <h2 class="card-title">Real-world limits we apply</h2>
+                <ul class="limits" id="sim-limits">
+                  <li>A system is broken into at most once a year</li>
+                  <li>One attack can hit several connected systems together</li>
+                  <li id="sim-limit-cap">You can't lose more than your turnover in a year</li>
+                  <li>Cost = your own ₹ estimate, or a default from your turnover</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== 4. Action Plan ===================== -->
+    <section class="page" id="page-actions" data-page="actions" aria-labelledby="ap-title" hidden>
+      <header class="page-head">
+        <div class="page-title">
+          <h1 id="ap-title">Action Plan</h1>
+          <p class="sub">Most valuable first. Mark a task done and your ₹ risk drops right away.</p>
+        </div>
+        <div class="head-actions"><button type="button" class="btn" id="ap-print">Export as checklist</button></div>
+      </header>
+      <div class="card-dark">
+        <div class="risk-now">
+          <div class="risk-now-figure">
+            <span class="eyebrow">Risk now</span>
+            <span><span class="risk-now-big" id="ap-risk">–</span> <span class="risk-now-after" id="ap-after"></span></span>
+          </div>
+          <div class="progress-wrap">
+            <div class="track" aria-hidden="true"><div class="track-fill" id="ap-bar"></div></div>
+            <span class="note" id="ap-progress">Loading…</span>
+          </div>
+        </div>
+      </div>
+      <p class="empty" id="ap-empty" hidden></p>
+      <div class="stack-12" id="ap-tasks"></div>
+      <p class="msg" id="ap-message" role="status" aria-live="polite"></p>
+    </section>
+
+    <!-- ===================== 5. Security Habits ===================== -->
+    <section class="page" id="page-habits" data-page="habits" aria-labelledby="hb-title" hidden>
+      <header class="page-head">
+        <div class="page-title">
+          <h1 id="hb-title">Security Habits</h1>
+          <p class="sub">Simple staff habits that stop most attacks. Tick what your business already does.</p>
+        </div>
+      </header>
+      <div class="card-dark">
+        <div class="risk-now">
+          <div class="risk-now-figure">
+            <span class="eyebrow">Habits score</span>
+            <span class="risk-now-big" id="hb-score">–</span>
+          </div>
+          <div class="progress-wrap">
+            <div class="track" aria-hidden="true"><div class="track-fill" id="hb-bar"></div></div>
+            <span class="note" id="hb-progress">Loading…</span>
+          </div>
+        </div>
+      </div>
+      <div class="stack-12" id="hb-list"></div>
+      <p class="msg" id="hb-message" role="status" aria-live="polite"></p>
+    </section>
+
+    <!-- ===================== 6. Alerts ===================== -->
+    <section class="page" id="page-alerts" data-page="alerts" aria-labelledby="al-title" hidden>
+      <header class="page-head">
+        <div class="page-title">
+          <h1 id="al-title">Alerts</h1>
+          <p class="sub">CRQ keeps watching. We check fresh threat data every night.</p>
+        </div>
+        <div class="head-actions"><a class="btn" href="#settings-alerts">Alert settings</a></div>
+      </header>
+      <div class="tabs" role="tablist" aria-label="Show alerts">
+        <button type="button" class="tab" role="tab" data-tab="all" aria-selected="true">All</button>
+        <button type="button" class="tab" role="tab" data-tab="today" aria-selected="false">Act today</button>
+        <button type="button" class="tab" role="tab" data-tab="reminders" aria-selected="false">Reminders</button>
+        <button type="button" class="tab" role="tab" data-tab="resolved" aria-selected="false">Resolved</button>
+      </div>
+      <div class="stack-12" id="al-list" role="tabpanel"></div>
+      <p class="msg" id="al-message" role="status" aria-live="polite"></p>
+    </section>
+
+    <!-- ===================== 7. Reports (with Readiness) ===================== -->
+    <section class="page" id="page-reports" data-page="reports" aria-labelledby="rp-title" hidden>
+      <header class="page-head">
+        <div class="page-title">
+          <h1 id="rp-title">Reports</h1>
+          <p class="sub">Proof for your bank, insurer or a big client</p>
+        </div>
+      </header>
+      <div class="card-dark">
+        <div class="stack-12">
+          <span class="eyebrow">Owner summary · in one line</span>
+          <p class="quote" id="rp-quote">Loading…</p>
+          <span class="note">Every number is labelled: sourced, adjusted or estimate.</span>
+        </div>
+      </div>
+      <div class="row">
+        <div class="col c-240">
+          <div class="card report-card">
+            <div class="preview-box">1 A4 page · plain words</div>
+            <span class="eyebrow">For you</span>
+            <span class="card-name">1-page owner summary</span>
+            <span class="text">Your ₹ risk, biggest danger and top 3 fixes in plain words.</span>
+            <div class="btn-row"><a class="btn btn-orange" href="/summary#pdf" target="_blank" rel="noopener" data-report="summary">Download PDF</a><a class="btn" href="/summary" target="_blank" rel="noopener">Preview</a></div>
+          </div>
+        </div>
+        <div class="col c-240">
+          <div class="card report-card">
+            <div class="preview-box">Every system · every known hole</div>
+            <span class="eyebrow">For your IT person</span>
+            <span class="card-name">IT detail report</span>
+            <span class="text">Every system, every known hole, versions and steps.</span>
+            <div class="btn-row"><a class="btn btn-dark" href="/report#pdf" target="_blank" rel="noopener" data-report="report">Download PDF</a><a class="btn" href="/report" target="_blank" rel="noopener">Preview</a></div>
+          </div>
+        </div>
+        <div class="col c-240">
+          <div class="card report-card">
+            <div class="preview-box">Insurer questions · your answers</div>
+            <span class="eyebrow">For insurers and banks</span>
+            <span class="card-name">Insurer / bank report</span>
+            <span class="text">Answers the questions Indian cyber insurers actually ask.</span>
+            <div class="btn-row"><a class="btn btn-dark" href="/summary?for=insurer#pdf" target="_blank" rel="noopener" data-report="insurer">Download PDF</a><a class="btn" href="/summary?for=insurer" target="_blank" rel="noopener">Preview</a></div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="stack-12">
+          <h2 class="card-title">Readiness</h2>
+          <p class="sub">How ready you are for Indian and global rules · readiness only, not a certificate</p>
+          <div class="honest"><strong>Honest note:</strong> these bars show how ready you are. They are not a certificate or legal advice.</div>
+          <div class="row" id="rp-ready"></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2 class="card-title">Sent before</h2>
+        <p class="empty" id="rp-sent-empty" hidden>No reports opened yet.</p>
         <div class="table-wrap">
-          <table class="inv-table">
-            <thead><tr><th>Asset</th><th>Software</th><th class="num">Loss if hit (low · likely · high)</th><th>Source</th><th></th></tr></thead>
-            <tbody id="inventory-rows"></tbody>
-          </table>
+          <table class="tbl"><tbody id="rp-sent"></tbody></table>
         </div>
+      </div>
+    </section>
 
-        <div class="inv-toolbar sw-toolbar">
-          <h3 class="sub-head">Software on your assets</h3>
-          <button type="button" id="sw-add" class="button">+ Add software</button>
+    <!-- ===================== 8. Settings ===================== -->
+    <section class="page" id="page-settings" data-page="settings" aria-labelledby="st-title" hidden>
+      <header class="page-head">
+        <div class="page-title">
+          <h1 id="st-title">Settings</h1>
+          <p class="sub">Your business, people and alerts</p>
         </div>
-        <p class="hint">One row per program on one asset. Start typing a name to see suggestions; not in the list? Just type it. CRQ never fills in a version for you: pick one, type one, or tick "I don't know my version".</p>
-        <div class="sw-filters">
-          <input id="sw-search" type="search" placeholder="Search programs, companies, assets…" aria-label="Search software">
-          <select id="sw-asset-filter" aria-label="Show software on"><option value="">All assets</option></select>
-        </div>
-        <datalist id="catalogue-list"></datalist>
-        <div class="table-wrap">
-          <table class="inv-table sw-table">
-            <thead><tr><th>Asset</th><th>Vendor</th><th>Software</th><th>Version</th><th>Data source</th><th></th></tr></thead>
-            <tbody id="sw-rows"></tbody>
-            <tbody id="sw-new-rows"></tbody>
-          </table>
-        </div>
-        <div id="sw-new-actions" class="form-actions" hidden>
-          <button type="button" id="sw-add-another" class="button button-small">+ Add another</button>
-          <button type="button" id="sw-save-all" class="button button-primary">Save all</button>
-          <button type="button" id="sw-cancel" class="button">Cancel</button>
-        </div>
-        <div id="sw-messages" class="import-result" aria-live="polite"></div>
-
-        <form id="asset-form" class="asset-form" hidden>
-          <h3 class="sub-head" id="asset-form-title">Add asset</h3>
-          <div class="form-grid">
-            <label>Name <input name="name" required maxlength="200"></label>
-            <label>Type <input name="asset_type" required maxlength="200" placeholder="server, website, laptops…"></label>
-            <label>Criticality
-              <select name="criticality_tier"><option value="critical">critical</option><option value="high" selected>high</option><option value="medium">medium</option><option value="low">low</option></select>
-            </label>
-            <label>Owner <input name="owner" maxlength="200" placeholder="optional"></label>
-            <label class="check"><input type="checkbox" name="internet_facing"> Reachable from the internet</label>
+      </header>
+      <div class="row">
+        <div class="col c-300 col-stack">
+          <div class="card" id="settings-profile">
+            <form class="stack-14" id="st-profile" novalidate>
+              <h2 class="card-title">Business profile</h2>
+              <label class="field">Business name <input name="business_name" maxlength="120" autocomplete="organization"></label>
+              <label class="field">Business type <select name="sector"><option value="">Choose…</option></select></label>
+              <label class="field">Yearly turnover (₹) <input name="turnover_inr" inputmode="numeric" maxlength="20" placeholder="e.g. 2,00,00,000"></label>
+              <label class="field">Number of people <input name="employees" inputmode="numeric" maxlength="6" placeholder="e.g. 6"></label>
+              <fieldset class="fieldset">
+                <legend>How do you take payments?</legend>
+                <div class="stack-6" id="st-payments"></div>
+              </fieldset>
+              <span><button type="submit" class="btn btn-orange" id="st-profile-save">Save</button></span>
+              <p class="msg" id="st-profile-result" role="status" aria-live="polite"></p>
+            </form>
           </div>
-          <p class="hint">Loss if this asset is hit, in ₹ (leave all three empty if you don't know yet)</p>
-          <div class="form-grid">
-            <label>Low ₹ <input name="loss_low_inr" inputmode="numeric" placeholder="e.g. 2,00,000"></label>
-            <label>Likely ₹ <input name="loss_likely_inr" inputmode="numeric" placeholder="e.g. 5,00,000"></label>
-            <label>High ₹ <input name="loss_high_inr" inputmode="numeric" placeholder="e.g. 20,00,000"></label>
+          <div class="card">
+            <form class="stack-14" id="st-password" novalidate>
+              <h2 class="card-title">Password and 2-step login</h2>
+              <label class="field">Current password <input name="current_password" type="password" autocomplete="current-password" maxlength="256"></label>
+              <label class="field">New password (10+ characters) <input name="new_password" type="password" autocomplete="new-password" maxlength="256"></label>
+              <span><button type="submit" class="btn" id="st-password-save">Change password</button></span>
+              <p class="msg" id="st-password-result" role="status" aria-live="polite"></p>
+            </form>
+            <div class="stack-12" id="st-2fa">
+              <div class="toggle-row"><span id="st-2fa-state">2-step login</span></div>
+              <span><button type="button" class="btn" id="st-2fa-start">Turn on 2-step login</button></span>
+              <form class="stack-12" id="st-2fa-setup" hidden novalidate>
+                <p class="text">Add CRQ to your authenticator app (Google Authenticator, Microsoft Authenticator, Authy) with this key, then type the 6-digit code.</p>
+                <div class="qr-box"><img id="st-2fa-qr" alt="QR code to scan with your authenticator app" width="200" height="200"></div>
+                <p class="codes" id="st-2fa-secret"></p>
+                <label class="field">6-digit code <input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10"></label>
+                <span><button type="submit" class="btn btn-orange" id="st-2fa-enable">Turn on</button></span>
+              </form>
+              <form class="stack-12" id="st-2fa-off" hidden novalidate>
+                <label class="field">Password <input name="password" type="password" autocomplete="current-password" maxlength="256"></label>
+                <label class="field">Code from your app <input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="20"></label>
+                <span><button type="submit" class="btn" id="st-2fa-disable">Turn off 2-step login</button></span>
+              </form>
+              <div id="st-2fa-codes" hidden><p class="text">Recovery codes: keep them safe. Each works once if you lose your phone.</p><p class="codes" id="st-2fa-code-list"></p></div>
+              <p class="msg" id="st-2fa-result" role="status" aria-live="polite"></p>
+            </div>
           </div>
-          <p class="hint">Software on this asset (version is optional but makes results more accurate)</p>
-          <div id="software-rows" class="software-rows"></div>
-          <button type="button" id="add-software" class="button button-small">+ Add software</button>
-          <div id="asset-form-messages" class="import-result" aria-live="polite"></div>
-          <div class="form-actions">
-            <button type="submit" class="button button-primary">Save</button>
-            <button type="button" id="cancel-asset" class="button">Cancel</button>
-          </div>
-        </form>
-
-        <details class="questionnaire" id="questionnaire">
-          <summary class="sub-head">Don't know your software versions? Answer a few simple questions</summary>
-          <p class="hint">Each "yes" adds an asset marked <strong>self-reported</strong>, so CRQ knows it is your best guess. You can edit it later.</p>
-          <form id="questionnaire-form">
-            <div id="questions" class="questions"></div>
-            <button type="submit" class="button button-primary">Add to inventory</button>
-          </form>
-          <div id="questionnaire-result" class="import-result" aria-live="polite"></div>
-        </details>
-
-        <p class="hint">Your data is yours: <a href="/api/export/inventory.csv" download>download the inventory (CSV, same format as the import)</a> ·
-          <a href="/api/export/inventory.json" download>JSON</a></p>
-        <h3 class="sub-head">Import from a spreadsheet (CSV <a class="info" href="#term-csv" title="CSV: A simple spreadsheet file (Excel and Google Sheets can save one)." aria-label="What does CSV mean?">ⓘ</a>)</h3>
-        <p class="hint">1. <a href="/api/inventory/template.csv" download>Download the template</a> · 2. Fill it in (one row per asset + program) · 3. Upload it. If any row has an error, nothing is saved.</p>
-        <form id="import-form" class="import-form">
-          <input id="import-file" type="file" accept=".csv,text/csv" required aria-label="CSV file">
-          <button type="submit" class="button">Upload</button>
-        </form>
-        <div id="import-result" class="import-result" aria-live="polite"></div>
-      </div>
-    </section>
-    </section>
-
-    <section class="module advanced-only" id="mod-weaknesses" data-module="weaknesses" aria-labelledby="mod-weaknesses-title" hidden>
-      <h2 class="module-title" id="mod-weaknesses-title" tabindex="-1">Weaknesses found</h2>
-      <div class="help-box" role="note">
-        <h3>What is this?</h3>
-        <p>CRQ checks your software against public lists of known weaknesses (CVE <a class="info" href="#term-cve" title="CVE: A public ID number for one known weakness in a program, e.g. CVE-2021-44228 (Log4Shell)." aria-label="What does CVE mean?">ⓘ</a>). Each match is a finding <a class="info" href="#term-finding" title="Finding: CRQ&#x27;s check that a known weakness (CVE) matches a program version you said you use." aria-label="What does Finding mean?">ⓘ</a>, with the proof shown. EPSS <a class="info" href="#term-epss" title="EPSS: A free score from FIRST: the chance that a weakness is attacked somewhere in the next 30 days." aria-label="What does EPSS mean?">ⓘ</a> and the CRQ model <a class="info" href="#term-crq-model" title="CRQ model: CRQ&#x27;s own machine-learning guess of how likely a weakness is to be attacked, shown next to EPSS as a second opinion." aria-label="What does CRQ model mean?">ⓘ</a> say how likely attackers are to use it.</p>
-        <h3>What should I do here?</h3>
-        <p>Click a finding to see why it matched. Click "In plain words" for a simple explanation. Fix the ones marked Affected first, and check the software CRQ could not check by itself.</p>
-      </div>
-    <section class="card freshness" aria-label="Threat data freshness">
-      <span class="label">Threat data (KEV <a class="info" href="#term-kev" title="KEV: A list kept by CISA (a US government agency) of weaknesses that attackers are really using right now." aria-label="What does KEV mean?">ⓘ</a> · EPSS <a class="info" href="#term-epss" title="EPSS: A free score from FIRST: the chance that a weakness is attacked somewhere in the next 30 days." aria-label="What does EPSS mean?">ⓘ</a> · NVD <a class="info" href="#term-nvd" title="NVD: The US National Vulnerability Database: details of every CVE, including which versions are affected." aria-label="What does NVD mean?">ⓘ</a>)</span>
-      <ul id="feeds"></ul>
-      <p id="last-refresh" class="last-refresh">Last refresh: not yet</p>
-    </section>
-    <section class="card" id="findings" aria-label="Findings">
-      <div class="card-head"><h2>Findings: which known weaknesses (CVEs) affect your software <a class="info" href="#term-finding" title="Finding: CRQ&#x27;s check that a known weakness (CVE) matches a program version you said you use." aria-label="What does Finding mean?">ⓘ</a></h2><p id="finding-counts"></p></div>
-      <p class="hint findings-hint">Click a finding to see its evidence. "Unknown" is never the same as safe.
-        Download: <a href="/api/export/findings.csv" download>findings (CSV)</a> · <a href="/api/export/findings.json" download>findings (JSON)</a> ·
-        <a href="/api/export/results.csv" download>₹ results (CSV)</a> · <a href="/api/export/results.json" download>₹ results (JSON)</a></p>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>Asset</th><th>Software</th><th>CVE</th><th>Label</th></tr></thead>
-          <tbody id="finding-rows"></tbody>
-        </table>
-      </div>
-      <div id="finding-evidence" class="evidence" hidden aria-live="polite"></div>
-      <details class="not-checked" id="not-checked-box" hidden>
-        <summary id="not-checked-title">Software CRQ can't check automatically</summary>
-        <ul id="not-checked"></ul>
-      </details>
-    </section>
-    <article class="card">
-      <div class="card-head"><h2>Your assets, their weaknesses and their cost</h2><p id="asset-count"></p></div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Asset</th><th>Known weaknesses (CVE <a class="info" href="#term-cve" title="CVE: A public ID number for one known weakness in a program, e.g. CVE-2021-44228 (Log4Shell)." aria-label="What does CVE mean?">ⓘ</a> · EPSS <a class="info" href="#term-epss" title="EPSS: A free score from FIRST: the chance that a weakness is attacked somewhere in the next 30 days." aria-label="What does EPSS mean?">ⓘ</a> · CVSS <a class="info" href="#term-cvss" title="CVSS: A 0-10 severity score for a weakness: how bad it is IF someone uses it (not how likely that is)." aria-label="What does CVSS mean?">ⓘ</a> · CRQ model <a class="info" href="#term-crq-model" title="CRQ model: CRQ&#x27;s own machine-learning guess of how likely a weakness is to be attacked, shown next to EPSS as a second opinion." aria-label="What does CRQ model mean?">ⓘ</a>)</th>
-              <th class="num">Expected / year</th><th class="num">1-in-20 bad year</th><th>Alerts</th>
-            </tr>
-          </thead>
-          <tbody id="assets"></tbody>
-        </table>
-      </div>
-      <p class="hint findings-hint">Click "In plain words" next to a weakness for a simple explanation. Bigger EPSS and CRQ model numbers mean attackers are more likely to use it.</p>
-    </article>
-
-    </section>
-
-    <section class="module advanced-only" id="mod-money" data-module="money" aria-labelledby="mod-money-title" hidden>
-      <h2 class="module-title" id="mod-money-title" tabindex="-1">Money at risk</h2>
-      <div class="help-box" role="note">
-        <h3>What is this?</h3>
-        <p>This is the ₹ CRQ expects you could lose, from simulating 10,000 possible years <a class="info" href="#term-monte-carlo" title="Simulation (Monte Carlo): CRQ plays out 10,000 possible years with random events and adds up the losses." aria-label="What does Simulation (Monte Carlo) mean?">ⓘ</a>. It covers software weaknesses and other risks like phishing or a lost laptop.</p>
-        <h3>What should I do here?</h3>
-        <p>Click any underlined ₹ figure to see exactly how it was calculated. Change a scenario if you know better numbers for your company. The tornado chart shows which guess is worth checking first.</p>
-      </div>
-    <section class="kpis" aria-label="Key figures">
-      <article class="card kpi is-primary">
-        <h2 class="kpi-label">Expected loss per year (ALE) <a class="info" href="#term-ale" title="Expected loss per year (ALE): The average ₹ loss per year over many simulated years. Some years are worse, most are better." aria-label="What does Expected loss per year (ALE) mean?">ⓘ</a></h2>
-        <p id="kpi-ale" class="kpi-value" data-explain="company||ale" tabindex="0" title="Click to see how this number is calculated">–</p>
-        <p class="hint" id="kpi-ale-hint">Average over 10,000 simulated years (ALE)</p>
-      </article>
-      <article class="card kpi">
-        <h2 class="kpi-label">1-in-20 bad year (P95) <a class="info" href="#term-p95" title="1-in-20 bad year (P95): 95 out of 100 simulated years lose less than this; only 1 year in 20 is worse." aria-label="What does 1-in-20 bad year (P95) mean?">ⓘ</a></h2>
-        <p id="kpi-p95" class="kpi-value" data-explain="company||p95" tabindex="0" title="Click to see how this number is calculated">–</p>
-        <p class="hint">1 year in 20 is worse than this</p>
-      </article>
-      <article class="card kpi">
-        <h2 class="kpi-label">Typical year (median, P50) <a class="info" href="#term-p50" title="Typical year (P50, median): Half of all simulated years lose less than this, half lose more." aria-label="What does Typical year (P50, median) mean?">ⓘ</a></h2>
-        <p id="kpi-p50" class="kpi-value" data-explain="company||p50" tabindex="0" title="Click to see how this number is calculated">–</p>
-        <p class="hint">Half of all years lose less than this</p>
-      </article>
-      <article class="card kpi">
-        <h2 class="kpi-label">Asset with the biggest risk <a class="info" href="#term-asset" title="Asset: Anything of yours that could be attacked: a server, a website, the office laptops, a shop app." aria-label="What does Asset mean?">ⓘ</a></h2>
-        <p id="kpi-top" class="kpi-sub">–</p>
-        <p id="kpi-top-ale" class="hint">–</p>
-      </article>
-    </section>
-    <section class="charts">
-      <article class="card">
-        <div class="card-head"><h2>Expected loss per year, over time</h2><p>Each point is one update</p></div>
-        <div class="card-body"><div class="chart-box"><canvas id="trend" role="img" aria-label="Expected annual loss over time"></canvas></div></div>
-      </article>
-      <article class="card">
-        <div class="card-head"><h2>Chance that one year's loss goes above an amount (loss curve) <a class="info" href="#term-loss-curve" title="Loss curve: A chart of the chance that one year&#x27;s loss goes above each amount." aria-label="What does Loss curve mean?">ⓘ</a></h2><p>Whole company</p></div>
-        <div class="card-body"><div class="chart-box"><canvas id="curve" role="img" aria-label="Company loss exceedance curve"></canvas></div></div>
-      </article>
-    </section>
-    <section class="card" id="scenarios" aria-label="Risks that are not software bugs">
-      <div class="card-head"><h2>Risks that are not software bugs (scenarios) <a class="info" href="#term-scenario" title="Scenario: A kind of incident that is not a software bug, e.g. phishing, a stolen password, a lost laptop." aria-label="What does Scenario mean?">ⓘ</a></h2><p id="scenario-total"></p></div>
-      <p class="hint findings-hint">Counted separately from the CVE risk above. Most small-company losses start here. Every number is a labelled default until you change it.</p>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>Scenario</th><th class="num">Times per year (λ) <a class="info" href="#term-lambda" title="λ (lambda): How many times per year something is expected to happen, e.g. λ = 0.5 means about once every two years." aria-label="What does λ (lambda) mean?">ⓘ</a></th><th class="num">Loss per incident (low · likely · high)</th>
-            <th class="num">Expected / year</th><th class="num">1-in-20 bad year</th><th>Source</th><th></th></tr></thead>
-          <tbody id="scenario-rows"></tbody>
-        </table>
-      </div>
-      <p id="scenario-source" class="hint findings-hint"></p>
-    </section>
-    <section class="card" id="sensitivity" aria-label="Which input matters most">
-      <div class="card-head"><h2>Which guess matters most? (tornado chart) <a class="info" href="#term-tornado" title="Tornado chart: Bars showing which of your guesses changes the total ₹ the most. Improve the longest bar first." aria-label="What does Tornado chart mean?">ⓘ</a></h2><p id="tornado-title"></p></div>
-      <p id="tornado-note" class="hint findings-hint">No chart yet → go to <a href="#history">History &amp; reports</a> and click "Save a snapshot now"; this chart then shows which input matters most.</p>
-      <div id="tornado-box" class="card-body" hidden><div class="chart-box tornado-box"><canvas id="tornado" role="img" aria-label="Tornado chart: change in total expected loss per input"></canvas></div></div>
-    </section>
-    </section>
-
-    <section class="module advanced-only" id="mod-protections" data-module="protections" aria-labelledby="mod-protections-title" hidden>
-      <h2 class="module-title" id="mod-protections-title" tabindex="-1">My protections</h2>
-      <div class="help-box" role="note">
-        <h3>What is this?</h3>
-        <p>Protections (controls <a class="info" href="#term-control" title="Protection (control): Something you already do that lowers risk, e.g. backups, 2FA, regular patching." aria-label="What does Protection (control) mean?">ⓘ</a>) are things you already do, like backups or two-factor log-in. Each "yes" lowers the related risks.</p>
-        <h3>What should I do here?</h3>
-        <p>Answer each question honestly: tick it only if you really do it. The numbers on the other pages update straight away.</p>
-      </div>
-    <section class="card" id="controls" aria-label="Your protections">
-      <div class="card-head"><h2>Your protections (controls) <a class="info" href="#term-control" title="Protection (control): Something you already do that lowers risk, e.g. backups, 2FA, regular patching." aria-label="What does Protection (control) mean?">ⓘ</a></h2><p>Each "yes" lowers the related risks by the factor shown</p></div>
-      <p class="hint findings-hint">× 0.3 means the risk is multiplied by 0.3 (70% lower). The factors are labelled rules of thumb; change any of them if you know better (0 to 1).</p>
-      <ul id="controls-list" class="controls-list"></ul>
-      <p id="controls-not-covered" class="hint findings-hint"></p>
-      <div id="controls-message" class="import-result" aria-live="polite"></div>
-    </section>
-    </section>
-
-    <section class="module advanced-only" id="mod-plan" data-module="plan" aria-labelledby="mod-plan-title" hidden>
-      <h2 class="module-title" id="mod-plan-title" tabindex="-1">Plan &amp; budget</h2>
-      <div class="help-box" role="note">
-        <h3>What is this?</h3>
-        <p>The planner answers "I have this much money: what should I fix first?". It picks the fixes that lower the expected loss the most within your budget.</p>
-        <h3>What should I do here?</h3>
-        <p>Add each possible fix with its cost and what it fixes, type your budget, then click "Find the best plan".</p>
-      </div>
-    <section class="card" id="planner" aria-label="Budget planner">
-      <div class="card-head"><h2>Budget planner: what should I fix first?</h2><p>Best set of fixes within your budget</p></div>
-      <p class="hint findings-hint">Add fix options (your cost estimate in ₹ and what each one fixes), enter a budget, and CRQ picks the set that
-        lowers the expected loss most. Before and after use the same random numbers, so the comparison is fair.</p>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>Fix option</th><th class="num">Cost</th><th>What it fixes</th><th></th></tr></thead>
-          <tbody id="plan-options"></tbody>
-        </table>
-      </div>
-      <form id="plan-option-form" class="asset-form">
-        <div class="form-grid">
-          <label>Fix option name <input name="name" maxlength="120" required placeholder="e.g. Patch Log4j on the portal"></label>
-          <label>Cost ₹ <input name="cost_inr" inputmode="numeric" required placeholder="e.g. 40,000"></label>
         </div>
-        <details><summary>CVEs it fixes</summary><div id="plan-cve-choices" class="plan-choices"></div></details>
-        <details><summary>Controls it adds</summary><div id="plan-control-choices" class="plan-choices"></div></details>
-        <div class="form-actions"><button type="submit" class="button">+ Add fix option</button></div>
-      </form>
-      <form id="plan-form" class="inv-toolbar">
-        <label>Budget ₹ <input name="budget" inputmode="numeric" required placeholder="e.g. 2,00,000"></label>
-        <button type="submit" class="button button-primary">Find the best plan</button>
-        <a id="plan-report" class="button" href="/report">Report with this plan</a>
-      </form>
-      <div id="plan-message" class="import-result" aria-live="polite"></div>
-      <div id="plan-result" hidden>
-        <p id="plan-headline" class="kpi-sub"></p>
-        <p id="plan-numbers" class="hint"></p>
-        <h3 class="sub-head">Chosen fixes</h3>
-        <ul id="plan-chosen"></ul>
-        <h3 class="sub-head">Before → after, per asset</h3>
-        <div class="table-wrap"><table>
-          <thead><tr><th>Asset</th><th class="num">Before / year</th><th class="num">After / year</th><th class="num">Change</th></tr></thead>
-          <tbody id="plan-assets"></tbody>
-        </table></div>
-        <h3 class="sub-head">Assumptions</h3>
-        <ul id="plan-assumptions" class="hint"></ul>
+        <div class="col c-300 col-stack">
+          <div class="card" id="settings-alerts">
+            <h2 class="card-title">Alerts</h2>
+            <div class="toggle-row"><span id="st-email-label">Email me when attackers use a hole in my software</span><label class="toggle"><input type="checkbox" id="st-email" aria-labelledby="st-email-label"><span></span></label></div>
+            <div class="toggle-row"><span id="st-inapp-label">In-app alerts</span><label class="toggle"><input type="checkbox" id="st-inapp" aria-labelledby="st-inapp-label" checked disabled><span></span></label></div>
+            <p class="msg" id="st-alerts-result" role="status" aria-live="polite"></p>
+          </div>
+          <div class="card">
+            <h2 class="card-title">People</h2>
+            <div id="st-people"></div>
+            <form class="stack-12" id="st-invite" novalidate>
+              <label class="field">Invite as <select name="role"><option value="analyst">IT helper (can change things)</option><option value="viewer">Viewer (read-only)</option><option value="owner">Owner</option></select></label>
+              <button type="submit" class="btn btn-wide" id="st-invite-go">Invite someone</button>
+              <p class="msg" id="st-invite-result" role="status" aria-live="polite"></p>
+            </form>
+          </div>
+          <div class="card">
+            <div class="stack-12">
+              <h2 class="card-title">Your data</h2>
+              <p class="text">CRQ stores your systems list and answers only. No passwords, no scanning.</p>
+              <div class="btn-row">
+                <a class="btn" href="/api/export/all.json" download>Export my data</a>
+                <button type="button" class="btn" id="st-backup">Make a backup</button>
+                <button type="button" class="btn" id="st-delete-open">Delete account</button>
+              </div>
+              <p class="note" id="st-backups"></p>
+              <p class="msg" id="st-backup-result" role="status" aria-live="polite"></p>
+              <form class="stack-12" id="st-delete" hidden novalidate>
+                <label class="field">Type your business name to delete everything <input name="business_name" maxlength="120" autocomplete="off"></label>
+                <span><button type="submit" class="btn btn-dark" id="st-delete-go">Delete my business</button></span>
+                <p class="msg" id="st-delete-result" role="status" aria-live="polite"></p>
+              </form>
+            </div>
+          </div>
+        </div>
       </div>
-    </section>
     </section>
 
-    <section class="module advanced-only" id="mod-history" data-module="history" aria-labelledby="mod-history-title" hidden>
-      <h2 class="module-title" id="mod-history-title" tabindex="-1">History &amp; reports</h2>
-      <div class="help-box" role="note">
-        <h3>What is this?</h3>
-        <p>A snapshot <a class="info" href="#term-snapshot" title="Snapshot: A frozen copy of today&#x27;s numbers and inputs, saved so you can compare later. It is never changed." aria-label="What does Snapshot mean?">ⓘ</a> freezes today's numbers so you can compare them later, e.g. last month vs now. Here you also print the report and download your data.</p>
-        <h3>What should I do here?</h3>
-        <p>Click "Save a snapshot now" once a month or after a big change. With two snapshots you can compare them. Open the report to share it.</p>
+    <!-- ===================== How we calculate (a page reached by links, not in the menu) ===================== -->
+    <section class="page" id="page-howcalc" data-page="howcalc" aria-labelledby="hc-title" hidden>
+      <header class="page-head">
+        <div class="page-title">
+          <h1 id="hc-title">How we calculate</h1>
+          <p class="sub">Every ₹ figure and where it came from</p>
+        </div>
+        <div class="head-actions"><a class="btn" href="#dashboard">Back to dashboard</a></div>
+      </header>
+      <div class="card-dark">
+        <div class="stack-14">
+          <div class="formula">
+            <div class="formula-part"><span class="formula-big">How often it happens</span><span class="formula-small">likelihood per year</span></div>
+            <span class="formula-op">×</span>
+            <div class="formula-part"><span class="formula-big">How much it costs</span><span class="formula-small">your ₹ estimate or a default</span></div>
+            <span class="formula-op">× 10,000 years =</span>
+            <span class="formula-result" id="hc-result">≈ – expected</span>
+          </div>
+          <p class="formula-note">FAIR method — the same standard the expensive commercial tools use.</p>
+        </div>
       </div>
-    <section class="card" id="history" aria-label="Assessment history">
-      <div class="card-head"><h2>Saved snapshots <a class="info" href="#term-snapshot" title="Snapshot: A frozen copy of today&#x27;s numbers and inputs, saved so you can compare later. It is never changed." aria-label="What does Snapshot mean?">ⓘ</a></h2>
-        <button type="button" id="save-assessment" class="button button-primary">Save a snapshot now</button></div>
-      <p class="hint findings-hint">Each snapshot stores every input, the random seed, the number of simulated years, the model version and the data dates. It is never changed afterwards, so you can compare "last month vs now". Hover a fingerprint for details.</p>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>Saved</th><th class="num">Total expected / year</th><th class="num">CVE risk</th><th class="num">Other risks</th><th>Input fingerprint <a class="info" href="#term-fingerprint" title="Input fingerprint: A short code made from all inputs of a snapshot; the same inputs always give the same code." aria-label="What does Input fingerprint mean?">ⓘ</a></th><th></th><th></th></tr></thead>
-          <tbody id="assessment-rows"></tbody>
-        </table>
-      </div>
-      <div id="assessment-message" class="import-result" aria-live="polite"></div>
-      <form id="compare-form" class="inv-toolbar" hidden>
-        <h3 class="sub-head">Compare two snapshots (e.g. this month vs last month)</h3>
-        <label>Older <select name="old" aria-label="Older snapshot"></select></label>
-        <label>Newer <select name="new" aria-label="Newer snapshot"></select></label>
-        <button type="submit" class="button">Compare</button>
-      </form>
-      <div id="compare-result" hidden>
-        <p id="compare-headline" class="kpi-sub"></p>
-        <p id="compare-split" class="hint"></p>
-        <div class="table-wrap"><table>
-          <thead><tr><th>Asset</th><th class="num">Before / year</th><th class="num">After / year</th><th class="num">₹ change</th><th>Why</th></tr></thead>
-          <tbody id="compare-rows"></tbody>
-        </table></div>
-        <ul id="compare-notes" class="hint"></ul>
-      </div>
-    </section>
-    <section class="card" id="expert-reports" aria-label="Report and downloads">
-      <div class="card-head"><h2>Printable report and downloads</h2><p>Share your numbers</p></div>
-      <div class="card-body">
-        <p class="hint">The report has the summary, top risks, fix plan, what was not assessed and every assumption. Use your browser's Print button to save it as a PDF.</p>
-        <p><a class="button button-primary" href="/report">Open the printable report</a></p>
-        <h3 class="sub-head">Downloads (your data is yours)</h3>
-        <ul class="download-list">
-          <li><a href="/api/export/results.csv" download>₹ results (CSV)</a> · <a href="/api/export/results.json" download>JSON</a></li>
-          <li><a href="/api/export/findings.csv" download>Findings (CSV)</a> · <a href="/api/export/findings.json" download>JSON</a></li>
-          <li><a href="/api/export/inventory.csv" download>Inventory (CSV)</a> · <a href="/api/export/inventory.json" download>JSON</a></li>
-        </ul>
+      <div class="row">
+        <div class="col c-560">
+          <div class="card">
+            <h2 class="card-title">Every input, with its source</h2>
+            <div class="table-wrap">
+              <table class="tbl">
+                <thead><tr><th>Input</th><th>Value</th><th>Label</th><th>Source</th></tr></thead>
+                <tbody id="hc-rows"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        <div class="col c-300">
+          <div class="card">
+            <div class="stack-10">
+              <h2 class="card-title">What CRQ doesn’t do</h2>
+              <ul class="limits">
+                <li>It doesn’t scan your network — you tell it what you use</li>
+                <li>₹ figures are estimates for deciding what to fix first, not a guarantee</li>
+                <li>It can’t check custom-made software — it tells you what to ask your vendor</li>
+              </ul>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
-    </section>
-
-    <section class="module customer" id="mod-alerts" data-module="alerts" aria-labelledby="mod-alerts-title" hidden>
-      <h2 class="module-title" id="mod-alerts-title" tabindex="-1">Alerts &amp; Reports</h2>
-    </section>
-
-    <section class="module advanced-only" id="mod-team" data-module="team" aria-labelledby="mod-team-title" hidden>
-      <h2 class="module-title" id="mod-team-title" tabindex="-1">Audit log</h2>
-      <div class="help-box" role="note">
-        <h3>What is this?</h3>
-        <p>A record of every change made in CRQ for your company: who did what and when. People, roles (<a class="info" href="#term-role" title="Role: What a person may do: owner = everything, analyst = change data, viewer = read only." aria-label="What does Role mean?">ⓘ</a>), 2FA and backups are in Settings.</p>
-        <h3>What should I do here?</h3>
-        <p>Click Refresh to see the newest changes. Nobody can edit or delete entries.</p>
-      </div>
-    <section class="card" id="audit" aria-label="Audit log">
-      <div class="card-head"><h2>Audit log <a class="info" href="#term-audit-log" title="Audit log: A record of who changed what and when. Nobody can edit or delete it." aria-label="What does Audit log mean?">ⓘ</a></h2><p>Who changed what, and when (newest first)</p></div>
-      <p class="hint findings-hint">Every edit, import, setting change, snapshot, export, log-in and change of people is recorded here.
-        Entries can only be added: nobody, not even an owner, can change or delete them.</p>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>When</th><th>Who</th><th>What</th><th>On</th><th>Details</th></tr></thead>
-          <tbody id="audit-rows"></tbody>
-        </table>
-      </div>
-      <button type="button" id="audit-refresh" class="button button-small">Refresh</button>
-    </section>
-    </section>
-
-    <section class="module advanced-only" id="mod-glossary" data-module="glossary" aria-labelledby="mod-glossary-title" hidden>
-      <h2 class="module-title" id="mod-glossary-title" tabindex="-1">Glossary</h2>
-      <div class="help-box" role="note">
-        <h3>What is this?</h3>
-        <p>Short meanings of the technical words used in CRQ. Every ⓘ on the other pages links here.</p>
-        <h3>What should I do here?</h3>
-        <p>Find the word you did not understand. Go back with your browser's Back button.</p>
-      </div>
-    <section class="card" aria-label="Glossary list">
-      <dl class="glossary">
-        <dt id="term-asset" tabindex="-1">Asset</dt><dd>Anything of yours that could be attacked: a server, a website, the office laptops, a shop app.</dd>
-        <dt id="term-cve" tabindex="-1">CVE</dt><dd>A public ID number for one known weakness in a program, e.g. CVE-2021-44228 (Log4Shell).</dd>
-        <dt id="term-finding" tabindex="-1">Finding</dt><dd>CRQ&#x27;s check that a known weakness (CVE) matches a program version you said you use.</dd>
-        <dt id="term-kev" tabindex="-1">KEV</dt><dd>A list kept by CISA (a US government agency) of weaknesses that attackers are really using right now.</dd>
-        <dt id="term-epss" tabindex="-1">EPSS</dt><dd>A free score from FIRST: the chance that a weakness is attacked somewhere in the next 30 days.</dd>
-        <dt id="term-cvss" tabindex="-1">CVSS</dt><dd>A 0-10 severity score for a weakness: how bad it is IF someone uses it (not how likely that is).</dd>
-        <dt id="term-nvd" tabindex="-1">NVD</dt><dd>The US National Vulnerability Database: details of every CVE, including which versions are affected.</dd>
-        <dt id="term-cpe" tabindex="-1">CPE</dt><dd>A standard name for a program and version, used to match your software to CVEs.</dd>
-        <dt id="term-crq-model" tabindex="-1">CRQ model</dt><dd>CRQ&#x27;s own machine-learning guess of how likely a weakness is to be attacked, shown next to EPSS as a second opinion.</dd>
-        <dt id="term-lambda" tabindex="-1">λ (lambda)</dt><dd>How many times per year something is expected to happen, e.g. λ = 0.5 means about once every two years.</dd>
-        <dt id="term-ale" tabindex="-1">Expected loss per year (ALE)</dt><dd>The average ₹ loss per year over many simulated years. Some years are worse, most are better.</dd>
-        <dt id="term-p95" tabindex="-1">1-in-20 bad year (P95)</dt><dd>95 out of 100 simulated years lose less than this; only 1 year in 20 is worse.</dd>
-        <dt id="term-p50" tabindex="-1">Typical year (P50, median)</dt><dd>Half of all simulated years lose less than this, half lose more.</dd>
-        <dt id="term-plus-minus" tabindex="-1">± (plus-minus)</dt><dd>How much the number wobbles because it comes from random simulation (95% sure the true value is inside).</dd>
-        <dt id="term-monte-carlo" tabindex="-1">Simulation (Monte Carlo)</dt><dd>CRQ plays out 10,000 possible years with random events and adds up the losses.</dd>
-        <dt id="term-loss-curve" tabindex="-1">Loss curve</dt><dd>A chart of the chance that one year&#x27;s loss goes above each amount.</dd>
-        <dt id="term-scenario" tabindex="-1">Scenario</dt><dd>A kind of incident that is not a software bug, e.g. phishing, a stolen password, a lost laptop.</dd>
-        <dt id="term-control" tabindex="-1">Protection (control)</dt><dd>Something you already do that lowers risk, e.g. backups, 2FA, regular patching.</dd>
-        <dt id="term-tornado" tabindex="-1">Tornado chart</dt><dd>Bars showing which of your guesses changes the total ₹ the most. Improve the longest bar first.</dd>
-        <dt id="term-snapshot" tabindex="-1">Snapshot</dt><dd>A frozen copy of today&#x27;s numbers and inputs, saved so you can compare later. It is never changed.</dd>
-        <dt id="term-fingerprint" tabindex="-1">Input fingerprint</dt><dd>A short code made from all inputs of a snapshot; the same inputs always give the same code.</dd>
-        <dt id="term-csv" tabindex="-1">CSV</dt><dd>A simple spreadsheet file (Excel and Google Sheets can save one).</dd>
-        <dt id="term-2fa" tabindex="-1">2FA (two-factor log-in)</dt><dd>Log-in that needs your password AND a 6-digit code from your phone.</dd>
-        <dt id="term-role" tabindex="-1">Role</dt><dd>What a person may do: owner = everything, analyst = change data, viewer = read only.</dd>
-        <dt id="term-organisation" tabindex="-1">Organisation</dt><dd>One company&#x27;s separate space in CRQ. People only see organisations they belong to.</dd>
-        <dt id="term-audit-log" tabindex="-1">Audit log</dt><dd>A record of who changed what and when. Nobody can edit or delete it.</dd>
-        <dt id="term-backup" tabindex="-1">Backup</dt><dd>A copy of the whole CRQ database, so data can be restored if something breaks.</dd>
-      </dl>
-    </section>
-    </section>
-
-    <aside id="explain-panel" class="explain-panel" hidden role="dialog" aria-labelledby="explain-title" aria-live="polite">
-      <div class="explain-head"><h2 id="explain-title">Explain this number</h2>
-        <button type="button" id="explain-close" class="button button-small">Close</button></div>
-      <div id="explain-body"></div>
-    </aside>
-
-    <footer>
-      Figures are estimates in Indian rupees (₹) from CRQ's risk model, not predictions or guarantees.
-      <span class="advanced-only">In the Advanced view, click any underlined ₹ figure to see how it is calculated. Data status: <a href="/health/feeds">/health/feeds</a></span>
-    </footer>
   </main>
-  </div>
-  </div>
+</div>
 </body>
 </html>

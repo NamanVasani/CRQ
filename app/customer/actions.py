@@ -326,6 +326,76 @@ def _risk_figures(org_id):
     return {a["id"]: a["ale"] for a in payload["assets"]}, fraud
 
 
+def _open_tasks(db, org_id, systems, marks, answers, fraud_ale):
+    """The open tasks, still with their "fixes" / "controls" (what the planner changes) and "fixed_saving"."""
+    return ([task for task in systems if task["key"] not in marks] + control_tasks(answers, _mfa_steps(db, org_id))
+            + payment_tasks(answers, fraud_ale))
+
+
+def what_if(db, org_id, keys):
+    """WF-1 "What if I fix…": the expected loss a year if these open tasks were done, simulated together.
+    Returns {"ok", "before", "after", "saved", "keys"} or {"ok": False, "errors"}. "before" is the Dashboard figure,
+    so the two screens agree; the saving comes from the planner's before/after runs on the same random years."""
+    from app.customer.summary import summary as dashboard_summary
+    keys = [key for key in dict.fromkeys(keys) if isinstance(key, str)]
+    systems = system_tasks(db, org_id)
+    marks = done_marks(db, org_id)
+    answers = habits.answers_of(db, org_id)
+    asset_ale, fraud_ale = _risk_figures(org_id)
+    tasks = _open_tasks(db, org_id, systems, marks, answers, fraud_ale)
+    known = {task["key"]: task for task in tasks}
+    unknown = [key for key in keys if key not in known]
+    if unknown:
+        return {"ok": False, "errors": [f"not an open task: {unknown[0]}"]}
+    before_total = float(dashboard_summary(db, org_id).get("expected_loss") or 0.0)
+    picked = [known[key] for key in keys]
+    reduction = 0.0
+    options = [{"name": t["key"], "cost_inr": t["cost_inr"], "fixes": t["fixes"], "controls": t["controls"]}
+               for t in picked if t["fixes"] or t["controls"]]
+    if options:
+        inputs = collect_inputs(db, org_id)
+        draws = planner.Draws()
+        before = planner.simulate(inputs, draws)
+        after = planner.simulate(planner.apply_options(inputs, options), draws)
+        reduction += max(0.0, before["total"] - after["total"])
+    unpriced = {}
+    for task in tasks:   # as in the Action Plan: a system task the planner can't price shares its system's loss
+        if task.get("asset_id") and not (task["fixes"] or task["controls"]) and "fixed_saving" not in task:
+            unpriced[task["asset_id"]] = unpriced.get(task["asset_id"], 0) + 1
+    for task in picked:
+        if "fixed_saving" in task:
+            reduction += task["fixed_saving"]
+        elif task.get("asset_id") and not (task["fixes"] or task["controls"]):
+            reduction += asset_ale.get(task["asset_id"], 0.0) / unpriced[task["asset_id"]]
+    reduction = min(round(reduction, 2), round(before_total, 2))
+    return {"ok": True, "keys": keys, "before": round(before_total, 2), "saved": reduction,
+            "after": round(before_total - reduction, 2)}
+
+
+def loss_histogram(db, org_id, bins=18):
+    """WF-1 "How often each loss happened": the company's yearly loss in every simulated year, counted in bins.
+    Each bin is "most" (up to the 75th percentile), "worse" (up to the 95th) or "bad" (1 in 20 and worse)."""
+    import numpy as np
+    inputs = collect_inputs(db, org_id)
+    years = planner.simulate(inputs, planner.Draws(), keep_years=True)["years"]
+    if not len(years) or float(years.max()) <= 0:
+        return {"years": int(len(years)), "bins": [], "p75": 0.0, "p95": 0.0, "top": 0.0, "cap": None}
+    p75, p95 = float(np.percentile(years, 75)), float(np.percentile(years, 95))
+    low, top = float(years.min()), float(np.percentile(years, 99.5))
+    if top <= low:
+        top = float(years.max())
+    edges = np.linspace(low, top, bins + 1)
+    counts, _ = np.histogram(np.clip(years, low, top), bins=edges)
+    rows = []
+    for index, count in enumerate(counts):
+        start, end = float(edges[index]), float(edges[index + 1])
+        band = "most" if end <= p75 else ("worse" if end <= p95 else "bad")
+        rows.append({"from": round(start, 2), "to": round(end, 2), "count": int(count), "band": band})
+    cap = planner.inputs_company_cap(inputs)
+    return {"years": int(len(years)), "bins": rows, "p75": round(p75, 2), "p95": round(p95, 2), "top": round(top, 2),
+            "cap": None if cap is None else round(float(cap), 2)}
+
+
 def action_plan(db, org_id, budget=None):
     """{"tasks": open tasks (urgent first, then by ₹ saved), "done": ticked-off tasks, "budget", "within_budget",
     "spent_inr", "saved_inr"}."""
@@ -341,8 +411,7 @@ def action_plan(db, org_id, budget=None):
               "done_on": marks.get(habit_key(key), ""), "cves": []} for key in (*CONTROL_TASKS, *HABIT_TASKS) if answers.get(key)]
     for task in done:
         task.pop("fixes", None), task.pop("controls", None)
-    open_tasks = ([task for task in systems if task["key"] not in marks] + control_tasks(answers, _mfa_steps(db, org_id))
-                  + payment_tasks(answers, fraud_ale))
+    open_tasks = _open_tasks(db, org_id, systems, marks, answers, fraud_ale)
     names = set()
     for task in open_tasks:   # the planner needs unique names
         name, number = task["task"], 2

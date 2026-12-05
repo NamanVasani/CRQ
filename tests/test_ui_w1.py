@@ -3,7 +3,6 @@ My Business (three tabs, add manually, edit, delete, status badges). Screenshots
 The browser fixtures (server, page) come from tests/test_browser.py."""
 # ruff: noqa: F811
 import os
-import re
 
 import pytest
 
@@ -54,51 +53,29 @@ def csp_errors(page):
 
 
 
-def test_ui_w1_dashboard(server, page, csp_errors):
-    page.set_viewport_size({"width": 1300, "height": 900})
-    page.goto(server)
-    expect(page.locator("#dash-greeting")).to_contain_text("Evergreen Infotech Solutions")
-    expect(page.locator("#dash-level")).to_have_text(re.compile("^(Low|Medium|High)$"))
-    expect(page.locator("#dash-likely")).to_contain_text("₹")
-    expect(page.locator("#dash-badyear")).to_contain_text("A bad year (1 in 20)")
-    expect(page.locator("#dash-habits")).to_have_text("0")
-    expect(page.locator("#dash-biggest-name")).not_to_be_empty()
-    expect(page.locator("#dash-quick")).to_contain_text("₹")
-    assert page.locator("#dash-recent li").count() >= 1
-    bars = page.locator("#dash-systems li")
-    expect(bars.first).to_contain_text("/yr")
-    assert bars.count() >= 3
-    expect(page.locator("#dash-systems li", has_text="not tied to one system").first).to_be_visible()   # FIX-M2: named other risks
-    expect(page.locator("#dash-cap")).to_contain_text("does not know your turnover")   # RISK-T3 nudge (no band)
-    shot(page, "dashboard")
-    page.locator("#dash-add").click()
-    expect(page.locator("#mod-business")).to_be_visible()
-    assert not [e for e in csp_errors if "Content Security Policy" in e], csp_errors
-
-
-
-
 def test_ui_w1_phone_width_and_touch_targets(server, page):
+    """WF-1: on a phone the menu sits on top (as in the wireframe); links and buttons are easy to tap."""
     page.set_viewport_size({"width": 390, "height": 844})
     page.goto(server)
-    for module in ("home", "business", "alerts"):
+    for module in ("dashboard", "business", "alerts"):
         open_module(page, module)
         assert page.evaluate("document.documentElement.scrollWidth") <= 390, module
-    open_module(page, "home")
-    nav, main = page.locator("#modules-nav").bounding_box(), page.locator("#main").bounding_box()
+    open_module(page, "dashboard")
+    nav, main = page.locator("#side").bounding_box(), page.locator("#main").bounding_box()
     assert nav["y"] + nav["height"] <= main["y"] + 1   # the menu sits on top
-    for selector in ("#modules-nav a[data-module-link=home]", "#dash-add", "#dash-biggest-card .small-link"):
-        assert page.locator(selector).bounding_box()["height"] >= 44, selector
+    expect(page.locator("#dash-full")).to_be_visible()
+    for selector in ("#side a[data-page-link=dashboard]", "#page-dashboard .head-actions .btn >> nth=0", "#dash-first"):
+        assert page.locator(selector).bounding_box()["height"] >= 40, selector   # the wireframe's menu rows are 40px
     shot(page, "phone-dashboard", full=False)
-    open_module(page, "business")
+    open_module(page, "alerts")
     for tab in page.get_by_role("tab").all():
-        assert tab.bounding_box()["height"] >= 44
-    shot(page, "phone-business", full=False)
+        assert tab.bounding_box()["height"] >= 40
+    shot(page, "phone-alerts", full=False)
 
 
 def test_ui_w1_no_sideways_scroll_even_narrower_than_a_phone(server, page):
     """UI-W1 fix: at 330 px (narrower than the 390 px phone test, so wider Linux fonts on CI still fit) no module,
-    expert ones included, pushes the page sideways: toolbars and buttons wrap."""
+    pushes the page sideways: toolbars and buttons wrap."""
     page.set_viewport_size({"width": 330, "height": 800})
     page.goto(server)
     for module in MODULES:

@@ -5,18 +5,20 @@ import re
 from app.config import WEB_DIR
 from app.main import app
 
-PAGE_FILES = [WEB_DIR / "index.html", WEB_DIR / "static" / "css" / "crq.css", WEB_DIR / "static" / "js" / "dashboard.js",
-              WEB_DIR / "static" / "js" / "inventory.js", WEB_DIR / "static" / "js" / "findings.js",
-              WEB_DIR / "static" / "js" / "scenarios.js", WEB_DIR / "static" / "js" / "controls.js",
-              WEB_DIR / "static" / "js" / "assessments.js", WEB_DIR / "static" / "js" / "tornado.js",
-              WEB_DIR / "static" / "js" / "explain.js", WEB_DIR / "login.html", WEB_DIR / "static" / "js" / "login.js",
-              WEB_DIR / "static" / "js" / "auth.js", WEB_DIR / "static" / "js" / "orgs.js",
-              WEB_DIR / "static" / "js" / "planner.js", WEB_DIR / "static" / "js" / "report.js", WEB_DIR / "static" / "js" / "audit.js",
-              WEB_DIR / "static" / "js" / "security.js", WEB_DIR / "static" / "js" / "alerts.js",
-              WEB_DIR / "static" / "js" / "ai.js", WEB_DIR / "static" / "js" / "modules.js",
-              WEB_DIR / "static" / "js" / "customer.js", WEB_DIR / "static" / "js" / "upload.js", WEB_DIR / "static" / "js" / "actionplan.js",
-              WEB_DIR / "static" / "js" / "reports.js", WEB_DIR / "static" / "js" / "settings.js",
-              WEB_DIR / "static" / "css" / "report.css"]
+PAGE_FILES = [WEB_DIR / "index.html", WEB_DIR / "login.html", WEB_DIR / "static" / "css" / "crq.css", WEB_DIR / "static" / "css" / "report.css",
+              WEB_DIR / "static" / "js" / "app.js",
+              WEB_DIR / "static" / "js" / "auth.js",
+              WEB_DIR / "static" / "js" / "busy.js",
+              WEB_DIR / "static" / "js" / "dashboard.js",
+              WEB_DIR / "static" / "js" / "upload.js",
+              WEB_DIR / "static" / "js" / "mybusiness.js",
+              WEB_DIR / "static" / "js" / "simulation.js",
+              WEB_DIR / "static" / "js" / "actionplan.js",
+              WEB_DIR / "static" / "js" / "alerts.js",
+              WEB_DIR / "static" / "js" / "reports.js",
+              WEB_DIR / "static" / "js" / "settings.js",
+              WEB_DIR / "static" / "js" / "login.js",
+              WEB_DIR / "static" / "js" / "report.js"]
 
 
 def test_offline_page_files_load_nothing_from_the_internet():
@@ -27,8 +29,7 @@ def test_offline_page_files_load_nothing_from_the_internet():
 def test_offline_every_local_file_the_page_uses_exists():
     page = (WEB_DIR / "index.html").read_text()
     used = re.findall(r'(?:src|href)="(/static/[^"]+)"', page)
-    assert sorted(used) == ["/static/css/crq.css", "/static/js/actionplan.js", "/static/js/ai.js", "/static/js/alerts.js", "/static/js/assessments.js", "/static/js/audit.js", "/static/js/auth.js", "/static/js/busy.js", "/static/js/controls.js", "/static/js/customer.js", "/static/js/dashboard.js", "/static/js/explain.js", "/static/js/findings.js", "/static/js/inventory.js",
-                            "/static/js/modules.js", "/static/js/mybusiness.js", "/static/js/orgs.js", "/static/js/planner.js", "/static/js/reports.js", "/static/js/scenarios.js", "/static/js/security.js", "/static/js/settings.js", "/static/js/tornado.js", "/static/js/upload.js", "/static/vendor/chart.umd.js"]
+    assert sorted(used) == ["/static/css/crq.css", "/static/js/actionplan.js", "/static/js/alerts.js", "/static/js/app.js", "/static/js/auth.js", "/static/js/busy.js", "/static/js/dashboard.js", "/static/js/mybusiness.js", "/static/js/reports.js", "/static/js/settings.js", "/static/js/simulation.js", "/static/js/upload.js"]   # WF-1: the wireframe app
     for url in used:
         assert (WEB_DIR / url.removeprefix("/")).is_file()
     login = re.findall(r'(?:src|href)="(/static/[^"]+)"', (WEB_DIR / "login.html").read_text())

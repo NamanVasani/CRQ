@@ -223,4 +223,4 @@ def test_auth_login_form_never_puts_the_password_in_a_url():
     """The form posts (never GET), and its buttons only work once login.js has loaded (S7-T4 flaky-test finding)."""
     from app.config import WEB_DIR
     page = (WEB_DIR / "login.html").read_text()
-    assert 'method="post"' in page and 'id="login-button" class="button button-primary" disabled' in page
+    assert 'method="post"' in page and 'id="login-button" class="btn btn-dark" disabled' in page

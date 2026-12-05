@@ -136,8 +136,9 @@ def apply_options(inputs, options):
     return changed
 
 
-def simulate(inputs, draws):
-    """{"assets": {id: ALE}, "scenarios": {key: ALE}, "total": ALE} for these inputs, with the fixed draws."""
+def simulate(inputs, draws, keep_years=False):
+    """{"assets": {id: ALE}, "scenarios": {key: ALE}, "total": ALE} for these inputs, with the fixed draws.
+    keep_years=True also returns "years": the company's loss in every simulated year (for the loss chart)."""
     intel = {cve: SimpleNamespace(**values) for cve, values in inputs["intel"].items()}
     factors = control_model.control_factors(inputs["controls"])
     assets, everything = {}, np.zeros(draws.iterations)
@@ -167,8 +168,11 @@ def simulate(inputs, draws):
     company_cap = inputs_company_cap(inputs)
     if company_cap is not None:
         everything = np.minimum(everything, company_cap)
-    return {"assets": assets, "scenarios": scenarios, "total": float(everything.mean()),
-            "p95": float(np.percentile(everything, 95))}
+    result = {"assets": assets, "scenarios": scenarios, "total": float(everything.mean()),
+              "p95": float(np.percentile(everything, 95))}
+    if keep_years:
+        result["years"] = everything
+    return result
 
 
 # ---------- choosing the best set ----------

@@ -181,8 +181,3 @@ def test_explainer_report_shows_plain_words_without_waiting_for_the_ai(stored_db
     assert all(p["by"].startswith("Template text") for p in report_data(1)["plain_words"])   # works with the AI off
 
 
-def test_explainer_dashboard_and_findings_have_the_button():
-    from app.config import WEB_DIR
-    assert "plainWords" in (WEB_DIR / "static" / "js" / "dashboard.js").read_text()
-    assert "plainWords" in (WEB_DIR / "static" / "js" / "findings.js").read_text()
-    assert "/api/ai/explain" in (WEB_DIR / "static" / "js" / "ai.js").read_text()
