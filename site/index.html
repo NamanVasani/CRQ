@@ -3,106 +3,26 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>CRQ · Cyber risk in rupees</title>
-  <meta name="description" content="CRQ shows small and mid-size Indian businesses their cyber risk in rupees, and what to fix first within their budget.">
+  <title>CRQ · Know your cyber risk in rupees</title>
+  <meta name="description" content="CRQ tells Indian small businesses how much a cyber attack could cost, what to fix first, and gives a report for the bank or insurer.">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header class="top">
-    <div class="wrap top-row">
-      <span class="brand"><span class="logo">CRQ</span> Cyber Risk Quantification</span>
-      <nav>
-        <a href="#how">How it works</a>
-        <a href="#try">Try it</a>
-        <a href="#install">Install</a>
-      </nav>
-    </div>
-  </header>
-
-  <main>
-    <section class="hero">
-      <div class="wrap">
-        <h1>Your cyber risk, in <span class="rupee">₹</span>, not in colours.</h1>
-        <p class="lead">CRQ turns your software list and public threat data into an expected yearly loss in rupees,
-          and tells you what to fix first within your budget. Every number can be explained.</p>
-        <div class="actions">
-          <a class="button primary" id="demo-link" href="#try">Try the live demo</a>
-          <a class="button" href="#install">Install it yourself</a>
-        </div>
-        <figure class="shot">
-          <img src="img/dashboard.png" width="1366" height="860"
-               alt="The CRQ dashboard for a made-up company: expected loss per year ₹1.84 crore, bad year ₹2.86 crore, the highest-risk asset and charts">
-          <figcaption>The dashboard with the made-up demo company "Evergreen Infotech Solutions".</figcaption>
-        </figure>
-      </div>
-    </section>
-
-    <section id="how" class="band">
-      <div class="wrap">
-        <h2>How it works</h2>
-        <ol class="steps">
-          <li><strong>You list what you run.</strong> Assets and software versions, from a CSV file or a simple form,
-            plus a rough "loss if this is hacked" for each.</li>
-          <li><strong>CRQ adds public threat data.</strong> Which weaknesses attackers use right now (CISA KEV),
-            how likely an attack is (FIRST EPSS) and how severe it is (NVD), refreshed every day.</li>
-          <li><strong>CRQ simulates 10,000 years.</strong> The result: expected loss per year, a bad year
-            (1 in 20) and a typical year, per asset and for the whole company, in ₹.</li>
-          <li><strong>You get a plan.</strong> The best fixes for your budget, a PDF report, alerts when something
-            new matters, and plain-language explanations in English, Hindi or Gujarati.</li>
-        </ol>
-      </div>
-    </section>
-
-    <section class="wrap cards">
-      <article class="card">
-        <h3>Explainable</h3>
-        <p>Every ₹ figure shows where it came from. The AI writes plain sentences, and code checks that every number
-          in them is real; if not, a fixed template is used.</p>
-      </article>
-      <article class="card">
-        <h3>Private by default</h3>
-        <p>CRQ runs on your own computer. The AI is a local model (Ollama); your data is never sent to an outside AI service.</p>
-      </article>
-      <article class="card">
-        <h3>Honest about unknowns</h3>
-        <p>"I don't know the version" is never treated as safe. Gaps in your inventory are shown, not hidden.</p>
-      </article>
-      <article class="card">
-        <h3>Built for small teams</h3>
-        <p>Roles, two-factor log-in, an audit log, backups and one-command install. Free to run.</p>
-      </article>
-    </section>
-
-    <section id="try" class="band">
-      <div class="wrap two">
-        <div>
-          <h2>Try it</h2>
-          <p>The live demo uses a <strong>made-up company</strong> only and is reset every night, so click anything.
-            The demo log-in is shown on its log-in page.</p>
-          <p class="demo-status" id="demo-status">The live demo link will appear here soon.</p>
-          <p>A 2-minute video tour is coming soon.</p>
-        </div>
-        <figure class="shot small">
-          <img src="img/login.png" width="1366" height="860" alt="The demo log-in page, with the shared demo log-in filled in">
-        </figure>
-      </div>
-    </section>
-
-    <section id="install" class="wrap">
-      <h2>Install it yourself</h2>
-      <p>With Docker, one command (then open <code>http://127.0.0.1:8002</code>):</p>
-      <pre><code>docker compose up --build</code></pre>
-      <p>Or with Python 3.12:</p>
-      <pre><code>python3.12 -m venv .venv
+<div class="s1"><header class="s2"><span class="s3"><svg width="26" height="28" viewBox="0 0 26 28" aria-hidden="true"><path d="M13 2 L23 6 V13 C23 20 18 24.5 13 26 C8 24.5 3 20 3 13 V6 Z" fill="#FF6A2B" stroke="#141414" class="s4"></path><text x="13" y="18.5" text-anchor="middle" font-size="12" font-weight="700" fill="#141414" font-family="Inter,sans-serif">₹</text></svg>CRQ</span><nav aria-label="Main" class="s5"><a href="#how" class="s6">How it works</a><a href="#trust" class="s6">Why trust it</a><a href="#compare" class="s6">For insurers &amp; banks</a><a href="#pricing" class="s6">Pricing</a></nav><div class="s7"><a href="#start" class="s8">Sign in</a><a href="#start" class="s9">Check my risk — free</a></div></header><section class="s10">
+<div class="s11"><span class="s12">For Indian small businesses · ₹0</span>
+<h1 class="s13">Know your cyber risk<br>in <span class="s14">rupees</span>, not codes.</h1>
+<p class="s15">CRQ tells a CA office, clinic or factory owner how much a cyber attack could cost, what to fix first, and gives you a report your bank or insurer will accept.</p>
+<div class="s16"><a href="#start" class="s17">Check my risk — free</a><a href="#start" class="s18">See a sample report</a></div>
+<span class="s19">No scanning, no IT team needed. About 10 minutes.</span></div>
+<div class="s20"><div class="s21"><div class="s22"><span class="s23">Made-up example · 6-person CA office, ₹2 cr turnover</span><span class="s24">≈ ₹5.6 lakh</span><span class="s25">expected loss this year · <span class="s26">Medium risk</span></span>
+<div class="s27"><div class="s28"><span class="s23">Most years</span><div class="s29">₹0 – ₹6.7 lakh</div></div><div class="s28"><span class="s23">Bad year (1 in 20)</span><div class="s29">₹23.6 lakh</div></div></div>
+<div class="s30"><span>Biggest risk: <strong>Ransomware</strong></span><span class="s31">Do first: lock down AnyDesk</span></div></div></div></div></section><section class="s32"><div class="s33"><div class="s34"><h2 class="s35">Four questions every owner asks</h2><p class="s36">CRQ answers all four in rupees and plain language.</p></div><div class="s37"><div class="s38"><div class="s39"><div class="s34"><span class="s40">1</span><span class="s41">Am I at risk?</span><span class="s42">Which of my computers and software are weak.</span></div></div></div><div class="s38"><div class="s39"><div class="s34"><span class="s40">2</span><span class="s41">How much could it cost?</span><span class="s42">₹10,000 or ₹50 lakh — in rupees, not colours.</span></div></div></div><div class="s38"><div class="s39"><div class="s34"><span class="s40">3</span><span class="s41">What do I fix first?</span><span class="s42">Ranked by ₹ saved, with cost and time.</span></div></div></div><div class="s38"><div class="s39"><div class="s34"><span class="s40">4</span><span class="s41">How do I prove I’m safe?</span><span class="s42">Reports for banks, insurers and big clients.</span></div></div></div></div></div></section><section class="s43"><div class="s33"><div class="s34"><h2 class="s35" id="how">How it works</h2><p class="s36">From your software list to a bank-ready report.</p></div><div class="s37"><div class="s44"><div class="s39"><div class="s34"><span class="s45">Step 1</span><span class="s46">Tell us what you use</span><span class="s47">Tally, Gmail, Windows PCs, website, AnyDesk — questions, dropdowns or a CSV.</span></div></div></div><div class="s44"><div class="s39"><div class="s34"><span class="s45">Step 2</span><span class="s46">We check real threat data</span><span class="s47">NVD, EPSS, CISA KEV and end-of-life dates.</span></div></div></div><div class="s44"><div class="s39"><div class="s34"><span class="s45">Step 3</span><span class="s46">We simulate 10,000 years</span><span class="s47">Each year we “roll dice” for attacks and costs.</span></div></div></div><div class="s44"><div class="s39"><div class="s34"><span class="s45">Step 4</span><span class="s46">See your ₹ answer</span><span class="s47">Expected loss, normal range and a bad year.</span></div></div></div><div class="s44"><div class="s39"><div class="s34"><span class="s45">Step 5</span><span class="s46">Fix the top tasks</span><span class="s47">Mark done and watch your ₹ risk drop.</span></div></div></div><div class="s44"><div class="s39"><div class="s34"><span class="s45">Step 6</span><span class="s46">Get proof + alerts</span><span class="s47">Reports for your bank, and nightly watch.</span></div></div></div></div></div></section><section class="s32"><div class="s33"><div class="s34"><h2 class="s35" id="compare">Why not the usual options?</h2><p class="s36">Colour scores, big risk tools and consultants — compared.</p></div><div class="s48"><div class="s49"><table class="s50"><thead><tr><th class="s51"></th><th class="s52">CRQ</th><th class="s51">Security score tools</th><th class="s51">Big risk tools</th><th class="s51">Consultant</th></tr></thead><tbody><tr class="s53"><td class="s54">Answer in</td><td class="s55">Rupees, plain words</td><td class="s56">High / Medium / Low colours</td><td class="s56">Rupees</td><td class="s56">Rupees</td></tr><tr class="s53"><td class="s54">Cost to you</td><td class="s55">₹0</td><td class="s56">Free – paid</td><td class="s56">Lakhs</td><td class="s56">Consultant fees</td></tr><tr class="s53"><td class="s54">Needs an expert?</td><td class="s55">No</td><td class="s56">Yes, to read codes</td><td class="s56">Yes</td><td class="s56">They are the expert</td></tr><tr class="s53"><td class="s54">Tells you what to fix first</td><td class="s55">Yes, ranked by ₹ saved</td><td class="s56">Long lists of CVE codes</td><td class="s56">Yes</td><td class="s56">Sometimes</td></tr><tr class="s53"><td class="s54">Report for bank / insurer</td><td class="s55">Yes</td><td class="s56">Rarely</td><td class="s56">Yes</td><td class="s56">Yes</td></tr></tbody></table></div></div></div></section><section class="s43"><div class="s33"><div class="s34"><h2 class="s35" id="trust">Why you can trust the number</h2><p class="s36">Built on the same method as tools that cost lakhs.</p></div><div class="s37"><div class="s57"><div class="s39"><div class="s34"><span class="s46">FAIR method</span><span class="s47">The same standard the expensive commercial tools use.</span></div></div></div><div class="s57"><div class="s39"><div class="s34"><span class="s46">Real, free data</span><span class="s47">NVD, EPSS and CISA KEV, refreshed daily.</span></div></div></div><div class="s57"><div class="s39"><div class="s34"><span class="s46">Every number labelled</span><span class="s47">Sourced, adjusted or estimate — from Cyentia IRIS 2025, Verizon DBIR 2025 and Indian incident reports.</span></div></div></div><div class="s57"><div class="s39"><div class="s34"><span class="s46">Click any ₹</span><span class="s47">See exactly how it was calculated.</span></div></div></div></div></div></section><section><div class="s58"><div class="s59"><div class="s60"><div class="s61"><h2 class="s62">Honest limits</h2><p class="s63">We’d rather you trust us than be surprised.</p></div><ul class="s64"><li>No automatic network scan — you tell CRQ what you use.</li><li>₹ figures are estimates for deciding what to fix first, not a guarantee.</li><li>Readiness bars for DPDP, CERT-In and ISO are not a certificate.</li><li>Custom-made software can’t be checked — we tell you what to ask your vendor.</li></ul></div></div></div></section><section class="s32"><div class="s33"><div class="s34"><h2 class="s35" id="pricing">Pricing</h2><p class="s36">Free for the business. Always.</p></div><div class="s37"><div class="s65"><div class="s66"><div class="s67"><span class="s23">For businesses</span><span class="s68">₹0</span><span class="s25">Risk in rupees, action plan, alerts and all 3 reports.</span><span><a href="#start" class="s69">Check my risk — free</a></span></div></div></div><div class="s65"><div class="s70"><div class="s67"><span class="s71">For insurers, banks and big clients</span><span class="s72">Partner pricing</span><span class="s73">Ask your small-business customers to share their CRQ report.</span><span><a href="#start" class="s8">Talk to us</a></span></div></div></div></div></div></section><section id="start" class="start"><div class="start-in"><h2>Start in 10 minutes</h2>
+<p>CRQ runs on your own computer or server and is free. A live demo with a made-up company (fictional data, reset every night) is linked here when it is online.</p>
+<pre><code>git clone the CRQ repository, then:
+python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt -c requirements-lock.txt
 .venv/bin/python run.py</code></pre>
-      <p class="note">The source code is not public yet. To get access for a pilot, get in touch.</p>
-    </section>
-  </main>
-
-  <footer class="wrap foot">
-    <p>CRQ advises; it does not scan, attack or change anyone's systems. Threat data: CISA KEV, FIRST EPSS, NVD.
-      Figures in the demo are for a fictional company.</p>
-  </footer>
+<p>Then open the address it prints, create your account and add your systems.</p></div></section>
+<footer class="s53"><div class="s74"><span class="s3"><svg width="26" height="28" viewBox="0 0 26 28" aria-hidden="true"><path d="M13 2 L23 6 V13 C23 20 18 24.5 13 26 C8 24.5 3 20 3 13 V6 Z" fill="#FF6A2B" stroke="#141414" class="s4"></path><text x="13" y="18.5" text-anchor="middle" font-size="12" font-weight="700" fill="#141414" font-family="Inter,sans-serif">₹</text></svg>CRQ</span><span>Made in India for small businesses · Estimates, not guarantees</span><span>Contact · Privacy · Terms</span></div></footer></div>
 </body>
 </html>

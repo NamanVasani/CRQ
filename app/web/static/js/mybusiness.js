@@ -1,6 +1,7 @@
-// MB-1: the My Business screen. A list of the owner's systems (name + version, importance, threat status with a
-// small "Details" part, Edit and Delete), then "Add a system": add manually (Company -> Software -> Version from
-// the offline software catalog, or typed) or import a CSV (upload.js runs the background import).
+// MB-1 / WF-1: the My Business screen (wireframe "Web app · My Business", with the Threat check folded into each
+// row's Details). The systems table (name, type, version, on the internet, importance, check result, Details /
+// Edit / Delete), "Add a system" (Company -> Software -> Version from the offline catalog, or typed; importance;
+// internet; optional cost of a bad week), "Answer simple questions" and "Upload a CSV" (upload.js runs the import).
 // Plain JavaScript; every text from the server goes in with textContent (never as HTML).
 'use strict';
 
@@ -28,6 +29,7 @@
 
   let catalog = [];
   let sizes = [];
+  let wizard = null;
   let assets = [];
   let editing = null;
 
@@ -54,8 +56,8 @@
     return text.replace(/^an asset named "?(.*?)"? already exists$/, 'You already have a system called $1.');
   };
   function setMessage(box, kind, text) {
-    box.className = `import-result ${kind}`;
-    box.replaceChildren(text ? make('p', '', text) : '');
+    box.className = `msg ${kind}`.trim();
+    box.textContent = text || '';
   }
   const changed = () => document.dispatchEvent(new Event('crq:inventory-changed'));
 
@@ -81,27 +83,44 @@
     }
   }
 
-  function detailsOf(asset) {
-    const box = make('details', 'mb-details');
-    box.append(make('summary', '', 'Details'));
-    const list = make('ul');
-    for (const row of (asset.check && asset.check.software) || []) {
-      let line = `${row.software}${row.version ? ` ${row.version}` : ''}: ${row.label}`;
-      if (row.kev) line += ` · ${row.kev} being used by attackers now`;
-      if (row.eol && row.eol.eol_date) line += ` · support ${row.eol.state === 'ended' ? 'ended' : 'ends'} ${row.eol.eol_date}`;
-      list.append(make('li', '', line));
+  // the Threat check, folded into the list: what NVD, EPSS, CISA KEV and end-of-life data say, and what to do
+  function threatLines(asset) {
+    const check = asset.check;
+    const lines = [];
+    if (!asset.software.length) lines.push('No software listed for this system yet: Edit it and add the program and version.');
+    for (const row of (check && check.software) || []) {
+      const name = `${row.software}${row.version ? ` ${row.version}` : ''}`;
+      if (row.problems) lines.push(`NVD: ${row.problems} known hole${row.problems === 1 ? '' : 's'} in ${name}`);
+      else lines.push(`${name}: ${row.label}`);
+      if (row.kev) lines.push(`CISA KEV: attackers are using ${row.kev} of these holes right now`);
+      else if (row.problems) lines.push('CISA KEV: none of these holes is on the list of holes in active use');
+      if (row.epss_max !== undefined && row.epss_max !== null) lines.push(`EPSS: ${Math.round(row.epss_max * 100)}% chance the worst hole is used in the next 30 days`);
+      if (row.eol && row.eol.eol_date) lines.push(`End of life: security updates ${row.eol.state === 'ended' ? 'stopped' : 'stop'} on ${row.eol.eol_date}`);
     }
-    if (list.childNodes.length) box.append(list);
-    if (asset.check && asset.check.advice) {
-      const todo = make('div', 'mb-todo');
-      todo.append(make('span', 'mb-todo-label', 'What to do'), make('p', '', asset.check.advice));
-      box.append(todo);
-    }
-    return box;
+    return lines;
   }
 
-  function rowButton(label, name, onClick, extra = '') {
-    const button = make('button', `mb-button mb-small ${extra}`.trim(), label);
+  function detailsRow(asset) {
+    const row = make('tr', 'row-details');
+    row.hidden = true;
+    const cell = make('td');
+    cell.colSpan = 7;
+    const box = make('div', 'threat');
+    const list = make('ul');
+    for (const line of threatLines(asset)) list.append(make('li', '', line));
+    box.append(list);
+    if (asset.check && asset.check.advice) {
+      const todo = make('div', 'todo-box');
+      todo.append(make('span', 'eyebrow', 'What to do'), make('span', '', asset.check.advice));
+      box.append(todo);
+    }
+    cell.append(box);
+    row.append(cell);
+    return row;
+  }
+
+  function rowButton(label, name, onClick) {
+    const button = make('button', 'btn-small', label);
     button.type = 'button';
     button.setAttribute('aria-label', `${label} ${name}`);
     button.addEventListener('click', onClick);
@@ -109,44 +128,52 @@
   }
 
   function drawRow(asset) {
-    const item = make('li', 'mb-row');
-    item.dataset.assetId = asset.id;
-    const main = make('div', 'mb-row-main');
+    const row = make('tr', 'mb-row');
+    row.dataset.assetId = asset.id;
     const first = asset.software[0];
-    const version = first ? (first.version || 'version not given') : 'no software';
-    const name = make('div', 'mb-name');
-    name.append(make('strong', '', asset.name), make('span', 'mb-version', version));
-    const [kind, words] = threatOf(asset.check);
-    const facts = make('div', 'mb-facts');
-    facts.append(make('span', 'mb-tier', TIER_WORDS[asset.criticality_tier] || asset.criticality_tier), make('span', `status ${kind}`, words));
-    const actions = make('div', 'mb-row-actions');
-    actions.append(rowButton('Edit', asset.name, () => openEdit(asset)),
-                   rowButton('Delete', asset.name, event => removeAsset(asset, event.currentTarget), 'mb-danger'));
-    main.append(name, facts, actions);
-    item.append(main, detailsOf(asset));
-    return item;
+    const name = make('td', 'strong mb-name', asset.name);
+    if (first && softwareName(first) !== asset.name) name.title = softwareName(first);
+    const version = make('td', 'mb-version', first ? (first.version || '—') : '—');
+    const status = make('td');
+    status.append(window.CRQ.statusPill(asset.check));
+    status.querySelector('.pill').classList.add('mb-status');
+    const details = detailsRow(asset);
+    const toggle = make('button', 'linkish mb-check', 'Threat check');
+    toggle.type = 'button';
+    toggle.setAttribute('aria-expanded', 'false');
+    toggle.setAttribute('aria-label', `Threat check for ${asset.name}`);
+    toggle.addEventListener('click', () => {
+      details.hidden = !details.hidden;
+      toggle.setAttribute('aria-expanded', String(!details.hidden));
+    });
+    name.append(toggle);
+    const actions = make('td');
+    const box = make('div', 'cell-actions');
+    box.append(rowButton('Edit', asset.name, () => openEdit(asset)),
+               rowButton('Delete', asset.name, event => removeAsset(asset, event.currentTarget)));
+    actions.append(box);
+    row.append(name, make('td', 'muted', asset.asset_type || '—'), version, make('td', 'mb-internet', asset.internet_facing ? 'Yes' : 'No'),
+               make('td', 'mb-tier', TIER_WORDS[asset.criticality_tier] || asset.criticality_tier), status, actions);
+    return [row, details];
   }
 
   let run = 0;
   async function loadList() {
     const mine = ++run;
-    let data;
-    try {
-      [data, sizes] = await Promise.all([
-        fetch('/api/inventory').then(r => r.json()),
-        fetch('/api/v2/business/questions').then(r => r.json()).then(r => r.sizes || sizes).catch(() => sizes),
-      ]);
-    } catch {
-      if (mine === run) q('#mb-count').textContent = 'Could not load your list. Check your internet connection and reload the page.';
+    const [data, questions] = await Promise.all([window.CRQ.getJson('/api/inventory'), window.CRQ.getJson('/api/v2/business/questions')]);
+    if (mine !== run) return;
+    if (questions && questions.sizes) sizes = questions.sizes;
+    if (questions && questions.questions) wizard = questions;
+    if (!data || !data.assets) {
+      q('#mb-count').textContent = 'Could not load your list. Check your internet connection and reload the page.';
       return;
     }
-    if (mine !== run || !data || !data.assets) return;
     assets = data.assets;
     const count = assets.length;
     q('#mb-count').textContent = `${count} system${count === 1 ? '' : 's'}`;
     q('#mb-empty').hidden = count > 0;
-    q('#mb-rows').hidden = count === 0;
-    q('#mb-rows').replaceChildren(...assets.map(drawRow));
+    q('#mb-table').hidden = count === 0;
+    q('#mb-rows').replaceChildren(...assets.flatMap(drawRow));
   }
 
   async function removeAsset(asset, button) {
@@ -169,14 +196,25 @@
   function drawChips(holderId, name, picked) {
     const holder = q(holderId);
     holder.replaceChildren(...TIERS.map(([value, label]) => {
-      const chip = make('label', 'mb-chip');
-      const input = make('input', 'visually-hidden');
+      const chip = make('label', 'choice');
+      const input = make('input');
       Object.assign(input, { type: 'radio', name, value, checked: value === picked });
       chip.append(input, make('span', '', label));
       return chip;
     }));
   }
   const pickedTier = form => form.querySelector('input[name="importance"]:checked')?.value || '';
+  const NET = [['yes', 'Yes'], ['no', 'No'], ['unsure', 'Not sure']];
+  function drawNet(holderId, picked) {
+    q(holderId).replaceChildren(...NET.map(([value, label]) => {
+      const chip = make('label', 'choice');
+      const input = make('input');
+      Object.assign(input, { type: 'radio', name: 'internet', value, checked: value === picked });
+      chip.append(input, make('span', '', label));
+      return chip;
+    }));
+  }
+  const pickedNet = form => form.querySelector('input[name="internet"]:checked')?.value || '';
 
   // ---------- Company -> Software -> Version picker (offline catalog; anything else can be typed) ----------
   function fillList(id, values) {
@@ -238,24 +276,33 @@
     if (!tier) { setMessage(out, 'is-error', 'Choose how important it is.'); return; }
     const entry = entryFor(vendor, product);
     const category = entry ? entry.category : '';
+    const net = pickedNet(form);
+    let loss = lossFor(tier);
+    const typed = form.elements.cost.value.trim();
+    if (typed) {
+      const amount = Number(typed.replace(/[₹,\s]/g, ''));
+      if (!Number.isFinite(amount) || amount <= 0) { setMessage(out, 'is-error', 'Type the cost as a ₹ amount, for example 2,00,000, or leave it blank.'); return; }
+      loss = { loss_low_inr: Math.round(amount * 0.25), loss_likely_inr: amount, loss_high_inr: amount * 3 };
+    }
     const body = {
       name: uniqueName(softwareName({ vendor, product })), asset_type: TYPE_BY_CATEGORY[category] || 'Other',
-      criticality_tier: tier, internet_facing: ONLINE.has(category), owner: null, ...lossFor(tier),
+      criticality_tier: tier, internet_facing: net === 'yes' || (net !== 'no' && ONLINE.has(category)), owner: null, ...loss,
       software: [{ vendor: vendor || null, product, version: version || null }],
     };
     const button = q('#mb-manual-save');
     saving = true;
     button.disabled = true;
-    button.textContent = 'Adding…';
+    button.textContent = 'Checking…';
     const result = await sendJson('/api/inventory/assets', 'POST', body);
     saving = false;
     button.disabled = false;
-    button.textContent = 'Add system';
+    button.textContent = 'Save and check';
     if (!result.ok) { setMessage(out, 'is-error', errorText(result)); return; }
     form.reset();
     drawChips('#mb-manual-importance', 'importance', '');
-    form.elements.vendor.placeholder = 'Type or pick, e.g. Microsoft';
-    form.elements.product.placeholder = 'Type or pick, e.g. Windows 11';
+    drawNet('#mb-manual-internet', '');
+    form.elements.vendor.placeholder = 'e.g. AnyDesk Software';
+    form.elements.product.placeholder = 'e.g. AnyDesk';
     refreshPicker();
     setMessage(out, 'is-ok', `Added ${body.name} ✓`);
     changed();
@@ -272,6 +319,7 @@
     const entry = first ? entryFor(first.vendor, first.product) || catalog.find(item => same(item.product, first.product)) : null;
     fillList('#mb-edit-versions', [...(entry ? entry.versions : []).map(v => [v, '']), [UNKNOWN_VERSION, '']]);
     drawChips('#mb-edit-importance', 'importance', asset.criticality_tier);
+    drawNet('#mb-edit-internet', asset.internet_facing ? 'yes' : 'no');
     setMessage(q('#mb-edit-result'), '', '');
     q('#mb-edit').showModal();
   }
@@ -287,7 +335,7 @@
     if (software.length) software[0].version = version || null;
     const body = {
       name: editing.name, asset_type: editing.asset_type, criticality_tier: pickedTier(form) || editing.criticality_tier,
-      internet_facing: Boolean(editing.internet_facing), owner: editing.owner, loss_low_inr: editing.loss_low_inr,
+      internet_facing: pickedNet(form) ? pickedNet(form) === 'yes' : Boolean(editing.internet_facing), owner: editing.owner, loss_low_inr: editing.loss_low_inr,
       loss_likely_inr: editing.loss_likely_inr, loss_high_inr: editing.loss_high_inr, software,
     };
     const button = q('#mb-edit-save');
@@ -297,7 +345,7 @@
     const result = await sendJson(`/api/inventory/assets/${encodeURIComponent(editing.id)}`, 'PUT', body);
     saving = false;
     button.disabled = false;
-    button.textContent = 'Save';
+    button.textContent = 'Save and check';
     if (!result.ok) { setMessage(out, 'is-error', errorText(result)); return; }
     q('#mb-edit').close();
     setMessage(q('#mb-list-message'), 'is-ok', `Saved changes to ${editing.name} ✓`);
@@ -305,23 +353,67 @@
     changed();
   }
 
-  // ---------- Add manually / Import CSV ----------
-  function pick(name) {
-    for (const key of ['manual', 'csv']) {
-      const tab = q(`#mb-tab-${key}`);
-      const on = key === name;
-      tab.setAttribute('aria-selected', String(on));
-      tab.tabIndex = on ? 0 : -1;
-      q(`#mb-${key}`).hidden = !on;
+  // ---------- Answer simple questions (the business wizard) ----------
+  function openQuestions() {
+    const list = q('#mb-questions-list');
+    setMessage(q('#mb-questions-result'), '', '');
+    if (!wizard) { list.replaceChildren(make('p', 'empty', 'Loading the questions…')); loadList().then(() => wizard && openQuestions()); }
+    else {
+      list.replaceChildren(...wizard.questions.map(question => {
+        const label = make('label', 'field', question.question);
+        const box = make('select');
+        box.name = `q-${question.id}`;
+        for (const choice of question.choices) {
+          const option = make('option', '', choice.label);
+          option.value = choice.value;
+          box.append(option);
+        }
+        label.append(box);
+        return label;
+      }));
     }
+    if (!q('#mb-questions').open) q('#mb-questions').showModal();
+  }
+
+  async function saveQuestions(event) {
+    event.preventDefault();
+    if (!wizard || saving) return;
+    const out = q('#mb-questions-result');
+    const answers = {};
+    const losses = {};
+    for (const question of wizard.questions) {
+      answers[question.id] = q(`#mb-questions-list [name="q-${question.id}"]`).value;
+      losses[question.id] = question.default_size || 'medium';
+    }
+    if (Object.values(answers).every(value => value === 'no')) { setMessage(out, 'is-error', 'Pick at least one thing your business uses.'); return; }
+    saving = true;
+    const button = q('#mb-questions-save');
+    button.disabled = true;
+    button.textContent = 'Adding…';
+    const result = await window.CRQ.sendJson('/api/v2/business/wizard', 'POST', { answers, losses });
+    saving = false;
+    button.disabled = false;
+    button.textContent = 'Add these systems';
+    if (!result.ok) { setMessage(out, 'is-error', errorText(result)); return; }
+    q('#mb-questions').close();
+    setMessage(q('#mb-list-message'), 'is-ok', 'Your answers were added to the list ✓ Add versions with Edit for a full check.');
+    changed();
+  }
+
+  function openPicker() {
+    const form = q('#mb-manual');
+    form.scrollIntoView({ block: 'start' });
+    form.elements.vendor.focus();
+  }
+  function openCsv() {
+    const dialog = q('#mb-csv');
+    if (!dialog.open) dialog.showModal();
   }
 
   document.addEventListener('DOMContentLoaded', async () => {
-    if (!q('#mb-manual')) return;
-    q('#mb-tab-manual').addEventListener('click', () => pick('manual'));
-    q('#mb-tab-csv').addEventListener('click', () => pick('csv'));
     const form = q('#mb-manual');
     drawChips('#mb-manual-importance', 'importance', '');
+    drawNet('#mb-manual-internet', '');
     form.addEventListener('submit', addManual);
     for (const name of ['vendor', 'product']) {
       form.elements[name].addEventListener('input', () => refreshPicker(name));
@@ -329,10 +421,15 @@
     }
     q('#mb-edit-form').addEventListener('submit', saveEdit);
     q('#mb-edit-cancel').addEventListener('click', () => { editing = null; q('#mb-edit').close(); });
-    loadList();
+    for (const id of ['#mb-upload-open', '#mb-csv-open']) q(id).addEventListener('click', openCsv);
+    for (const id of ['#mb-add-open', '#mb-picker-open']) q(id).addEventListener('click', openPicker);
+    q('#mb-csv-close').addEventListener('click', () => q('#mb-csv').close());
+    q('#mb-questions-open').addEventListener('click', openQuestions);
+    q('#mb-questions-close').addEventListener('click', () => q('#mb-questions').close());
+    q('#mb-questions-form').addEventListener('submit', saveQuestions);
     try { catalog = (await fetch('/static/catalog/software-catalog.json').then(r => r.json())).products || []; } catch { catalog = []; }
     refreshPicker();
   });
-  document.addEventListener('crq:inventory-changed', loadList);
-  document.addEventListener('crq:assessment-saved', loadList);
+  document.addEventListener('crq:page', event => { if (event.detail === 'business') loadList(); });
+  document.addEventListener('crq:inventory-changed', () => { if (window.CRQ.page() === 'business') loadList(); });
 })();

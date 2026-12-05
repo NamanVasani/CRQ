@@ -37,12 +37,13 @@ def test_sec_refusals_carry_the_protective_headers(stored_db):
 
 
 def test_sec_dashboard_runs_with_no_csp_violation(server, page):  # noqa: F811
-    """Every part of the page (Chart.js included) works without inline styles or scripts."""
+    """WF-1: every screen of the app works without inline styles or scripts."""
     problems = []
     page.on("console", lambda message: problems.append(message.text) if "Content Security Policy" in message.text else None)
-    page.goto(server)
-    playwright_api.expect(page.locator("#inventory-rows tr")).to_have_count(11)
-    page.wait_for_timeout(1500)   # charts drawn, live data in
+    for name in ("dashboard", "business", "simulation", "actions", "habits", "alerts", "reports", "settings", "howcalc"):
+        page.goto(f"{server}/#{name}")
+        playwright_api.expect(page.locator(f"#page-{name}")).to_be_visible()
+        page.wait_for_load_state("networkidle")
     page.goto(server + "/login")
     page.wait_for_timeout(300)
     assert problems == []

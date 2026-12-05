@@ -118,6 +118,9 @@ def _finish(result, status, advice, cves, kev, db):
         stored = set(db.scalars(select(CVEIntel.cve_id).where(CVEIntel.cve_id.in_(cves), CVEIntel.kev.is_(True))).all())
         result["problems"], result["kev"] = len(cves), len([c for c in cves if c in kev or c in stored])
         result["cve_ids"] = cves
+        # WF-1: the EPSS chance (next 30 days) of the most likely hole to be used, for the Threat check details
+        scores = db.scalars(select(CVEIntel.epss).where(CVEIntel.cve_id.in_(cves))).all()
+        result["epss_max"] = round(max((float(s) for s in scores if s is not None), default=0.0), 4) if scores else None
     kind, words = WORDS[status]
     if status == "problems":
         words = f"{len(cves)} problem{'' if len(cves) == 1 else 's'} found"

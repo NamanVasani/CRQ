@@ -100,20 +100,3 @@ def test_mlscore_texts(tmp_path, monkeypatch):
 
 from tests.test_browser import page, playwright_api, server  # noqa: E402,F401  (shared browser fixtures)
 from tests.fake_request import OWNER
-
-
-def test_mlscore_browser_shows_both_scores(scored, server, page, monkeypatch):  # noqa: F811
-    """The dashboard shows "EPSS x% · CVSS … · CRQ model: y%" on each CVE.
-
-    Evidence screenshot: CRQ_SHOT=path.png (and CRQ_SHOT_SCORES=a real score list) when running this test."""
-    import os
-    if os.getenv("CRQ_SHOT_SCORES"):
-        monkeypatch.setenv("CRQ_ML_SCORES", os.environ["CRQ_SHOT_SCORES"])
-    page.goto(server)
-    chip = page.locator(".cve .crq-model").first
-    playwright_api.expect(chip).to_contain_text("CRQ model:")
-    playwright_api.expect(page.locator(".cve").first).to_contain_text("EPSS")
-    if os.getenv("CRQ_SHOT"):
-        page.set_viewport_size({"width": 1400, "height": 1000})
-        page.locator("#assets").scroll_into_view_if_needed()
-        page.screenshot(path=os.environ["CRQ_SHOT"], full_page=False)

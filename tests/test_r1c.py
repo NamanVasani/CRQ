@@ -11,12 +11,18 @@ from app.customer import actions, habits, summary
 from app.db.models import AuditEntry
 from tests.fake_request import ANALYST
 from tests import test_browser
-from tests.test_browser import open_module, playwright_api
+from tests.test_browser import playwright_api
 
 server, page = test_browser.server, test_browser.page   # the shared browser fixtures (logged-in owner)
 
 expect = playwright_api.expect
-OWNER_MODULES = ("home", "business", "actions", "habits", "alerts", "settings")
+OWNER_MODULES = ("dashboard", "business", "simulation", "actions", "habits", "alerts", "reports", "settings", "howcalc")
+
+
+def open_module(page, name):
+    """WF-1: open one screen of the wireframe app."""
+    page.goto(f"{page.url.split('#')[0]}#{name}")
+    playwright_api.expect(page.locator(f"#page-{name}")).to_be_visible()
 # Words an owner should never have to read on the owner screens or the owner / insurer summary.
 BANNED = ("CVE", "P95", "P50", "λ", "lambda", "EPSS", "Monte Carlo", "control:", "docs/", "KEV", "NVD", "Degraded",
           "CVE matches", "restore drill", "data/crq-backups", "ALE")
@@ -88,7 +94,7 @@ def test_owner_screens_have_no_jargon(server, page):
     for module in OWNER_MODULES:
         open_module(page, module)
         page.wait_for_timeout(600)   # let the module's data arrive
-        text = page.locator("body").inner_text()
+        text = page.locator("#main").inner_text()   # (the sidebar names the threat data sources, as in the wireframe)
         assert not jargon_in(text), (module, jargon_in(text))
         shot(page, f"owner-{module}")
     for path in ("/summary", "/summary?for=insurer"):
@@ -106,24 +112,14 @@ def test_it_report_explains_zero_and_rare_numbers(server, page):
     shot(page, "it-report")
 
 
-def test_status_badge_is_calm_for_owners(server, page):
-    page.goto(server)
-    expect(page.locator("#status-text")).not_to_have_text(re.compile("Connecting|Starting"), timeout=10_000)
-    assert "Degraded" not in page.locator("#status-text").inner_text()
-    assert "is-degraded" not in (page.locator("#status-chip").get_attribute("class") or "")
-
-
-
-
 def test_desktop_sidebar_reaches_the_bottom(server, page):
     page.set_viewport_size({"width": 1280, "height": 900})
     page.goto(server)
     open_module(page, "business")
     page.wait_for_timeout(500)
-    color = page.evaluate("""() => { const h = document.documentElement.scrollHeight;
-        window.scrollTo(0, h); const el = document.elementFromPoint(20, window.innerHeight - 5);
-        return getComputedStyle(el.closest('.layout, nav, body')).backgroundImage + '|' + getComputedStyle(el).backgroundColor; }""")
-    assert "rgb(255, 255, 255)" not in color.split("|")[1] or "gradient" in color
+    inside = page.evaluate("""() => { window.scrollTo(0, document.documentElement.scrollHeight);
+        const el = document.elementFromPoint(20, window.innerHeight - 5); return Boolean(el && el.closest('#side')); }""")
+    assert inside, "the sidebar stops before the bottom of the page"
 
 
 

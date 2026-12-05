@@ -176,7 +176,7 @@ def render_html(report):
   <script src="/static/js/report.js" defer></script>
 </head>
 <body>
-<div class="toolbar no-print"><button type="button" id="print">Print / Save as PDF</button> <a href="/">Back to the dashboard</a></div>
+<div class="toolbar no-print"><button type="button" id="print">Print / Save as PDF</button> <a href="/#reports">Back to CRQ</a></div>
 <main class="report">
 <header>
   <p class="eyebrow">Cyber risk report</p>

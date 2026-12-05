@@ -21,7 +21,9 @@ def test_site_loads_nothing_from_the_internet():
             continue
         assert not re.match(r"[a-z]+:", url), url          # no http(s): files, fonts or CDNs
         assert (SITE / url).is_file(), url
-    assert "@import" not in CSS and not re.search(r"url\(", CSS)
+    assert "@import" not in CSS
+    for url in re.findall(r"url\(([^)]+)\)", CSS):   # WF-1: only the local copies of the wireframe's fonts
+        assert url.startswith("fonts/") and (SITE / url).is_file(), url
 
 
 def test_site_images_have_alt_text_and_size():

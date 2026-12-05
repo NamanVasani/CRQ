@@ -2,15 +2,19 @@
 
 GET  /api/v2/summary              Dashboard "Am I safe?": risk level, ₹ expected loss, 3 cards
 GET  /api/v2/profile              the business profile (turnover band) and the band choices
-PUT  /api/v2/profile              any of {"turnover_band", "turnover_inr", "sector", "employees", "records_band"} (analyst)
+PUT  /api/v2/profile              any of {"turnover_band", "turnover_inr", "sector", "employees", "records_band", "payments"} (analyst)
 GET  /api/v2/business/questions   the My Business wizard: questions, pick-lists, loss sizes (by turnover when known)
 POST /api/v2/business/wizard      {"answers": {...}, "losses": {...}} → self-reported assets (analyst)
 GET  /api/v2/actions?budget=…     V2-P2 Action Plan: ranked to-do list (task, cost, time, ₹ saved), optional budget
 PUT  /api/v2/actions/done         {"key", "done": true/false}: tick a task off or put it back (analyst)
+GET  /api/v2/simulation           WF-1 Loss simulation chart: simulated years counted in bins (most / worse / bad years)
+POST /api/v2/whatif               WF-1 {"keys": [open task keys]} → expected loss if those tasks were done
 GET  /api/v2/habits               V2-P2 Security Habits: 14 yes/no questions, score /100, ₹ per yes
 PUT  /api/v2/habits               {"answers": {key: true/false}} (analyst)
 GET  /api/v2/alerts               V2-P3 this organisation's alerts in plain words (CVE ID kept for Details)
+PUT  /api/v2/alerts/resolved      WF-1 {"id", "resolved": true/false}: Dismiss an alert (Resolved tab) or bring it back (analyst)
 GET  /api/v2/reports              V2-P3 progress over time (saved checks) and compliance readiness bars
+GET  /api/v2/reports/sent         WF-1 "Sent before": the reports this business opened, newest first
 GET  /summary                     V2-P3 the 1-page owner summary, print-ready (browser "Save as PDF")
 GET  /summary?for=insurer         FIX-M3 the separate insurer / bank report (profile, controls yes/no, software, incidents)
 GET  /api/v2/insurer              FIX-M3 the three extra insurer questions and their answers
@@ -28,7 +32,7 @@ from app.customer import actions, business, compliance, habits, insurer, owner_r
 from app.customer.alerts import plain_alerts, watching
 from app.inventory.validation import parse_amount
 from app.db.session import engine
-from app.risk.settings import write_setting
+from app.risk.settings import read_settings, write_setting
 from app.services import audit
 from app.services.assessment import recalculate_risk
 
@@ -47,8 +51,17 @@ def profile_view(db, org_id):
     """R1-B: the business profile (name, exact turnover, band, sector, people, records) and the pick-lists."""
     from app.db.models import Org
     org = db.get(Org, org_id)
+    stored = read_settings(db, org_id, profile.PREFIX).get("payments")
+    payments = [key for key in PAYMENT_METHODS if isinstance(stored, list) and key in stored]
     return {**profile.org_profile(db, org_id), "business_name": org.name if org else "",
-            "turnover_used": profile.turnover_of(profile.org_profile(db, org_id)), **profile.choices()}
+            "turnover_used": profile.turnover_of(profile.org_profile(db, org_id)), **profile.choices(),
+            "payments": payments, "payment_methods": [{"key": k, "label": v} for k, v in PAYMENT_METHODS.items()]}
+
+
+# WF-1: how the business takes and sends money (Settings · Business profile). Stored with the profile; it does not
+# change the ₹ model, it tells the owner (and the insurer report reader) which payment risks apply.
+PAYMENT_METHODS = {"upi": "UPI / QR code", "netbanking": "Net banking (NEFT / RTGS)", "cards": "Card machine or online card payments",
+                   "gateway": "Online payment gateway (Razorpay, PayU…)", "cash": "Cash or cheque only"}
 
 
 @router.get("/profile")
@@ -61,6 +74,10 @@ def get_profile(request: Request):
 @router.put("/profile")
 def set_profile(request: Request, data: dict = Body(...)):
     scope = need(request, "analyst")
+    data = dict(data)
+    payments = data.pop("payments", None)
+    if payments is not None and (not isinstance(payments, list) or any(p not in PAYMENT_METHODS for p in payments)):
+        return JSONResponse({"ok": False, "errors": ["choose payment methods from the list"]}, status_code=422)
     clean, errors = profile.check_profile(data)   # R1-B: any of turnover_band, turnover_inr, sector, employees, records_band
     if errors:
         return JSONResponse({"ok": False, "errors": errors}, status_code=422)
@@ -68,6 +85,8 @@ def set_profile(request: Request, data: dict = Body(...)):
         before = profile.org_profile(db, scope.org_id)
         for key, value in clean.items():
             write_setting(db, scope.org_id, profile.PREFIX + key, value)
+        if payments is not None:
+            write_setting(db, scope.org_id, profile.PREFIX + "payments", sorted(set(payments)) or None)
         db.commit()
         if profile.org_profile(db, scope.org_id) != before:
             recalculate_risk(db)   # RISK-T2: the turnover cap changes the numbers
@@ -127,6 +146,25 @@ def action_done(request: Request, data: dict = Body(...)):
     return {"ok": True}
 
 
+# ---------- WF-1: Loss simulation chart and "What if I fix…" ----------
+@router.get("/simulation")
+def simulation(request: Request):
+    scope = need(request)
+    with Session(engine) as db:
+        return actions.loss_histogram(db, scope.org_id)
+
+
+@router.post("/whatif")
+def what_if(request: Request, data: dict = Body(...)):
+    scope = need(request)
+    keys = data.get("keys")
+    if not isinstance(keys, list) or len(keys) > 200:
+        return JSONResponse({"ok": False, "errors": ["send {\"keys\": [task keys]}"]}, status_code=422)
+    with Session(engine) as db:
+        result = actions.what_if(db, scope.org_id, keys)
+    return JSONResponse(result, status_code=200 if result["ok"] else 422)
+
+
 # ---------- V2-P2: Security Habits ----------
 @router.get("/habits")
 def habits_view(request: Request):
@@ -159,8 +197,32 @@ def alerts_plain(request: Request):
     alerts = plain_alerts(scope.org_id)
     with Session(engine) as db:
         watched = watching(db, scope.org_id)
-    return {"alerts": alerts, "new": sum(1 for a in alerts if a["urgency"] == "Urgent"), "watching": watched,
-            "channels_ready": configured()}
+        resolved = set(read_settings(db, scope.org_id, RESOLVED_KEY).get("", []))
+    for alert in alerts:
+        alert["resolved"] = alert["id"] in resolved
+    return {"alerts": alerts, "new": sum(1 for a in alerts if a["urgency"] == "Urgent" and not a["resolved"]),
+            "watching": watched, "channels_ready": configured()}
+
+
+RESOLVED_KEY = "alerts:resolved"
+
+
+@router.put("/alerts/resolved")
+def alert_resolved(request: Request, data: dict = Body(...)):
+    """WF-1 Alerts "Dismiss": {"id": alert id, "resolved": true/false} moves it to (or out of) the Resolved tab."""
+    scope = need(request, "analyst")
+    alert_id, resolved = data.get("id"), data.get("resolved")
+    if not isinstance(alert_id, int) or isinstance(alert_id, bool) or not isinstance(resolved, bool):
+        return JSONResponse({"ok": False, "errors": ["send {\"id\": alert id, \"resolved\": true or false}"]}, status_code=422)
+    if alert_id not in {alert["id"] for alert in plain_alerts(scope.org_id, limit=500)}:
+        return JSONResponse({"ok": False, "errors": ["no such alert"]}, status_code=404)
+    with Session(engine) as db:
+        done = set(read_settings(db, scope.org_id, RESOLVED_KEY).get("", []))
+        done = (done | {alert_id}) if resolved else (done - {alert_id})
+        write_setting(db, scope.org_id, RESOLVED_KEY, sorted(done) or None)
+        db.commit()
+    audit.record(scope, "alert.resolved" if resolved else "alert.reopened", str(alert_id))
+    return {"ok": True}
 
 
 @router.get("/reports")
@@ -171,9 +233,21 @@ def reports(request: Request):
         return {"progress": owner_report.progress(db, scope.org_id), "compliance": compliance.readiness(answers)}
 
 
+REPORT_NAMES = {"summary": "Owner summary", "insurer": "Insurer / bank report", "report": "IT detail report"}
+
+
+@router.get("/reports/sent")
+def reports_sent(request: Request):
+    """WF-1: every time someone in this business opened a report (owner summary, IT detail, insurer), newest first."""
+    scope = need(request)
+    rows = [row for row in audit.entries(scope.org_id, limit=500) if row["action"] == "report.opened"][:20]
+    return {"sent": [{"report": REPORT_NAMES.get(row["target"], row["target"]), "by": row["user"], "at": row["at"]} for row in rows]}
+
+
 @page_router.get("/summary", include_in_schema=False)
 def owner_summary(request: Request, for_: str = Query("", alias="for")):
     scope = need(request)
+    audit.record(scope, "report.opened", "insurer" if for_ == "insurer" else "summary")
     if for_ == "insurer":
         with Session(engine) as db:
             return HTMLResponse(insurer.render(insurer.insurer_data(db, scope.org_id, scope.email)))

@@ -17,10 +17,7 @@
         form.business_name.focus();
         return;
       }
-      body.business_name = form.business_name.value.trim();
-      if (form.sector.value) body.sector = form.sector.value;
-      if (form.employees.value.trim()) body.employees = form.employees.value.trim();
-      if (form.turnover_inr.value.trim() && !form.turnover_secret.checked) body.turnover_inr = form.turnover_inr.value.trim();
+      body.business_name = form.business_name.value.trim();   // WF-1: the rest of the profile lives in Settings
     }
     message.textContent = path.endsWith('signup') ? 'Creating your account…' : 'Logging in…';   // FIX-M3: visible feedback
     const response = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -43,6 +40,20 @@
     if (show) q('#code-form').code.focus();
   }
 
+  // WF-1: "New here? Check my risk — free" switches the page to creating an account (and back)
+  let signupOpen = false;
+  function mode(signup) {
+    q('#login-title').textContent = signup ? 'Check my risk — free' : 'Welcome back';
+    q('#login-sub').textContent = signup ? 'Create your account. It takes a minute.' : 'Sign in to see your risk in rupees.';
+    q('#signup-business').hidden = !signup || Boolean(q('#login-form').invite.value);
+    q('#signup-hint').hidden = !signup;
+    q('#signup-button').hidden = !signup;
+    q('#login-button').hidden = signup;
+    q('#signup-switch').hidden = signup || !signupOpen;
+    q('#login-switch').hidden = !signup;
+    q('#login-form').password.autocomplete = signup ? 'new-password' : 'current-password';
+  }
+
   async function sendCode() {
     const form = q('#code-form');
     const message = q('#code-message');
@@ -63,6 +74,7 @@
     const invite = new URLSearchParams(location.search).get('invite');
     if (invite) q('#login-form').invite.value = invite.slice(0, 200);
     if (invite) { q('#invite-row').hidden = false; q('#invite-hint').hidden = false; }
+    mode(Boolean(invite));
     // FIX-M3: after "Delete my account"
     if (new URLSearchParams(location.search).get('deleted')) q('#login-message').textContent = 'Your account and your business data were deleted.';
     q('#login-form').addEventListener('submit', event => { event.preventDefault(); send('/api/auth/login'); });
@@ -75,18 +87,20 @@
     // Ready: the buttons start disabled so a click before this script runs can't submit the form natively.
     q('#login-button').disabled = false;
     q('#signup-button').disabled = false;
+    q('#signup-open').addEventListener('click', () => mode(true));
+    q('#login-open').addEventListener('click', () => mode(false));
     try {
       const status = await (await fetch('/api/auth/status')).json();
-      q('#signup-hint').hidden = !status.signup_open;
-      q('#signup-business').hidden = !status.signup_open || Boolean(invite);
-      q('#signup-button').hidden = !status.signup_open && !invite;   // FIX-M3: no dead button
+      signupOpen = Boolean(status.signup_open);
+      mode(Boolean(invite));
+      if (invite) q('#signup-switch').hidden = true;
       if (status.demo_login) {   // S9-T3: the public online demo (fictional company, reset every night)
         const form = q('#login-form');
         form.email.value = status.demo_login.email;
         form.password.value = status.demo_login.password;
         q('#demo-hint').textContent = `Public demo with a made-up company (reset every night). Log in as ${status.demo_login.email}, password ${status.demo_login.password}.`;
         q('#demo-hint').hidden = false;
-        q('#signup-button').hidden = true;
+        q('#signup-switch').hidden = true;
       }
     } catch (error) { /* logging in still works */ }
   });

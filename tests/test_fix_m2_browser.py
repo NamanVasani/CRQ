@@ -31,11 +31,11 @@ def sign_up(page, base, who, with_systems=True):
 def test_dashboard_empty_state_then_numbers(server, browser_page):  # noqa: F811
     page = browser_page
     sign_up(page, server, "A", with_systems=False)
-    page.goto(server + "/#home")
+    page.goto(server + "/#dashboard")
     expect(page.locator("#dash-empty")).to_be_visible()
     expect(page.locator("#dash-empty")).to_contain_text("Add your systems to see your risk")
     expect(page.locator("#dash-full")).to_be_hidden()
-    page.locator("#dash-empty a", has_text="Add your systems").click()
+    page.locator("#dash-empty a", has_text="Add a system").click()
     expect(page).to_have_url(re.compile("#business$"))
 
 

@@ -134,6 +134,7 @@ def test_browser_phone_settings_fit(server, browser_page):  # noqa: F811
     page.goto(server + "/login")
     page.fill("[name=email]", OWNER)
     page.fill("[name=password]", PASSWORD)
+    page.click("#signup-open")   # WF-1: "New here? Check my risk — free"
     page.fill("[name=business_name]", "Sharma Traders")
     page.locator("#signup-button").click()
     page.wait_for_url(server + "/")
