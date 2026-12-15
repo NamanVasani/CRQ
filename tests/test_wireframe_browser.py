@@ -124,17 +124,14 @@ def test_my_business_add_edit_details_delete_and_questions(server, page):  # noq
 
     form = page.locator("#mb-manual")
     page.click("#mb-picker-open")
-    form.locator("[name=vendor]").fill("Mozilla")
-    assert page.locator("#mb-product-list option[value='Firefox']").count() == 1
-    form.locator("[name=product]").fill("Firefox")
-    form.locator("[name=product]").dispatch_event("change")
-    assert page.locator("#mb-version-list option[value='128']").count() == 1
-    form.locator("[name=version]").fill("128")
+    form.locator("#mb-sw-input").fill("Firef")
+    page.locator("#mb-sw-list [role=option]", has_text="Mozilla — Firefox").click()
+    form.locator("#mb-version").select_option("128")
     page.click("#mb-manual-save")   # importance not chosen yet: a clear message
     expect(page.locator("#mb-manual-result")).to_contain_text("Choose how important it is")
-    form.locator("#mb-manual-importance label", has_text="High").click()
-    form.locator("#mb-manual-internet input[value=no]").check(force=True)
-    form.locator("[name=cost]").fill("2,00,000")
+    form.locator("#mb-importance").select_option("high")
+    form.locator("#mb-internet").select_option("no")
+    form.locator("#mb-cost").select_option(index=2)
     page.click("#mb-manual-save")
     expect(page.locator("#mb-manual-result")).to_contain_text("Added Mozilla Firefox")
     expect(page.locator("#mb-count")).to_have_text("12 systems")
@@ -143,7 +140,8 @@ def test_my_business_add_edit_details_delete_and_questions(server, page):  # noq
     expect(added.locator(".mb-tier")).to_have_text("High")
     expect(added.locator(".mb-internet")).to_have_text("No")
     saved = next(a for a in api(page, "/api/inventory")["assets"] if a["name"] == "Mozilla Firefox")
-    assert saved["loss_likely_inr"] == 200000
+    size = api(page, "/api/v2/business/questions")["sizes"][1]
+    assert saved["loss_likely_inr"] == size["likely_inr"]
 
     added.get_by_role("button", name="Edit").click()
     edit = page.locator("#mb-edit-form")

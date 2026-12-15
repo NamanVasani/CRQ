@@ -180,22 +180,41 @@
           <div class="card">
             <form id="mb-manual" class="stack-14" novalidate>
               <h2 class="card-title" id="mb-add-title">Add a system</h2>
-              <label class="field">Company <input name="vendor" list="mb-vendor-list" maxlength="200" placeholder="e.g. AnyDesk Software" autocomplete="off"></label>
-              <label class="field">Software name <input name="product" list="mb-product-list" maxlength="200" placeholder="e.g. AnyDesk" autocomplete="off"></label>
-              <label class="field">Version (if you know) <input name="version" list="mb-version-list" maxlength="100" placeholder="e.g. 6.4.2" autocomplete="off"></label>
-              <datalist id="mb-vendor-list"></datalist>
-              <datalist id="mb-product-list"></datalist>
-              <datalist id="mb-version-list"></datalist>
-              <fieldset class="fieldset">
-                <legend>How important is it?</legend>
-                <div class="choice-row" id="mb-manual-importance"></div>
-              </fieldset>
-              <fieldset class="fieldset">
-                <legend>Can people reach it from the internet?</legend>
-                <div class="choice-row" id="mb-manual-internet"></div>
-              </fieldset>
-              <label class="field">If it stopped for a week, the cost would be <input name="cost" inputmode="numeric" maxlength="20" placeholder="₹ your estimate — or leave blank for a default"></label>
-              <button type="submit" class="btn btn-orange btn-wide" id="mb-manual-save">Save and check</button>
+              <div class="field combo" id="mb-sw">
+                <label for="mb-sw-input">Software</label>
+                <input id="mb-sw-input" name="software" type="text" role="combobox" aria-expanded="false" aria-controls="mb-sw-list" aria-autocomplete="list" maxlength="200" placeholder="Start typing, e.g. Windows or Tally" autocomplete="off" spellcheck="false">
+                <ul id="mb-sw-list" class="combo-list" role="listbox" aria-label="Software list" hidden></ul>
+              </div>
+              <label class="field" id="mb-sw-other" hidden>Type the software name <input name="other_software" maxlength="200" placeholder="e.g. Our billing app" autocomplete="off"></label>
+              <div class="field">
+                <label for="mb-version">Version</label>
+                <select id="mb-version" name="version" disabled><option value="">Pick the software first</option></select>
+                <span class="mb-version-note" id="mb-version-note" hidden><span class="pill pill-peach">Out of support</span> <span class="field-hint" id="mb-version-why"></span></span>
+              </div>
+              <label class="field" id="mb-version-other" hidden>Type the version <input name="other_version" maxlength="100" placeholder="e.g. 6.4.2" autocomplete="off"></label>
+              <label class="field">How important is it?
+                <select name="importance" id="mb-importance">
+                  <option value="">Choose…</option>
+                  <option value="critical">Critical: business stops if this is hacked</option>
+                  <option value="high">High: big loss or many unhappy customers</option>
+                  <option value="medium">Medium: work slows down, but we manage</option>
+                  <option value="low">Low: small trouble, easy to replace</option>
+                </select>
+              </label>
+              <label class="field">Reachable from the internet?
+                <select name="internet" id="mb-internet">
+                  <option value="unsure">Not sure</option>
+                  <option value="yes">Yes: people outside the office can open it</option>
+                  <option value="no">No: only inside the office</option>
+                </select>
+              </label>
+              <label class="field">What kind of system is it?
+                <select name="kind" id="mb-kind"><option value="">Let CRQ choose from the software</option></select>
+              </label>
+              <label class="field">If it stopped for a week, the cost would be
+                <select name="cost" id="mb-cost"><option value="">Let CRQ guess from how important it is</option></select>
+              </label>
+              <button type="submit" class="btn btn-orange btn-wide" id="mb-manual-save">Add</button>
               <p class="msg" id="mb-manual-result" role="status" aria-live="polite"></p>
             </form>
           </div>

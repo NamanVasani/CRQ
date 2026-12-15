@@ -1,7 +1,7 @@
 // MB-1 / WF-1: the My Business screen (wireframe "Web app · My Business", with the Threat check folded into each
 // row's Details). The systems table (name, type, version, on the internet, importance, check result, Details /
-// Edit / Delete), "Add a system" (Company -> Software -> Version from the offline catalog, or typed; importance;
-// internet; optional cost of a bad week), "Answer simple questions" and "Upload a CSV" (upload.js runs the import).
+// Edit / Delete), "Add a system" (MB-2: a searchable Software list -> Version list newest first with out-of-support
+// marks, or typed; then importance, internet, kind and cost dropdowns), "Answer simple questions" and "Upload a CSV" (upload.js runs the import).
 // Plain JavaScript; every text from the server goes in with textContent (never as HTML).
 'use strict';
 
@@ -162,7 +162,7 @@
     const mine = ++run;
     const [data, questions] = await Promise.all([window.CRQ.getJson('/api/inventory'), window.CRQ.getJson('/api/v2/business/questions')]);
     if (mine !== run) return;
-    if (questions && questions.sizes) sizes = questions.sizes;
+    if (questions && questions.sizes) { sizes = questions.sizes; fillCosts(); }
     if (questions && questions.questions) wizard = questions;
     if (!data || !data.assets) {
       q('#mb-count').textContent = 'Could not load your list. Check your internet connection and reload the page.';
@@ -216,7 +216,7 @@
   }
   const pickedNet = form => form.querySelector('input[name="internet"]:checked')?.value || '';
 
-  // ---------- Company -> Software -> Version picker (offline catalog; anything else can be typed) ----------
+  // ---------- Software -> Version picker (offline catalog; anything else can be typed) ----------
   function fillList(id, values) {
     q(id).replaceChildren(...values.map(([value, label]) => {
       const option = make('option');
@@ -229,24 +229,177 @@
     const fits = catalog.filter(item => same(item.product, product) && (!vendor || same(item.vendor, vendor)));
     return fits.length === 1 ? fits[0] : null;
   }
-  function refreshPicker(changedField) {
-    const form = q('#mb-manual');
-    const { vendor, product } = form.elements;
-    for (const box of [vendor, product]) {
-      if (box.value === OTHER) {
-        box.value = '';
-        box.placeholder = box === vendor ? 'Type the company name' : 'Type the software name';
-      }
+
+  // version order: newest first. "11" > "10" > "8.1" > "8"; "2.10" > "2.9"; "2012 R2" > "2012"; "22H2" > "2004" > "1909".
+  // The same rule as version_key() in scripts/build_catalog_versions.py (a test checks both agree on the catalog).
+  const NAMED = { xp: [5, 1], vista: [6, 0], rtm: [0], x: [10], xi: [11], dc: [2015], se: [2025] };
+  function versionKey(version) {
+    const text = String(version).trim().toLowerCase();
+    if (NAMED[text]) return NAMED[text];
+    const halves = text.replace(/(\d{2})h([12])/g, (_, year, half) => String(Number(year) * 100 + (half === '1' ? 4 : 10)));
+    const numbers = (halves.match(/\d+/g) || []).map(Number);
+    return numbers.length ? numbers : [-1];
+  }
+  function versionCompare(a, b) {   // newest first
+    const x = versionKey(a);
+    const y = versionKey(b);
+    for (let i = 0; i < Math.max(x.length, y.length); i += 1) {
+      if (i >= x.length) return 1;
+      if (i >= y.length) return -1;
+      if (x[i] !== y[i]) return y[i] - x[i];
     }
-    const knownVendor = catalog.some(item => same(item.vendor, vendor.value));
-    const products = catalog.filter(item => !knownVendor || same(item.vendor, vendor.value));
-    fillList('#mb-product-list', [...products.map(item => [item.product, knownVendor ? '' : item.vendor]), [OTHER, '']]);
-    const vendors = [...new Set(catalog.filter(item => !product.value || changedField === 'vendor' || same(item.product, product.value)).map(item => item.vendor))];
-    fillList('#mb-vendor-list', [...(vendors.length ? vendors : [...new Set(catalog.map(item => item.vendor))]).map(v => [v, '']), [OTHER, '']]);
-    if (changedField === 'vendor' && knownVendor && product.value && !entryFor(vendor.value, product.value)) product.value = '';
-    const entry = entryFor(vendor.value, product.value);
-    if (entry && !vendor.value) vendor.value = entry.vendor;
-    fillList('#mb-version-list', [...(entry ? entry.versions : []).map(v => [v, '']), [UNKNOWN_VERSION, '']]);
+    return 0;
+  }
+  const newestFirst = versions => [...versions].sort(versionCompare);
+  window.CRQ_versions = { newestFirst };
+
+  const OTHER_ITEM = { other: true };
+  const VERSION_UNKNOWN = '__unknown';
+  const VERSION_OTHER = '__other';
+  const label = item => (item.other ? OTHER : (same(item.vendor, item.product) ? item.product : `${item.vendor} — ${item.product}`));
+  const words = text => text.toLowerCase().split(/[^a-z0-9+.#]+/).filter(Boolean);
+  let chosen = null;     // the catalog entry, OTHER_ITEM, or null
+  let shown = [];
+  let active = -1;
+
+  // prefix search: product name first, then company name, then any word ("win" finds "Microsoft — Windows")
+  function matches(typed) {
+    const text = typed.trim().toLowerCase();
+    const byName = (x, y) => label(x).localeCompare(label(y));
+    if (!text) return [...catalog].sort(byName);
+    const ranked = [[], [], []];
+    for (const item of catalog) {
+      const product = item.product.toLowerCase();
+      const vendor = item.vendor.toLowerCase();
+      if (product.startsWith(text)) ranked[0].push(item);
+      else if (vendor.startsWith(text) || `${vendor} ${product}`.startsWith(text)) ranked[1].push(item);
+      else if ([...words(vendor), ...words(product)].some(word => word.startsWith(text))) ranked[2].push(item);
+    }
+    return ranked.flatMap(group => group.sort(byName));
+  }
+  const swInput = () => q('#mb-sw-input');
+  function setActive(index) {
+    const list = q('#mb-sw-list');
+    const options = list.querySelectorAll('[role=option]');
+    active = Math.max(-1, Math.min(index, options.length - 1));
+    options.forEach((option, i) => option.setAttribute('aria-selected', String(i === active)));
+    if (active >= 0) {
+      swInput().setAttribute('aria-activedescendant', options[active].id);
+      options[active].scrollIntoView({ block: 'nearest' });
+    } else swInput().removeAttribute('aria-activedescendant');
+  }
+  function openList() {
+    const list = q('#mb-sw-list');
+    shown = [...matches(swInput().value), OTHER_ITEM];
+    const rows = shown.map((item, i) => {
+      const row = make('li', item.other ? 'combo-opt combo-other' : 'combo-opt');
+      row.id = `mb-sw-opt-${i}`;
+      row.setAttribute('role', 'option');
+      row.setAttribute('aria-selected', 'false');
+      if (item.other || same(item.vendor, item.product)) row.textContent = label(item);
+      else {
+        const text = make('span');
+        text.append(make('span', 'combo-vendor', `${item.vendor} — `), make('span', 'combo-product', item.product));
+        row.append(text);
+      }
+      row.addEventListener('pointerdown', event => event.preventDefault());   // keep the typing box focused
+      row.addEventListener('click', () => choose(item));
+      return row;
+    });
+    if (shown.length === 1) rows.unshift(Object.assign(make('li', 'combo-empty', 'Nothing starts with that. Pick "Other" to type it.'), { role: 'presentation' }));
+    list.replaceChildren(...rows);
+    list.hidden = false;
+    swInput().setAttribute('aria-expanded', 'true');
+    setActive(swInput().value.trim() ? 0 : -1);
+  }
+  function closeList() {
+    q('#mb-sw-list').hidden = true;
+    swInput().setAttribute('aria-expanded', 'false');
+    swInput().removeAttribute('aria-activedescendant');
+    active = -1;
+  }
+
+  const todayIso = () => new Date().toISOString().slice(0, 10);
+  const endedOn = (entry, version) => (entry && entry.eol && entry.eol[version] && entry.eol[version] < todayIso() ? entry.eol[version] : '');
+  function fillVersions() {
+    const box = q('#mb-version');
+    const options = [];
+    const add = (value, text) => { const option = make('option', '', text); option.value = value; options.push(option); };
+    if (!chosen) add('', 'Pick the software first');
+    else {
+      const entry = chosen.other ? null : chosen;
+      const versions = entry ? newestFirst(entry.versions) : [];
+      add('', versions.length ? 'Choose the version…' : 'Choose…');
+      for (const version of versions) add(version, endedOn(entry, version) ? `${version} — out of support` : version);
+      add(VERSION_UNKNOWN, UNKNOWN_VERSION);
+      add(VERSION_OTHER, 'Other version (type it)');
+    }
+    box.replaceChildren(...options);
+    box.disabled = !chosen;
+    versionPicked();
+  }
+  function versionPicked() {
+    const value = q('#mb-version').value;
+    const ended = chosen && !chosen.other ? endedOn(chosen, value) : '';
+    q('#mb-version-note').hidden = !ended;
+    q('#mb-version-why').textContent = ended ? `No security fixes since ${ended}. Plan an upgrade.` : '';
+    q('#mb-version-other').hidden = value !== VERSION_OTHER;
+    if (value === VERSION_OTHER) q('#mb-manual').elements.other_version.focus();
+  }
+  function choose(item) {
+    chosen = item;
+    swInput().value = label(item);
+    closeList();
+    q('#mb-sw-other').hidden = !item.other;
+    fillVersions();
+    if (item.other) q('#mb-manual').elements.other_software.focus();
+    else q('#mb-version').focus();
+  }
+  function typing() {
+    if (chosen) {
+      chosen = null;
+      q('#mb-sw-other').hidden = true;
+      fillVersions();
+    }
+    openList();
+  }
+  function comboKeys(event) {
+    const list = q('#mb-sw-list');
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      if (list.hidden) { openList(); if (event.key === 'ArrowUp') setActive(shown.length - 1); return; }
+      setActive(event.key === 'ArrowDown' ? Math.min(active + 1, shown.length - 1) : Math.max(active - 1, 0));
+    } else if (event.key === 'Enter') {
+      if (!list.hidden && active >= 0) { event.preventDefault(); choose(shown[active]); }
+      else if (!list.hidden) event.preventDefault();
+    } else if (event.key === 'Escape') {
+      if (!list.hidden) { event.preventDefault(); closeList(); }
+    }
+  }
+  function comboBlur() {
+    closeList();
+    if (chosen) return;
+    const typed = swInput().value.trim();
+    const exact = typed && catalog.filter(item => same(label(item), typed) || same(item.product, typed) || same(`${item.vendor} ${item.product}`, typed));
+    if (exact && exact.length === 1) choose(exact[0]);
+  }
+  function fillKinds() {
+    const kinds = [...new Set(Object.values(TYPE_BY_CATEGORY))].sort((a, b) => (a === 'Other') - (b === 'Other') || a.localeCompare(b));
+    q('#mb-kind').append(...kinds.map(kind => Object.assign(make('option', '', kind), { value: kind })));
+  }
+  function fillCosts() {
+    const box = q('#mb-cost');
+    const keep = box.value;
+    const first = box.options[0];
+    box.replaceChildren(first, ...sizes.map(size => Object.assign(make('option', '', `${size.label}: ${size.words}`), { value: size.key })));
+    box.value = keep;
+  }
+  function resetManual() {
+    const form = q('#mb-manual');
+    form.reset();
+    chosen = null;
+    q('#mb-sw-other').hidden = true;
+    fillVersions();
   }
 
   function uniqueName(base) {
@@ -267,44 +420,37 @@
     if (saving) return;
     const form = event.target;
     const out = q('#mb-manual-result');
-    const vendor = form.elements.vendor.value.trim();
-    const product = form.elements.product.value.trim();
-    let version = form.elements.version.value.trim();
-    if (same(version, UNKNOWN_VERSION)) version = '';
-    const tier = pickedTier(form);
-    if (!product) { setMessage(out, 'is-error', 'Pick or type the software name.'); form.elements.product.focus(); return; }
-    if (!tier) { setMessage(out, 'is-error', 'Choose how important it is.'); return; }
-    const entry = entryFor(vendor, product);
+    if (!chosen) { setMessage(out, 'is-error', 'Pick the software from the list (or "Other / not in list" at the bottom).'); swInput().focus(); return; }
+    const entry = chosen.other ? null : chosen;
+    const vendor = entry ? entry.vendor : '';
+    const product = entry ? entry.product : form.elements.other_software.value.trim();
+    if (!product) { setMessage(out, 'is-error', 'Type the software name.'); form.elements.other_software.focus(); return; }
+    let version = form.elements.version.value;
+    if (version === VERSION_OTHER) version = form.elements.other_version.value.trim();
+    else if (version === VERSION_UNKNOWN) version = '';
+    const tier = form.elements.importance.value;
+    if (!tier) { setMessage(out, 'is-error', 'Choose how important it is.'); form.elements.importance.focus(); return; }
     const category = entry ? entry.category : '';
-    const net = pickedNet(form);
+    const net = form.elements.internet.value;
     let loss = lossFor(tier);
-    const typed = form.elements.cost.value.trim();
-    if (typed) {
-      const amount = Number(typed.replace(/[₹,\s]/g, ''));
-      if (!Number.isFinite(amount) || amount <= 0) { setMessage(out, 'is-error', 'Type the cost as a ₹ amount, for example 2,00,000, or leave it blank.'); return; }
-      loss = { loss_low_inr: Math.round(amount * 0.25), loss_likely_inr: amount, loss_high_inr: amount * 3 };
-    }
+    const size = sizes.find(s => s.key === form.elements.cost.value);
+    if (size) loss = { loss_low_inr: Math.round(size.likely_inr * 0.25 * 100) / 100, loss_likely_inr: size.likely_inr, loss_high_inr: size.likely_inr * 3 };
     const body = {
-      name: uniqueName(softwareName({ vendor, product })), asset_type: TYPE_BY_CATEGORY[category] || 'Other',
+      name: uniqueName(softwareName({ vendor, product })), asset_type: form.elements.kind.value || TYPE_BY_CATEGORY[category] || 'Other',
       criticality_tier: tier, internet_facing: net === 'yes' || (net !== 'no' && ONLINE.has(category)), owner: null, ...loss,
       software: [{ vendor: vendor || null, product, version: version || null }],
     };
     const button = q('#mb-manual-save');
     saving = true;
     button.disabled = true;
-    button.textContent = 'Checking…';
+    button.textContent = 'Adding…';
     const result = await sendJson('/api/inventory/assets', 'POST', body);
     saving = false;
     button.disabled = false;
-    button.textContent = 'Save and check';
+    button.textContent = 'Add';
     if (!result.ok) { setMessage(out, 'is-error', errorText(result)); return; }
-    form.reset();
-    drawChips('#mb-manual-importance', 'importance', '');
-    drawNet('#mb-manual-internet', '');
-    form.elements.vendor.placeholder = 'e.g. AnyDesk Software';
-    form.elements.product.placeholder = 'e.g. AnyDesk';
-    refreshPicker();
-    setMessage(out, 'is-ok', `Added ${body.name} ✓`);
+    resetManual();
+    setMessage(out, 'is-ok', `Added ${body.name} ✓ It is now in your list.`);
     changed();
   }
 
@@ -403,7 +549,7 @@
   function openPicker() {
     const form = q('#mb-manual');
     form.scrollIntoView({ block: 'start' });
-    form.elements.vendor.focus();
+    swInput().focus();
   }
   function openCsv() {
     const dialog = q('#mb-csv');
@@ -412,13 +558,14 @@
 
   document.addEventListener('DOMContentLoaded', async () => {
     const form = q('#mb-manual');
-    drawChips('#mb-manual-importance', 'importance', '');
-    drawNet('#mb-manual-internet', '');
     form.addEventListener('submit', addManual);
-    for (const name of ['vendor', 'product']) {
-      form.elements[name].addEventListener('input', () => refreshPicker(name));
-      form.elements[name].addEventListener('change', () => refreshPicker(name));
-    }
+    swInput().addEventListener('input', typing);
+    swInput().addEventListener('focus', () => { if (!chosen) openList(); });
+    swInput().addEventListener('click', () => { if (q('#mb-sw-list').hidden) openList(); });
+    swInput().addEventListener('keydown', comboKeys);
+    swInput().addEventListener('blur', comboBlur);
+    q('#mb-version').addEventListener('change', versionPicked);
+    fillKinds();
     q('#mb-edit-form').addEventListener('submit', saveEdit);
     q('#mb-edit-cancel').addEventListener('click', () => { editing = null; q('#mb-edit').close(); });
     for (const id of ['#mb-upload-open', '#mb-csv-open']) q(id).addEventListener('click', openCsv);
@@ -428,7 +575,7 @@
     q('#mb-questions-close').addEventListener('click', () => q('#mb-questions').close());
     q('#mb-questions-form').addEventListener('submit', saveQuestions);
     try { catalog = (await fetch('/static/catalog/software-catalog.json').then(r => r.json())).products || []; } catch { catalog = []; }
-    refreshPicker();
+    if (!chosen) fillVersions();
   });
   document.addEventListener('crq:page', event => { if (event.detail === 'business') loadList(); });
   document.addEventListener('crq:inventory-changed', () => { if (window.CRQ.page() === 'business') loadList(); });
