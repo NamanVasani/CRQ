@@ -36,9 +36,9 @@ def test_catalog_is_big_well_formed_and_offline():
     pairs = [(i["vendor"].lower(), i["product"].lower()) for i in items]
     assert len(pairs) == len(set(pairs))
     for item in items:
-        assert set(item) == {"vendor", "product", "category", "versions", "cpe", "managed"}, item
+        assert set(item) - {"eol"} == {"vendor", "product", "category", "versions", "cpe", "managed"}, item
         assert item["vendor"].strip() and item["product"].strip()
-        assert len(item["versions"]) == len(set(item["versions"])) <= 12
+        assert len(item["versions"]) == len(set(item["versions"])) <= 16
         assert item["cpe"] is None or re.fullmatch(r"cpe:2\.3:[aho]:[^:\s]+:[^:\s]+", item["cpe"]), item
         assert not (item["managed"] and item["versions"]), item   # a provider-run service needs no version
     found = {i["product"] for i in items}

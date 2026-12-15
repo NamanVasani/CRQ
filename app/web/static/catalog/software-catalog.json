@@ -1,18 +1,49 @@
 {
- "note": "FIX-M1: the Vendor -> Product -> Version picker on My Business > Add manually. Works offline. vendor/product are stored as typed here and resolve with app/intel/names.py; cpe: the NVD name CRQ uses (null = no public vulnerability list); managed: a service the provider patches. versions: main versions, newest first, suggestions only.",
+ "note": "FIX-M1 / MB-2: the Software -> Version picker on My Business > Add manually. Works offline. vendor/product resolve with app/intel/names.py; cpe: the NVD name CRQ uses (null = no public vulnerability list); managed: a service the provider patches. versions: real releases, newest first (scripts/build_catalog_versions.py). eol: the date security fixes stop for that version (from app/intel/eol_rules.json).",
  "products": [
+  {
+   "vendor": "Microsoft",
+   "product": "Windows",
+   "category": "os",
+   "versions": [
+    "11",
+    "10",
+    "8.1",
+    "8",
+    "7",
+    "Vista",
+    "XP"
+   ],
+   "cpe": null,
+   "managed": false,
+   "eol": {
+    "10": "2025-10-14",
+    "8.1": "2023-01-10",
+    "8": "2016-01-12",
+    "7": "2020-01-14",
+    "Vista": "2017-04-11",
+    "XP": "2014-04-08"
+   }
+  },
   {
    "vendor": "Microsoft",
    "product": "Windows 11",
    "category": "os",
    "versions": [
+    "25H2",
     "24H2",
     "23H2",
     "22H2",
     "21H2"
    ],
    "cpe": null,
-   "managed": false
+   "managed": false,
+   "eol": {
+    "24H2": "2026-10-13",
+    "23H2": "2025-11-11",
+    "22H2": "2024-10-08",
+    "21H2": "2023-10-10"
+   }
   },
   {
    "vendor": "Microsoft",
@@ -23,10 +54,35 @@
     "21H2",
     "21H1",
     "20H2",
-    "1909"
+    "2004",
+    "1909",
+    "1903",
+    "1809",
+    "1803",
+    "1709",
+    "1703",
+    "1607",
+    "1511",
+    "1507"
    ],
    "cpe": null,
-   "managed": false
+   "managed": false,
+   "eol": {
+    "22H2": "2025-10-14",
+    "21H2": "2025-10-14",
+    "21H1": "2025-10-14",
+    "20H2": "2025-10-14",
+    "2004": "2025-10-14",
+    "1909": "2025-10-14",
+    "1903": "2025-10-14",
+    "1809": "2025-10-14",
+    "1803": "2025-10-14",
+    "1709": "2025-10-14",
+    "1703": "2025-10-14",
+    "1607": "2025-10-14",
+    "1511": "2025-10-14",
+    "1507": "2025-10-14"
+   }
   },
   {
    "vendor": "Microsoft",
@@ -36,17 +92,53 @@
     "8.1"
    ],
    "cpe": null,
-   "managed": false
+   "managed": false,
+   "eol": {
+    "8.1": "2023-01-10"
+   }
   },
   {
    "vendor": "Microsoft",
    "product": "Windows 7",
    "category": "os",
    "versions": [
-    "SP1"
+    "SP1",
+    "RTM"
    ],
    "cpe": null,
-   "managed": false
+   "managed": false,
+   "eol": {
+    "SP1": "2020-01-14",
+    "RTM": "2020-01-14"
+   }
+  },
+  {
+   "vendor": "Microsoft",
+   "product": "Windows Server",
+   "category": "server-os",
+   "versions": [
+    "2025",
+    "2022",
+    "2019",
+    "2016",
+    "2012 R2",
+    "2012",
+    "2008 R2",
+    "2008",
+    "2003 R2",
+    "2003"
+   ],
+   "cpe": null,
+   "managed": false,
+   "eol": {
+    "2016": "2027-01-12",
+    "2012 R2": "2023-10-10",
+    "2012": "2023-10-10",
+    "2008 R2": "2020-01-14",
+    "2008": "2020-01-14",
+    "2003 R2": "2015-07-14",
+    "2003": "2015-07-14"
+   }
   },
   {
    "vendor": "Microsoft",
@@ -86,7 +178,10 @@
     "2016"
    ],
    "cpe": "cpe:2.3:o:microsoft:windows_server_2016",
-   "managed": false
+   "managed": false,
+   "eol": {
+    "2016": "2027-01-12"
+   }
   },
   {
    "vendor": "Microsoft",
@@ -97,7 +192,11 @@
     "2012"
    ],
    "cpe": null,
-   "managed": false
+   "managed": false,
+   "eol": {
+    "2012 R2": "2023-10-10",
+    "2012": "2023-10-10"
+   }
   },
   {
    "vendor": "Microsoft",
@@ -108,19 +207,26 @@
     "2008"
    ],
    "cpe": null,
-   "managed": false
+   "managed": false,
+   "eol": {
+    "2008 R2": "2020-01-14",
+    "2008": "2020-01-14"
+   }
   },
   {
    "vendor": "Apple",
    "product": "macOS",
    "category": "os",
    "versions": [
+    "26",
     "15",
     "14",
     "13",
     "12",
     "11",
-    "10.15"
+    "10.15",
+    "10.14",
+    "10.13"
    ],
    "cpe": "cpe:2.3:o:apple:macos",
    "managed": false
@@ -130,22 +236,33 @@
    "product": "iOS",
    "category": "mobile",
    "versions": [
+    "26",
     "18",
     "17",
     "16",
-    "15"
+    "15",
+    "14",
+    "13",
+    "12"
    ],
    "cpe": "cpe:2.3:o:apple:iphone_os",
-   "managed": false
+   "managed": false,
+   "eol": {
+    "14": "2021-10-26",
+    "13": "2020-09-16",
+    "12": "2023-01-23"
+   }
   },
   {
    "vendor": "Apple",
    "product": "iPadOS",
    "category": "mobile",
    "versions": [
+    "26",
     "18",
     "17",
-    "16"
+    "16",
+    "15"
    ],
    "cpe": "cpe:2.3:o:apple:ipados",
    "managed": false
@@ -155,15 +272,24 @@
    "product": "Android",
    "category": "mobile",
    "versions": [
+    "16",
     "15",
     "14",
     "13",
     "12",
     "11",
-    "10"
+    "10",
+    "9"
    ],
    "cpe": "cpe:2.3:o:google:android",
-   "managed": false
+   "managed": false,
+   "eol": {
+    "13": "2026-03-02",
+    "12": "2025-03-03",
+    "11": "2024-02-05",
+    "10": "2023-03-06",
+    "9": "2022-01-01"
+   }
   },
   {
    "vendor": "Canonical",
@@ -174,10 +300,17 @@
     "22.04",
     "20.04",
     "18.04",
-    "16.04"
+    "16.04",
+    "14.04"
    ],
    "cpe": "cpe:2.3:o:canonical:ubuntu_linux",
-   "managed": false
+   "managed": false,
+   "eol": {
+    "20.04": "2025-05-31",
+    "18.04": "2023-05-31",
+    "16.04": "2021-04-02",
+    "14.04": "2019-04-02"
+   }
   },
   {
    "vendor": "CentOS",
@@ -189,17 +322,23 @@
     "6"
    ],
    "cpe": null,
-   "managed": false
+   "managed": false,
+   "eol": {
+    "8": "2021-12-31",
+    "7": "2024-06-30"
+   }
   },
   {
    "vendor": "Debian",
    "product": "Debian",
    "category": "server-os",
    "versions": [
+    "13",
     "12",
     "11",
     "10",
-    "9"
+    "9",
+    "8"
    ],
    "cpe": "cpe:2.3:o:debian:debian_linux",
    "managed": false
@@ -299,19 +438,33 @@
     "2019",
     "2016",
     "2013",
-    "2010"
+    "2010",
+    "2007",
+    "2003"
    ],
    "cpe": "cpe:2.3:a:microsoft:office",
-   "managed": false
+   "managed": false,
+   "eol": {
+    "2021": "2026-10-13",
+    "2019": "2025-10-14",
+    "2016": "2025-10-14",
+    "2013": "2023-04-11",
+    "2010": "2020-10-13",
+    "2007": "2017-10-10",
+    "2003": "2014-04-08"
+   }
   },
   {
    "vendor": "Microsoft",
    "product": "Outlook",
    "category": "email",
    "versions": [
+    "2024",
     "2021",
     "2019",
-    "2016"
+    "2016",
+    "2013",
+    "2010"
    ],
    "cpe": "cpe:2.3:a:microsoft:outlook",
    "managed": false
@@ -321,21 +474,34 @@
    "product": "Exchange Server",
    "category": "email",
    "versions": [
+    "SE",
     "2019",
     "2016",
-    "2013"
+    "2013",
+    "2010",
+    "2007"
    ],
    "cpe": "cpe:2.3:a:microsoft:exchange_server",
-   "managed": false
+   "managed": false,
+   "eol": {
+    "2019": "2025-10-14",
+    "2016": "2025-10-14",
+    "2013": "2023-04-11",
+    "2010": "2020-10-13",
+    "2007": "2017-04-11"
+   }
   },
   {
    "vendor": "Microsoft",
    "product": "Excel",
    "category": "office",
    "versions": [
+    "2024",
     "2021",
     "2019",
-    "2016"
+    "2016",
+    "2013",
+    "2010"
    ],
    "cpe": "cpe:2.3:a:microsoft:excel",
    "managed": false
@@ -353,8 +519,11 @@
    "product": "SharePoint Server",
    "category": "office",
    "versions": [
+    "SE",
     "2019",
-    "2016"
+    "2016",
+    "2013",
+    "2010"
    ],
    "cpe": "cpe:2.3:a:microsoft:sharepoint_server",
    "managed": false
@@ -546,9 +715,11 @@
    "product": "Thunderbird",
    "category": "email",
    "versions": [
+    "140",
     "128",
     "115",
-    "102"
+    "102",
+    "91"
    ],
    "cpe": "cpe:2.3:a:mozilla:thunderbird",
    "managed": false
@@ -576,10 +747,32 @@
    "category": "accounting",
    "versions": [
     "6.6.3",
-    "6.6"
+    "6.6.2",
+    "6.6.1",
+    "6.6",
+    "6.5.5",
+    "6.5",
+    "6.4",
+    "6.3",
+    "6.2",
+    "6.1",
+    "6.0"
    ],
    "cpe": null,
-   "managed": false
+   "managed": false,
+   "eol": {
+    "6.6.3": "2026-08-16",
+    "6.6.2": "2026-08-16",
+    "6.6.1": "2026-08-16",
+    "6.6": "2026-08-16",
+    "6.5.5": "2026-08-16",
+    "6.5": "2026-08-16",
+    "6.4": "2026-08-16",
+    "6.3": "2026-08-16",
+    "6.2": "2026-08-16",
+    "6.1": "2026-08-16",
+    "6.0": "2026-08-16"
+   }
   },
   {
    "vendor": "Busy Infotech",
@@ -682,6 +875,7 @@
    "product": "WordPress",
    "category": "web",
    "versions": [
+    "6.8",
     "6.7",
     "6.6",
     "6.5",
@@ -691,7 +885,9 @@
     "6.1",
     "6.0",
     "5.9",
-    "5.8"
+    "5.8",
+    "5.0",
+    "4.9"
    ],
    "cpe": "cpe:2.3:a:wordpress:wordpress",
    "managed": false
@@ -1183,12 +1379,14 @@
    "product": "Apache HTTP Server",
    "category": "server",
    "versions": [
+    "2.4.63",
     "2.4.62",
     "2.4.58",
     "2.4.54",
     "2.4.51",
     "2.4.49",
-    "2.2"
+    "2.2",
+    "2.0"
    ],
    "cpe": "cpe:2.3:a:apache:http_server",
    "managed": false
@@ -1198,12 +1396,15 @@
    "product": "nginx",
    "category": "server",
    "versions": [
+    "1.28",
     "1.27",
     "1.26",
     "1.24",
     "1.22",
     "1.20",
-    "1.18"
+    "1.18",
+    "1.16",
+    "1.14"
    ],
    "cpe": "cpe:2.3:a:f5:nginx",
    "managed": false
@@ -1227,8 +1428,10 @@
    "versions": [
     "11",
     "10.1",
+    "10.0",
     "9.0",
     "8.5",
+    "8.0",
     "7.0"
    ],
    "cpe": "cpe:2.3:a:apache:tomcat",
@@ -1263,11 +1466,13 @@
    "product": "Node.js",
    "category": "server",
    "versions": [
+    "24",
     "22",
     "20",
     "18",
     "16",
-    "14"
+    "14",
+    "12"
    ],
    "cpe": "cpe:2.3:a:nodejs:node.js",
    "managed": false
@@ -1277,53 +1482,91 @@
    "product": "PHP",
    "category": "server",
    "versions": [
+    "8.4",
     "8.3",
     "8.2",
     "8.1",
     "8.0",
     "7.4",
     "7.3",
+    "7.2",
+    "7.1",
+    "7.0",
     "5.6"
    ],
    "cpe": "cpe:2.3:a:php:php",
-   "managed": false
+   "managed": false,
+   "eol": {
+    "8.2": "2026-12-31",
+    "8.1": "2025-12-31",
+    "8.0": "2023-11-26",
+    "7.4": "2022-11-28",
+    "7.3": "2021-12-06",
+    "7.2": "2020-11-30",
+    "7.1": "2019-12-01",
+    "7.0": "2019-01-10",
+    "5.6": "2018-12-31"
+   }
   },
   {
    "vendor": "Oracle",
    "product": "Java (JRE)",
    "category": "server",
    "versions": [
+    "25",
     "21",
     "17",
     "11",
-    "8"
+    "8",
+    "7",
+    "6"
    ],
    "cpe": "cpe:2.3:a:oracle:jre",
-   "managed": false
+   "managed": false,
+   "eol": {
+    "8": "2022-03-31",
+    "7": "2019-07-31",
+    "6": "2018-12-31"
+   }
   },
   {
    "vendor": "Python Software Foundation",
    "product": "Python",
    "category": "server",
    "versions": [
+    "3.13",
     "3.12",
     "3.11",
     "3.10",
     "3.9",
     "3.8",
+    "3.7",
+    "3.6",
     "2.7"
    ],
    "cpe": "cpe:2.3:a:python:python",
-   "managed": false
+   "managed": false,
+   "eol": {
+    "3.10": "2026-10-01",
+    "3.9": "2025-10-31",
+    "3.8": "2024-10-07",
+    "3.7": "2023-06-27",
+    "3.6": "2021-12-23",
+    "2.7": "2020-01-01"
+   }
   },
   {
    "vendor": "Microsoft",
    "product": ".NET",
    "category": "server",
    "versions": [
+    "10.0",
+    "9.0",
     "8.0",
     "7.0",
-    "6.0"
+    "6.0",
+    "5.0",
+    "3.1"
    ],
    "cpe": "cpe:2.3:a:microsoft:.net",
    "managed": false
@@ -1333,9 +1576,11 @@
    "product": ".NET Framework",
    "category": "server",
    "versions": [
+    "4.8.1",
     "4.8",
     "4.7.2",
     "4.6.2",
+    "4.5.2",
     "3.5"
    ],
    "cpe": "cpe:2.3:a:microsoft:.net_framework",
@@ -1358,7 +1603,11 @@
    "product": "OpenSSL",
    "category": "server",
    "versions": [
+    "3.5",
+    "3.4",
     "3.3",
+    "3.2",
+    "3.1",
     "3.0",
     "1.1.1",
     "1.0.2"
@@ -1398,13 +1647,21 @@
    "product": "MySQL",
    "category": "database",
    "versions": [
+    "9.0",
     "8.4",
     "8.0",
     "5.7",
-    "5.6"
+    "5.6",
+    "5.5",
+    "5.1"
    ],
    "cpe": "cpe:2.3:a:oracle:mysql",
-   "managed": false
+   "managed": false,
+   "eol": {
+    "8.0": "2026-04-30",
+    "5.7": "2023-10-31",
+    "5.6": "2021-02-28"
+   }
   },
   {
    "vendor": "MariaDB",
@@ -1415,6 +1672,7 @@
     "10.11",
     "10.6",
     "10.5",
+    "10.4",
     "10.3"
    ],
    "cpe": "cpe:2.3:a:mariadb:mariadb",
@@ -1425,13 +1683,16 @@
    "product": "PostgreSQL",
    "category": "database",
    "versions": [
+    "18",
     "17",
     "16",
     "15",
     "14",
     "13",
     "12",
-    "11"
+    "11",
+    "10",
+    "9.6"
    ],
    "cpe": "cpe:2.3:a:postgresql:postgresql",
    "managed": false
@@ -1446,7 +1707,9 @@
     "2017",
     "2016",
     "2014",
-    "2012"
+    "2012",
+    "2008 R2",
+    "2008"
    ],
    "cpe": "cpe:2.3:a:microsoft:sql_server",
    "managed": false
@@ -1460,7 +1723,9 @@
     "7.0",
     "6.0",
     "5.0",
-    "4.4"
+    "4.4",
+    "4.2",
+    "4.0"
    ],
    "cpe": "cpe:2.3:a:mongodb:mongodb",
    "managed": false
@@ -1470,10 +1735,13 @@
    "product": "Redis",
    "category": "database",
    "versions": [
+    "8.0",
     "7.4",
     "7.2",
     "7.0",
-    "6.2"
+    "6.2",
+    "6.0",
+    "5.0"
    ],
    "cpe": "cpe:2.3:a:redis:redis",
    "managed": false
@@ -1508,7 +1776,9 @@
    "versions": [
     "9",
     "8",
-    "7"
+    "7",
+    "6",
+    "5"
    ],
    "cpe": "cpe:2.3:a:anydesk:anydesk",
    "managed": false
@@ -1520,7 +1790,9 @@
    "versions": [
     "15",
     "14",
-    "13"
+    "13",
+    "12",
+    "11"
    ],
    "cpe": "cpe:2.3:a:teamviewer:teamviewer",
    "managed": false
@@ -1594,7 +1866,8 @@
     "7.4",
     "7.2",
     "7.0",
-    "6.4"
+    "6.4",
+    "6.2"
    ],
    "cpe": "cpe:2.3:a:fortinet:forticlient",
    "managed": false
@@ -1632,23 +1905,42 @@
     "7.2",
     "7.0",
     "6.4",
-    "6.2"
+    "6.2",
+    "6.0",
+    "5.6"
    ],
    "cpe": "cpe:2.3:o:fortinet:fortios",
-   "managed": false
+   "managed": false,
+   "eol": {
+    "7.2": "2026-09-30",
+    "7.0": "2025-09-30",
+    "6.4": "2024-09-30",
+    "6.2": "2023-09-28",
+    "6.0": "2022-09-29"
+   }
   },
   {
    "vendor": "Fortinet",
    "product": "FortiGate",
    "category": "network",
    "versions": [
+    "7.6",
     "7.4",
     "7.2",
     "7.0",
-    "6.4"
+    "6.4",
+    "6.2",
+    "6.0"
    ],
    "cpe": "cpe:2.3:o:fortinet:fortios",
-   "managed": false
+   "managed": false,
+   "eol": {
+    "7.2": "2026-09-30",
+    "7.0": "2025-09-30",
+    "6.4": "2024-09-30",
+    "6.2": "2023-09-28",
+    "6.0": "2022-09-29"
+   }
   },
   {
    "vendor": "Sophos",
@@ -2153,7 +2445,14 @@
    "vendor": "Google",
    "product": "Chrome",
    "category": "browser",
-   "versions": [],
+   "versions": [
+    "138",
+    "131",
+    "120",
+    "116",
+    "109",
+    "100"
+   ],
    "cpe": "cpe:2.3:a:google:chrome",
    "managed": false
   },
@@ -2162,9 +2461,13 @@
    "product": "Firefox",
    "category": "browser",
    "versions": [
+    "140",
     "133",
     "128",
-    "115"
+    "115",
+    "102",
+    "91",
+    "78"
    ],
    "cpe": "cpe:2.3:a:mozilla:firefox",
    "managed": false
@@ -2173,7 +2476,12 @@
    "vendor": "Microsoft",
    "product": "Edge",
    "category": "browser",
-   "versions": [],
+   "versions": [
+    "138",
+    "131",
+    "120",
+    "109"
+   ],
    "cpe": "cpe:2.3:a:microsoft:edge_chromium",
    "managed": false
   },
@@ -2199,10 +2507,22 @@
    "category": "browser",
    "versions": [
     "11",
-    "10"
+    "10",
+    "9",
+    "8",
+    "7",
+    "6"
    ],
    "cpe": "cpe:2.3:a:microsoft:internet_explorer",
-   "managed": false
+   "managed": false,
+   "eol": {
+    "11": "2022-06-15",
+    "10": "2022-06-15",
+    "9": "2022-06-15",
+    "8": "2022-06-15",
+    "7": "2022-06-15",
+    "6": "2022-06-15"
+   }
   },
   {
    "vendor": "Adobe",
@@ -2211,8 +2531,10 @@
    "versions": [
     "2024",
     "2020",
+    "2017",
     "DC",
-    "2017"
+    "XI",
+    "X"
    ],
    "cpe": "cpe:2.3:a:adobe:acrobat_reader",
    "managed": false
@@ -2281,7 +2603,8 @@
    "product": "VLC media player",
    "category": "tools",
    "versions": [
-    "3.0"
+    "3.0",
+    "2.2"
    ],
    "cpe": "cpe:2.3:a:videolan:vlc_media_player",
    "managed": false

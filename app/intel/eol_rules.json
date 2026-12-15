@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-04",
+ "updated": "2026-12-16",
  "checked_against": "endoflife.date API (fetched 2026-12-04) and the vendor pages in each 'source'",
  "note": "End-of-life (EOL) rules for common Indian SME software (R1-A). entry: catalogue/alias id from app/intel/names.py; cycle: the version branch (null = the product itself is the branch, e.g. 'Windows 10'). eol: the date free security fixes stop (YYYY-MM-DD). estimate: true when the vendor publishes no firm date. Software past its eol date shows 'Out of support' and raises the asset's likelihood (docs/lambda_rule.md).",
  "rules": [
@@ -679,6 +679,102 @@
    "source": "https://endoflife.date/wordpress",
    "estimate": false,
    "note": "Update to the newest WordPress."
+  },
+  {
+   "entry": "microsoft-windows",
+   "cycle": "xp",
+   "name": "Windows XP",
+   "eol": "2014-04-08",
+   "source": "https://learn.microsoft.com/lifecycle/products/windows-xp",
+   "estimate": false
+  },
+  {
+   "entry": "microsoft-windows",
+   "cycle": "vista",
+   "name": "Windows Vista",
+   "eol": "2017-04-11",
+   "source": "https://learn.microsoft.com/lifecycle/products/windows-vista",
+   "estimate": false
+  },
+  {
+   "entry": "microsoft-windows-server",
+   "cycle": "2003",
+   "name": "Windows Server 2003",
+   "eol": "2015-07-14",
+   "source": "https://learn.microsoft.com/lifecycle/products/windows-server-2003",
+   "estimate": false
+  },
+  {
+   "entry": "microsoft-windows-server",
+   "cycle": "2003 R2",
+   "name": "Windows Server 2003 R2",
+   "eol": "2015-07-14",
+   "source": "https://learn.microsoft.com/lifecycle/products/windows-server-2003-r2",
+   "estimate": false
+  },
+  {
+   "entry": "microsoft-office",
+   "cycle": "2007",
+   "name": "Office 2007",
+   "eol": "2017-10-10",
+   "source": "https://learn.microsoft.com/lifecycle/products/microsoft-office-2007",
+   "estimate": false
+  },
+  {
+   "entry": "microsoft-office",
+   "cycle": "2003",
+   "name": "Office 2003",
+   "eol": "2014-04-08",
+   "source": "https://learn.microsoft.com/lifecycle/products/microsoft-office-2003",
+   "estimate": false
+  },
+  {
+   "entry": "microsoft-exchange-server",
+   "cycle": "2007",
+   "name": "Exchange Server 2007",
+   "eol": "2017-04-11",
+   "source": "https://learn.microsoft.com/lifecycle/products/exchange-server-2007",
+   "estimate": false
+  },
+  {
+   "entry": "microsoft-exchange-server",
+   "cycle": "2010",
+   "name": "Exchange Server 2010",
+   "eol": "2020-10-13",
+   "source": "https://learn.microsoft.com/lifecycle/products/exchange-server-2010",
+   "estimate": false
+  },
+  {
+   "entry": "microsoft-exchange-server",
+   "cycle": "2013",
+   "name": "Exchange Server 2013",
+   "eol": "2023-04-11",
+   "source": "https://learn.microsoft.com/lifecycle/products/exchange-server-2013",
+   "estimate": false
+  },
+  {
+   "entry": "microsoft-exchange-server",
+   "cycle": "2016",
+   "name": "Exchange Server 2016",
+   "eol": "2025-10-14",
+   "source": "https://learn.microsoft.com/lifecycle/products/exchange-server-2016",
+   "estimate": false
+  },
+  {
+   "entry": "microsoft-exchange-server",
+   "cycle": "2019",
+   "name": "Exchange Server 2019",
+   "eol": "2025-10-14",
+   "source": "https://learn.microsoft.com/lifecycle/products/exchange-server-2019",
+   "estimate": false
+  },
+  {
+   "entry": "microsoft-internet-explorer",
+   "name": "Internet Explorer",
+   "eol": "2022-06-15",
+   "source": "https://learn.microsoft.com/lifecycle/products/internet-explorer-11",
+   "estimate": false,
+   "note": "The Internet Explorer 11 desktop app was retired; use Microsoft Edge."
   }
  ]
 }
