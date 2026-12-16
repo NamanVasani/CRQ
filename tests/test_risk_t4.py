@@ -21,6 +21,9 @@ from app.risk import planner, shared, snapshot
 from app.risk.engine import company_summary
 from tests.fake_request import ANALYST, OWNER
 
+pytestmark = pytest.mark.usefixtures("scenarios_counted")   # real data only: these test the scenarios
+
+
 N = 20_000
 
 

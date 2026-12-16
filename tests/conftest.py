@@ -110,3 +110,12 @@ def empty_db(tmp_path, monkeypatch):
     engine = temporary_db(tmp_path, monkeypatch, demo=False)
     yield engine
     engine.dispose()
+
+
+@pytest.fixture
+def scenarios_counted(monkeypatch):
+    """Tests of the generic scenarios themselves: count them as if the owner had answered the business questions."""
+    import app.risk.scenarios as scenario_model
+    import app.services.assessment as assessment
+    monkeypatch.setattr(scenario_model, "counted", lambda db, org_id: True)
+    monkeypatch.setattr(assessment, "counted", lambda db, org_id: True)

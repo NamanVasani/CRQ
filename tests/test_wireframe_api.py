@@ -35,6 +35,7 @@ def test_simulation_with_no_systems_is_empty_not_an_error(client):
     assert "bins" in response.json()
 
 
+@pytest.mark.usefixtures("scenarios_counted")   # a new account has no systems: only answered scenarios can be lowered
 def test_what_if_lowers_the_expected_loss_and_agrees_with_the_dashboard(client):
     sign_up(client, "A")
     tasks = client.get("/api/v2/actions").json()["tasks"]

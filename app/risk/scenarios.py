@@ -27,6 +27,10 @@ now scaled to the owner's business before use, with every factor read from app/c
   records factor (customer / patient records held) for data incidents. The turnover caps still apply on top.
 The scale is worked out once per calculation (business_scale) and stored with a saved check ("scenario_scale"), so a
 saved check always replays the same numbers. An owner's own value for a scenario is never scaled.
+
+Real data only: the scenarios are counted ONLY when the owner told CRQ about the business themselves (turnover,
+sector, people, records or payments in the business profile, or their own scenario numbers). Without that, every
+figure comes from the owner's own systems; assumed business values are never used silently (counted()).
 """
 import hashlib
 import json
@@ -166,6 +170,22 @@ def business_scale(prof=None, exposures=()):
     return scale
 
 
+def counted(db, org_id):
+    """True when the owner gave business answers themselves, so the scenarios can be scaled to THEIR business."""
+    from app.customer.profile import PREFIX as PROFILE_PREFIX, org_profile
+    from app.risk.settings import read_settings
+    if any(value is not None for value in org_profile(db, org_id).values()):
+        return True
+    if read_settings(db, org_id, PROFILE_PREFIX).get("payments"):
+        return True
+    return bool(read_settings(db, org_id, PREFIX))
+
+
+def counted_keys(inputs):
+    """The scenario keys a run counts (every one for runs saved before this rule)."""
+    return list(SCENARIOS) if inputs.get("scenarios_counted", True) else []
+
+
 def org_scale(db, org_id):
     """business_scale for one organisation: its profile and the systems it entered."""
     from sqlalchemy import select
@@ -250,14 +270,15 @@ def scenario_parts(key, inputs, factors=None, seed=0, iterations=ITERATIONS, los
     return lam, (low, likely, high), cost, rolls
 
 
-def scenario_results(overrides=None, factors=None, seed=0, iterations=ITERATIONS, keep_losses=False, loss_cap=None, scale=None):
+def scenario_results(overrides=None, factors=None, seed=0, iterations=ITERATIONS, keep_losses=False, loss_cap=None, scale=None,
+                     include=True):
     """Every scenario's inputs (labelled), its λ, and ALE / P50 / P95; plus their combined total.
 
     overrides: {key: user values}; factors: {key: {"lambda": x, "loss": y, "applied": [...]}} from controls;
     scale (R1-B): {key: business factors} from business_scale (None = the starter defaults as they are)."""
     overrides, factors, scale = overrides or {}, factors or {}, scale or {}
     items, all_losses = [], []
-    for key, base in SCENARIOS.items():
+    for key, base in (SCENARIOS.items() if include else ()):
         inputs = scenario_inputs(key, overrides.get(key), scale.get(key))
         lam, loss, cost, rolls = scenario_parts(key, inputs, factors.get(key), seed, iterations, loss_cap)
         losses = (rolls < annual_probability(lam)) * cost
@@ -273,8 +294,8 @@ def scenario_results(overrides=None, factors=None, seed=0, iterations=ITERATIONS
             item["parts"] = (annual_probability(lam), cost, rolls)   # RISK-T4: for shared incidents
         items.append(item)
         all_losses.append(losses)
-    total = summarize_losses(np.sum(all_losses, axis=0))
+    total = summarize_losses(np.sum(all_losses, axis=0) if all_losses else np.zeros(iterations))
     return {"version": SCENARIO_VERSION, "items": items,
             "total": {"ale": round(sum(item["ale"] for item in items), 2), "ale_error": total["ale_error"],
                       "p50": total["p50"], "p95": total["p95"]},
-            "default_source": DEFAULT_SOURCE, "loss_cap": check_cap(loss_cap)}
+            "default_source": DEFAULT_SOURCE, "loss_cap": check_cap(loss_cap), "counted": include}

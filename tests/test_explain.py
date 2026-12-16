@@ -1,4 +1,5 @@
 """S4-T7: every ₹ figure can be explained: inputs → formula → result, data dates and assumptions."""
+import pytest
 import json
 import math
 
@@ -6,6 +7,9 @@ import app.api.assessments as assessments_api
 import app.api.risk as risk_api
 import app.services.assessment as assessment
 from tests.fake_request import OWNER
+
+pytestmark = pytest.mark.usefixtures("scenarios_counted")   # real data only: these test the scenarios
+
 
 KEYS = ("title", "result", "result_text", "formula", "steps", "inputs", "data_dates", "assumptions")
 

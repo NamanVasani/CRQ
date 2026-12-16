@@ -1,4 +1,5 @@
 """S4-T5: convergence (more simulated years → the answer settles) and an honest ± on every ALE."""
+import pytest
 import math
 
 import numpy as np
@@ -9,6 +10,9 @@ import app.services.assessment as assessment
 from app.risk import snapshot
 from app.risk.convergence import LOG4SHELL_EXPECTED, PHISHING_EXPECTED, REFERENCE_CASES, format_inr, indian_digits, study
 from app.risk.engine import mc_error, summarize_losses
+
+
+pytestmark = pytest.mark.usefixtures("scenarios_counted")   # real data only: these test the scenarios
 
 
 def run(case, years):

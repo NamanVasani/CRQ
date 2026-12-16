@@ -444,6 +444,7 @@
     again.id = 'biz-upload-another';
     again.addEventListener('click', () => { reset(); });
     out.append(again);
+    document.dispatchEvent(new CustomEvent('crq:upload-saved', { detail: result.names || [] }));
     document.dispatchEvent(new Event('crq:inventory-changed'));
   }
 

@@ -39,14 +39,20 @@ def list_inventory(db, org_id):
     band = profile.org_profile(db, org_id)   # R1-B: exact turnover first
     query = select(Asset).where(Asset.org_id == org_id).order_by(func.lower(Asset.name))
     # UI-W1: the My Business status badge: weaknesses counted on the asset, and whether a version is missing
+    from app.customer import priority
+    rows = []
+    for asset in db.scalars(query):
+        check = asset_status(db, asset)
+        rows.append((priority.sort_key(asset.criticality_tier, check, asset.name, priority.max_cvss(db, asset)), asset, check))
+    rows.sort(key=lambda item: item[0])   # the ONE priority order (app.customer.priority)
     return [asset_details(asset) | {"loss_note": profile.loss_note(asset.loss_high_inr, band),
                                     "weaknesses": len(asset_cves(asset)),
                                     # R1-B: no version is asked for an unknown or custom-built product
                                     "needs_version": any(not software.version and not product_unknown(software.product)
                                                          for software in asset.software),
                                     # R1-A: the truthful status (checked / problems / out of support / can't check …)
-                                    "check": asset_status(db, asset)}
-            for asset in db.scalars(query)]
+                                    "check": check, "severity": priority.SEVERITY_WORDS[priority.severity(check)]}
+            for _, asset, check in rows]
 
 
 def check(db, org_id, data, asset_id=None):

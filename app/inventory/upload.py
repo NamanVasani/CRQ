@@ -590,7 +590,8 @@ def start_save(engine, job, scope, edits, version_for, update_existing=False):
             _step(job, "save", "done", f"{len(ready)} systems, {saved_programs} programs"
                   + (f", {len(updates)} updated" if updates else ""))
             job["result"] = {"saved_systems": len(ready), "saved_programs": saved_programs, "skipped": skipped,
-                             "version_for": choice, "updated_systems": len(updates)}
+                             "version_for": choice, "updated_systems": len(updates),
+                             "names": [system["name"] for system in ready + updates]}   # the list of THIS file's systems
             audit.record(scope, "inventory.import", job["filename"], {"assets": len(ready), "software_rows": saved_programs,
                                                                       "skipped": len(skipped), "version_for": choice})
             job["saved"], job["cancel"] = True, False   # saved: from here on it finishes
