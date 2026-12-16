@@ -17,7 +17,7 @@ Each status carries "advice": one plain step for the owner. An asset shows its w
 from sqlalchemy import select
 
 from app.db.models import CVEIntel, Finding, asset_software
-from app.intel import eol, lookup
+from app.intel import eol, impact, lookup
 from app.intel.names import match
 
 COUNTED = ("affected", "possibly_affected")
@@ -116,7 +116,11 @@ def _finish(result, status, advice, cves, kev, db):
     if cves:
         kev = kev_ids() if kev is None else kev
         stored = set(db.scalars(select(CVEIntel.cve_id).where(CVEIntel.cve_id.in_(cves), CVEIntel.kev.is_(True))).all())
-        result["problems"], result["kev"] = len(cves), len([c for c in cves if c in kev or c in stored])
+        # Deep test: a denial-of-service-only CVE in KEV (e.g. HTTP/2 Rapid Reset) is not a break-in being used now
+        dos = set(db.scalars(select(CVEIntel.cve_id).where(CVEIntel.cve_id.in_(cves), CVEIntel.dos_only.is_(True))).all())
+        dos |= {c for c in cves if c in impact.KNOWN_DOS_ONLY}
+        result["problems"], result["kev"] = len(cves), len([c for c in cves if (c in kev or c in stored) and c not in dos])
+        result["dos_kev"] = len([c for c in cves if (c in kev or c in stored) and c in dos])
         result["cve_ids"] = cves
         # WF-1: the EPSS chance (next 30 days) of the most likely hole to be used, for the Threat check details
         scores = db.scalars(select(CVEIntel.epss).where(CVEIntel.cve_id.in_(cves))).all()

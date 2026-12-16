@@ -40,7 +40,7 @@ def test_explain_asset_shows_lambda_formula_and_a_hand_check(stored_db):
     assert any(step.startswith("λ = ") for step in ale["steps"])
     assert any("severity scale" in step for step in ale["steps"])
     hand = next(step for step in ale["steps"] if step.startswith("hand check"))
-    by_hand = float(hand.rsplit("₹", 1)[1].replace(",", ""))
+    by_hand = float(hand.rsplit("₹", 1)[1].split(" ")[0].replace(",", ""))
     assert abs(by_hand - asset["ale"]) <= 3 * asset["ale_error"] + 1   # the simulation agrees with the formula
     assert any("heuristic" in text.lower() for text in ale["assumptions"])
     assert check(risk_api.explain(OWNER, "asset", "p95", asset["id"]))["result"] == asset["p95"]

@@ -67,7 +67,7 @@ def test_mlscore_lambda_mode_is_an_optional_labelled_input(scored, monkeypatch):
     assert rule["crq_model"]["used_in_lambda"] and "optional" in rule["crq_model"]["note"]
     explained = risk_api.asset_lambda_api(OWNER, "EIS-WEB-01")
     assert "higher of EPSS 0.20 and CRQ model 0.90" in explained["cves"][0]["text"]
-    assert "CRQ_ML_MODEL=lambda" in explained["steps"][3]["source"]
+    assert any("CRQ_ML_MODEL=lambda" in step["source"] for step in explained["steps"])
     with Session(engine) as db:
         inputs = snapshot.collect_inputs(db, 1)
     first = next(iter(inputs["intel"].values()))

@@ -117,6 +117,8 @@ def simulate_asset_parts(asset, intel, risk_multiplier=1.0, controls=None, seed=
     control = (controls or {}).get("lambda", 1.0)
     if extra or rate["override"] is not None or control != 1.0:
         inputs += (extra, rate["override"]) + ((control,) if control != 1.0 else ())
+    if rate.get("impact", 1.0) != 1.0 or rate.get("version_needed"):
+        inputs += ({"impact": round(rate["impact"], 6), "version_needed": rate.get("version_needed")},)
     if rate.get("eol"):
         inputs += ({"eol": rate["eol"]},)   # R1-A: only assets with out-of-support software get new years
     if seed or iterations != ITERATIONS:
@@ -129,7 +131,7 @@ def simulate_asset_parts(asset, intel, risk_multiplier=1.0, controls=None, seed=
     primary = pert(rng, low * scale, likely * scale, high * scale, iterations)
     impact = likely * scale
     secondary = pert(rng, *(impact * share for share in SECONDARY_SHARE), iterations)
-    incident = primary + secondary
+    incident = (primary + secondary) * rate.get("impact", 1.0)   # v3: downtime-only (DoS) risk costs less per hit
     if loss_cap is not None:
         incident = np.minimum(incident, loss_cap)
     probability = annual_probability(lef)   # λ rule v2: at most one break-in per asset per year

@@ -16,9 +16,9 @@ def run(case, years):
 
 
 def test_convergence_hand_checked_answers():
-    # λ rule v2 (RISK-T2): (1 - e^-3.6) × ₹10,05,208.33 = ₹9,77,742 (v1, Poisson, was 3.6 × the same = ₹36,18,750)
-    assert math.isclose(LOG4SHELL_EXPECTED, (1 - math.exp(-3.6)) * 10_05_208.333333, rel_tol=1e-9)
-    assert math.isclose(LOG4SHELL_EXPECTED, 9_77_742.3, rel_tol=1e-6) and math.isclose(PHISHING_EXPECTED, 1_21_319.7, rel_tol=1e-6)   # R1-B: (1 - e^-0.5) × ₹3,08,333 (RISK-T3 λ 0.6: ₹1,39,116)
+    # λ rule v3 (deep test): 3% (the per-system cap) × ₹10,05,208.33 = ₹30,156 (v2 was (1 - e^-3.6) × the same = ₹9,77,742)
+    assert math.isclose(LOG4SHELL_EXPECTED, 0.03 * 10_05_208.333333, rel_tol=1e-9)
+    assert math.isclose(LOG4SHELL_EXPECTED, 30_156.25, rel_tol=1e-6) and math.isclose(PHISHING_EXPECTED, 1_21_319.7, rel_tol=1e-6)   # R1-B: (1 - e^-0.5) × ₹3,08,333 (RISK-T3 λ 0.6: ₹1,39,116)
 
 
 def test_convergence_reference_cases_match_the_hand_answer_within_the_error():

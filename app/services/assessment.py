@@ -21,6 +21,7 @@ from app.config import DATA_MODE, ITERATIONS, NEW_FLAG_SECONDS
 from app.db.models import Asset, CVEIntel, FeedStatus, Org, asset_cves, software_view
 from app.db.session import engine
 from app.intel.adapters import cache_dates
+from app.intel import impact
 from app.intel.feeds import collect_live_intel
 from app.intel.findings import build_findings
 from app.risk import shared as shared_model
@@ -71,6 +72,7 @@ def refresh_risk():
                 record.kev, record.kev_date_added, received = cve in kev, kev.get(cve, ""), True
             if cve in cvss:
                 (record.cvss, record.cvss_version), received = cvss[cve], True
+                record.dos_only = impact.dos_only(cve)   # deep test: DoS-only CVEs are downtime, not a break-in
             if received:
                 record.updated_at = now
             db.add(record)
@@ -85,6 +87,13 @@ def load_controls(db, org_id):
     return control_factors(read_settings(db, org_id, CONTROLS_PREFIX))
 
 
+def mark_dos_only(db):
+    """Deep test: fill cve_intel.dos_only for CVEs not checked yet (saved NVD vector, else the known list)."""
+    for record in db.scalars(select(CVEIntel).where(CVEIntel.dos_only.is_(None))):
+        record.dos_only = impact.dos_only(record.cve_id)
+    db.flush()
+
+
 def recalculate_risk(db, now=None):
     """Recalculate every asset from the threat data already stored (no download), then commit.
 
@@ -96,6 +105,7 @@ def recalculate_risk(db, now=None):
     from app.intel import lookup   # R1-A: saved NVD copies for new products now; NVD itself in the background
     lookup.prepare(db)
     build_findings(db)   # S3-T6: labels from the stored ranges first; the risk then counts affected/possibly
+    mark_dos_only(db)
     intel = mlscore.for_lambda({row.cve_id: row for row in db.scalars(select(CVEIntel)).all()})
     controls_by_org, cap_by_org = {}, {}
     for asset in db.scalars(select(Asset)).all():

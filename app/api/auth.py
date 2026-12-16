@@ -118,7 +118,8 @@ def business_answers(data):
         if errors:
             errors = ["business name must be 1 to 120 characters"]
         answers["name"] = clean_name
-    clean, problems = profile.check_profile({key: data[key] for key in ("sector", "employees", "turnover_inr") if key in data})
+    clean, problems = profile.check_profile({key: data[key] for key in ("sector", "employees", "turnover_inr", "turnover_band")
+                                           if key in data})
     answers["profile"] = {key: value for key, value in clean.items() if value is not None}
     return answers, errors + problems
 

@@ -61,7 +61,7 @@ def test_compare_shows_rupee_change_per_asset_and_why(stored_db):
     assert stolen["change"] < 0   # MFA lowers the stolen-password risk
     added_up = sum(r["change"] for r in result["assets"]) + sum(s["change"] for s in result["scenarios"])
     assert added_up == pytest.approx(result["total"]["change"], abs=0.05)   # every rupee of the change is accounted for
-    assert result["headline"].startswith("Expected loss per year up: ₹")
+    assert result["headline"].startswith("Expected loss per year down: ₹")   # λ rule v3: MFA saves more than the bigger loss adds
 
 
 def test_compare_marks_added_and_removed_assets_and_a_different_seed(stored_db):

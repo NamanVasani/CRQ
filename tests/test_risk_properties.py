@@ -205,7 +205,7 @@ def test_r06_curves_still_match_after_demo_drift(stored_db, common):
 def rare_loss_portfolio(tmp_path, monkeypatch):
     """Build a company of `count` independent assets, each with about a 3% chance of loss per year.
 
-    Medium tier, not internet-facing, not in KEV: TEF 0.2; EPSS 0.15 gives LEF 0.03, so each asset
+    λ rule v3: critical (1.2) × internet (1.5) × calibration 0.02 × EPSS 0.85 = 0.0306 (capped at 3% a year), so each asset
     loses money in about 3% of years and its own P95 is 0. Together, `count` such assets lose money
     in 1 - e^(-0.03 x count) of years: about 26% for 10 assets, 45% for 20.
     """
@@ -216,15 +216,15 @@ def rare_loss_portfolio(tmp_path, monkeypatch):
         with Session(engine) as db:
             for i in range(count):
                 asset = Asset(
-                    org_id=1, id=f"P-{i:02d}", name=f"Asset {i}", asset_type="server", criticality_tier="medium",
-                    loss_low_inr=25_000.0, loss_likely_inr=100_000.0, loss_high_inr=250_000.0, internet_facing=False,
+                    org_id=1, id=f"P-{i:02d}", name=f"Asset {i}", asset_type="server", criticality_tier="critical",
+                    loss_low_inr=25_000.0, loss_likely_inr=100_000.0, loss_high_inr=250_000.0, internet_facing=True,
                 )
                 asset.software = [Software(vendor="", product=f"X{i}", version="1", known_cves=json.dumps([f"CVE-2099-{1000 + i}"]))]
                 db.add(asset)
             db.commit()
         monkeypatch.setattr(assessment, "engine", engine)
         monkeypatch.setattr(assessment, "collect_live_intel",
-                            lambda ids: ({cve: 0.15 for cve in ids}, {}, {cve: (5.0, "3.1") for cve in ids}, {}))
+                            lambda ids: ({cve: 0.85 for cve in ids}, {}, {cve: (5.0, "3.1") for cve in ids}, {}))
         monkeypatch.setitem(demo_overlay, "assets", {})
         monkeypatch.setitem(demo_overlay, "intel", {})
         assert assessment.refresh_risk() == []

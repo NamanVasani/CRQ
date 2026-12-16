@@ -12,7 +12,8 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from app.risk.engine import SECONDARY_SHARE, pert_mean, quantify_risk, severity_scale
-from app.risk.lambda_rule import BASE_RATE, INTERNET_FACTOR, KEV_FACTOR, SUCCESS_MAX, asset_lambda
+from app.risk.lambda_rule import (BASE_RATE, CALIBRATION, INTERNET_FACTOR, KEV_FACTOR, MAX_YEARLY_CHANCE, SUCCESS_MAX,
+                                  asset_lambda)
 
 # The 11 "affected" Confluence 8.4.1 CVEs on EIS-WIKI-01, as stored on 2026-12-02: (EPSS, in KEV, CVSS).
 WIKI_CVES = {
@@ -38,11 +39,12 @@ def wiki(loss=WIKI_RANGE, cves=WIKI_CVES, tier="high", internet=False):
 
 
 def test_wiki_lambda_by_hand():
-    """λ = 0.6 (high) × 1 (internal) × 2.5 (KEV) × 0.95 (success chance, at its ceiling) = 1.425 per year."""
+    """v2: λ = 0.6 (high) × 1 (internal) × 2.5 (KEV) × 0.95 (success chance, at its ceiling) = 1.425 per year.
+    v3 (deep test): × 0.02 calibration = 0.0285 per year (2.8% a year, below the 3% per-system cap)."""
     labels = {cve: "affected" for cve in WIKI_CVES}
     result = asset_lambda(wiki(), labels, intel_of(WIKI_CVES))
-    assert math.isclose(result["vulnerability"], 0.95) and math.isclose(result["tef"], 1.5)
-    assert math.isclose(result["lef"], 1.425)
+    assert math.isclose(result["vulnerability"], 0.95) and math.isclose(result["tef"], CALIBRATION * 1.5)
+    assert math.isclose(result["lef"], CALIBRATION * 1.425)
 
 
 def test_wiki_expected_loss_by_hand():
@@ -65,6 +67,7 @@ def test_wiki_expected_loss_by_hand():
     assert math.isclose(by_hand, 68_976_362, rel_tol=1e-6)   # the old v1 figure, kept as the record of RISK-T1
     by_hand = (1 - math.exp(-1.425)) * (primary + secondary) * scale
     assert math.isclose(by_hand, 36_762_781, rel_tol=1e-6)
+    by_hand = (1 - math.exp(-CALIBRATION * 1.425)) * (primary + secondary) * scale   # v3: about ₹13.6 lakh
     result = quantify_risk(wiki(), intel_of(WIKI_CVES))
     assert abs(result["ale"] - by_hand) < 3 * result["ale_error"]
 
@@ -86,8 +89,8 @@ cve_sets = st.dictionaries(st.from_regex(r"CVE-20\d\d-\d{4,5}", fullmatch=True),
 def test_lambda_never_passes_its_ceiling_however_many_cves(cves, tier, internet):
     """Many CVEs on one product can't push λ without limit: at most base × internet × KEV × 95%."""
     result = asset_lambda(wiki(cves=cves, tier=tier, internet=internet), {c: "affected" for c in cves}, intel_of(cves))
-    ceiling = BASE_RATE[tier] * (INTERNET_FACTOR if internet else 1.0) * KEV_FACTOR * SUCCESS_MAX
-    assert 0 <= result["lef"] <= ceiling + 1e-12
+    ceiling = CALIBRATION * BASE_RATE[tier] * (INTERNET_FACTOR if internet else 1.0) * KEV_FACTOR * SUCCESS_MAX
+    assert 0 <= result["lef"] <= ceiling + 1e-12 and result["probability"] <= MAX_YEARLY_CHANCE
 
 
 @settings(max_examples=25, deadline=None)
@@ -96,4 +99,4 @@ def test_ale_scales_exactly_with_the_loss_range(factor):
     """Same CVEs, loss range × k → ALE × k: the money figure is only as big as the range typed in."""
     base = quantify_risk(wiki(), intel_of(WIKI_CVES))["ale"]
     scaled = quantify_risk(wiki(tuple(v * factor for v in WIKI_RANGE)), intel_of(WIKI_CVES))["ale"]
-    assert math.isclose(scaled, base * factor, rel_tol=1e-6)
+    assert math.isclose(scaled, base * factor, rel_tol=1e-6, abs_tol=0.02)   # results are rounded to the paisa
