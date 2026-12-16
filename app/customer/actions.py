@@ -125,7 +125,7 @@ def _task(key, title, why, cost, hours, time, steps, asset=None, cves=(), urgent
 def _steps_eol(row, asset):
     product = (row["eol"] or {}).get("name") or row["software"]
     name = (row["software"] or "").lower()
-    if "windows" in name and str(row["version"] or "").startswith("10"):
+    if "windows" in name and product.startswith("Windows 10"):   # by the rule's name: "10.0.22631" is Windows 11
         return [f"On each computer in \"{asset.name}\" run Microsoft's PC Health Check app to see if it can take Windows 11.",
                 "If it can: Settings → Windows Update → \"Upgrade to Windows 11\" (free), then restart.",
                 "If it cannot: buy Extended Security Updates (ESU) for it for one year, or plan to replace it.",
@@ -229,7 +229,7 @@ def system_tasks(db, org_id):
                 tasks.append(_task(f"upgrade:{asset.id}:{software.id}", f"Upgrade {label} on {asset.name}",
                                    f"Its maker stopped security fixes on {eol.get('eol_date', 'an earlier date')}, so new holes stay open."
                                    + (f" CRQ also found {len(cves)} known problem(s)." if cves else "") + used_now,
-                                   0 if "windows" in lower and str(software.version or "").startswith("10") else UPGRADE_COST,
+                                   0 if "windows" in lower and str(eol.get("name", "")).startswith("Windows 10") else UPGRADE_COST,
                                    8, "about 1 day", _steps_eol(row, asset), asset, cves, urgent=True, kind="update") | extra)
             elif cves:
                 target = safe_version([f for f in asset.findings if f.software_id == software.id and f.cve_id in cves])

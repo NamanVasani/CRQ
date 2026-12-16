@@ -67,6 +67,22 @@
     return vendor && !product.toLowerCase().startsWith(vendor.toLowerCase()) ? `${vendor} ${product}` : product;
   }
 
+  // deep test: the app's version and the web server's version are two labelled values, never one number next to the
+  // app's name ("Moodle — version not given · runs on Apache HTTP Server 2.4.63")
+  const SERVER_WORDS = ['apache http server', 'httpd', 'nginx', 'tomcat', 'jetty', 'iis', 'internet information services',
+                        'lighttpd', 'litespeed', 'openresty', 'caddy', 'gunicorn', 'node.js', 'php'];
+  const isServer = software => SERVER_WORDS.some(word => softwareName(software).toLowerCase().includes(word));
+  function versionWords(list) {
+    if (!list.length) return '—';
+    const servers = list.filter(isServer);
+    const apps = list.filter(s => !isServer(s));
+    if (!servers.length || !apps.length) return list.length === 1 ? (list[0].version || 'version not given')
+      : list.map(s => `${softwareName(s)} ${s.version || '— version not given'}`).join(' · ');
+    const app = apps.map(s => `${softwareName(s)} — ${s.version || 'version not given'}`).join(' · ');
+    const server = servers.map(s => `${softwareName(s)}${s.version ? ` ${s.version}` : ''}`).join(', ');
+    return `${app} · runs on ${server}`;
+  }
+
   // ---------- threat status in a few words (from the Threat check data: NVD, EPSS, CISA KEV, end-of-life) ----------
   function threatOf(check) {
     if (!check) return ['is-muted', 'Not checked yet'];
@@ -75,7 +91,7 @@
       case 'problems': return ['is-bad', 'Update available'];
       case 'out_of_support': return ['is-bad', 'Out of support'];
       case 'checked_ok': case 'managed': return ['is-good', 'OK'];
-      case 'version_needed': return ['is-warn', 'Version needed'];
+      case 'version_needed': return [(check.risky_unknown || []).length ? 'is-bad' : 'is-warn', 'Version needed'];
       case 'no_software': return ['is-warn', 'Add software'];
       case 'cant_check': return ['is-muted', "Can't check"];
       case 'checking': return ['is-muted', 'Checking…'];
@@ -133,7 +149,7 @@
     const first = asset.software[0];
     const name = make('td', 'strong mb-name', asset.name);
     if (first && softwareName(first) !== asset.name) name.title = softwareName(first);
-    const version = make('td', 'mb-version', first ? (first.version || '—') : '—');
+    const version = make('td', 'mb-version', versionWords(asset.software));
     const status = make('td');
     status.append(window.CRQ.statusPill(asset.check));
     status.querySelector('.pill').classList.add('mb-status');
@@ -217,14 +233,6 @@
   const pickedNet = form => form.querySelector('input[name="internet"]:checked')?.value || '';
 
   // ---------- Software -> Version picker (offline catalog; anything else can be typed) ----------
-  function fillList(id, values) {
-    q(id).replaceChildren(...values.map(([value, label]) => {
-      const option = make('option');
-      option.value = value;
-      if (label) option.label = label;
-      return option;
-    }));
-  }
   function entryFor(vendor, product) {
     const fits = catalog.filter(item => same(item.product, product) && (!vendor || same(item.vendor, vendor)));
     return fits.length === 1 ? fits[0] : null;
@@ -455,15 +463,61 @@
   }
 
   // ---------- Edit: version and importance ----------
+  // deep test: Edit uses the same version dropdown as "Add manually" (newest first, out-of-support tag,
+  // I don't know, Other version), one per program on the system (e.g. Moodle and the Apache it runs on)
+  function versionField(software, index) {
+    const entry = entryFor(software.vendor, software.product) || catalog.find(item => same(item.product, software.product)) || null;
+    const versions = entry ? newestFirst(entry.versions) : [];
+    const wrap = make('div', 'stack-6');
+    const field = make('div', 'field');
+    const id = `mb-edit-version-${index}`;
+    const label = make('label', '', `${softwareName(software)} version`);
+    label.htmlFor = id;
+    const box = make('select');
+    box.id = id;
+    box.dataset.index = String(index);
+    const add = (value, text) => { const option = make('option', '', text); option.value = value; box.append(option); };
+    add(VERSION_UNKNOWN, UNKNOWN_VERSION);
+    for (const version of versions) add(version, endedOn(entry, version) ? `${version} — out of support` : version);
+    add(VERSION_OTHER, 'Other version (type it)');
+    const current = software.version || '';
+    if (!current) box.value = VERSION_UNKNOWN;
+    else if (versions.includes(current)) box.value = current;
+    else box.value = VERSION_OTHER;
+    const other = make('label', 'field');
+    other.append('Type the version ');
+    const input = make('input');
+    Object.assign(input, { maxLength: 100, autocomplete: 'off', placeholder: 'e.g. 6.4.2', value: versions.includes(current) ? '' : current });
+    input.dataset.other = String(index);
+    other.append(input);
+    const note = make('span', 'mb-version-note');
+    const shown = () => {
+      other.hidden = box.value !== VERSION_OTHER;
+      const ended = entry ? endedOn(entry, box.value) : '';
+      note.hidden = !ended;
+      note.replaceChildren(make('span', 'pill pill-peach', 'Out of support'), ` No security fixes since ${ended}. Plan an upgrade.`);
+    };
+    box.addEventListener('change', () => { shown(); if (box.value === VERSION_OTHER) input.focus(); });
+    field.append(label, box, note);
+    wrap.append(field, other);
+    shown();
+    return wrap;
+  }
+
+  function editedVersion(form, index) {
+    const box = form.querySelector(`#mb-edit-version-${index}`);
+    if (!box || box.value === VERSION_UNKNOWN) return null;
+    if (box.value === VERSION_OTHER) {
+      const typed = form.querySelector(`[data-other="${index}"]`).value.trim();
+      return typed && !same(typed, UNKNOWN_VERSION) ? typed : null;
+    }
+    return box.value;
+  }
+
   function openEdit(asset) {
     editing = asset;
-    const form = q('#mb-edit-form');
-    const first = asset.software[0];
     q('#mb-edit-title').textContent = `Edit ${asset.name}`;
-    form.elements.version.value = first ? (first.version || '') : '';
-    form.elements.version.disabled = !first;
-    const entry = first ? entryFor(first.vendor, first.product) || catalog.find(item => same(item.product, first.product)) : null;
-    fillList('#mb-edit-versions', [...(entry ? entry.versions : []).map(v => [v, '']), [UNKNOWN_VERSION, '']]);
+    q('#mb-edit-programs').replaceChildren(...asset.software.map(versionField));
     drawChips('#mb-edit-importance', 'importance', asset.criticality_tier);
     drawNet('#mb-edit-internet', asset.internet_facing ? 'yes' : 'no');
     setMessage(q('#mb-edit-result'), '', '');
@@ -475,10 +529,7 @@
     if (!editing || saving) return;
     const form = q('#mb-edit-form');
     const out = q('#mb-edit-result');
-    let version = form.elements.version.value.trim();
-    if (same(version, UNKNOWN_VERSION)) version = '';
-    const software = editing.software.map(s => ({ vendor: s.vendor, product: s.product, version: s.version }));
-    if (software.length) software[0].version = version || null;
+    const software = editing.software.map((s, index) => ({ vendor: s.vendor, product: s.product, version: editedVersion(form, index) }));
     const body = {
       name: editing.name, asset_type: editing.asset_type, criticality_tier: pickedTier(form) || editing.criticality_tier,
       internet_facing: pickedNet(form) ? pickedNet(form) === 'yes' : Boolean(editing.internet_facing), owner: editing.owner, loss_low_inr: editing.loss_low_inr,
@@ -553,6 +604,7 @@
   }
   function openCsv() {
     const dialog = q('#mb-csv');
+    if (window.CRQ.uploadFresh) window.CRQ.uploadFresh();
     if (!dialog.open) dialog.showModal();
   }
 

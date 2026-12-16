@@ -27,6 +27,7 @@
   let lastSeen = '';
   let edits = {};          // system key → {skip, name, criticality, internet_facing}
   let versionFor = null;
+  let updateExisting = false;   // deep test: update systems whose name is already in the list
 
   async function call(url, options = {}) {
     const controller = new AbortController();
@@ -98,6 +99,7 @@
     job = null;
     edits = {};
     versionFor = null;
+    updateExisting = false;
     q('#biz-upload').reset();
     q('#biz-upload-name').textContent = 'No file chosen';
     q('#biz-upload-preview').replaceChildren();
@@ -111,6 +113,7 @@
     stopPolling();
     edits = {};
     versionFor = null;
+    updateExisting = false;
     message('', '');
     show('progress');
     q('#biz-upload-cancel').hidden = false;
@@ -212,6 +215,7 @@
     return system.problems.filter(problem => {
       if (problem.includes('How important')) return !edit.criticality;
       if (problem.includes("'Internet'")) return edit.internet_facing === undefined;
+      if (problem.includes('already in your list') && updateExisting && system.existing && edit.name === undefined) return false;
       if (problem.includes('no name') || problem.includes('already in your list') || problem.includes('is also on row')) {
         return edit.name === undefined || !name || counts.get(name.toLowerCase()) > 1;
       }
@@ -291,6 +295,17 @@
       box.append(set);
     }
 
+    if (preview.totals.existing) {   // deep test: the same names again → offer to update them instead of "0 ready"
+      const label = make('label', 'check');
+      const box2 = make('input');
+      box2.type = 'checkbox';
+      box2.id = 'biz-update-existing';
+      box2.checked = updateExisting;
+      box2.addEventListener('change', () => { updateExisting = box2.checked; refreshRows(); });
+      label.append(box2, `Update existing systems (${preview.totals.existing} already in your list): use this file's software, versions and answers`);
+      box.append(label);
+    }
+
     const wrap = make('div', 'table-wrap');
     const table = make('table', 'biz-table preview-table');
     const head = make('tr');
@@ -358,6 +373,7 @@
     let ready = 0;
     let needFix = 0;
     let skipped = 0;
+    let updating = 0;
     const counts = nameCounts();
     for (const system of job.preview.systems) {
       const row = q(`#biz-preview-rows tr[data-key="${CSS.escape(system.key)}"]`);
@@ -372,15 +388,17 @@
       if (!problems.length) out.append(make('span', 'hint', skip ? 'skipped' : 'OK'));
       row.classList.toggle('has-problem', !!problems.length && !skip);
       row.classList.toggle('is-skipped', skip);
-      if (skip) skipped += 1; else if (problems.length) needFix += 1; else ready += 1;
+      if (skip) skipped += 1; else if (problems.length) needFix += 1; else if (updateExisting && system.existing) updating += 1; else ready += 1;
     }
     const totals = job.preview.totals;
-    q('#biz-preview-summary').textContent = `${totals.rows} rows read · ${ready} systems ready · ${needFix} need a fix · ${skipped} skipped · `
+    q('#biz-preview-summary').textContent = `${totals.rows} rows read · ${ready} systems ready · `
+      + (updating ? `${updating} to update · ` : '') + `${needFix} need a fix · ${skipped} skipped · `
       + `${totals.recognised} of ${totals.programs} programs recognised.`
       + (needFix ? ' Rows that need a fix are not saved; fix the value in the row or leave them out.' : '');
     const button = q('#biz-preview-save');
-    button.textContent = `Save ${ready} system${ready === 1 ? '' : 's'}`;
-    button.disabled = ready === 0;
+    button.textContent = updating && !ready ? `Update ${updating} system${updating === 1 ? '' : 's'}`
+      : `Save ${ready} system${ready === 1 ? '' : 's'}${updating ? ` and update ${updating}` : ''}`;
+    button.disabled = ready + updating === 0;
   }
 
   // ---------- 4. save ----------
@@ -398,7 +416,8 @@
     try {
       answer = await call(`/api/inventory/uploads/${encodeURIComponent(job.id)}/save`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ edits: sent, version_for: versionFor || (preview.version_question || {}).default || null }),
+        body: JSON.stringify({ edits: sent, version_for: versionFor || (preview.version_question || {}).default || null,
+                               update_existing: updateExisting }),
       });
     } catch {
       return fail('Saving could not start. Check your connection and try again.');
@@ -412,7 +431,8 @@
     show('progress');
     q('#biz-upload-cancel').hidden = true;
     const result = job.result;
-    const out = message('ok', `Done: ${result.saved_systems} system${result.saved_systems === 1 ? '' : 's'} saved with ${result.saved_programs} program${result.saved_programs === 1 ? '' : 's'}. Your risk is up to date.`);
+    const updatedWords = result.updated_systems ? `, ${result.updated_systems} updated` : '';
+    const out = message('ok', `Done: ${result.saved_systems} system${result.saved_systems === 1 ? '' : 's'} saved${updatedWords} with ${result.saved_programs} program${result.saved_programs === 1 ? '' : 's'}. Your risk is up to date.`);
     if (result.skipped.length) {
       out.append(make('p', '', `${result.skipped.length} not saved:`));
       const list = make('ul', 'import-messages');
@@ -446,5 +466,10 @@
       begin(input.files[0]);
     });
     q('#biz-upload-cancel').addEventListener('click', cancel);
+    // deep test: opening "Upload CSV list" again starts fresh (Import visible) unless an upload is still running
+    window.CRQ.uploadFresh = () => {
+      if (job && ['running', 'saving'].includes(job.state)) return;
+      reset();
+    };
   });
 })();

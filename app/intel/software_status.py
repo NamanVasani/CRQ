@@ -151,5 +151,10 @@ def asset_status(db, asset, kev=None, on=None):
     if kev_total:
         label += f" · {kev_total} actively exploited"
     eol_list = [r["eol"] | {"software": r["software"], "version": r["version"]} for r in rows if r["eol"]]
+    # deep test: an often-attacked internet app (WordPress, GitLab, …) with no version is a risk, not "nothing found"
+    from app.risk.lambda_rule import version_needed
+    risky = version_needed(asset)
+    if risky and worst["status"] in ("version_needed", "checked_ok", "cant_check", "managed"):
+        label = f"Version needed: {', '.join(risky)} is often attacked"
     return {"status": worst["status"], "kind": worst["kind"], "label": label, "advice": worst["advice"], "kev": kev_total,
-            "software": rows, "eol": eol_list}
+            "software": rows, "eol": eol_list, "risky_unknown": risky}

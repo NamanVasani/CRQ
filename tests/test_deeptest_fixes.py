@@ -84,3 +84,38 @@ def test_every_actively_attacked_system_gets_one_act_today_alert(stored_db):
     assert [a.cve_id for a in alerts] == [attacked]   # one, and none for the DoS-only flaw
     from app.customer.alerts import urgency
     assert urgency(alerts[0].created_at) == "Urgent"
+
+
+def test_uploading_the_same_names_again_can_update_them(stored_db):
+    from app.api import inventory as inventory_api
+    from tests.fake_request import OWNER
+    from tests.test_csv1_upload import OWNER_FILE, data, org_assets, start, wait
+    first = wait(start(OWNER_FILE.read_bytes())[1]["id"])
+    assert data(inventory_api.upload_save(OWNER, first["id"], {}))[0] == 202
+    assert wait(first["id"], ("done", "error"))["state"] == "done"
+    again = wait(start(OWNER_FILE.read_bytes())[1]["id"])
+    assert again["preview"]["totals"]["existing"] == 50 and all(s["existing"] for s in again["preview"]["systems"])
+    status, _ = data(inventory_api.upload_save(OWNER, again["id"], {"update_existing": True, "version_for": "app"}))
+    done = wait(again["id"], ("done", "error"))
+    assert status == 202 and done["state"] == "done", done
+    assert done["result"]["updated_systems"] == 50 and done["result"]["saved_systems"] == 0
+    assets = org_assets(stored_db)
+    assert len(assets) == 11 + 50   # no duplicates
+    assert ("Apache HTTP Server", None) in assets["WordPress - Web Asset 01"][3]   # the version now went to the app
+
+
+def test_windows_builds_and_new_end_of_life_rules():
+    from app.intel import eol
+    def name(product, version):
+        found = eol.software_eol("", product, version)
+        return found and (found["name"], found["state"])
+    assert name("Windows", "10.0.22631") == ("Windows 11 23H2 (Home/Pro)", "ended")   # not "Windows 10 ended"
+    assert name("Windows", "10.0.19045") == ("Windows 10", "ended")
+    assert name("Windows 11", "10.0.22631")[0].startswith("Windows 11 23H2")
+    assert name("nginx", "1.24.0") == ("nginx 1.24", "ended") and name("Apache HTTP Server", "2.2.34")[1] == "ended"
+    assert name("Apache HTTP Server", "2.4.66") is None and name("Tomcat", "8.5.99")[1] == "ended"
+    assert name("Tomcat", "9.0.98") is None and name("PHP", "8.3.1")[1] in ("supported", "ends_soon")
+    rules = {(r["entry"], r.get("cycle")): r for r in eol.rules()}
+    assert rules[("fortinet-fortios", "6.4")]["eol"] == "2024-09-30" and rules[("fortinet-fortios", "7.0")]["eol"] == "2025-09-30"
+    assert all(r["source"].startswith("https://") and not r.get("estimate") for k, r in rules.items()
+               if k[0] in ("f5-nginx", "apache-tomcat", "apache-apache-http-server"))

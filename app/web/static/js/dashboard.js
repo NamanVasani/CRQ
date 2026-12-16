@@ -16,6 +16,9 @@
   function statusPill(check) {
     let [text, colour] = SHORT[check && check.status] || ['Not checked yet', 'pill-grey'];
     if (check && check.kev) [text, colour] = ['Attacked now', 'pill-orange'];
+    else if (check && (check.risky_unknown || []).length && ['version_needed', 'checked_ok', 'cant_check', 'managed'].includes(check.status)) {
+      [text, colour] = ['Version needed', 'pill-orange'];   // deep test: an often-attacked app with no version is risky
+    }
     const pill = make('span', `pill ${colour}`, text);
     if (check && check.label && check.label !== text) pill.title = check.label;
     return pill;

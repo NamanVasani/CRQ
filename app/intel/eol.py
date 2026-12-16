@@ -54,10 +54,30 @@ def find_rule(entry_id, product, version):
     return None
 
 
+# Deep test: inventory tools report Windows as its NT version "10.0.<build>". Builds from 22000 are Windows 11
+# (Microsoft's release information); the feature update is the newest one at or below the build.
+WINDOWS_11_BUILDS = ((26200, "25H2"), (26100, "24H2"), (22631, "23H2"), (22621, "22H2"), (22000, "21H2"))
+WINDOWS_ENTRIES = ("microsoft-windows", "microsoft-windows-10", "microsoft-windows-11")
+NT_BUILD = re.compile(r"^\s*10\.0\.(\d{5})(?:\.\d+)?\s*$")
+
+
+def windows_build(entry_id, version):
+    """(entry id, version) with a Windows NT build turned into what it is: 10.0.22631 → Windows 11 23H2."""
+    found = NT_BUILD.match(version or "") if entry_id in WINDOWS_ENTRIES else None
+    if not found:
+        return entry_id, version
+    build = int(found.group(1))
+    for first, release in WINDOWS_11_BUILDS:
+        if build >= first:
+            return "microsoft-windows-11", release
+    return "microsoft-windows", "10"
+
+
 def lookup(entry_id, product, version, on=None):
     """{"name", "eol_date", "state": "ended" | "ends_soon" | "supported", "days", "source", "estimate", "note"} or None."""
     if not entry_id:
         return None
+    entry_id, version = windows_build(entry_id, version)
     rule = find_rule(entry_id, product, version)
     if rule is None:
         return None

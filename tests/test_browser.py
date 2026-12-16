@@ -28,6 +28,10 @@ def open_module(page, name):
     """Open one screen: its menu link (or, for How we calculate, its address)."""
     link = page.locator(f"#side a[data-page-link={name}]")
     if link.count():
+        if page.locator("#menu-btn").is_visible():   # deep test: phones fold the menu behind ☰
+            if "is-open" not in (page.locator("#side").get_attribute("class") or ""):
+                page.click("#menu-btn")
+            playwright_api.expect(link).to_be_visible()
         link.click()
     else:
         page.goto(f"{page.url.split('#')[0]}#{name}")

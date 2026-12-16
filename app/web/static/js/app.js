@@ -138,7 +138,20 @@
   window.CRQ = { q, make, call, getJson, fresh, memo, sendJson, errorText, say, rupees, indian, plural, busy, profile: null,
                  refreshSidebar: sidebar, refreshBadge: badge, page: () => current };
 
+  // deep test: the ☰ menu on phones (folds the sidebar away; closes after picking a screen)
+  function menu(open) {
+    const side = q('#side');
+    const button = q('#menu-btn');
+    if (!side || !button) return;
+    side.classList.toggle('is-open', open);
+    button.setAttribute('aria-expanded', String(open));
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
+    const button = q('#menu-btn');
+    if (button) button.addEventListener('click', () => menu(!q('#side').classList.contains('is-open')));
+    window.addEventListener('hashchange', () => menu(false));
+    for (const link of document.querySelectorAll('#side-menu a')) link.addEventListener('click', () => menu(false));
     window.addEventListener('hashchange', show);
     show();
     sidebar();

@@ -63,7 +63,10 @@ def test_ui_w1_phone_width_and_touch_targets(server, page):
     open_module(page, "dashboard")
     nav, main = page.locator("#side").bounding_box(), page.locator("#main").bounding_box()
     assert nav["y"] + nav["height"] <= main["y"] + 1   # the menu sits on top
+    assert nav["height"] <= 80 and main["y"] <= 80   # deep test: folded behind ☰, so the content starts at the top
     expect(page.locator("#dash-full")).to_be_visible()
+    assert page.locator("#menu-btn").bounding_box()["height"] >= 44
+    page.click("#menu-btn")
     for selector in ("#side a[data-page-link=dashboard]", "#page-dashboard .head-actions .btn >> nth=0", "#dash-first"):
         assert page.locator(selector).bounding_box()["height"] >= 40, selector   # the wireframe's menu rows are 40px
     shot(page, "phone-dashboard", full=False)

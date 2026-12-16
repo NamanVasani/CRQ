@@ -59,7 +59,7 @@ def no_internet_and_temp_feed_cache(tmp_path, monkeypatch):
     monkeypatch.setenv("CRQ_ML_SCORES", str(tmp_path / "no-crq-model-scores.csv.gz"))
     monkeypatch.delenv("CRQ_ML_MODEL", raising=False)
     # S7-T1: sign-up rules and cookie settings come from .env in real use; tests start from the defaults.
-    for name in ("CRQ_SIGNUP", "CRQ_COOKIE_SECURE", "CRQ_ALLOWED_HOSTS"):
+    for name in ("CRQ_SIGNUP", "CRQ_COOKIE_SECURE", "CRQ_ALLOWED_HOSTS", "CRQ_TRUSTED_PROXIES", "TRUSTED_PROXIES"):
         monkeypatch.delenv(name, raising=False)
     ratelimit.reset_all()
     # S7-T9: the 2FA encryption key never comes from (or goes into) the real .env.
