@@ -64,3 +64,23 @@ def test_default_sizes_follow_a_new_turnover():
     assert business.is_default_loss(asset) and not business.is_default_loss(asset, "under_40l")
     own = SimpleNamespace(criticality_tier="critical", loss_low_inr=1.0, loss_likely_inr=2.0, loss_high_inr=3.0)
     assert not business.is_default_loss(own)
+
+
+def test_every_actively_attacked_system_gets_one_act_today_alert(stored_db):
+    from sqlalchemy import select
+
+    from app.db.models import Alert, Asset, CVEIntel, asset_cve_labels
+    from app.services import assessment
+    with Session(stored_db) as db:
+        cves = sorted({cve for a in db.scalars(select(Asset).where(Asset.org_id == 1)) for cve in asset_cve_labels(a)})
+        attacked, dos = cves[0], cves[1]
+        db.get(CVEIntel, attacked).kev = True
+        row = db.get(CVEIntel, dos)
+        row.kev, row.dos_only = True, True
+        db.commit()
+        assessment.recalculate_risk(db)
+        assessment.recalculate_risk(db)   # twice: still one alert
+        alerts = db.scalars(select(Alert).where(Alert.org_id == 1)).all()
+    assert [a.cve_id for a in alerts] == [attacked]   # one, and none for the DoS-only flaw
+    from app.customer.alerts import urgency
+    assert urgency(alerts[0].created_at) == "Urgent"

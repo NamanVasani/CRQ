@@ -95,6 +95,16 @@ def mark_dos_only(db):
     db.flush()
 
 
+def record_attacked_now(db, now):
+    """Deep test: "Act today" alerts for every actively attacked system (app.services.alerts.attacked_now_alerts)."""
+    from app.services import alerts, audit
+    created = alerts.attacked_now_alerts(db, now)
+    db.commit()
+    for alert in created:
+        audit.record(alerts.SYSTEM, "alert.create", alert.cve_id,
+                     {"kind": alerts.KIND_KEV, "assets": [a["name"] for a in json.loads(alert.detail)["assets"]]}, org_id=alert.org_id)
+
+
 def recalculate_risk(db, now=None):
     """Recalculate every asset from the threat data already stored (no download), then commit.
 
@@ -119,6 +129,7 @@ def recalculate_risk(db, now=None):
         asset.exceedance_curve = json.dumps(result["curve"])
         asset.flags, asset.updated_at = "[]", now
     db.commit()
+    record_attacked_now(db, now)
 
 
 def feed_freshness(db):
