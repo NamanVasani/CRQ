@@ -132,12 +132,8 @@
           <h1 id="mb-title">My Business</h1>
           <p class="sub">Tell CRQ what you use. We check each one against real threat data.</p>
         </div>
-        <div class="head-actions">
-          <button type="button" class="btn" id="mb-upload-open">Upload CSV list</button>
-          <button type="button" class="btn btn-orange" id="mb-add-open">Add a system</button>
-        </div>
       </header>
-      <div class="row">
+      <div class="row" id="mb-choices">
         <div class="col c-240">
           <div class="card card-fill card-strong">
             <div class="stack">
@@ -150,7 +146,7 @@
         <div class="col c-240">
           <div class="card card-fill">
             <div class="stack">
-              <span class="card-name">Pick from lists</span>
+              <span class="card-name">Pick from list</span>
               <span class="text">Choose software and versions from dropdowns.</span>
               <span><button type="button" class="btn" id="mb-picker-open">Open picker</button></span>
             </div>
@@ -159,75 +155,47 @@
         <div class="col c-240">
           <div class="card card-fill">
             <div class="stack">
-              <span class="card-name">Upload a CSV</span>
+              <span class="card-name">Upload CSV</span>
               <span class="text">Drop an Excel/CSV list from your IT person.</span>
               <span><button type="button" class="btn" id="mb-csv-open">Choose file</button></span>
             </div>
           </div>
         </div>
       </div>
-      <div class="row">
-        <div class="col c-600">
-          <div class="card">
-            <h2 class="card-title" id="mb-count" aria-live="polite">Loading…</h2>
-            <p class="empty" id="mb-empty" hidden>No systems yet. Add the software your business uses and CRQ checks each one for you.</p>
-            <div class="table-wrap" id="mb-table">
-              <table class="tbl tbl-wide">
-                <thead><tr><th>Name</th><th>Type</th><th>Version</th><th>On the internet?</th><th>How important</th><th>Check result</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
-                <tbody id="mb-rows"></tbody>
-              </table>
-            </div>
-            <p class="msg" id="mb-list-message" role="status" aria-live="polite"></p>
-          </div>
-        </div>
-        <div class="col c-300">
-          <div class="card">
-            <form id="mb-manual" class="stack-14" novalidate>
-              <h2 class="card-title" id="mb-add-title">Add a system</h2>
-              <div class="field combo" id="mb-sw">
-                <label for="mb-sw-input">Software</label>
-                <input id="mb-sw-input" name="software" type="text" role="combobox" aria-expanded="false" aria-controls="mb-sw-list" aria-autocomplete="list" maxlength="200" placeholder="Start typing, e.g. Windows or Tally" autocomplete="off" spellcheck="false">
-                <ul id="mb-sw-list" class="combo-list" role="listbox" aria-label="Software list" hidden></ul>
-              </div>
-              <label class="field" id="mb-sw-other" hidden>Type the software name <input name="other_software" maxlength="200" placeholder="e.g. Our billing app" autocomplete="off"></label>
-              <div class="field">
-                <label for="mb-version">Version</label>
-                <select id="mb-version" name="version" disabled><option value="">Pick the software first</option></select>
-                <span class="mb-version-note" id="mb-version-note" hidden><span class="pill pill-peach">Out of support</span> <span class="field-hint" id="mb-version-why"></span></span>
-              </div>
-              <label class="field" id="mb-version-other" hidden>Type the version <input name="other_version" maxlength="100" placeholder="e.g. 6.4.2" autocomplete="off"></label>
-              <label class="field">How important is it?
-                <select name="importance" id="mb-importance">
-                  <option value="">Choose…</option>
-                  <option value="critical">Critical: business stops if this is hacked</option>
-                  <option value="high">High: big loss or many unhappy customers</option>
-                  <option value="medium">Medium: work slows down, but we manage</option>
-                  <option value="low">Low: small trouble, easy to replace</option>
-                </select>
-              </label>
-              <label class="field">Reachable from the internet?
-                <select name="internet" id="mb-internet">
-                  <option value="unsure">Not sure</option>
-                  <option value="yes">Yes: people outside the office can open it</option>
-                  <option value="no">No: only inside the office</option>
-                </select>
-              </label>
-              <label class="field">What kind of system is it?
-                <select name="kind" id="mb-kind"><option value="">Let CRQ choose from the software</option></select>
-              </label>
-              <label class="field">If it stopped for a week, the cost would be
-                <select name="cost" id="mb-cost"><option value="">Let CRQ guess from how important it is</option></select>
-              </label>
-              <button type="submit" class="btn btn-orange btn-wide" id="mb-manual-save">Add</button>
-              <p class="msg" id="mb-manual-result" role="status" aria-live="polite"></p>
-            </form>
-          </div>
-        </div>
+      <p id="mb-back-row" hidden><button type="button" class="linkish" id="mb-back">← back to choices</button></p>
+
+      <div class="card" id="mb-path-questions" hidden>
+        <form class="stack-12" id="mb-questions-form" novalidate>
+          <h2 class="card-title">Answer simple questions</h2>
+          <div class="q-list" id="mb-questions-list"></div>
+          <p class="msg" id="mb-questions-result" role="status" aria-live="polite"></p>
+          <span><button type="submit" class="btn btn-orange" id="mb-questions-save">Add these systems</button></span>
+        </form>
       </div>
 
-      <dialog id="mb-csv" class="dialog dialog-wide" aria-labelledby="mb-csv-title">
-        <div class="dialog-body">
-          <div class="card-title-row"><h2 class="card-title" id="mb-csv-title">Upload a CSV</h2><button type="button" class="btn-small" id="mb-csv-close">Close</button></div>
+      <div class="card" id="mb-path-pick" hidden>
+        <form id="mb-manual" class="stack-14" novalidate>
+          <h2 class="card-title" id="mb-add-title">Pick from list</h2>
+          <div class="field combo" id="mb-sw">
+            <label for="mb-sw-input">Software</label>
+            <input id="mb-sw-input" name="software" type="text" role="combobox" aria-expanded="false" aria-controls="mb-sw-list" aria-autocomplete="list" maxlength="200" placeholder="Start typing, e.g. Windows or Tally" autocomplete="off" spellcheck="false">
+            <ul id="mb-sw-list" class="combo-list" role="listbox" aria-label="Software list" hidden></ul>
+          </div>
+          <label class="field" id="mb-sw-other" hidden>Type the software name <input name="other_software" maxlength="200" placeholder="e.g. Our billing app" autocomplete="off"></label>
+          <div class="field">
+            <label for="mb-version">Version</label>
+            <select id="mb-version" name="version" disabled><option value="">Pick the software first</option></select>
+            <span class="mb-version-note" id="mb-version-note" hidden><span class="pill pill-peach">Out of support</span> <span class="field-hint" id="mb-version-why"></span></span>
+          </div>
+          <label class="field" id="mb-version-other" hidden>Type the version <input name="other_version" maxlength="100" placeholder="e.g. 6.4.2" autocomplete="off"></label>
+          <button type="submit" class="btn btn-orange btn-wide" id="mb-manual-save">Add</button>
+          <p class="msg" id="mb-manual-result" role="status" aria-live="polite"></p>
+        </form>
+      </div>
+
+      <div class="card" id="mb-path-csv" hidden>
+        <div class="stack-12" id="mb-csv-box">
+          <h2 class="card-title" id="mb-csv-title">Upload CSV</h2>
           <form id="biz-upload" class="stack-12">
             <div id="biz-drop" class="drop-zone">
               <p>Drop your Excel/CSV list here or</p>
@@ -245,33 +213,61 @@
           <div id="biz-upload-preview" class="upload-preview" hidden></div>
           <div id="biz-upload-result" class="import-result" role="status" aria-live="polite"></div>
         </div>
-      </dialog>
+        <div id="mb-csv-done" hidden>
+          <h2 class="card-title" id="mb-csv-count">Systems from this file</h2>
+          <div class="table-wrap">
+            <table class="tbl">
+              <thead><tr><th>Name</th><th>Version</th><th>Threat status</th></tr></thead>
+              <tbody id="mb-csv-rows"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
 
-      <dialog id="mb-questions" class="dialog dialog-wide" aria-labelledby="mb-questions-title">
-        <form class="dialog-body" id="mb-questions-form" novalidate>
-          <div class="card-title-row"><h2 class="card-title" id="mb-questions-title">Answer simple questions</h2><button type="button" class="btn-small" id="mb-questions-close">Close</button></div>
-          <div class="q-list" id="mb-questions-list"></div>
-          <p class="msg" id="mb-questions-result" role="status" aria-live="polite"></p>
-          <span><button type="submit" class="btn btn-orange" id="mb-questions-save">Add these systems</button></span>
-        </form>
-      </dialog>
+      <div class="card" id="mb-all">
+        <h2 class="card-title" id="mb-count" aria-live="polite">Loading…</h2>
+        <p class="empty" id="mb-empty" hidden>No systems yet. Pick one of the three ways above to add the software your business uses.</p>
+        <div class="table-wrap" id="mb-table">
+          <table class="tbl">
+            <thead><tr><th>Name</th><th>Version</th><th>How important</th><th>Threat status</th></tr></thead>
+            <tbody id="mb-rows"></tbody>
+          </table>
+        </div>
+        <p class="msg" id="mb-list-message" role="status" aria-live="polite"></p>
+      </div>
 
-      <dialog id="mb-edit" class="dialog" aria-labelledby="mb-edit-title">
-        <form id="mb-edit-form" method="dialog" class="dialog-body" novalidate>
-          <h2 class="card-title" id="mb-edit-title">Edit</h2>
-          <div class="stack-12" id="mb-edit-programs"></div>
-          <fieldset class="fieldset">
-            <legend>How important is it?</legend>
-            <div class="choice-row" id="mb-edit-importance"></div>
-          </fieldset>
-          <fieldset class="fieldset">
-            <legend>Can people reach it from the internet?</legend>
-            <div class="choice-row" id="mb-edit-internet"></div>
-          </fieldset>
-          <p class="msg" id="mb-edit-result" role="status" aria-live="polite"></p>
+      <dialog id="mb-more" class="dialog" aria-labelledby="mb-more-title">
+        <form id="mb-more-form" method="dialog" class="dialog-body stack-12" novalidate>
+          <h2 class="card-title" id="mb-more-title">Tell us more (optional)</h2>
+          <label class="field">How important is it?
+            <select name="importance" id="mb-importance">
+              <option value="critical">Critical: business stops if this is hacked</option>
+              <option value="high">High: big loss or many unhappy customers</option>
+              <option value="medium" selected>Medium: work slows down, but we manage</option>
+              <option value="low">Low: small trouble, easy to replace</option>
+            </select>
+            <span class="field-hint">How much it hurts the business if this system is attacked.</span>
+          </label>
+          <label class="field">Reachable from the internet?
+            <select name="internet" id="mb-internet">
+              <option value="unsure">Not sure</option>
+              <option value="yes">Yes: people outside the office can open it</option>
+              <option value="no">No: only inside the office</option>
+            </select>
+            <span class="field-hint">Systems open to the internet are attacked more often.</span>
+          </label>
+          <label class="field">What kind of system is it?
+            <select name="kind" id="mb-kind"><option value="">Let CRQ choose from the software</option></select>
+            <span class="field-hint">What the system does in your business.</span>
+          </label>
+          <label class="field">If it stopped for a week, the cost would be
+            <select name="cost" id="mb-cost"><option value="">Let CRQ guess from how important it is</option></select>
+            <span class="field-hint">A rough guess of the money lost if it stopped working.</span>
+          </label>
+          <p class="msg" id="mb-more-result" role="status" aria-live="polite"></p>
           <div class="btn-row">
-            <button type="submit" class="btn btn-orange" id="mb-edit-save" value="save">Save and check</button>
-            <button type="button" class="btn" id="mb-edit-cancel">Cancel</button>
+            <button type="button" class="btn btn-orange" id="mb-more-save">Save</button>
+            <button type="button" class="btn" id="mb-more-skip">Skip</button>
           </div>
         </form>
       </dialog>

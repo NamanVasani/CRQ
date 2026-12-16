@@ -1,7 +1,8 @@
-// MB-1 / WF-1: the My Business screen (wireframe "Web app · My Business", with the Threat check folded into each
-// row's Details). The systems table (name, type, version, on the internet, importance, check result, Details /
-// Edit / Delete), "Add a system" (MB-2: a searchable Software list -> Version list newest first with out-of-support
-// marks, or typed; then importance, internet, kind and cost dropdowns), "Answer simple questions" and "Upload a CSV" (upload.js runs the import).
+// MB-1 / WF-1: the My Business screen. Three separate paths chosen from three cards, each shown alone with
+// "← back to choices": "Answer simple questions", "Pick from list" (Software -> Version -> Add, then an optional
+// "Tell us more" pop-up) and "Upload CSV" (upload.js runs the import; afterwards only that file's systems are listed).
+// Outside a path: the three cards and the view-only list of every system (importance, threat status, Threat check),
+// in the ONE server-side priority order. No Edit / Delete here: re-upload the CSV to change systems.
 // Plain JavaScript; every text from the server goes in with textContent (never as HTML).
 'use strict';
 
@@ -15,8 +16,6 @@
   };
   const OTHER = 'Other / not in list';
   const UNKNOWN_VERSION = "I don't know";
-  const TIERS = [['critical', 'Critical'], ['high', 'High'], ['medium', 'Medium'], ['low', 'Low']];
-  const TIER_WORDS = Object.fromEntries(TIERS);
   const SIZE_BY_TIER = { critical: 'large', high: 'medium', medium: 'small', low: 'small' };
   const TYPE_BY_CATEGORY = {
     os: 'Office PC / laptops', 'server-os': 'Server', office: 'Office PC / laptops', email: 'Email', accounting: 'Accounting / billing',
@@ -31,7 +30,6 @@
   let sizes = [];
   let wizard = null;
   let assets = [];
-  let editing = null;
 
   // every call gives up after 20 seconds with a clear message, so nothing hangs
   async function call(url, options = {}) {
@@ -103,7 +101,7 @@
   function threatLines(asset) {
     const check = asset.check;
     const lines = [];
-    if (!asset.software.length) lines.push('No software listed for this system yet: Edit it and add the program and version.');
+    if (!asset.software.length) lines.push('No software listed for this system yet: add its program and version in your CSV and upload it again.');
     for (const row of (check && check.software) || []) {
       const name = `${row.software}${row.version ? ` ${row.version}` : ''}`;
       if (row.problems) lines.push(`NVD: ${row.problems} known hole${row.problems === 1 ? '' : 's'} in ${name}`);
@@ -135,13 +133,6 @@
     return row;
   }
 
-  function rowButton(label, name, onClick) {
-    const button = make('button', 'btn-small', label);
-    button.type = 'button';
-    button.setAttribute('aria-label', `${label} ${name}`);
-    button.addEventListener('click', onClick);
-    return button;
-  }
 
   function drawRow(asset) {
     const row = make('tr', 'mb-row');
@@ -150,6 +141,8 @@
     const name = make('td', 'strong mb-name', asset.name);
     if (first && softwareName(first) !== asset.name) name.title = softwareName(first);
     const version = make('td', 'mb-version', versionWords(asset.software));
+    const tier = make('td');
+    tier.append(window.CRQ.tierPill(asset.criticality_tier));
     const status = make('td');
     status.append(window.CRQ.statusPill(asset.check));
     status.querySelector('.pill').classList.add('mb-status');
@@ -163,14 +156,40 @@
       toggle.setAttribute('aria-expanded', String(!details.hidden));
     });
     name.append(toggle);
-    const actions = make('td');
-    const box = make('div', 'cell-actions');
-    box.append(rowButton('Edit', asset.name, () => openEdit(asset)),
-               rowButton('Delete', asset.name, event => removeAsset(asset, event.currentTarget)));
-    actions.append(box);
-    row.append(name, make('td', 'muted', asset.asset_type || '—'), version, make('td', 'mb-internet', asset.internet_facing ? 'Yes' : 'No'),
-               make('td', 'mb-tier', TIER_WORDS[asset.criticality_tier] || asset.criticality_tier), status, actions);
+    row.append(name, version, tier, status);
     return [row, details];
+  }
+
+  // CSV path, after saving: only the systems from THAT file (name, versions, threat status)
+  function drawFileList(names) {
+    const wanted = new Set(names.map(name => name.toLowerCase()));
+    const mine = assets.filter(asset => wanted.has(asset.name.toLowerCase()));
+    q('#mb-csv-count').textContent = `${mine.length} system${mine.length === 1 ? '' : 's'} from this file`;
+    q('#mb-csv-rows').replaceChildren(...mine.map(asset => {
+      const row = make('tr', 'mb-csv-row');
+      const status = make('td');
+      status.append(window.CRQ.statusPill(asset.check));
+      row.append(make('td', 'strong', asset.name), make('td', 'mb-version', versionWords(asset.software)), status);
+      return row;
+    }));
+    q('#mb-csv-box').hidden = true;
+    q('#mb-csv-done').hidden = false;
+  }
+
+  // ---------- the three paths ----------
+  let path = '';
+  function showPath(name) {
+    path = name;
+    q('#mb-choices').hidden = Boolean(name);
+    q('#mb-back-row').hidden = !name;
+    q('#mb-path-questions').hidden = name !== 'questions';
+    q('#mb-path-pick').hidden = name !== 'pick';
+    q('#mb-path-csv').hidden = name !== 'csv';
+    q('#mb-all').hidden = Boolean(name);
+  }
+  function backToChoices() {
+    showPath('');
+    window.scrollTo(0, 0);
   }
 
   let run = 0;
@@ -186,58 +205,15 @@
     }
     assets = data.assets;
     const count = assets.length;
-    q('#mb-count').textContent = `${count} system${count === 1 ? '' : 's'}`;
+    q('#mb-count').textContent = count ? `Your systems (${count})` : 'Your systems';
     q('#mb-empty').hidden = count > 0;
     q('#mb-table').hidden = count === 0;
     q('#mb-rows').replaceChildren(...assets.flatMap(drawRow));
+    if (fileNames) drawFileList(fileNames);
   }
-
-  async function removeAsset(asset, button) {
-    if (!window.confirm(`Delete "${asset.name}"? It is removed from your list and your risk.`)) return;
-    const out = q('#mb-list-message');
-    button.disabled = true;
-    button.textContent = 'Deleting…';
-    const result = await call(`/api/inventory/assets/${encodeURIComponent(asset.id)}`, { method: 'DELETE' });
-    if (!result.ok) {
-      button.disabled = false;
-      button.textContent = 'Delete';
-      setMessage(out, 'is-error', errorText(result));
-      return;
-    }
-    setMessage(out, 'is-ok', `${asset.name} deleted ✓`);
-    changed();
-  }
-
-  // ---------- importance chips ----------
-  function drawChips(holderId, name, picked) {
-    const holder = q(holderId);
-    holder.replaceChildren(...TIERS.map(([value, label]) => {
-      const chip = make('label', 'choice');
-      const input = make('input');
-      Object.assign(input, { type: 'radio', name, value, checked: value === picked });
-      chip.append(input, make('span', '', label));
-      return chip;
-    }));
-  }
-  const pickedTier = form => form.querySelector('input[name="importance"]:checked')?.value || '';
-  const NET = [['yes', 'Yes'], ['no', 'No'], ['unsure', 'Not sure']];
-  function drawNet(holderId, picked) {
-    q(holderId).replaceChildren(...NET.map(([value, label]) => {
-      const chip = make('label', 'choice');
-      const input = make('input');
-      Object.assign(input, { type: 'radio', name: 'internet', value, checked: value === picked });
-      chip.append(input, make('span', '', label));
-      return chip;
-    }));
-  }
-  const pickedNet = form => form.querySelector('input[name="internet"]:checked')?.value || '';
+  let fileNames = null;
 
   // ---------- Software -> Version picker (offline catalog; anything else can be typed) ----------
-  function entryFor(vendor, product) {
-    const fits = catalog.filter(item => same(item.product, product) && (!vendor || same(item.vendor, vendor)));
-    return fits.length === 1 ? fits[0] : null;
-  }
-
   // version order: newest first. "11" > "10" > "8.1" > "8"; "2.10" > "2.9"; "2012 R2" > "2012"; "22H2" > "2004" > "1909".
   // The same rule as version_key() in scripts/build_catalog_versions.py (a test checks both agree on the catalog).
   const NAMED = { xp: [5, 1], vista: [6, 0], rtm: [0], x: [10], xi: [11], dc: [2015], se: [2025] };
@@ -423,7 +399,8 @@
   }
 
   let saving = false;
-  async function addManual(event) {
+  let pending = null;   // the picked software, waiting for the optional "Tell us more" answers
+  function addManual(event) {
     event.preventDefault();
     if (saving) return;
     const form = event.target;
@@ -436,117 +413,40 @@
     let version = form.elements.version.value;
     if (version === VERSION_OTHER) version = form.elements.other_version.value.trim();
     else if (version === VERSION_UNKNOWN) version = '';
-    const tier = form.elements.importance.value;
-    if (!tier) { setMessage(out, 'is-error', 'Choose how important it is.'); form.elements.importance.focus(); return; }
-    const category = entry ? entry.category : '';
-    const net = form.elements.internet.value;
+    setMessage(out, '', '');
+    pending = { vendor, product, version, category: entry ? entry.category : '' };
+    const more = q('#mb-more-form');
+    more.reset();
+    setMessage(q('#mb-more-result'), '', '');
+    q('#mb-more').showModal();
+  }
+
+  // Save: the owner's answers; Skip: Medium, Not sure, the type from the catalog and the default size
+  async function saveMore(useAnswers) {
+    if (!pending || saving) return;
+    const form = q('#mb-more-form');
+    const { vendor, product, version, category } = pending;
+    const tier = useAnswers ? form.elements.importance.value || 'medium' : 'medium';
+    const net = useAnswers ? form.elements.internet.value : 'unsure';
     let loss = lossFor(tier);
-    const size = sizes.find(s => s.key === form.elements.cost.value);
+    const size = useAnswers ? sizes.find(s => s.key === form.elements.cost.value) : null;
     if (size) loss = { loss_low_inr: Math.round(size.likely_inr * 0.25 * 100) / 100, loss_likely_inr: size.likely_inr, loss_high_inr: size.likely_inr * 3 };
     const body = {
-      name: uniqueName(softwareName({ vendor, product })), asset_type: form.elements.kind.value || TYPE_BY_CATEGORY[category] || 'Other',
+      name: uniqueName(softwareName({ vendor, product })), asset_type: (useAnswers && form.elements.kind.value) || TYPE_BY_CATEGORY[category] || 'Other',
       criticality_tier: tier, internet_facing: net === 'yes' || (net !== 'no' && ONLINE.has(category)), owner: null, ...loss,
       software: [{ vendor: vendor || null, product, version: version || null }],
     };
-    const button = q('#mb-manual-save');
+    const buttons = [q('#mb-more-save'), q('#mb-more-skip')];
     saving = true;
-    button.disabled = true;
-    button.textContent = 'Adding…';
+    buttons.forEach(button => { button.disabled = true; });
     const result = await sendJson('/api/inventory/assets', 'POST', body);
     saving = false;
-    button.disabled = false;
-    button.textContent = 'Add';
-    if (!result.ok) { setMessage(out, 'is-error', errorText(result)); return; }
+    buttons.forEach(button => { button.disabled = false; });
+    if (!result.ok) { setMessage(q('#mb-more-result'), 'is-error', errorText(result)); return; }
+    q('#mb-more').close();
+    pending = null;
     resetManual();
-    setMessage(out, 'is-ok', `Added ${body.name} ✓ It is now in your list.`);
-    changed();
-  }
-
-  // ---------- Edit: version and importance ----------
-  // deep test: Edit uses the same version dropdown as "Add manually" (newest first, out-of-support tag,
-  // I don't know, Other version), one per program on the system (e.g. Moodle and the Apache it runs on)
-  function versionField(software, index) {
-    const entry = entryFor(software.vendor, software.product) || catalog.find(item => same(item.product, software.product)) || null;
-    const versions = entry ? newestFirst(entry.versions) : [];
-    const wrap = make('div', 'stack-6');
-    const field = make('div', 'field');
-    const id = `mb-edit-version-${index}`;
-    const label = make('label', '', `${softwareName(software)} version`);
-    label.htmlFor = id;
-    const box = make('select');
-    box.id = id;
-    box.dataset.index = String(index);
-    const add = (value, text) => { const option = make('option', '', text); option.value = value; box.append(option); };
-    add(VERSION_UNKNOWN, UNKNOWN_VERSION);
-    for (const version of versions) add(version, endedOn(entry, version) ? `${version} — out of support` : version);
-    add(VERSION_OTHER, 'Other version (type it)');
-    const current = software.version || '';
-    if (!current) box.value = VERSION_UNKNOWN;
-    else if (versions.includes(current)) box.value = current;
-    else box.value = VERSION_OTHER;
-    const other = make('label', 'field');
-    other.append('Type the version ');
-    const input = make('input');
-    Object.assign(input, { maxLength: 100, autocomplete: 'off', placeholder: 'e.g. 6.4.2', value: versions.includes(current) ? '' : current });
-    input.dataset.other = String(index);
-    other.append(input);
-    const note = make('span', 'mb-version-note');
-    const shown = () => {
-      other.hidden = box.value !== VERSION_OTHER;
-      const ended = entry ? endedOn(entry, box.value) : '';
-      note.hidden = !ended;
-      note.replaceChildren(make('span', 'pill pill-peach', 'Out of support'), ` No security fixes since ${ended}. Plan an upgrade.`);
-    };
-    box.addEventListener('change', () => { shown(); if (box.value === VERSION_OTHER) input.focus(); });
-    field.append(label, box, note);
-    wrap.append(field, other);
-    shown();
-    return wrap;
-  }
-
-  function editedVersion(form, index) {
-    const box = form.querySelector(`#mb-edit-version-${index}`);
-    if (!box || box.value === VERSION_UNKNOWN) return null;
-    if (box.value === VERSION_OTHER) {
-      const typed = form.querySelector(`[data-other="${index}"]`).value.trim();
-      return typed && !same(typed, UNKNOWN_VERSION) ? typed : null;
-    }
-    return box.value;
-  }
-
-  function openEdit(asset) {
-    editing = asset;
-    q('#mb-edit-title').textContent = `Edit ${asset.name}`;
-    q('#mb-edit-programs').replaceChildren(...asset.software.map(versionField));
-    drawChips('#mb-edit-importance', 'importance', asset.criticality_tier);
-    drawNet('#mb-edit-internet', asset.internet_facing ? 'yes' : 'no');
-    setMessage(q('#mb-edit-result'), '', '');
-    q('#mb-edit').showModal();
-  }
-
-  async function saveEdit(event) {
-    event.preventDefault();
-    if (!editing || saving) return;
-    const form = q('#mb-edit-form');
-    const out = q('#mb-edit-result');
-    const software = editing.software.map((s, index) => ({ vendor: s.vendor, product: s.product, version: editedVersion(form, index) }));
-    const body = {
-      name: editing.name, asset_type: editing.asset_type, criticality_tier: pickedTier(form) || editing.criticality_tier,
-      internet_facing: pickedNet(form) ? pickedNet(form) === 'yes' : Boolean(editing.internet_facing), owner: editing.owner, loss_low_inr: editing.loss_low_inr,
-      loss_likely_inr: editing.loss_likely_inr, loss_high_inr: editing.loss_high_inr, software,
-    };
-    const button = q('#mb-edit-save');
-    saving = true;
-    button.disabled = true;
-    button.textContent = 'Saving…';
-    const result = await sendJson(`/api/inventory/assets/${encodeURIComponent(editing.id)}`, 'PUT', body);
-    saving = false;
-    button.disabled = false;
-    button.textContent = 'Save and check';
-    if (!result.ok) { setMessage(out, 'is-error', errorText(result)); return; }
-    q('#mb-edit').close();
-    setMessage(q('#mb-list-message'), 'is-ok', `Saved changes to ${editing.name} ✓`);
-    editing = null;
+    setMessage(q('#mb-manual-result'), 'is-ok', `Added ${body.name} ✓ It is now in your list.`);
     changed();
   }
 
@@ -569,7 +469,7 @@
         return label;
       }));
     }
-    if (!q('#mb-questions').open) q('#mb-questions').showModal();
+    showPath('questions');
   }
 
   async function saveQuestions(event) {
@@ -592,20 +492,21 @@
     button.disabled = false;
     button.textContent = 'Add these systems';
     if (!result.ok) { setMessage(out, 'is-error', errorText(result)); return; }
-    q('#mb-questions').close();
-    setMessage(q('#mb-list-message'), 'is-ok', 'Your answers were added to the list ✓ Add versions with Edit for a full check.');
+    backToChoices();
+    setMessage(q('#mb-list-message'), 'is-ok', 'Your answers were added to the list ✓');
     changed();
   }
 
   function openPicker() {
-    const form = q('#mb-manual');
-    form.scrollIntoView({ block: 'start' });
+    showPath('pick');
     swInput().focus();
   }
   function openCsv() {
-    const dialog = q('#mb-csv');
+    fileNames = null;
+    q('#mb-csv-box').hidden = false;
+    q('#mb-csv-done').hidden = true;
     if (window.CRQ.uploadFresh) window.CRQ.uploadFresh();
-    if (!dialog.open) dialog.showModal();
+    showPath('csv');
   }
 
   document.addEventListener('DOMContentLoaded', async () => {
@@ -618,17 +519,18 @@
     swInput().addEventListener('blur', comboBlur);
     q('#mb-version').addEventListener('change', versionPicked);
     fillKinds();
-    q('#mb-edit-form').addEventListener('submit', saveEdit);
-    q('#mb-edit-cancel').addEventListener('click', () => { editing = null; q('#mb-edit').close(); });
-    for (const id of ['#mb-upload-open', '#mb-csv-open']) q(id).addEventListener('click', openCsv);
-    for (const id of ['#mb-add-open', '#mb-picker-open']) q(id).addEventListener('click', openPicker);
-    q('#mb-csv-close').addEventListener('click', () => q('#mb-csv').close());
+    q('#mb-more-save').addEventListener('click', () => saveMore(true));
+    q('#mb-more-skip').addEventListener('click', () => saveMore(false));
+    q('#mb-more').addEventListener('cancel', () => { pending = null; });
+    q('#mb-csv-open').addEventListener('click', openCsv);
+    q('#mb-picker-open').addEventListener('click', openPicker);
     q('#mb-questions-open').addEventListener('click', openQuestions);
-    q('#mb-questions-close').addEventListener('click', () => q('#mb-questions').close());
+    q('#mb-back').addEventListener('click', backToChoices);
     q('#mb-questions-form').addEventListener('submit', saveQuestions);
+    document.addEventListener('crq:upload-saved', event => { fileNames = event.detail || []; loadList(); });
     try { catalog = (await fetch('/static/catalog/software-catalog.json').then(r => r.json())).products || []; } catch { catalog = []; }
     if (!chosen) fillVersions();
   });
-  document.addEventListener('crq:page', event => { if (event.detail === 'business') loadList(); });
+  document.addEventListener('crq:page', event => { if (event.detail === 'business') { if (!path) showPath(''); loadList(); } });
   document.addEventListener('crq:inventory-changed', () => { if (window.CRQ.page() === 'business') loadList(); });
 })();

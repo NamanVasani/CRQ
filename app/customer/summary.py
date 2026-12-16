@@ -17,7 +17,7 @@ import re
 
 from sqlalchemy import select
 
-from app.customer import actions, habits, profile
+from app.customer import actions, habits, priority, profile
 from app.customer.profile import rupees
 from app.db.models import Assessment, AuditEntry
 from app.services.alerts import org_alerts
@@ -137,6 +137,7 @@ def summary(db, org_id):
         expected = software_risk = other_risk = 0.0
     level = profile.risk_level(expected, band)
     plan = actions.action_plan(db, org_id)
+    order = priority.ordered_ids(db, org_id)   # the ONE system order (My Business, Dashboard, Action Plan)
     quick = actions.first_step(plan)   # FIX-M2: "Do this first" = the Action Plan's first task
     top = plan["tasks"][:plan["today"]]   # deep test: "Top 3 fixes" = the Action Plan's "Today" (one server-side list)
     return {
@@ -165,7 +166,8 @@ def summary(db, org_id):
         "recent": recent_changes(db, org_id),
         # UI-W1: "Where the risk is" bars, the habits score and when the threat data was last checked
         "where": where_rows(payload),
-        "systems": [{"id": a["id"], "name": a["name"], "expected_loss": round(a["ale"], 2)} for a in payload["assets"]],
+        "systems": sorted(({"id": a["id"], "name": a["name"], "expected_loss": round(a["ale"], 2)} for a in payload["assets"]),
+                          key=lambda row: order.index(row["id"]) if row["id"] in order else len(order)),
         "other_risks_total": other_risk,
         "habits_score": habits.score(habits.answers_of(db, org_id)),
         "last_checked": max((f["last_success_at"] for f in payload["feeds"].values() if f["last_success_at"]), default=None),

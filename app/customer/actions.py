@@ -539,7 +539,11 @@ def _action_plan(db, org_id, budget, inputs):
             else:
                 task["in_budget"] = False
     intel = inputs["intel"]
-    open_tasks.sort(key=lambda t: rank(t, max((intel[c]["cvss"] or 0 for c in t["cves"] if c in intel), default=0.0)))
+    # the ONE system order (app.customer.priority): a system's tasks follow its place; habits and other tasks after
+    from app.customer.priority import ordered_ids
+    place = {asset_id: number for number, asset_id in enumerate(ordered_ids(db, org_id))}
+    open_tasks.sort(key=lambda t: (place.get(t.get("asset_id"), len(place)),
+                                   rank(t, max((intel[c]["cvss"] or 0 for c in t["cves"] if c in intel), default=0.0))))
     top = open_tasks[:TODAY]
     result["today"] = len(top)
     result["top"] = {"keys": [t["key"] for t in top], "saved": _together(inputs, top, open_tasks, asset_ale) if asset_ale else 0.0}

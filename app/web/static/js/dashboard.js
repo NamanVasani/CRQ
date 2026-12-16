@@ -25,6 +25,14 @@
   }
   window.CRQ.statusPill = statusPill;
 
+  // the importance chip shown next to each system, so the priority order makes sense
+  const TIER_WORDS = { critical: 'Critical', high: 'High', medium: 'Medium', low: 'Low' };
+  function tierPill(tier) {
+    const colour = tier === 'critical' || tier === 'high' ? 'pill-orange' : tier === 'medium' ? 'pill-peach' : 'pill-grey';
+    return make('span', `pill ${colour} tier-pill`, TIER_WORDS[tier] || tier || '—');
+  }
+  window.CRQ.tierPill = tierPill;
+
   function taskFacts(task) {
     const cost = task.cost_inr ? `about ${rupees(task.cost_inr)}` : 'Free';
     const time = (task.time || '').replace(/^about /, '');
@@ -67,12 +75,13 @@
   function drawSystems(assets) {
     q('#dash-systems-title').textContent = assets.length ? `Your systems (${assets.length})` : 'Your systems';
     const rows = assets.slice(0, 5).map(asset => {
-      const row = make('tr');
+      const row = make('tr', 'dash-sys');
+      row.dataset.assetId = asset.id;
       const first = asset.software[0];
       const name = make('td', 'strong', asset.name);
       if (first && first.version) name.title = `${first.product} ${first.version}`;
-      const status = make('td');
-      status.append(statusPill(asset.check));
+      const status = make('td', 'dash-status');
+      status.append(tierPill(asset.criticality_tier), ' ', statusPill(asset.check));
       row.append(name, status, make('td', 'muted', (asset.check && asset.check.advice) || 'Add its software in My Business'));
       return row;
     });
@@ -124,10 +133,7 @@
     const [payload, inventory] = await Promise.all([getJson('/api/dashboard'), getJson('/api/inventory')]);
     if (mine !== loading) return;
     drawScenarios(payload);
-    const order = (summary.systems || []).map(item => item.id);
-    const rank = id => (order.includes(id) ? order.indexOf(id) : order.length);
-    const danger = asset => (asset.check && asset.check.kev ? 0 : 1);   // actively attacked systems first
-    drawSystems(((inventory && inventory.assets) || []).slice().sort((a, b) => danger(a) - danger(b) || rank(a.id) - rank(b.id)));
+    drawSystems((inventory && inventory.assets) || []);   // already in the ONE server-side priority order
   }
 
   function drawSummary(summary, alerts) {
