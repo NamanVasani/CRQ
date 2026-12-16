@@ -27,7 +27,7 @@ def create(data=None):
 def test_snapshot_stores_everything_needed_to_explain_and_repeat_it(stored_db):
     saved = create()
     assert saved["seed"] == 1 and saved["iterations"] == 10_000
-    assert saved["model_version"] == "crq-engine-v4 (lambda-v2, scenarios-v3, controls-v1, shared-v1)"
+    assert saved["model_version"] == "crq-engine-v5 (lambda-v3, scenarios-v3, controls-v1, shared-v1)"
     assert len(saved["input_hash"]) == 64 and saved["input_hash"] == snapshot.input_hash(saved["inputs"])
     assert set(saved["data_dates"]) == {"feeds", "cve_intel_updated", "findings_data_date"}
     assert saved["data_dates"]["feeds"]["epss"]   # when the threat data was last downloaded
@@ -96,5 +96,5 @@ def test_snapshot_keeps_possibly_and_hand_typed_labels():
               "intel": {"CVE-1": {"epss": 0.4, "cvss": 7.0, "kev": False}, "CVE-2": {"epss": 0.0, "cvss": None, "kev": False}},
               "scenarios": {}, "controls": {}}
     result = snapshot.run(inputs)
-    assert math.isclose(result["assets"][0]["lambda"], 0.6 * 0.2)   # possibly counts half (S4-T1)
+    assert math.isclose(result["assets"][0]["lambda"], 0.02 * 0.6 * 0.2)   # possibly counts half (S4-T1)
     assert snapshot.run(inputs) == result

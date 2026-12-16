@@ -5,7 +5,7 @@
 'use strict';
 
 (() => {
-  const { q, make, getJson, sendJson, rupees, errorText, say } = window.CRQ;
+  const { q, make, getJson, fresh, memo, sendJson, rupees, errorText, say } = window.CRQ;
 
   const chip = (text, extra = '') => make('span', `chip ${extra}`.trim(), text);
   function costText(task) { return task.cost_inr ? `Cost: about ${rupees(task.cost_inr)}` : 'Cost: Free'; }
@@ -78,10 +78,26 @@
   }
 
   let loading = 0;
+  let showAll = false;
   async function loadPlan() {
     const mine = ++loading;
-    const [plan, summary] = await Promise.all([getJson('/api/v2/actions'), getJson('/api/v2/summary')]);
+    const savedPlan = memo.read('/api/v2/actions');
+    const savedSummary = memo.read('/api/v2/summary');
+    if (savedPlan && savedSummary) draw(savedPlan, savedSummary);
+    else q('#ap-progress').textContent = 'Working out your plan…';
+    const [plan, summary] = await Promise.all([fresh('/api/v2/actions'), fresh('/api/v2/summary')]);
     if (mine !== loading || !plan.ok) return;
+    draw(plan, summary);
+    const open = plan.tasks || [];
+    const after = q('#ap-after');
+    if (open.length && summary.has_assets) {
+      const result = await sendJson('/api/v2/whatif', 'POST', { keys: open.map(t => t.key) });
+      if (mine === loading && result.ok) after.textContent = `→ ${rupees(result.after)} when all done`;
+    }
+  }
+
+  // deep test: "Today: 3 things" first (the same 3 as the Dashboard's Top 3 fixes), the rest behind "Show more"
+  function draw(plan, summary) {
     const open = plan.tasks || [];
     const done = plan.done || [];
     const total = open.length + done.length;
@@ -97,14 +113,32 @@
       link.href = '#business';
       empty.append(link, ' and answer the Security Habits; CRQ then lists what to fix first.');
     }
+    const today = open.slice(0, plan.today || 3);
+    const rest = open.slice(today.length);
     let number = 0;
-    q('#ap-tasks').replaceChildren(...done.map(task => doneCard(task, ++number)), ...open.map((task, index) => openCard(task, ++number, index === 0)));
-    const after = q('#ap-after');
-    after.textContent = '';
-    if (open.length && summary.has_assets) {
-      const result = await sendJson('/api/v2/whatif', 'POST', { keys: open.map(t => t.key) });
-      if (mine === loading && result.ok) after.textContent = `→ ${rupees(result.after)} when all done`;
+    const parts = [];
+    if (today.length) parts.push(make('h2', 'card-title', `Today: ${today.length} thing${today.length === 1 ? '' : 's'}`));
+    parts.push(...today.map((task, index) => openCard(task, ++number, index === 0)));
+    if (rest.length) {
+      const more = make('div', 'stack-12');
+      more.hidden = !showAll;
+      more.append(...rest.map(task => openCard(task, ++number, false)));
+      const toggle = make('button', 'btn', showAll ? 'Show less' : `Show more (${rest.length})`);
+      toggle.type = 'button';
+      toggle.setAttribute('aria-expanded', String(showAll));
+      toggle.addEventListener('click', () => {
+        showAll = !showAll;
+        more.hidden = !showAll;
+        toggle.setAttribute('aria-expanded', String(showAll));
+        toggle.textContent = showAll ? 'Show less' : `Show more (${rest.length})`;
+      });
+      const row = make('span');
+      row.append(toggle);
+      parts.push(row, more);
     }
+    parts.push(...done.map(task => doneCard(task, ++number)));
+    q('#ap-tasks').replaceChildren(...parts);
+    q('#ap-after').textContent = '';
   }
 
   // ---------- Security Habits ----------

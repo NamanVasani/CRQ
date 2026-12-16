@@ -49,6 +49,7 @@ LOW_INR, HIGH_INR = calibration.value("level.low_inr"), calibration.value("level
 LEVELS = ("Low", "Medium", "High")
 LOSS_CAP_SHARE = calibration.value("cap.incident_share")              # one incident costs at most half a year's turnover (RISK-T2)
 COMPANY_CAP_SHARE = calibration.value("cap.company_share")          # all losses of one simulated year: at most one year's turnover (RISK-T3)
+DEFAULT_TURNOVER_INR = calibration.value("cap.default_turnover_inr")   # deep test: safe default cap without a turnover
 SANITY_HIGH_INR = 10_00_00_000     # ₹10 crore: without a turnover, a bigger high loss is flagged for a check
 
 # R1-B: what the owner tells CRQ at sign-up / in Settings (all optional; stored as profile:<key> in risk_settings)
@@ -123,13 +124,15 @@ def turnover_words(basis):
 
 
 def loss_cap(band):
-    """The most one incident on one asset may cost (₹) for this turnover (band, figure or profile), or None (no cap)."""
-    turnover = turnover_of(band)
-    return turnover * LOSS_CAP_SHARE if turnover is not None else None
+    """The most one incident on one asset may cost (₹) for this turnover (band, figure or profile).
+    Deep test: without a turnover the typical small business (DEFAULT_TURNOVER_INR) is used, never "no cap"."""
+    turnover = turnover_of(band) or DEFAULT_TURNOVER_INR
+    return turnover * LOSS_CAP_SHARE
 
 
 def company_cap(band):
-    """The most the whole company may lose in one simulated year (₹), or None (no turnover: no cap)."""
+    """The most the whole company may lose in one simulated year (₹), or None (no turnover: the per-incident default
+    cap of loss_cap already keeps each incident to a typical small business)."""
     turnover = turnover_of(band)
     return turnover * COMPANY_CAP_SHARE if turnover is not None else None
 
@@ -150,7 +153,7 @@ def loss_note(loss_high, band):
     """A plain-words note for an asset's loss range, or None: "capped at X …" (turnover known) or "please check" (not)."""
     if loss_high is None:
         return None
-    cap = loss_cap(band)
+    cap = loss_cap(band) if turnover_of(band) is not None else None
     if cap is not None:
         if loss_high > cap:
             return (f"Capped at {rupees(cap)} based on your turnover: CRQ counts one incident as costing at most half "

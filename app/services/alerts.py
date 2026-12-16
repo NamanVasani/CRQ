@@ -111,6 +111,27 @@ def create_alerts(db, found, catalogue, now=None):
     return created
 
 
+def attacked_now_alerts(db, now=None):
+    """Deep test: an "Act today" alert for EVERY system with an actively attacked weakness (CISA KEV) that can lead to a
+    break-in, not only for KEV entries that are new since yesterday. Runs after every import, add, edit and refresh
+    (app.services.assessment.recalculate_risk). Denial-of-service-only CVEs and "version unknown" findings are left
+    out (no break-in, or not known to apply). The unique key (org, kind, CVE) means an alert is never made twice,
+    and the daily KEV diff later finds it already there. Does not commit; returns the new alerts."""
+    from app.db.models import CVEIntel
+    from app.intel import impact
+    from app.intel.software_status import kev_ids
+    catalogue = dict(kev_from_cache()[0] or {})
+    for row in db.scalars(select(CVEIntel).where(CVEIntel.kev.is_(True))):
+        catalogue.setdefault(row.cve_id, row.kev_date_added or "")
+    dos = set(db.scalars(select(CVEIntel.cve_id).where(CVEIntel.dos_only.is_(True)))) | impact.KNOWN_DOS_ONLY
+    wanted = (set(catalogue) | set(kev_ids())) - dos
+    found = {org: {cve: [a for a in assets if a["label"] != "unknown"] for cve, assets in by_cve.items()}
+             for org, by_cve in matches(db, wanted).items()}
+    found = {org: {cve: assets for cve, assets in by_cve.items() if assets} for org, by_cve in found.items()}
+    created = create_alerts(db, {org: by_cve for org, by_cve in found.items() if by_cve}, catalogue, now)
+    return created
+
+
 def run_kev_alerts(catalogue=None, now=None):
     """The daily step: diff, match, alert. Returns {"new_kev", "alerts", "baseline", "errors"}."""
     from app.services import audit

@@ -142,4 +142,5 @@ def test_browser_phone_settings_fit(server, browser_page):  # noqa: F811
         page.goto(f"{server}/#{module}")
         page.wait_for_timeout(300)
         assert page.evaluate("document.documentElement.scrollWidth") <= 390
+    page.click("#menu-btn")   # deep test: on a phone the menu (with Log out) is behind ☰
     expect(page.locator("#logout")).to_be_visible()

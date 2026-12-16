@@ -48,7 +48,7 @@ amounts = st.floats(0, 1e10)
 
 # ---------- 1. λ rule v2 ----------
 def test_rule_version_is_v2_and_the_chance_is_one_minus_e_to_minus_lambda():
-    assert RULE_VERSION == "lambda-v2"
+    assert RULE_VERSION == "lambda-v3"
     assert annual_probability(0) == 0 and math.isclose(annual_probability(1.425), 0.7594915, rel_tol=1e-6)
     assert math.isclose(annual_probability(4.275), 1 - math.exp(-4.275)) and annual_probability(-1) == 0
 
@@ -85,7 +85,7 @@ def test_one_product_with_many_cves_is_combined_once_not_summed():
     and the yearly chance of a break-in is below 1 (v1 expected 1.4 full losses a year of this asset)."""
     cves = {"CVE-2023-22515": (0.99995, True, 9.8), "CVE-2023-22518": (0.99999, True, 9.8), "CVE-2023-22527": (0.99999, True, 9.8)}
     result = asset_lambda(asset(cves, tier="high", internet=False), {c: "affected" for c in cves}, intel_of(cves))
-    assert math.isclose(result["lef"], 1.425) and math.isclose(result["probability"], 0.7594915, rel_tol=1e-6)
+    assert math.isclose(result["lef"], 0.02 * 1.425) and math.isclose(result["probability"], 1 - math.exp(-0.0285), rel_tol=1e-6)
     assert "at most once a year" in result["text"]
 
 
@@ -106,7 +106,8 @@ def test_override_is_turned_into_a_yearly_chance_too():
 # ---------- 2. turnover cap ----------
 def test_cap_and_note_values():
     assert profile.LOSS_CAP_SHARE == 0.5 and profile.SANITY_HIGH_INR == 10_00_00_000
-    assert profile.loss_cap(None) is None and profile.loss_cap("nonsense") is None
+    # deep test: no turnover → the typical small business (₹3 crore) is used, never "no cap"
+    assert profile.loss_cap(None) == profile.loss_cap("nonsense") == 1_50_00_000
     assert profile.loss_cap("5cr_50cr") == 10_00_00_000 and profile.loss_cap("under_40l") == 12_50_000
     note = profile.loss_note(21_00_00_000, "5cr_50cr")
     assert note.startswith("Capped at ₹10 crore based on your turnover") and "₹21 crore" in note
@@ -150,8 +151,10 @@ def test_snapshot_and_planner_use_the_same_cap():
               "controls": {}, "profile": {"turnover_band": "1_5cr_5cr"}}
     capped = snapshot.run(inputs)["assets"][0]["ale"]
     assert capped <= profile.loss_cap("1_5cr_5cr")
-    old_style = {k: v for k, v in inputs.items() if k != "profile"}   # snapshots saved before RISK-T2: no cap
-    assert snapshot.run(old_style)["assets"][0]["ale"] > capped
+    bigger = {**inputs, "profile": {"turnover_band": "over_50cr"}}
+    assert snapshot.run(bigger)["assets"][0]["ale"] > capped
+    old_style = {k: v for k, v in inputs.items() if k != "profile"}   # deep test: no turnover → typical ₹3 crore business
+    assert snapshot.run(old_style)["assets"][0]["ale"] == capped
     planned = planner.simulate(inputs, planner.Draws(iterations=10_000))["assets"]["A"]
     assert planned <= profile.loss_cap("1_5cr_5cr")
 

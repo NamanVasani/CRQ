@@ -145,7 +145,11 @@ def test_my_business_add_edit_details_delete_and_questions(server, page):  # noq
 
     added.get_by_role("button", name="Edit").click()
     edit = page.locator("#mb-edit-form")
-    edit.locator("[name=version]").fill("115")
+    version = edit.locator("#mb-edit-version-0")   # deep test: the same dropdown as Add manually, newest first
+    expect(version).to_have_value("128")
+    labels = version.locator("option").all_inner_texts()
+    assert labels[0] == "I don't know" and labels[-1] == "Other version (type it)"
+    version.select_option("115")
     edit.locator("#mb-edit-importance label", has_text="Low").click()
     page.click("#mb-edit-save")
     expect(page.locator("#mb-list-message")).to_contain_text("Saved changes to Mozilla Firefox")

@@ -26,6 +26,7 @@ POST /api/auth/password     {"current", "new"} → your new password; all your s
 Log-in and sign-up only accept JSON (Content-Type: application/json): a plain HTML form on
 another website can't send that, which blocks "login CSRF".
 """
+import ipaddress
 import os
 
 from fastapi import APIRouter, Body, HTTPException, Request
@@ -47,8 +48,44 @@ WRONG_CODE = "this code is wrong or was already used; type the newest code from 
 NO_PENDING = "your log-in step expired or is missing; type your e-mail and password again"
 
 
+def trusted_proxies():
+    """Deep test: the reverse proxies CRQ trusts (CRQ_TRUSTED_PROXIES or TRUSTED_PROXIES: comma-separated IPs or
+    networks, e.g. "127.0.0.1, 10.0.0.0/8"). Empty by default: X-Forwarded-For is then never believed."""
+    text = os.getenv("CRQ_TRUSTED_PROXIES") or os.getenv("TRUSTED_PROXIES") or ""
+    networks = []
+    for part in text.split(","):
+        try:
+            networks.append(ipaddress.ip_network(part.strip(), strict=False))
+        except ValueError:
+            continue
+    return networks
+
+
+def _trusted(address, networks):
+    try:
+        ip = ipaddress.ip_address(address)
+    except ValueError:
+        return False
+    return any(ip in network for network in networks)
+
+
 def client_ip(request):
-    return request.client.host if request.client else "unknown"
+    """The real client's IP for rate limits. Behind a trusted proxy, the right-most X-Forwarded-For address that is not
+    itself a trusted proxy (a client can put anything at the left of the header, so only what our proxies added counts).
+    From any other address the header is ignored and the socket address is used."""
+    peer = request.client.host if request.client else "unknown"
+    networks = trusted_proxies()
+    if not networks or not _trusted(peer, networks):
+        return peer
+    hops = [hop.strip() for hop in request.headers.get("x-forwarded-for", "").split(",") if hop.strip()]
+    for hop in reversed(hops):
+        try:
+            ipaddress.ip_address(hop)
+        except ValueError:
+            return peer   # a broken header: don't guess
+        if not _trusted(hop, networks):
+            return hop
+    return hops[0] if hops else peer
 
 
 def is_json(request):
@@ -118,7 +155,8 @@ def business_answers(data):
         if errors:
             errors = ["business name must be 1 to 120 characters"]
         answers["name"] = clean_name
-    clean, problems = profile.check_profile({key: data[key] for key in ("sector", "employees", "turnover_inr") if key in data})
+    clean, problems = profile.check_profile({key: data[key] for key in ("sector", "employees", "turnover_inr", "turnover_band")
+                                           if key in data})
     answers["profile"] = {key: value for key, value in clean.items() if value is not None}
     return answers, errors + problems
 

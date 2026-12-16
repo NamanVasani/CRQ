@@ -3,6 +3,7 @@
 
 (() => {
   const q = selector => document.querySelector(selector);
+  try { sessionStorage.clear(); } catch { /* blocked */ }   // deep test: nothing saved from an earlier log-in
 
   async function send(path) {
     const form = q('#login-form');
@@ -18,6 +19,8 @@
         return;
       }
       body.business_name = form.business_name.value.trim();   // WF-1: the rest of the profile lives in Settings
+      const band = form.querySelector('input[name="turnover_band"]:checked');
+      if (band) body.turnover_band = band.value;   // deep test: optional one-tap turnover band
     }
     message.textContent = path.endsWith('signup') ? 'Creating your account…' : 'Logging in…';   // FIX-M3: visible feedback
     const response = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -47,6 +50,7 @@
     q('#login-sub').textContent = signup ? 'Create your account. It takes a minute.' : 'Sign in to see your risk in rupees.';
     q('#signup-business').hidden = !signup || Boolean(q('#login-form').invite.value);
     q('#signup-hint').hidden = !signup;
+    q('#signup-turnover').hidden = !signup || Boolean(q('#login-form').invite.value);
     q('#signup-button').hidden = !signup;
     q('#login-button').hidden = signup;
     q('#signup-switch').hidden = signup || !signupOpen;

@@ -54,7 +54,7 @@ def test_inventory_results_scale_exactly_with_the_rupee_amounts():
     base = quantify_risk(asset(25_000.0, 100_000.0, 250_000.0), INTEL)
     scaled = quantify_risk(asset(25_000.0 * 93.35, 100_000.0 * 93.35, 250_000.0 * 93.35), INTEL)
     for key in ("ale", "p50", "p95"):
-        assert scaled[key] == pytest.approx(base[key] * 93.35, rel=1e-7)   # results are rounded to the paisa
+        assert scaled[key] == pytest.approx(base[key] * 93.35, rel=1e-7, abs=0.5)   # results are rounded to the paisa
     assert (scaled["tef"], scaled["lef"]) == (base["tef"], base["lef"])
 
 

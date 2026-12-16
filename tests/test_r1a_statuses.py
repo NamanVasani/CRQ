@@ -133,7 +133,9 @@ def test_r1a_custom_unknown_cloud_and_no_version(stored_db):
         tally = check_of(db, add(db, "Accounts PC", "Tally Prime", "5.0"))
         assert tally["status"] == "cant_check" and "TallyPrime" in tally["advice"]
         wp = check_of(db, add(db, "Website", "WordPress"))
-        assert (wp["status"], wp["label"]) == ("version_needed", "Version needed to check")
+        # deep test: an internet-facing WordPress with no version is often attacked, so the label says so
+        assert wp["status"] == "version_needed" and wp["label"] in ("Version needed to check", "Version needed: WordPress is often attacked")
+        assert wp["label"].startswith("Version needed")
         assert "Dashboard → Updates" in wp["advice"]
         for i, name in enumerate(("Microsoft 365", "Gmail", "Google Workspace", "WhatsApp Business", "Razorpay", "Zoho")):
             cloud = check_of(db, add(db, f"Cloud {i}", name))

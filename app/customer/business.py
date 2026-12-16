@@ -28,6 +28,8 @@ boxes. A product the owner cannot name (or custom-built software) is never asked
 Saved with the same checks as the inventory screens; all or nothing. An asset name that already
 exists is skipped with a note (answering the wizard twice never makes duplicates).
 """
+import math
+
 from sqlalchemy import func, select
 
 from app import calibration
@@ -145,6 +147,34 @@ LOSS_QUESTION = "If this stopped working or its data leaked, what would it cost 
 def loss_range(likely):
     return {"loss_low_inr": round(likely * LOW_SHARE, 2), "loss_likely_inr": float(likely),
             "loss_high_inr": round(likely * HIGH_MULTIPLE, 2)}
+
+
+def default_range(tier, band=None):
+    """The ₹ range CRQ fills in for a system of this importance when the owner gives none (CSV / quick add)."""
+    sizes = presets(band)
+    if tier not in ("critical", "high", "medium", "low"):
+        return None
+    likely = sizes["small"] * 0.5 if tier == "low" else sizes[{"critical": "large", "high": "medium", "medium": "small"}[tier]]
+    return loss_range(likely)
+
+
+def is_default_loss(asset, band=None):
+    """Deep test: True when the asset's ₹ range is exactly CRQ's default for its importance (the owner typed nothing)."""
+    found = default_range(asset.criticality_tier, band)
+    return bool(found) and all(math.isclose(getattr(asset, key) or 0.0, value, rel_tol=1e-9, abs_tol=0.01)
+                               for key, value in found.items())
+
+
+def rescale_defaults(db, org_id, old_band, new_band):
+    """Deep test: when the turnover changes, systems still on CRQ's default ₹ range move to the new default
+    (the owner's own figures are never touched). Returns how many changed. Does not commit."""
+    changed = 0
+    for asset in db.scalars(select(Asset).where(Asset.org_id == org_id)):
+        if is_default_loss(asset, old_band):
+            for key, value in default_range(asset.criticality_tier, new_band).items():
+                setattr(asset, key, value)
+            changed += 1
+    return changed
 
 
 def presets(band=None):

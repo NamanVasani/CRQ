@@ -28,6 +28,7 @@ Stored in risk_settings as "actions:done" = {task key: date} (no new table).
 """
 import hashlib
 import json
+import re
 from collections import OrderedDict
 
 from sqlalchemy import select
@@ -124,7 +125,7 @@ def _task(key, title, why, cost, hours, time, steps, asset=None, cves=(), urgent
 def _steps_eol(row, asset):
     product = (row["eol"] or {}).get("name") or row["software"]
     name = (row["software"] or "").lower()
-    if "windows" in name and str(row["version"] or "").startswith("10"):
+    if "windows" in name and product.startswith("Windows 10"):   # by the rule's name: "10.0.22631" is Windows 11
         return [f"On each computer in \"{asset.name}\" run Microsoft's PC Health Check app to see if it can take Windows 11.",
                 "If it can: Settings → Windows Update → \"Upgrade to Windows 11\" (free), then restart.",
                 "If it cannot: buy Extended Security Updates (ESU) for it for one year, or plan to replace it.",
@@ -147,21 +148,50 @@ def _steps_eol(row, asset):
             "Type the new version in My Business so CRQ re-checks it."]
 
 
-def _steps_update(row, asset):
+FIXED_IN = re.compile(r"up to (\S+) \((excluding|including)\)")
+
+
+def safe_version(findings):
+    """Deep test: the first version that fixes every listed problem, from the ranges the version fell in, in words
+    ("10.1.35 or newer", "newer than 9.0.4"), or None when the ranges don't say."""
+    from app.intel.versions import compare, parse
+    best = None
+    for finding in findings:
+        for found in FIXED_IN.finditer(finding.reason or ""):
+            key = parse(found.group(1))
+            if key is None:
+                continue
+            candidate = (key, found.group(1), found.group(2) == "excluding")
+            if best is None or compare(key, best[0]) > 0 or (compare(key, best[0]) == 0 and not candidate[2]):
+                best = candidate
+    if best is None:
+        return None
+    return f"{best[1]} or newer" if best[2] else f"newer than {best[1]}"
+
+
+def product_words(software):
+    """"Apache HTTP Server", never "Apache Apache HTTP Server" (the vendor is only added when the name lacks it)."""
+    vendor, product = (software.vendor or "").strip(), (software.product or "").strip()
+    return product if not vendor or vendor.lower() in product.lower() else f"{vendor} {product}"
+
+
+def _steps_update(row, asset, target=None, software_name=None):
     name = (row["software"] or "").lower()
+    target_words = f" (version {target})" if target else ""
     if "wordpress" in name:
         return ["Log in to your website's admin page (yoursite.com/wp-admin).",
                 "Make a backup first (most hosting control panels have a \"Backup\" button).",
-                "Open Dashboard → Updates and click \"Update to version …\" for WordPress.",
+                f"Open Dashboard → Updates and click \"Update to version …\" for WordPress{target_words}.",
                 "On the same page, update all plugins and themes; delete plugins you do not use.",
                 "Type the new WordPress version in My Business so CRQ re-checks it."]
     if "anydesk" in name or "teamviewer" in name:
         product = "AnyDesk" if "anydesk" in name else "TeamViewer"
-        return [f"Download the latest {product} only from its official website.",
+        return [f"Download the latest {product}{target_words} only from its official website.",
                 "Install it over the old version on every computer that has it.",
                 f"Open {product} → About to check the new version number.",
                 "Type the new version in My Business so CRQ re-checks it."]
-    return [f"Ask your IT person or the vendor to install the latest version of {row['software']} on {asset.name}.",
+    return [f"Ask your IT person or the vendor to install the latest version of {software_name or row['software']} on {asset.name}"
+            + (f": {target} fixes every problem CRQ found." if target else "."),
             "Take a backup before updating.",
             "Switch on automatic updates for it if it offers them.",
             "Type the new version in My Business so CRQ re-checks it."]
@@ -192,19 +222,23 @@ def system_tasks(db, org_id):
             label = software.product + (f" {software.version}" if software.version else "")
             lower = f"{software.vendor or ''} {software.product}".lower()
             kev = row.get("kev", 0)
+            extra = {"kev": kev, "epss_max": row.get("epss_max") or 0.0}
             used_now = f" Attackers are using {kev} of these problems right now." if kev else ""
             if row["status"] == "out_of_support":
                 eol = row.get("eol") or {}
                 tasks.append(_task(f"upgrade:{asset.id}:{software.id}", f"Upgrade {label} on {asset.name}",
                                    f"Its maker stopped security fixes on {eol.get('eol_date', 'an earlier date')}, so new holes stay open."
                                    + (f" CRQ also found {len(cves)} known problem(s)." if cves else "") + used_now,
-                                   0 if "windows" in lower and str(software.version or "").startswith("10") else UPGRADE_COST,
-                                   8, "about 1 day", _steps_eol(row, asset), asset, cves, urgent=True, kind="update"))
+                                   0 if "windows" in lower and str(eol.get("name", "")).startswith("Windows 10") else UPGRADE_COST,
+                                   8, "about 1 day", _steps_eol(row, asset), asset, cves, urgent=True, kind="update") | extra)
             elif cves:
+                target = safe_version([f for f in asset.findings if f.software_id == software.id and f.cve_id in cves])
                 tasks.append(_task(f"update:{asset.id}:{software.id}", f"Update {label} on {asset.name}",
-                                   f"CRQ found {len(cves)} known problem(s) in this version that attackers can use.{used_now}",
-                                   UPDATE_COST, UPDATE_HOURS, "about 2 hours", _steps_update(row, asset), asset, cves,
-                                   urgent=bool(kev), kind="update"))
+                                   f"CRQ found {len(cves)} known weakness(es) in this version that attackers can use.{used_now}"
+                                   + (f" Safe version: {target}." if target else ""),
+                                   UPDATE_COST, UPDATE_HOURS, "about 2 hours",
+                                   _steps_update(row, asset, target, product_words(software)), asset, cves,
+                                   urgent=bool(kev), kind="update") | extra | {"target_version": target})
             elif row["status"] == "version_needed":
                 found = match(software.vendor, software.product)
                 where = WHERE_VERSION.get(found.entry_id if found else "", "Open the program and look under Help → About.")
@@ -380,7 +414,10 @@ def loss_histogram(db, org_id, bins=18):
     years = planner.simulate(inputs, planner.Draws(), keep_years=True)["years"]
     if not len(years) or float(years.max()) <= 0:
         return {"years": int(len(years)), "bins": [], "p75": 0.0, "p95": 0.0, "top": 0.0, "cap": None}
-    p75, p95 = float(np.percentile(years, 75)), float(np.percentile(years, 95))
+    # deep test: the bands use the Dashboard's own P75 / P95, so "a bad year" is the same figure on both screens
+    from app.services.assessment import dashboard_payload
+    company = dashboard_payload(org_id)["company_total"]
+    p75, p95 = float(company["p75"]), float(company["p95"])
     low, top = float(years.min()), float(np.percentile(years, 99.5))
     if top <= low:
         top = float(years.max())
@@ -396,10 +433,57 @@ def loss_histogram(db, org_id, bins=18):
             "cap": None if cap is None else round(float(cap), 2)}
 
 
+TODAY = 3   # deep test: "Today: 3 things" on the Action Plan = the Dashboard's top 3 fixes
+CHORES = ("version:", "vendor:")
+
+
+def rank(task, cvss=0.0):
+    """Deep test: the ONE priority order used everywhere (Action Plan, Dashboard "Do this first" and "Top 3 fixes"):
+    0 actively attacked (CISA KEV, break-in), 1 out of support / NAS on the internet, 2 a weakness likely to be used
+    (EPSS ≥ 10%), 3 everything else that lowers risk (habits, other updates; by ₹ saved), 4 chores ("find which version",
+    "ask the maker"). Inside a group: KEV count, EPSS, CVSS, then ₹ saved. A chore never outranks a real fix."""
+    key = task["key"]
+    group = (0 if task.get("kev") else 1 if key.startswith(("upgrade:", "nas:")) else 4 if key.startswith(CHORES)
+             else 2 if task.get("epss_max", 0) >= 0.1 else 3)
+    if group >= 3:   # habits and low-likelihood updates: the bigger ₹ saving first
+        return (group, 0, 0.0, 0.0, -task.get("saved_inr", 0), task["cost_inr"], task["task"])
+    return (group, -task.get("kev", 0), -task.get("epss_max", 0), -cvss, -task.get("saved_inr", 0), task["cost_inr"], task["task"])
+
+
+_plans = OrderedDict()
+
+
+def plan_fingerprint(db, org_id, inputs, budget):
+    """Everything the Action Plan depends on, hashed: same fingerprint → the cached plan is still right."""
+    from app.intel.software_status import kev_ids
+    rows = db.execute(select(Asset.id, Asset.name, Asset.asset_type, Asset.ale, Asset.updated_at)
+                      .where(Asset.org_id == org_id).order_by(Asset.id)).all()
+    software = sorted((a.id, s.id, s.vendor, s.product, s.version) for a in db.scalars(select(Asset).where(Asset.org_id == org_id))
+                      for s in a.software)
+    findings = sorted((f.asset_id, f.software_id, f.cve_id, f.label, f.reason)
+                      for a in db.scalars(select(Asset).where(Asset.org_id == org_id)) for f in a.findings)
+    data = [org_id, budget, inputs, [list(r) for r in rows], software, findings, done_marks(db, org_id),
+            habits.answers_of(db, org_id), len(kev_ids()), read_settings(db, org_id, "actions:")]
+    return hashlib.sha256(json.dumps(data, sort_keys=True, default=str).encode()).hexdigest()
+
+
 def action_plan(db, org_id, budget=None):
-    """{"tasks": open tasks (urgent first, then by ₹ saved), "done": ticked-off tasks, "budget", "within_budget",
-    "spent_inr", "saved_inr"}."""
+    """{"tasks": open tasks (one priority order, see rank), "done": ticked-off tasks, "today": how many are "Today",
+    "top": the first TODAY tasks' saving done together, "budget", "within_budget", "spent_inr", "saved_inr"}.
+    Cached per organisation until anything it depends on changes (deep test: it took 30 s on a phone)."""
     inputs = collect_inputs(db, org_id)
+    key = plan_fingerprint(db, org_id, inputs, budget)
+    if key in _plans:
+        _plans.move_to_end(key)
+        return json.loads(_plans[key])
+    result = _action_plan(db, org_id, budget, inputs)
+    _plans[key] = json.dumps(result)
+    while len(_plans) > CACHE_SIZE:
+        _plans.popitem(last=False)
+    return result
+
+
+def _action_plan(db, org_id, budget, inputs):
     marks = done_marks(db, org_id)
     answers = habits.answers_of(db, org_id)
     systems = system_tasks(db, org_id)
@@ -419,7 +503,8 @@ def action_plan(db, org_id, budget=None):
             name, number = f"{task['task']} ({number})", number + 1
         names.add(name.lower())
         task["name"] = name
-    result = {"tasks": [], "done": done, "has_systems": bool(asset_ale), "budget": budget, "within_budget": None, "spent_inr": 0, "saved_inr": 0}
+    result = {"tasks": [], "done": done, "has_systems": bool(asset_ale), "budget": budget, "within_budget": None, "spent_inr": 0,
+              "saved_inr": 0, "today": 0, "top": {"keys": [], "saved": 0.0}}
     if not open_tasks:
         return result
     priced = [t for t in open_tasks if t["fixes"] or t["controls"]]
@@ -441,9 +526,9 @@ def action_plan(db, org_id, budget=None):
             value = task.pop("fixed_saving")
         elif task.get("asset_id") and value <= 0:
             value = asset_ale.get(task["asset_id"], 0.0) / unpriced[task["asset_id"]]
-        task["saved_inr"] = max(0.0, round(value, 2))
+        # deep test: no systems → no risk is shown (₹0), so no task can claim a saving either
+        task["saved_inr"] = max(0.0, round(value, 2)) if asset_ale else 0.0
         task["in_budget"] = None
-        del task["fixes"], task["controls"]
     if budget is not None:   # the planner's pick, then free tasks and the cheapest of the rest while money is left
         left = budget - (planned["spent_inr"] if planned else 0)
         for task in sorted(open_tasks, key=lambda t: (t["cost_inr"], -t["saved_inr"])):
@@ -453,13 +538,35 @@ def action_plan(db, org_id, budget=None):
                 task["in_budget"], left = True, left - task["cost_inr"]
             else:
                 task["in_budget"] = False
-    open_tasks.sort(key=lambda t: (not t["urgent"], -t["saved_inr"], t["cost_inr"], t["task"]))
+    intel = inputs["intel"]
+    open_tasks.sort(key=lambda t: rank(t, max((intel[c]["cvss"] or 0 for c in t["cves"] if c in intel), default=0.0)))
+    top = open_tasks[:TODAY]
+    result["today"] = len(top)
+    result["top"] = {"keys": [t["key"] for t in top], "saved": _together(inputs, top, open_tasks, asset_ale) if asset_ale else 0.0}
+    for task in open_tasks:
+        del task["fixes"], task["controls"]
     result["tasks"] = open_tasks
     if budget is not None:
         picked = [t for t in open_tasks if t["in_budget"]]
         result.update(within_budget=len(picked), spent_inr=sum(t["cost_inr"] for t in picked),
                       saved_inr=round(sum(t["saved_inr"] for t in picked), 2))
     return result
+
+
+def _together(inputs, picked, open_tasks, asset_ale):
+    """₹ a year saved when these tasks are ALL done (as what_if: planner before/after on the same years, plus the
+    shares of tasks the planner can't price)."""
+    reduction = 0.0
+    options = [{"name": t["key"], "cost_inr": t["cost_inr"], "fixes": t["fixes"], "controls": t["controls"]}
+               for t in picked if t["fixes"] or t["controls"]]
+    if options:
+        draws = planner.Draws()
+        reduction += max(0.0, planner.simulate(inputs, draws)["total"]
+                         - planner.simulate(planner.apply_options(inputs, options), draws)["total"])
+    for task in picked:
+        if not (task["fixes"] or task["controls"]):
+            reduction += task["saved_inr"]
+    return round(reduction, 2)
 
 
 def first_step(plan):

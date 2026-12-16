@@ -122,6 +122,8 @@ class CVEIntel(Base):
     kev: Mapped[bool] = mapped_column(Boolean, default=False)
     kev_date_added: Mapped[str] = mapped_column(String, default="")
     updated_at: Mapped[str] = mapped_column(String, default="")
+    # Deep test: True when the CVE only causes denial of service (CVSS C:N/I:N/A:H); None = not checked yet.
+    dos_only: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
 
 
 class FeedStatus(Base):

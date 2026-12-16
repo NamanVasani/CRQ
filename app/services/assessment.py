@@ -21,6 +21,8 @@ from app.config import DATA_MODE, ITERATIONS, NEW_FLAG_SECONDS
 from app.db.models import Asset, CVEIntel, FeedStatus, Org, asset_cves, software_view
 from app.db.session import engine
 from app.intel.adapters import cache_dates
+from app.customer.business import is_default_loss
+from app.intel import impact
 from app.intel.feeds import collect_live_intel
 from app.intel.findings import build_findings
 from app.risk import shared as shared_model
@@ -71,6 +73,7 @@ def refresh_risk():
                 record.kev, record.kev_date_added, received = cve in kev, kev.get(cve, ""), True
             if cve in cvss:
                 (record.cvss, record.cvss_version), received = cvss[cve], True
+                record.dos_only = impact.dos_only(cve)   # deep test: DoS-only CVEs are downtime, not a break-in
             if received:
                 record.updated_at = now
             db.add(record)
@@ -85,6 +88,23 @@ def load_controls(db, org_id):
     return control_factors(read_settings(db, org_id, CONTROLS_PREFIX))
 
 
+def mark_dos_only(db):
+    """Deep test: fill cve_intel.dos_only for CVEs not checked yet (saved NVD vector, else the known list)."""
+    for record in db.scalars(select(CVEIntel).where(CVEIntel.dos_only.is_(None))):
+        record.dos_only = impact.dos_only(record.cve_id)
+    db.flush()
+
+
+def record_attacked_now(db, now):
+    """Deep test: "Act today" alerts for every actively attacked system (app.services.alerts.attacked_now_alerts)."""
+    from app.services import alerts, audit
+    created = alerts.attacked_now_alerts(db, now)
+    db.commit()
+    for alert in created:
+        audit.record(alerts.SYSTEM, "alert.create", alert.cve_id,
+                     {"kind": alerts.KIND_KEV, "assets": [a["name"] for a in json.loads(alert.detail)["assets"]]}, org_id=alert.org_id)
+
+
 def recalculate_risk(db, now=None):
     """Recalculate every asset from the threat data already stored (no download), then commit.
 
@@ -96,6 +116,7 @@ def recalculate_risk(db, now=None):
     from app.intel import lookup   # R1-A: saved NVD copies for new products now; NVD itself in the background
     lookup.prepare(db)
     build_findings(db)   # S3-T6: labels from the stored ranges first; the risk then counts affected/possibly
+    mark_dos_only(db)
     intel = mlscore.for_lambda({row.cve_id: row for row in db.scalars(select(CVEIntel)).all()})
     controls_by_org, cap_by_org = {}, {}
     for asset in db.scalars(select(Asset)).all():
@@ -108,6 +129,7 @@ def recalculate_risk(db, now=None):
         asset.exceedance_curve = json.dumps(result["curve"])
         asset.flags, asset.updated_at = "[]", now
     db.commit()
+    record_attacked_now(db, now)
 
 
 def feed_freshness(db):
@@ -200,6 +222,7 @@ def dashboard_payload(org_id):
                 "owner": row.owner, "source": row.source, "loss_low_inr": row.loss_low_inr,
                 "loss_likely_inr": row.loss_likely_inr, "loss_high_inr": row.loss_high_inr,
                 "loss_cap": cap, "loss_note": profile.loss_note(row.loss_high_inr, band),
+                "loss_source": "default" if row.loss_likely_inr is None or is_default_loss(row, band) or is_default_loss(row) else "own",
                 "software": [software_view(software) for software in row.software], "cves": cves,
                 "ale": view["ale"], "ale_error": round(mc_error(yearly[row.id]), 2), "p50": view["p50"], "p95": view["p95"], "tef": view["tef"],
                 "vulnerability": view["vulnerability"], "lef": view["lef"],

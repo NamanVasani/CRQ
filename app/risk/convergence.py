@@ -10,6 +10,7 @@
 import math
 
 from app.risk import snapshot
+from app.risk.lambda_rule import MAX_YEARLY_CHANCE
 
 UNITS = ((1e7, "crore"), (1e5, "lakh"))
 SIZES = (1_000, 2_000, 5_000, 10_000, 20_000, 50_000, 100_000)
@@ -54,12 +55,13 @@ def asset(asset_id, tier, internet, low, likely, high, cves):
 
 
 # Hand-checked: critical, internet, KEV, EPSS 0.8, CVSS 10, loss ₹1.25L / ₹5L / ₹12.5L.
-#   λ = 1.2 × 1.5 × 2.5 × 0.8 = 3.6; severity scale = 0.75 + 10 / 20 = 1.25
+#   λ = 0.02 (calibration) × 1.2 × 1.5 × 2.5 × 0.8 = 0.072 → yearly chance 6.9%, capped at 3% (λ rule v3);
+#   severity scale = 0.75 + 10 / 20 = 1.25
 #   primary average   = 1.25 × (1.25L + 4 × 5L + 12.5L) / 6        = ₹7,03,125
 #   secondary average = (0.1 + 4 × 0.4 + 1.2) / 6 × 1.25 × 5L       = ₹3,02,083.33
 #   v1 (Poisson): ALE = 3.6 × (7,03,125 + 3,02,083.33)               = ₹36,18,750
 #   v2 (RISK-T2): ALE = (1 - e^-3.6) × (7,03,125 + 3,02,083.33)      = ₹9,77,742 (0.9727 × ₹10,05,208)
-LOG4SHELL_EXPECTED = -math.expm1(-3.6) * (1.25 * (125_000 + 4 * 500_000 + 1_250_000) / 6 + (0.1 + 1.6 + 1.2) / 6 * 1.25 * 500_000)
+LOG4SHELL_EXPECTED = MAX_YEARLY_CHANCE * (1.25 * (125_000 + 4 * 500_000 + 1_250_000) / 6 + (0.1 + 1.6 + 1.2) / 6 * 1.25 * 500_000)
 # Hand-checked: the phishing scenario default, v1: 0.6 × (50,000 + 4 × 2,00,000 + 10,00,000) / 6 = ₹1,85,000.
 #   v2 (RISK-T3, at most once a year): (1 - e^-0.6) × ₹3,08,333.33 = ₹1,39,116 (0.4512 × ₹3,08,333)
 #   R1-B: default λ 0.5 (payment tricks now counted as their own scenario): (1 - e^-0.5) × ₹3,08,333.33 = ₹1,21,320

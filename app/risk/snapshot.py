@@ -25,10 +25,10 @@ from app.risk import controls as control_model
 from app.risk import scenarios as scenario_model
 from app.risk import shared as shared_model
 from app.risk.engine import company_summary, portfolio_summary, simulate_asset_parts, summarize_losses
-from app.risk.lambda_rule import RULE_VERSION
+from app.risk.lambda_rule import RULE_VERSION, is_dos_only, version_needed
 from app.risk.settings import read_settings
 
-ENGINE_VERSION = "crq-engine-v4"   # v3 (RISK-T2): at most once a year, turnover cap; v4 (RISK-T4): shared incidents
+ENGINE_VERSION = "crq-engine-v5"   # v3 (RISK-T2): at most once a year, turnover cap; v4 (RISK-T4): shared incidents
 MODEL_VERSION = (f"{ENGINE_VERSION} ({RULE_VERSION}, {scenario_model.SCENARIO_VERSION}, {control_model.CONTROLS_VERSION}, "
                  f"{shared_model.SHARED_VERSION})")
 DEFAULT_SEED = 1
@@ -48,10 +48,11 @@ def collect_inputs(db, org_id):
             "loss_low_inr": asset.loss_low_inr, "loss_likely_inr": asset.loss_likely_inr, "loss_high_inr": asset.loss_high_inr,
             "lambda_override": asset.lambda_override, "lambda_override_reason": asset.lambda_override_reason,
             "cves": labels,
-        })
+        } | ({"version_needed": needed} if (needed := version_needed(asset)) else {}))
     rows = mlscore.for_lambda({row.cve_id: row for row in db.scalars(select(CVEIntel).order_by(CVEIntel.cve_id))
                                if row.cve_id in used})
-    intel = {cve: {"epss": row.epss, "cvss": row.cvss, "kev": bool(row.kev)} for cve, row in rows.items()}
+    intel = {cve: {"epss": row.epss, "cvss": row.cvss, "kev": bool(row.kev)} | ({"dos_only": True} if is_dos_only(row) else {})
+             for cve, row in rows.items()}
     for cve, row in rows.items():   # S6-T7: recorded only when the optional λ input was on
         if getattr(row, "crq_model", None) is not None:
             intel[cve] |= {"raw_epss": row.raw_epss, "crq_model": row.crq_model}

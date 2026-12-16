@@ -87,6 +87,7 @@ and never put into the Docker image. Everything is optional.
 | `CRQ_SEED_DEMO` | off | `on` loads the fictional demo company (Evergreen) into an EMPTY database at start; a real install starts empty (R1-B). `DATA_MODE=demo` always loads it |
 | `CRQ_SIGNUP` | `closed` | `open` lets anyone create an account (each gets an empty organisation) |
 | `CRQ_ALLOWED_HOSTS` | | extra host names CRQ answers to, besides 127.0.0.1 and localhost |
+| `CRQ_TRUSTED_PROXIES` | | comma-separated IPs / networks of your reverse proxy (e.g. `127.0.0.1`). Only from these is `X-Forwarded-For` believed, so login limits count each real visitor (also read as `TRUSTED_PROXIES`) |
 | `CRQ_COOKIE_SECURE` | | `1` = cookies only over HTTPS (set automatically when reached over HTTPS) |
 | `CRQ_SECRET_KEY` | made on first use | encrypts two-factor secrets. **Back it up separately from the database** |
 | `CRQ_ENV_FILE` | `.env` | where CRQ reads (and writes `CRQ_SECRET_KEY` into) settings |

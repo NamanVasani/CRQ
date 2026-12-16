@@ -23,6 +23,16 @@
         <label class="field">Password <input name="password" type="password" autocomplete="current-password" required maxlength="256" placeholder="Your password"></label>
         <label class="field" id="invite-row" hidden>Invite code <input name="invite" autocomplete="off" maxlength="200"></label>
         <label class="field" id="signup-business" hidden>Business name <input name="business_name" maxlength="120" autocomplete="organization" placeholder="e.g. Mehta &amp; Co."></label>
+        <fieldset class="fieldset" id="signup-turnover" hidden>
+          <legend>Yearly turnover <span class="hint">(optional, makes the ₹ figures fit your size)</span></legend>
+          <div class="choice-row">
+            <label class="choice"><input type="radio" name="turnover_band" value="under_40l"><span>Under ₹40 lakh</span></label>
+            <label class="choice"><input type="radio" name="turnover_band" value="40l_1_5cr"><span>₹40 lakh–1.5 crore</span></label>
+            <label class="choice"><input type="radio" name="turnover_band" value="1_5cr_5cr"><span>₹1.5–5 crore</span></label>
+            <label class="choice"><input type="radio" name="turnover_band" value="5cr_50cr"><span>₹5–50 crore</span></label>
+            <label class="choice"><input type="radio" name="turnover_band" value="over_50cr"><span>Over ₹50 crore</span></label>
+          </div>
+        </fieldset>
         <p id="signup-hint" class="hint" hidden>Use at least 10 characters for the password. You can add your business details later in Settings.</p>
         <p id="invite-hint" class="hint" hidden>You were invited: type your email and a new password (10+ characters), then “Create account”.</p>
         <button type="submit" id="login-button" class="btn btn-dark" disabled>Sign in</button>

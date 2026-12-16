@@ -92,13 +92,14 @@ def upload_status(request: Request, job_id: str):
 
 @router.post("/uploads/{job_id}/save")
 def upload_save(request: Request, job_id: str, data: dict = Body(default={})):
-    """{"edits": {system key: {"skip", "name", "criticality", "internet_facing"}}, "version_for": "server" | "app"}."""
+    """{"edits": {system key: {"skip", "name", "criticality", "internet_facing"}}, "version_for": "server" | "app",
+    "update_existing": true to update systems whose name is already in the list (deep test)}."""
     scope = need(request, "analyst")
     job = upload.get(job_id, scope.org_id)
     if not job:
         return no_job()
     edits = data.get("edits") if isinstance(data.get("edits"), dict) else {}
-    if not upload.start_save(engine, job, scope, edits, data.get("version_for")):
+    if not upload.start_save(engine, job, scope, edits, data.get("version_for"), data.get("update_existing") is True):
         return JSONResponse({"ok": False, "error": "This upload is not waiting to be saved.", **upload.public(job)}, status_code=409)
     return JSONResponse({"ok": True, **upload.public(job)}, status_code=202)
 

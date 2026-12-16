@@ -26,7 +26,9 @@
   <nav class="side" id="side" aria-label="CRQ sections">
     <div class="brand">
       <a class="logo" href="#dashboard"><svg width="26" height="28" viewBox="0 0 26 28" aria-hidden="true"><path class="logo-shield" d="M13 2 L23 6 V13 C23 20 18 24.5 13 26 C8 24.5 3 20 3 13 V6 Z"></path><text class="logo-rupee" x="13" y="18.5" text-anchor="middle">₹</text></svg>CRQ</a>
+      <button type="button" class="menu-btn" id="menu-btn" aria-controls="side-menu" aria-expanded="false" aria-label="Menu"><span aria-hidden="true">☰</span></button>
     </div>
+    <div class="side-menu" id="side-menu">
     <div class="org-card" id="org-card">
       <span class="org-name" id="org-name">Your business</span>
       <span class="org-facts" id="org-facts"></span>
@@ -42,6 +44,7 @@
     <a class="nav-link" href="#settings" data-page-link="settings">Settings</a>
     <div class="feed-note" id="feed-note">Threat data: NVD, EPSS, CISA KEV and end-of-life dates</div>
     <div class="side-user" id="user-box"><span id="user-email"></span><button type="button" class="linkish" id="logout">Log out</button></div>
+    </div>
   </nav>
 
   <main class="main" id="main" tabindex="-1">
@@ -58,6 +61,7 @@
           <a class="btn btn-orange" href="#actions">See action plan</a>
         </div>
       </header>
+      <p class="note working" id="dash-working" role="status" hidden>Working out your latest figures…</p>
       <p class="profile-nudge" id="dash-profile" hidden><a href="#settings">Add your business details for accurate numbers</a></p>
       <div class="alert-banner" role="status" id="dash-alert" hidden>
         <span><strong>New alert:</strong> <span id="dash-alert-text"></span></span>
@@ -98,7 +102,7 @@
             <div class="col c-520">
               <div class="card">
                 <div class="card-title-row">
-                  <h2 class="card-title">Your systems</h2>
+                  <h2 class="card-title" id="dash-systems-title">Your systems</h2>
                   <a class="link-strong" href="#business">Edit list</a>
                 </div>
                 <div class="table-wrap">
@@ -255,8 +259,7 @@
       <dialog id="mb-edit" class="dialog" aria-labelledby="mb-edit-title">
         <form id="mb-edit-form" method="dialog" class="dialog-body" novalidate>
           <h2 class="card-title" id="mb-edit-title">Edit</h2>
-          <label class="field">Version (if you know) <input name="version" list="mb-edit-versions" maxlength="100" autocomplete="off"></label>
-          <datalist id="mb-edit-versions"></datalist>
+          <div class="stack-12" id="mb-edit-programs"></div>
           <fieldset class="fieldset">
             <legend>How important is it?</legend>
             <div class="choice-row" id="mb-edit-importance"></div>
@@ -279,10 +282,11 @@
       <header class="page-head">
         <div class="page-title">
           <h1 id="sim-title">Loss simulation</h1>
-          <p class="sub" id="sim-sub">We played out 10,000 imaginary years for your business</p>
+          <p class="sub" id="sim-sub">How bad a year could be for your business</p>
         </div>
         <div class="head-actions"><a class="btn" href="#howcalc">How we calculate</a></div>
       </header>
+      <p class="note working" id="sim-working" role="status" hidden>Working out 10,000 imaginary years…</p>
       <div class="card" id="sim-empty" hidden><p class="empty">Add your systems in <a href="#business">My Business</a> first. Then CRQ plays out 10,000 imaginary years for your business.</p></div>
       <div class="page" id="sim-full" hidden>
         <div class="row">
@@ -372,7 +376,7 @@
           </div>
           <div class="progress-wrap">
             <div class="track" aria-hidden="true"><div class="track-fill" id="ap-bar"></div></div>
-            <span class="note" id="ap-progress">Loading…</span>
+            <span class="note" id="ap-progress">Working out your plan…</span>
           </div>
         </div>
       </div>
@@ -435,7 +439,7 @@
       <div class="card-dark">
         <div class="stack-12">
           <span class="eyebrow">Owner summary · in one line</span>
-          <p class="quote" id="rp-quote">Loading…</p>
+          <p class="quote" id="rp-quote">Working out your summary…</p>
           <span class="note">Every number is labelled: sourced, adjusted or estimate.</span>
         </div>
       </div>
@@ -592,7 +596,7 @@
             <span class="formula-op">×</span>
             <div class="formula-part"><span class="formula-big">How much it costs</span><span class="formula-small">your ₹ estimate or a default</span></div>
             <span class="formula-op">× 10,000 years =</span>
-            <span class="formula-result" id="hc-result">≈ – expected</span>
+            <span class="formula-result" id="hc-result">working it out…</span>
           </div>
           <p class="formula-note">FAIR method — the same standard the expensive commercial tools use.</p>
         </div>

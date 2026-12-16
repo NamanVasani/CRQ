@@ -15,11 +15,11 @@ def test_quantify_risk():
     )
     intel = {"CVE-2021-44228": SimpleNamespace(epss=0.8, cvss=10.0, kev=True)}
     result = quantify_risk(asset, intel)
-    assert result["tef"] == 4.5
+    assert result["tef"] == 0.09   # v3: 0.02 calibration × 4.5
     assert result["vulnerability"] == 0.8
-    assert result["lef"] == 3.6
-    assert result["ale"] > result["p50"] > 0
-    assert result["p95"] > result["ale"]
+    assert result["lef"] == 0.0305   # 0.072 a year would be 6.9%: capped at 3% a year for one system
+    assert result["ale"] > 0 and result["p50"] == 0   # v3: a hit in about 3% of years, so most years cost nothing
+    assert max(point["loss_inr"] for point in result["curve"]) > result["ale"]
     assert len(result["curve"]) == 11
 
 

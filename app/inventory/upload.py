@@ -391,9 +391,10 @@ def preview_of(job):
     lines = []
     for s in systems:
         problems = list(s["problems"])
-        if s["name"] and s["name"].lower() in existing:
+        known = bool(s["name"]) and s["name"].lower() in existing
+        if known:
             problems.append(f"'{s['name']}' is already in your list. Change the name or skip this row.")
-        lines.append({**{k: v for k, v in s.items() if k != "problems"}, "problems": problems,
+        lines.append({**{k: v for k, v in s.items() if k != "problems"}, "problems": problems, "existing": known,
                       "loss_words": loss_words(s["loss"], s["criticality"]) if s["criticality"] else "–"})
     return lines
 
@@ -471,7 +472,8 @@ def start_read(engine, org_id, user_id, filename, raw):
         _step(job, "match", "done", f"{known} of {programs_total} programs recognised")
         job["preview"] = {"systems": preview_of(job), "notes": notes, "version_question": question,
                           "totals": {"rows": len(rows), "systems": len(systems), "programs": programs_total,
-                                     "recognised": known}}
+                                     "recognised": known,
+                                     "existing": sum(1 for s in systems if s["name"] and s["name"].lower() in job["existing"])}}
         job["state"] = "preview"
         job["updated"] = _now()
 
@@ -502,7 +504,32 @@ def _apply_edit(system, edit, sizes):
             system["problems"] = [p for p in system["problems"] if "'Internet'" not in p]
 
 
-def start_save(engine, job, scope, edits, version_for):
+def update_asset(db, org_id, system):
+    """Deep test: an uploaded row whose name is already in the list updates that system (type, importance, internet,
+    its programs; the ₹ range only when the file gave one). Returns the number of programs linked."""
+    asset = db.scalar(select(Asset).where(Asset.org_id == org_id, func.lower(Asset.name) == system["name"].lower()))
+    if asset is None:
+        return 0
+    asset.asset_type = system["asset_type"][:MAX_TEXT] or asset.asset_type
+    asset.criticality_tier, asset.internet_facing = system["criticality"], system["internet_facing"]
+    if system["owner"]:
+        asset.owner = system["owner"]
+    loss = system["loss"] or {}
+    if loss and not loss.get("default"):
+        asset.loss_low_inr, asset.loss_likely_inr, asset.loss_high_inr = (loss.get(k) for k in ("loss_low_inr", "loss_likely_inr", "loss_high_inr"))
+    links, seen = [], set()
+    for p in system["programs"]:
+        software = get_or_create_software(db, p["vendor"], p["product"], p["version"])
+        if id(software) not in seen:
+            seen.add(id(software))
+            links.append(software)
+    asset.software = links
+    db.flush()
+    tag_links(db, asset.id, "imported")
+    return len(links)
+
+
+def start_save(engine, job, scope, edits, version_for, update_existing=False):
     if job["state"] != "preview":
         return False
     job["state"], job["error"] = "saving", None
@@ -516,10 +543,14 @@ def start_save(engine, job, scope, edits, version_for):
             sizes = _sizes(db, job["org_id"])
             existing = _existing(db, job["org_id"])
             choice = version_for if version_for in ("server", "app") else (job["preview"]["version_question"] or {}).get("default")
-            ready, skipped, taken = [], [], set(existing)
+            ready, skipped, taken, updates = [], [], set(existing), []
             for system in job["systems"]:
                 _apply_edit(system, (edits or {}).get(system["key"]), sizes)
                 apply_version_choice(system, choice)
+                if (update_existing and not system["skip"] and not system["problems"] and system["name"]
+                        and system["name"].lower() in existing and system["name"].lower() not in {u["name"].lower() for u in updates}):
+                    updates.append(system)   # deep test: "Update existing systems" for names already in the list
+                    continue
                 reason = ("you chose to skip it" if system["skip"] else
                           system["problems"][0] if system["problems"] else
                           "it has no name" if not system["name"] else
@@ -552,19 +583,23 @@ def start_save(engine, job, scope, edits, version_for):
                 tag_links(db, asset.id, "imported")
                 saved_programs += len(links)
                 _touch(job)
+            for system in updates:
+                saved_programs += update_asset(db, job["org_id"], system)
+                _touch(job)
             db.commit()
-            _step(job, "save", "done", f"{len(ready)} systems, {saved_programs} programs")
+            _step(job, "save", "done", f"{len(ready)} systems, {saved_programs} programs"
+                  + (f", {len(updates)} updated" if updates else ""))
             job["result"] = {"saved_systems": len(ready), "saved_programs": saved_programs, "skipped": skipped,
-                             "version_for": choice}
+                             "version_for": choice, "updated_systems": len(updates)}
             audit.record(scope, "inventory.import", job["filename"], {"assets": len(ready), "software_rows": saved_programs,
                                                                       "skipped": len(skipped), "version_for": choice})
             job["saved"], job["cancel"] = True, False   # saved: from here on it finishes
             _step(job, "problems", "doing")
-            queued = lookup.prepare(db) if ready else []   # saved copies now; NVD itself later, in the background
+            queued = lookup.prepare(db) if ready or updates else []   # saved copies now; NVD itself later, in the background
             db.commit()
             _step(job, "problems", "done", f"{len(queued)} programs will be checked online in the background" if queued else "")
             _step(job, "risk", "doing")
-            if ready:
+            if ready or updates:
                 recalculate_risk(db)   # once, at the end
             _step(job, "risk", "done")
         _step(job, "done", "done", f"{len(ready)} systems saved" + (f", {len(skipped)} skipped" if skipped else ""))

@@ -17,7 +17,7 @@ Each status carries "advice": one plain step for the owner. An asset shows its w
 from sqlalchemy import select
 
 from app.db.models import CVEIntel, Finding, asset_software
-from app.intel import eol, lookup
+from app.intel import eol, impact, lookup
 from app.intel.names import match
 
 COUNTED = ("affected", "possibly_affected")
@@ -70,7 +70,8 @@ def kev_ids():
 def link_status(db, asset_id, software, version_status, kev=None, on=None):
     """The status dict for one software row on one asset."""
     found = match(software.vendor, software.product)
-    name = " ".join(p for p in (software.vendor, software.product) if p)
+    vendor, product = (software.vendor or "").strip(), (software.product or "").strip()
+    name = product if not vendor or vendor.lower() in product.lower() else f"{vendor} {product}"   # never "Apache Apache …"
     result = {"software_id": software.id, "software": name, "version": software.version,
               "product": f"{found.vendor} {found.product}" if found else None, "eol": None, "problems": 0, "kev": 0}
     hand = software.cve_list
@@ -116,7 +117,11 @@ def _finish(result, status, advice, cves, kev, db):
     if cves:
         kev = kev_ids() if kev is None else kev
         stored = set(db.scalars(select(CVEIntel.cve_id).where(CVEIntel.cve_id.in_(cves), CVEIntel.kev.is_(True))).all())
-        result["problems"], result["kev"] = len(cves), len([c for c in cves if c in kev or c in stored])
+        # Deep test: a denial-of-service-only CVE in KEV (e.g. HTTP/2 Rapid Reset) is not a break-in being used now
+        dos = set(db.scalars(select(CVEIntel.cve_id).where(CVEIntel.cve_id.in_(cves), CVEIntel.dos_only.is_(True))).all())
+        dos |= {c for c in cves if c in impact.KNOWN_DOS_ONLY}
+        result["problems"], result["kev"] = len(cves), len([c for c in cves if (c in kev or c in stored) and c not in dos])
+        result["dos_kev"] = len([c for c in cves if (c in kev or c in stored) and c in dos])
         result["cve_ids"] = cves
         # WF-1: the EPSS chance (next 30 days) of the most likely hole to be used, for the Threat check details
         scores = db.scalars(select(CVEIntel.epss).where(CVEIntel.cve_id.in_(cves))).all()
@@ -146,5 +151,10 @@ def asset_status(db, asset, kev=None, on=None):
     if kev_total:
         label += f" · {kev_total} actively exploited"
     eol_list = [r["eol"] | {"software": r["software"], "version": r["version"]} for r in rows if r["eol"]]
+    # deep test: an often-attacked internet app (WordPress, GitLab, …) with no version is a risk, not "nothing found"
+    from app.risk.lambda_rule import version_needed
+    risky = version_needed(asset)
+    if risky and worst["status"] in ("version_needed", "checked_ok", "cant_check", "managed"):
+        label = f"Version needed: {', '.join(risky)} is often attacked"
     return {"status": worst["status"], "kind": worst["kind"], "label": label, "advice": worst["advice"], "kev": kev_total,
-            "software": rows, "eol": eol_list}
+            "software": rows, "eol": eol_list, "risky_unknown": risky}
