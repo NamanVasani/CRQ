@@ -141,7 +141,7 @@
     const name = make('td', 'strong mb-name', asset.name);
     if (first && softwareName(first) !== asset.name) name.title = softwareName(first);
     const version = make('td', 'mb-version', versionWords(asset.software));
-    const tier = make('td');
+    const tier = make('td', 'mb-tier');
     tier.append(window.CRQ.tierPill(asset.criticality_tier));
     const status = make('td');
     status.append(window.CRQ.statusPill(asset.check));

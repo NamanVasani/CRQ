@@ -99,7 +99,7 @@ def test_dashboard_shows_real_figures_systems_and_top_fixes(server, page):  # no
     expect(page.locator("#dash-loss")).to_contain_text("≈ ₹")
     expect(page.locator("#dash-level")).to_have_text(f"{summary['level']} risk")
     expect(page.locator("#dash-range")).to_contain_text("A bad year (1 in 20)")
-    expect(page.locator("#dash-scenarios .card")).to_have_count(4)
+    expect(page.locator("#dash-scenarios")).to_be_hidden()   # real data only: no business answers yet
     expect(page.locator("#dash-systems tr")).to_have_count(6)   # 5 systems + "See all 11 systems"
     expect(page.locator("#dash-systems")).to_contain_text("See all 11 systems")
     expect(page.locator("#dash-fixes .fix")).to_have_count(3)
@@ -110,63 +110,48 @@ def test_dashboard_shows_real_figures_systems_and_top_fixes(server, page):  # no
     assert errors == [], errors
 
 
-def test_my_business_add_edit_details_delete_and_questions(server, page):  # noqa: F811
+def test_my_business_view_only_pick_and_questions(server, page):  # noqa: F811
     errors = watch_errors(page)
     open_page(page, server, "business")
-    expect(page.locator("#mb-count")).to_have_text("11 systems")
+    expect(page.locator("#mb-count")).to_have_text("Your systems (11)")
     rows = page.locator("#mb-rows tr.mb-row")
     expect(rows).to_have_count(11)
     first = rows.first
-    expect(first.locator(".pill")).not_to_be_empty()
+    expect(first.locator(".mb-status")).not_to_be_empty()
     first.get_by_role("button", name="Threat check").click()
     expect(page.locator("#mb-rows tr.row-details").first).to_be_visible()
     expect(page.locator("#mb-rows tr.row-details").first.locator(".todo-box")).to_contain_text("What to do")
+
+    expect(page.locator("#page-business").get_by_role("button", name="Edit")).to_have_count(0)
+    expect(page.locator("#page-business").get_by_role("button", name="Delete")).to_have_count(0)
 
     form = page.locator("#mb-manual")
     page.click("#mb-picker-open")
     form.locator("#mb-sw-input").fill("Firef")
     page.locator("#mb-sw-list [role=option]", has_text="Mozilla — Firefox").click()
     form.locator("#mb-version").select_option("128")
-    page.click("#mb-manual-save")   # importance not chosen yet: a clear message
-    expect(page.locator("#mb-manual-result")).to_contain_text("Choose how important it is")
-    form.locator("#mb-importance").select_option("high")
-    form.locator("#mb-internet").select_option("no")
-    form.locator("#mb-cost").select_option(index=2)
     page.click("#mb-manual-save")
+    page.select_option("#mb-importance", "high")
+    page.select_option("#mb-internet", "no")
+    page.select_option("#mb-cost", index=2)
+    page.click("#mb-more-save")
     expect(page.locator("#mb-manual-result")).to_contain_text("Added Mozilla Firefox")
-    expect(page.locator("#mb-count")).to_have_text("12 systems")
+    page.click("#mb-back")
+    expect(page.locator("#mb-count")).to_have_text("Your systems (12)")
     added = page.locator("#mb-rows tr.mb-row", has_text="Mozilla Firefox")
     expect(added.locator(".mb-version")).to_have_text("128")
     expect(added.locator(".mb-tier")).to_have_text("High")
-    expect(added.locator(".mb-internet")).to_have_text("No")
     saved = next(a for a in api(page, "/api/inventory")["assets"] if a["name"] == "Mozilla Firefox")
     size = api(page, "/api/v2/business/questions")["sizes"][1]
-    assert saved["loss_likely_inr"] == size["likely_inr"]
-
-    added.get_by_role("button", name="Edit").click()
-    edit = page.locator("#mb-edit-form")
-    version = edit.locator("#mb-edit-version-0")   # deep test: the same dropdown as Add manually, newest first
-    expect(version).to_have_value("128")
-    labels = version.locator("option").all_inner_texts()
-    assert labels[0] == "I don't know" and labels[-1] == "Other version (type it)"
-    version.select_option("115")
-    edit.locator("#mb-edit-importance label", has_text="Low").click()
-    page.click("#mb-edit-save")
-    expect(page.locator("#mb-list-message")).to_contain_text("Saved changes to Mozilla Firefox")
-    expect(added.locator(".mb-version")).to_have_text("115")
-    expect(added.locator(".mb-tier")).to_have_text("Low")
-
-    added.get_by_role("button", name="Delete").click()
-    expect(page.locator("#mb-count")).to_have_text("11 systems")
-    expect(page.locator("#mb-rows tr.mb-row", has_text="Mozilla Firefox")).to_have_count(0)
+    assert saved["loss_likely_inr"] == size["likely_inr"] and saved["internet_facing"] is False
 
     page.click("#mb-questions-open")
-    dialog = page.locator("#mb-questions")
+    dialog = page.locator("#mb-path-questions")
     expect(dialog).to_be_visible()
     dialog.locator("[name=q-website]").select_option("wordpress")
     page.click("#mb-questions-save")
     expect(dialog).to_be_hidden()
-    expect(page.locator("#mb-count")).to_have_text("12 systems")
+    expect(page.locator("#mb-count")).to_have_text("Your systems (13)")
     assert errors == [], errors
 
 
@@ -175,9 +160,9 @@ def test_csv_import_of_the_owner_file_saves_all_50_rows(server, page, tmp_path):
     copy = tmp_path / "owner_upload_50.csv"
     shutil.copy(FIXTURES / "owner_upload_50.csv", copy)
     open_page(page, server, "business")
-    expect(page.locator("#mb-count")).to_have_text("11 systems")
-    page.click("#mb-upload-open")
-    expect(page.locator("#mb-csv")).to_be_visible()
+    expect(page.locator("#mb-count")).to_have_text("Your systems (11)")
+    page.click("#mb-csv-open")
+    expect(page.locator("#mb-path-csv")).to_be_visible()
     page.set_input_files("#biz-upload-file", str(copy))
     page.click("#biz-upload-go")
     expect(page.locator("#biz-upload-preview")).to_be_visible(timeout=30000)
@@ -187,15 +172,17 @@ def test_csv_import_of_the_owner_file_saves_all_50_rows(server, page, tmp_path):
     expect(page.locator("#biz-preview-save")).to_have_text("Save 50 systems")
     page.click("#biz-preview-save")
     result = page.locator("#biz-upload-result")
-    expect(result).to_contain_text("Done:", timeout=60000)
+    expect(page.locator("#mb-csv-done")).to_be_visible(timeout=60000)
+    expect(result).to_contain_text("Done:")
     labels = page.locator("#biz-upload-steps li").all_inner_texts()
     for step in ("Uploading file", "Reading", "Checking rows", "Saving", "Done"):
         assert any(step in label for label in labels), (step, labels)
     assert page.locator("#biz-upload-steps li.is-done").count() == len(labels)
     expect(result).not_to_contain_text("not saved")
     assert len(api(page, "/api/inventory")["assets"]) == 61
-    page.click("#mb-csv-close")
-    expect(page.locator("#mb-count")).to_have_text("61 systems")
+    expect(page.locator("#mb-csv-rows tr")).to_have_count(50)
+    page.click("#mb-back")
+    expect(page.locator("#mb-count")).to_have_text("Your systems (61)")
     assert errors == [], errors
 
 
@@ -223,8 +210,8 @@ def test_loss_simulation_chart_and_what_if(server, page):  # noqa: F811
     page.get_by_role("link", name="How we calculate").click()
     expect(page.locator("#page-howcalc")).to_be_visible()
     expect(page.locator("#hc-rows tr").first).to_be_visible()
-    assert page.locator("#hc-rows tr").count() >= 12
-    expect(page.locator("#hc-rows")).to_contain_text("Ransomware likelihood")
+    assert page.locator("#hc-rows tr").count() >= 2
+    expect(page.locator("#hc-rows")).not_to_contain_text("Ransomware")   # real data only: no business answers yet
     expect(page.locator("#hc-result")).to_contain_text("expected")
     assert errors == [], errors
 
@@ -362,7 +349,7 @@ def test_dashboard_empty_state_with_no_systems(server, page):  # noqa: F811
     expect(page.locator("#dash-empty")).to_be_visible()
     expect(page.locator("#dash-full")).to_be_hidden()
     open_page(page, server, "business")
-    expect(page.locator("#mb-count")).to_have_text("0 systems")
+    expect(page.locator("#mb-count")).to_have_text("Your systems")
     expect(page.locator("#mb-empty")).to_be_visible()
     open_page(page, server, "simulation")
     expect(page.locator("#sim-empty")).to_be_visible()

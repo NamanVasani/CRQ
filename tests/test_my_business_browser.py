@@ -1,7 +1,7 @@
 """MB-2: My Business > "Add a system" with dropdowns only, in a real browser.
 
 Software: a searchable list (type "Mi" -> only names starting with Mi; keyboard and mouse); Version: newest first with
-"out of support" marks; then importance, internet, kind and cost dropdowns; Add puts it in the list. Temporary
+"out of support" marks; then Add opens the optional "Tell us more" pop-up (Save or Skip) and puts it in the list. Temporary
 database, free port, no internet.
 """
 import json
@@ -27,6 +27,7 @@ def open_business(pg, server):  # noqa: F811
     pg.goto(f"{server}/#business")
     expect(pg.locator("#page-business")).to_be_visible()
     expect(pg.locator("#mb-count")).to_contain_text("system")
+    pg.click("#mb-picker-open")   # the "Pick from list" path, shown alone
     return pg.locator("#mb-manual")
 
 
@@ -107,9 +108,10 @@ def test_other_software_and_other_version_are_typed(server, page):  # noqa: F811
     form.locator("#mb-version").select_option("__other")
     expect(page.locator("#mb-version-other")).to_be_visible()
     form.locator("[name=other_version]").fill("3.2")
-    form.locator("#mb-importance").select_option("medium")
     page.click("#mb-manual-save")
+    page.click("#mb-more-skip")   # the optional pop-up: Skip = Medium
     expect(page.locator("#mb-manual-result")).to_contain_text("Added Our billing app")
+    page.click("#mb-back")
     row = page.locator("#mb-rows tr.mb-row", has_text="Our billing app")
     expect(row.locator(".mb-version")).to_have_text("3.2")
     expect(row.locator(".mb-tier")).to_have_text("Medium")
@@ -119,22 +121,25 @@ def test_other_software_and_other_version_are_typed(server, page):  # noqa: F811
 def test_full_add_appears_in_the_list(server, page):  # noqa: F811
     errors = watch_errors(page)
     form = open_business(page, server)
-    before = page.locator("#mb-rows tr.mb-row").count()
+    before = len(page.evaluate("fetch('/api/inventory').then(r => r.json())")["assets"])
     form.locator("#mb-sw-input").fill("AnyD")
     options(page).first.click()
     form.locator("#mb-version").select_option("7")
-    form.locator("#mb-importance").select_option("critical")
-    form.locator("#mb-internet").select_option("yes")
-    form.locator("#mb-kind").select_option("Remote access")
     page.click("#mb-manual-save")
+    page.select_option("#mb-importance", "critical")
+    page.select_option("#mb-internet", "yes")
+    page.select_option("#mb-kind", "Remote access")
+    page.click("#mb-more-save")
     expect(page.locator("#mb-manual-result")).to_contain_text("Added AnyDesk")
+    expect(form.locator("#mb-sw-input")).to_have_value("")
+    expect(form.locator("#mb-version")).to_be_disabled()
+    page.click("#mb-back")
     expect(page.locator("#mb-rows tr.mb-row")).to_have_count(before + 1)
     row = page.locator("#mb-rows tr.mb-row", has_text="AnyDesk").last
     expect(row.locator(".mb-version")).to_have_text("7")
     expect(row.locator(".mb-tier")).to_have_text("Critical")
-    expect(row.locator(".mb-internet")).to_have_text("Yes")
-    expect(form.locator("#mb-sw-input")).to_have_value("")
-    expect(form.locator("#mb-version")).to_be_disabled()
+    saved = next(a for a in page.evaluate("fetch('/api/inventory').then(r => r.json())")["assets"] if a["name"].startswith("AnyDesk"))
+    assert saved["internet_facing"] is True and saved["asset_type"] == "Remote access"
     assert errors == [], errors
 
 
