@@ -28,7 +28,7 @@ from app.intel.findings import build_findings
 from app.risk import shared as shared_model
 from app.risk.engine import company_summary, mc_error, portfolio_summary, quantify_risk, simulate_asset_parts
 from app.risk.controls import PREFIX as CONTROLS_PREFIX, control_factors
-from app.risk.scenarios import PREFIX as SCENARIO_PREFIX, org_scale, scenario_results
+from app.risk.scenarios import PREFIX as SCENARIO_PREFIX, counted, org_scale, scenario_results
 from app.risk.settings import read_settings
 from app.state import demo_overlay, live_state, poll_status
 
@@ -185,7 +185,8 @@ def dashboard_payload(org_id):
         yearly = {key: (rolls < chance) * cost for key, (chance, cost, rolls) in parts.items()}   # each asset on its own
         feeds = feed_freshness(db)
         scenarios = scenario_results(read_settings(db, org_id, SCENARIO_PREFIX), controls, keep_losses=True,
-                                     loss_cap=cap, scale=org_scale(db, org_id))   # S4-T2; S4-T3 controls; RISK-T3 cap; R1-B scale
+                                     loss_cap=cap, scale=org_scale(db, org_id),
+                                     include=counted(db, org_id))   # S4-T2; S4-T3 controls; RISK-T3 cap; R1-B scale
         for item in scenarios["items"]:
             item.pop("losses")
             parts[shared_model.scenario_member(item["key"])] = item.pop("parts")

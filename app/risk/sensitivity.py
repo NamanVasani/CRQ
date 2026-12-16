@@ -87,7 +87,7 @@ def tornado(inputs, seed=snapshot.DEFAULT_SEED, iterations=MAX_YEARS):
         add("How often your assets are hit (λ, all assets)", scaled_lambda(inputs, lambdas, LOW), scaled_lambda(inputs, lambdas, HIGH))
         if inputs["intel"]:
             add("EPSS of your CVEs (chance of exploitation)", scaled_assets(inputs, LOW, "epss"), scaled_assets(inputs, HIGH, "epss"))
-    for key, spec in scenario_model.SCENARIOS.items():
+    for key, spec in ((k, scenario_model.SCENARIOS[k]) for k in scenario_model.counted_keys(inputs)):
         add(f"{spec['name']}: times per year", scaled_scenario(inputs, key, LOW, "lambda"), scaled_scenario(inputs, key, HIGH, "lambda"))
         add(f"{spec['name']}: loss per incident", scaled_scenario(inputs, key, LOW, "loss"), scaled_scenario(inputs, key, HIGH, "loss"))
     for control, answer in inputs["controls"].get("answers", {}).items():

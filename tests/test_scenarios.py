@@ -1,4 +1,5 @@
 """S4-T2: non-CVE scenarios with labelled defaults, shown apart from CVE risk, overridable."""
+import pytest
 import json
 import math
 
@@ -9,6 +10,9 @@ import app.api.risk as risk_api
 import app.services.assessment as assessment
 from app.risk.scenarios import DEFAULT_SOURCE, SCENARIOS, scenario_inputs, scenario_results, simulate_scenario
 from tests.fake_request import OWNER
+
+
+pytestmark = pytest.mark.usefixtures("scenarios_counted")   # real data only: these test the scenarios
 
 
 def body(response):

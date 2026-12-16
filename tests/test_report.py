@@ -17,6 +17,9 @@ from app.main import app
 from tests.asgi_client import Client
 from tests.fake_request import OWNER, VIEWER
 
+pytestmark = pytest.mark.usefixtures("scenarios_counted")   # real data only: these test the scenarios
+
+
 FIXTURES = Path(__file__).parent / "fixtures" / "feeds"
 
 

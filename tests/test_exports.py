@@ -18,6 +18,9 @@ from app.inventory.editing import list_inventory
 from app.services.exports import safe_cell
 from tests.fake_request import OWNER, VIEWER, as_user
 
+pytestmark = pytest.mark.usefixtures("scenarios_counted")   # real data only: these test the scenarios
+
+
 FIXTURES = Path(__file__).parent / "fixtures" / "feeds"
 EVIL = {"name": '=HYPERLINK("http://evil.example","click me")', "asset_type": "+server", "criticality_tier": "high",
         "internet_facing": True, "owner": "@admin", "loss_low_inr": 1000, "loss_likely_inr": 2000, "loss_high_inr": 3000,

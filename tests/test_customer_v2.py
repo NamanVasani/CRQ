@@ -11,6 +11,9 @@ from app.customer import actions, business, profile
 from tests.fake_request import ANALYST, OWNER, VIEWER, as_user
 
 
+pytestmark = pytest.mark.usefixtures("scenarios_counted")   # real data only: these test the scenarios
+
+
 def body(response):
     return response if isinstance(response, dict) else json.loads(response.body)
 

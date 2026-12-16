@@ -48,7 +48,9 @@
 
   function drawScenarios(payload) {
     const box = q('#dash-scenarios');
-    const items = ((payload && payload.scenarios && payload.scenarios.items) || []).slice().sort((a, b) => b.ale - a.ale).slice(0, 4);
+    const items = ((payload && payload.scenarios && payload.scenarios.items) || []).filter(item => item.ale > 0)
+      .sort((a, b) => b.ale - a.ale).slice(0, 4);
+    box.hidden = !items.length;   // only when the owner answered the business questions themselves
     box.replaceChildren(...items.map(item => {
       const col = make('div', 'col c-200');
       const card = make('div', 'card card-fill');
@@ -142,6 +144,8 @@
 
     const hasSystems = Boolean(summary.has_assets);
     q('#dash-empty').hidden = hasSystems;
+    q('#dash-summary').hidden = !hasSystems;
+    if (!hasSystems) q('#dash-profile').hidden = true;
     q('#dash-full').hidden = !hasSystems;
     if (!hasSystems) return false;
 
