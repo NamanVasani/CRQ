@@ -219,18 +219,19 @@ def asset_lambda(asset, cve_labels, intel, risk_multiplier=1.0, controls=None):
         "impact": impact, "breach_probability": probability if override is not None else min(p_breach, rule_probability),
         "rule_lef": rule_lef, "override": override, "steps": steps, "eol": ended, "text": text,
         "note": HEURISTIC_NOTE, "dos_only": dos, "version_needed": unknown,
-        "cves": [finding_lambda(asset, cve_labels[cve], intel[cve], controls) | {"cve_id": cve} for cve in known],
+        "cves": [finding_lambda(asset, cve_labels[cve], intel[cve], controls, ended) | {"cve_id": cve} for cve in known],
     }
 
 
-def finding_lambda(asset, label, intel_row, controls=None):
+def finding_lambda(asset, label, intel_row, controls=None, ended=None):
     """λ for one finding, as if it were the asset's only CVE, with the sentence that explains it (same factors as asset_lambda)."""
     weight = LABEL_WEIGHT[label]
     base = BASE_RATE[asset.criticality_tier]
     internet = INTERNET_FACTOR if asset.internet_facing else 1.0
     kev = KEV_FACTOR if intel_row.kev else 1.0
-    from app.intel.eol import asset_ended
-    ended = asset_ended(asset)
+    if ended is None:
+        from app.intel.eol import asset_ended
+        ended = asset_ended(asset)
     eol = EOL_FACTOR if ended and not is_dos_only(intel_row) else 1.0
     chance = success_chance([weight * intel_row.epss])
     applied = (controls or {}).get("applied", [])

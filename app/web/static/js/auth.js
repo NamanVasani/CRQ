@@ -31,6 +31,7 @@
 
   window.crqLogout = async () => {
     leaving = true;   // the page's other requests now get 401; only this navigation happens
+    try { sessionStorage.clear(); } catch { /* blocked */ }   // deep test: no saved screen outlives the log-in
     await plainFetch('/api/auth/logout', { method: 'POST', headers: { 'X-CSRF-Token': decodeURIComponent(csrf()) } });
     location.assign('/login');
   };

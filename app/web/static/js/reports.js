@@ -5,26 +5,32 @@
 'use strict';
 
 (() => {
-  const { q, make, getJson, sendJson, rupees } = window.CRQ;
+  const { q, make, getJson, fresh, memo, rupees } = window.CRQ;
 
-  async function quote() {
+  // deep test: the one line uses the summary's own Top 3 (no extra round trips); the last one of this tab shows at once
+  function drawQuote(summary) {
     const box = q('#rp-quote');
-    const [summary, plan] = await Promise.all([getJson('/api/v2/summary'), getJson('/api/v2/actions')]);
-    if (!summary.ok) return;
+    if (!summary || !summary.ok) return;
     if (!summary.has_assets) {
       box.textContent = 'Add your systems in My Business and CRQ writes your one-line summary here.';
       return;
     }
-    const top = ((plan && plan.tasks) || []).slice(0, 3);
+    const top = summary.top_fixes || [];
     const because = summary.biggest_risk ? `, mainly because of ${summary.biggest_risk.name}` : '';
     let text = `“You could lose about ${rupees(summary.expected_loss)} this year${because}.`;
     if (top.length) {
-      const result = await sendJson('/api/v2/whatif', 'POST', { keys: top.map(t => t.key) });
       const cost = top.reduce((sum, t) => sum + (t.cost_inr || 0), 0);
       const things = top.length === 1 ? 'this 1 thing' : `these ${top.length} things`;
-      if (result.ok) text += ` Do ${things}, which cost ${cost ? `about ${rupees(cost)}` : 'nothing'}, and your risk drops to about ${rupees(result.after)}.`;
+      text += ` Do ${things}, which cost ${cost ? `about ${rupees(cost)}` : 'nothing'}, and your risk drops to about ${rupees(summary.top_after)}.`;
     }
     box.textContent = `${text}”`;
+  }
+
+  async function quote() {
+    const saved = memo.read('/api/v2/summary');
+    if (saved) drawQuote(saved);
+    else q('#rp-quote').textContent = 'Working out your summary…';
+    drawQuote(await fresh('/api/v2/summary'));
   }
 
   function readiness(data) {

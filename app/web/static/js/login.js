@@ -3,6 +3,7 @@
 
 (() => {
   const q = selector => document.querySelector(selector);
+  try { sessionStorage.clear(); } catch { /* blocked */ }   // deep test: nothing saved from an earlier log-in
 
   async function send(path) {
     const form = q('#login-form');

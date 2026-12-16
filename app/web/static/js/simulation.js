@@ -5,7 +5,7 @@
 'use strict';
 
 (() => {
-  const { q, make, getJson, sendJson, rupees } = window.CRQ;
+  const { q, make, getJson, fresh, memo, sendJson, rupees } = window.CRQ;
   const WHATIF_MAX = 6;
 
   function heightClass(count, most) {
@@ -59,33 +59,51 @@
     recalc();
   }
 
-  let loading = 0;
-  async function loadSimulation() {
-    const mine = ++loading;
-    const summary = await getJson('/api/v2/summary');
-    if (mine !== loading || !summary.ok) return;
+  // deep test: never only a heading. The last result of this tab shows at once with a "working" line, then the fresh one.
+  function drawTop(summary) {
     q('#sim-empty').hidden = Boolean(summary.has_assets);
     q('#sim-full').hidden = !summary.has_assets;
-    if (!summary.has_assets) return;
+    if (!summary.has_assets) {
+      q('#sim-sub').textContent = 'Add your systems to see how bad a year could be';
+      return false;
+    }
     q('#sim-expected').textContent = rupees(summary.expected_loss);
     q('#sim-most').textContent = `${rupees(summary.likely_range.low)} – ${rupees(summary.likely_range.high)}`;
     q('#sim-bad').textContent = rupees(summary.bad_year.amount);
     q('#sim-limit-cap').textContent = summary.company_cap
       ? `You can't lose more than your turnover in a year (${rupees(summary.company_cap)})`
       : "You can't lose more than your turnover in a year (add it in Settings so CRQ can apply this)";
-    const [chart, plan] = await Promise.all([getJson('/api/v2/simulation'), getJson('/api/v2/actions')]);
+    return true;
+  }
+
+  function drawYears(chart, summary) {
+    if (!chart || !chart.ok || !chart.years) return;
+    q('#sim-sub').textContent = `We played out ${chart.years.toLocaleString('en-IN')} imaginary years for your business`;
+    q('#sim-expected-note').textContent = `Average over ${chart.years.toLocaleString('en-IN')} years`;
+    drawChart(chart, summary);
+  }
+
+  let loading = 0;
+  async function loadSimulation() {
+    const mine = ++loading;
+    const working = q('#sim-working');
+    working.hidden = false;
+    const saved = memo.read('/api/v2/summary');
+    if (saved && drawTop(saved)) drawYears(memo.read('/api/v2/simulation'), saved);
+    const summary = await fresh('/api/v2/summary');
     if (mine !== loading) return;
-    if (chart.ok && chart.years) {
-      q('#sim-sub').textContent = `We played out ${chart.years.toLocaleString('en-IN')} imaginary years for your business`;
-      q('#sim-expected-note').textContent = `Average over ${chart.years.toLocaleString('en-IN')} years`;
-      drawChart(chart, summary);
-    }
+    if (!summary.ok) { working.textContent = 'Could not work it out. Reload the page to try again.'; return; }
+    if (!drawTop(summary)) { working.hidden = true; return; }
+    const [chart, plan] = await Promise.all([fresh('/api/v2/simulation'), fresh('/api/v2/actions')]);
+    if (mine !== loading) return;
+    working.hidden = true;
+    drawYears(chart, summary);
     drawWhatIf((plan && plan.tasks) || []);
   }
 
   // ---------- How we calculate ----------
   const LABELS = { sourced: ['Sourced', 'pill-yellow'], adjusted: ['Adjusted', 'pill-peach'], estimate: ['Estimate', 'pill-grey'],
-                   own: ['Your estimate', 'pill-grey'] };
+                   own: ['Your estimate', 'pill-grey'], default: ['Default (not entered)', 'pill-grey'] };
   function labelPill(kind) {
     const [text, colour] = LABELS[kind] || LABELS.estimate;
     return make('span', `pill ${colour}`, text);
@@ -98,10 +116,17 @@
     return row;
   }
 
+  function drawResult(summary) {
+    if (summary && summary.ok) q('#hc-result').textContent = summary.has_assets ? `≈ ${rupees(summary.expected_loss)} expected` : 'your expected loss';
+  }
+
   async function loadHowCalc() {
-    const [payload, book, summary] = await Promise.all([getJson('/api/dashboard'), getJson('/api/v2/calibration'), getJson('/api/v2/summary')]);
+    const saved = memo.read('/api/v2/summary');
+    q('#hc-result').textContent = 'working it out…';
+    drawResult(saved);
+    const [payload, book, summary] = await Promise.all([getJson('/api/dashboard'), getJson('/api/v2/calibration'), fresh('/api/v2/summary')]);
+    drawResult(summary);
     if (!payload.ok || !book.ok) return;
-    q('#hc-result').textContent = summary.has_assets ? `≈ ${rupees(summary.expected_loss)} expected` : 'your expected loss';
     const constants = Object.fromEntries((book.constants || []).map(c => [c.key, c]));
     const shortName = Object.fromEntries((book.sources || []).map(s => [s.id, s.short]));
     const sourceOf = key => ((constants[key] || {}).sources || []).map(id => shortName[id] || id).join(', ') || 'CRQ rule of thumb';
@@ -118,9 +143,16 @@
                          likely.is_default ? sourceOf(`scenario.${item.key}.loss`) : 'You entered this'));
     }
     const systems = (payload.assets || []).filter(a => a.loss_likely_inr);
-    if (systems.length) rows.push(inputRow('Cost if a system is hit', `${systems.length} system${systems.length === 1 ? '' : 's'}`, 'own', 'Your estimates in My Business (or a default from importance)'));
+    if (systems.length) {
+      // deep test: say "Default (not entered)" when the owner typed no amount (the CSV / quick-add defaults)
+      const typed = systems.filter(a => a.loss_source === 'own').length;
+      rows.push(inputRow('Cost if a system is hit', `${systems.length} system${systems.length === 1 ? '' : 's'}`, typed ? 'own' : 'default',
+                         typed ? `You entered ${typed} of ${systems.length}; the rest use a default from importance`
+                               : 'A default from each system\'s importance (add your own figure in My Business)'));
+    }
     const turnover = summary.turnover_inr;
-    rows.push(inputRow('Turnover cap', turnover ? rupees(turnover) : 'Not given', 'own', turnover ? 'Your business profile in Settings' : 'Add it in Settings'));
+    rows.push(inputRow('Turnover cap', turnover ? rupees(turnover) : 'Not given', turnover ? 'own' : 'default',
+                       turnover ? 'Your business profile in Settings' : 'A typical small business (₹3 crore) until you add yours in Settings'));
     q('#hc-rows').replaceChildren(...rows);
   }
 

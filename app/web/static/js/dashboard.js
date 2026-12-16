@@ -4,7 +4,7 @@
 'use strict';
 
 (() => {
-  const { q, make, getJson, sendJson, rupees } = window.CRQ;
+  const { q, make, getJson, fresh, memo, rupees } = window.CRQ;
   const LEVEL_SPOT = { Low: 15, Medium: 45, High: 72, 'Very high': 92 };
 
   // the threat status of a system as a short wireframe pill: orange = act now, peach = known holes, grey = can't tell
@@ -60,6 +60,7 @@
   }
 
   function drawSystems(assets) {
+    q('#dash-systems-title').textContent = assets.length ? `Your systems (${assets.length})` : 'Your systems';
     const rows = assets.slice(0, 5).map(asset => {
       const row = make('tr');
       const first = asset.software[0];
@@ -83,8 +84,10 @@
     q('#dash-systems').replaceChildren(...rows);
   }
 
-  async function drawFixes(tasks) {
-    const top = tasks.slice(0, 3);
+  // deep test: the Top 3 and "Do all 3 →" come from the summary itself: the Action Plan's "Today" list, worked out
+  // on the server with the same numbers as the headline, so the Dashboard never contradicts itself
+  function drawFixes(summary) {
+    const top = summary.top_fixes || [];
     q('#dash-fixes').replaceChildren(...top.map((task, index) => {
       const item = make('li', 'fix');
       const text = make('div', 'fix-text');
@@ -98,17 +101,31 @@
       total.hidden = true;
       return;
     }
-    const result = await sendJson('/api/v2/whatif', 'POST', { keys: top.map(t => t.key) });
-    total.hidden = !result.ok;
-    if (!result.ok) return;
-    total.replaceChildren(`Do ${top.length === 1 ? 'this' : `all ${top.length}`} → risk drops to about `, make('strong', '', rupees(result.after)));
+    total.hidden = false;
+    total.replaceChildren(`Do ${top.length === 1 ? 'this' : `all ${top.length}`} → risk drops to about `, make('strong', '', rupees(summary.top_after)));
   }
 
   let loading = 0;
   async function load() {
     const mine = ++loading;
-    const [summary, alerts] = await Promise.all([getJson('/api/v2/summary'), getJson('/api/v2/alerts')]);
-    if (mine !== loading || !summary.ok) return;
+    const saved = memo.read('/api/v2/summary');
+    q('#dash-working').hidden = false;
+    if (saved) drawSummary(saved, memo.read('/api/v2/alerts'));
+    const [summary, alerts] = await Promise.all([fresh('/api/v2/summary'), fresh('/api/v2/alerts')]);
+    if (mine !== loading) return;
+    q('#dash-working').hidden = true;
+    if (!summary.ok) return;
+    if (!drawSummary(summary, alerts)) return;
+    const [payload, inventory] = await Promise.all([getJson('/api/dashboard'), getJson('/api/inventory')]);
+    if (mine !== loading) return;
+    drawScenarios(payload);
+    const order = (summary.systems || []).map(item => item.id);
+    const rank = id => (order.includes(id) ? order.indexOf(id) : order.length);
+    const danger = asset => (asset.check && asset.check.kev ? 0 : 1);   // actively attacked systems first
+    drawSystems(((inventory && inventory.assets) || []).slice().sort((a, b) => danger(a) - danger(b) || rank(a.id) - rank(b.id)));
+  }
+
+  function drawSummary(summary, alerts) {
     const data = summary;
     q('#demo-badge').hidden = data.data_mode !== 'demo';   // the public demo says it is a made-up company
     q('#dash-title').textContent = `${greeting()}, ${summary.company || 'there'}`;
@@ -123,7 +140,7 @@
     const hasSystems = Boolean(summary.has_assets);
     q('#dash-empty').hidden = hasSystems;
     q('#dash-full').hidden = !hasSystems;
-    if (!hasSystems) return;
+    if (!hasSystems) return false;
 
     q('#dash-loss').textContent = `≈ ${rupees(summary.expected_loss)}`;
     q('#dash-level').textContent = `${summary.level} risk`;
@@ -137,14 +154,8 @@
     q('#dash-biggest-text').textContent = biggest ? biggest.text : '';
     const first = summary.quickest_fix;
     q('#dash-first').textContent = first ? `${first.task} →` : 'See your action plan →';
-
-    const [payload, inventory, plan] = await Promise.all([getJson('/api/dashboard'), getJson('/api/inventory'), getJson('/api/v2/actions')]);
-    if (mine !== loading) return;
-    drawScenarios(payload);
-    const order = (summary.systems || []).map(item => item.id);
-    const rank = id => (order.includes(id) ? order.indexOf(id) : order.length);
-    drawSystems(((inventory && inventory.assets) || []).slice().sort((a, b) => rank(a.id) - rank(b.id)));
-    await drawFixes((plan && plan.tasks) || []);
+    drawFixes(summary);
+    return true;
   }
 
   document.addEventListener('crq:page', event => { if (event.detail === 'dashboard') load(); });

@@ -70,7 +70,8 @@ def kev_ids():
 def link_status(db, asset_id, software, version_status, kev=None, on=None):
     """The status dict for one software row on one asset."""
     found = match(software.vendor, software.product)
-    name = " ".join(p for p in (software.vendor, software.product) if p)
+    vendor, product = (software.vendor or "").strip(), (software.product or "").strip()
+    name = product if not vendor or vendor.lower() in product.lower() else f"{vendor} {product}"   # never "Apache Apache …"
     result = {"software_id": software.id, "software": name, "version": software.version,
               "product": f"{found.vendor} {found.product}" if found else None, "eol": None, "problems": 0, "kev": 0}
     hand = software.cve_list

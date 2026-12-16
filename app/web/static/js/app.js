@@ -30,6 +30,18 @@
     } finally { clearTimeout(timer); }
   }
   const getJson = url => call(url);
+  // deep test: the last good answer of a slow screen is kept for this tab, so a screen shows it at once while the
+  // fresh one is worked out (never shared between tabs; cleared at log-in and log-out)
+  const memo = {
+    read(url) { try { return JSON.parse(sessionStorage.getItem(`crq:${url}`) || 'null'); } catch { return null; } },
+    write(url, data) { try { if (data && data.ok) sessionStorage.setItem(`crq:${url}`, JSON.stringify(data)); } catch { /* full */ } },
+    clear() { try { sessionStorage.clear(); } catch { /* blocked */ } },
+  };
+  async function fresh(url) {
+    const data = await getJson(url);
+    memo.write(url, data);
+    return data;
+  }
   const sendJson = (url, method, body) => call(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const errorText = result => {
     const first = (result.errors || [])[0];
@@ -123,7 +135,7 @@
     return () => { box.hidden = true; };
   }
 
-  window.CRQ = { q, make, call, getJson, sendJson, errorText, say, rupees, indian, plural, busy, profile: null,
+  window.CRQ = { q, make, call, getJson, fresh, memo, sendJson, errorText, say, rupees, indian, plural, busy, profile: null,
                  refreshSidebar: sidebar, refreshBadge: badge, page: () => current };
 
   document.addEventListener('DOMContentLoaded', () => {
@@ -135,7 +147,7 @@
   });
   // any change to the risk (systems, tasks, habits, profile) refreshes every screen that shows it
   for (const event of ['crq:inventory-changed', 'crq:risk-changed']) {
-    document.addEventListener(event, () => { sidebar(); badge(); });
+    document.addEventListener(event, () => { memo.clear(); sidebar(); badge(); });
   }
   document.addEventListener('crq:alerts-changed', badge);
 })();

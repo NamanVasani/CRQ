@@ -58,6 +58,7 @@
           <a class="btn btn-orange" href="#actions">See action plan</a>
         </div>
       </header>
+      <p class="note working" id="dash-working" role="status" hidden>Working out your latest figures…</p>
       <p class="profile-nudge" id="dash-profile" hidden><a href="#settings">Add your business details for accurate numbers</a></p>
       <div class="alert-banner" role="status" id="dash-alert" hidden>
         <span><strong>New alert:</strong> <span id="dash-alert-text"></span></span>
@@ -98,7 +99,7 @@
             <div class="col c-520">
               <div class="card">
                 <div class="card-title-row">
-                  <h2 class="card-title">Your systems</h2>
+                  <h2 class="card-title" id="dash-systems-title">Your systems</h2>
                   <a class="link-strong" href="#business">Edit list</a>
                 </div>
                 <div class="table-wrap">
@@ -279,10 +280,11 @@
       <header class="page-head">
         <div class="page-title">
           <h1 id="sim-title">Loss simulation</h1>
-          <p class="sub" id="sim-sub">We played out 10,000 imaginary years for your business</p>
+          <p class="sub" id="sim-sub">How bad a year could be for your business</p>
         </div>
         <div class="head-actions"><a class="btn" href="#howcalc">How we calculate</a></div>
       </header>
+      <p class="note working" id="sim-working" role="status" hidden>Working out 10,000 imaginary years…</p>
       <div class="card" id="sim-empty" hidden><p class="empty">Add your systems in <a href="#business">My Business</a> first. Then CRQ plays out 10,000 imaginary years for your business.</p></div>
       <div class="page" id="sim-full" hidden>
         <div class="row">
@@ -372,7 +374,7 @@
           </div>
           <div class="progress-wrap">
             <div class="track" aria-hidden="true"><div class="track-fill" id="ap-bar"></div></div>
-            <span class="note" id="ap-progress">Loading…</span>
+            <span class="note" id="ap-progress">Working out your plan…</span>
           </div>
         </div>
       </div>
@@ -435,7 +437,7 @@
       <div class="card-dark">
         <div class="stack-12">
           <span class="eyebrow">Owner summary · in one line</span>
-          <p class="quote" id="rp-quote">Loading…</p>
+          <p class="quote" id="rp-quote">Working out your summary…</p>
           <span class="note">Every number is labelled: sourced, adjusted or estimate.</span>
         </div>
       </div>
@@ -592,7 +594,7 @@
             <span class="formula-op">×</span>
             <div class="formula-part"><span class="formula-big">How much it costs</span><span class="formula-small">your ₹ estimate or a default</span></div>
             <span class="formula-op">× 10,000 years =</span>
-            <span class="formula-result" id="hc-result">≈ – expected</span>
+            <span class="formula-result" id="hc-result">working it out…</span>
           </div>
           <p class="formula-note">FAIR method — the same standard the expensive commercial tools use.</p>
         </div>

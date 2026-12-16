@@ -58,7 +58,8 @@ def biggest_risk(payload):
     candidates = [c for c in candidates if c[0] > 0]
     if not candidates:
         return None
-    ale, name, kind = max(candidates)
+    # deep test: rounded to ₹100 with the name as tie-break, so the card does not flip between near-equal systems
+    ale, name, kind = max(candidates, key=lambda c: (round(c[0], -2), c[2] == "asset", c[1]))
     text = (f"Attacks on {name}" if kind == "asset" else name)
     if kind == "scenario":
         what = next((s.get("what") for s in payload["scenarios"]["items"] if s["name"] == name), "")
@@ -132,9 +133,12 @@ def summary(db, org_id):
     band = payload["profile"]   # R1-B: the exact turnover when given, else the band's middle
     # no cap: exactly the sum of the two parts (as before); cap: the average of the capped yearly totals
     expected = round(software_risk + other_risk, 2) if company["company_cap"] is None else company["ale"]
+    if not payload["assets"]:   # deep test: an empty account shows ₹0 everywhere (no systems, nothing to price)
+        expected = software_risk = other_risk = 0.0
     level = profile.risk_level(expected, band)
     plan = actions.action_plan(db, org_id)
     quick = actions.first_step(plan)   # FIX-M2: "Do this first" = the Action Plan's first task
+    top = plan["tasks"][:plan["today"]]   # deep test: "Top 3 fixes" = the Action Plan's "Today" (one server-side list)
     return {
         "company": payload["company"], "data_mode": payload["data_mode"],
         **level,
@@ -143,7 +147,7 @@ def summary(db, org_id):
         "likely_range": {"low": company["p25"], "high": company["p75"],
                          "contains_expected": company["p25"] <= expected <= company["p75"],
                          "words": range_words(company["p25"], company["p75"], expected)},
-        "bad_year": {"amount": company["p95"], "words": (f"A bad year (1 in 20): {rupees(company['p95'])} (the most CRQ counts for one year)"
+        "bad_year": {"amount": company["p95"] if payload["assets"] else 0.0, "words": (f"A bad year (1 in 20): {rupees(company['p95'])} (the most CRQ counts for one year)"
                                if company["company_cap"] is not None and company["p95"] >= company["company_cap"]
                                else f"A bad year (1 in 20): {rupees(company['p95'])} or more")},
         "company_cap": company["company_cap"], "capped_share": company["capped_share"], "cap_note": company["note"],
@@ -156,6 +160,8 @@ def summary(db, org_id):
             "saved_inr": quick["saved_inr"], "urgent": quick["urgent"],
             "text": f"{quick['task']}: {quick['time']}, costs {rupees(quick['cost_inr']) if quick['cost_inr'] else 'nothing'}, "
                     f"saves about {rupees(quick['saved_inr'])} a year."},
+        "top_fixes": [{key: task[key] for key in ("key", "task", "time", "cost_inr", "saved_inr", "urgent")} for task in top],
+        "top_after": round(max(0.0, expected - plan["top"]["saved"]), 2),
         "recent": recent_changes(db, org_id),
         # UI-W1: "Where the risk is" bars, the habits score and when the threat data was last checked
         "where": where_rows(payload),

@@ -85,6 +85,9 @@ def set_profile(request: Request, data: dict = Body(...)):
         before = profile.org_profile(db, scope.org_id)
         for key, value in clean.items():
             write_setting(db, scope.org_id, profile.PREFIX + key, value)
+        after = profile.org_profile(db, scope.org_id)
+        if profile.turnover_of(after) != profile.turnover_of(before):   # deep test: default ₹ sizes follow the turnover
+            business.rescale_defaults(db, scope.org_id, before, after)
         if payments is not None:
             write_setting(db, scope.org_id, profile.PREFIX + "payments", sorted(set(payments)) or None)
         db.commit()

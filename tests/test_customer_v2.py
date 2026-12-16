@@ -128,7 +128,8 @@ def test_action_tasks_come_from_findings_and_protections(stored_db):
     assert {"update", "habit"} <= kinds <= {"update", "habit", "system"}   # FIX-M2: also tasks about one system
     update = next(t for t in plan["tasks"] if t["key"].startswith("update:"))
     assert update["task"].startswith("Update ") and update["cves"] and update["time"]
-    assert plan["tasks"] == sorted(plan["tasks"], key=lambda t: (not t["urgent"], -t["saved_inr"], t["cost_inr"], t["task"]))
+    groups = [actions.rank(t)[0] for t in plan["tasks"]]   # deep test: KEV, out of support, EPSS ≥ 10%, the rest, chores
+    assert groups == sorted(groups)
     start = time.perf_counter()
     with Session(stored_db) as db:
         assert actions.action_plan(db, 1) == plan   # same inputs, same answer (and cached)
@@ -141,10 +142,9 @@ def test_action_plan_api_ranks_tasks_with_cost_time_and_saving(stored_db):
     assert data["ok"] and data["budget"] is None and data["tasks"]
     for task in data["tasks"]:
         assert {"key", "task", "cost_inr", "time", "saved_inr", "cves", "why"} <= set(task)
-    for group in (True, False):   # FIX-M2: urgent tasks first, each group by ₹ saved
-        saved = [t["saved_inr"] for t in data["tasks"] if t["urgent"] is group]
-        assert saved == sorted(saved, reverse=True)
-    assert [t["urgent"] for t in data["tasks"]] == sorted((t["urgent"] for t in data["tasks"]), reverse=True)
+    groups = [actions.rank(t)[0] for t in data["tasks"]]   # deep test: one priority order (actions.rank)
+    assert groups == sorted(groups) and data["today"] == min(3, len(data["tasks"]))
+    assert data["top"]["keys"] == [t["key"] for t in data["tasks"][:3]]
     assert body(customer_api.action_plan(VIEWER, "lots"))["ok"] is False
 
 

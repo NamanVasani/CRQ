@@ -1,0 +1,66 @@
+"""Deep test (Dec 2026): one priority list everywhere, an empty account shows ₹0, chores never outrank fixes,
+fix steps name the safe version, and the Action Plan is cached."""
+import time
+from types import SimpleNamespace
+
+from sqlalchemy.orm import Session
+
+from app.customer import actions, business, summary
+
+
+def test_dashboard_top_three_is_the_action_plans_today(stored_db):
+    with Session(stored_db) as db:
+        data = summary.summary(db, 1)
+        plan = actions.action_plan(db, 1)
+    keys = [t["key"] for t in plan["tasks"][:plan["today"]]]
+    assert [t["key"] for t in data["top_fixes"]] == keys == plan["top"]["keys"] and len(keys) == 3
+    assert data["quickest_fix"]["key"] == keys[0]   # "Do this first" = Today's first
+    assert 0 <= data["top_after"] <= data["expected_loss"]
+    assert data["top_after"] == round(max(0.0, data["expected_loss"] - plan["top"]["saved"]), 2)
+
+
+def test_empty_account_shows_no_risk_and_no_savings(stored_db):
+    with Session(stored_db) as db:
+        data = summary.summary(db, 999)
+        plan = actions.action_plan(db, 999)
+    assert data["expected_loss"] == 0 and not data["has_assets"] and data["bad_year"]["amount"] == 0
+    assert plan["tasks"] and all(t["saved_inr"] == 0 for t in plan["tasks"]) and plan["top"]["saved"] == 0
+
+
+def test_chores_never_outrank_real_fixes():
+    fix = {"key": "update:A:1", "task": "Update X", "cost_inr": 5000, "saved_inr": 10, "epss_max": 0.01}
+    chore = {"key": "version:A:2", "task": "Find which version of Y you have", "cost_inr": 0, "saved_inr": 99_999}
+    habit = {"key": "control:patching", "task": "Switch on automatic updates", "cost_inr": 0, "saved_inr": 50}
+    kev = {"key": "update:B:1", "task": "Update Z", "cost_inr": 5000, "saved_inr": 1, "kev": 1, "epss_max": 0.9}
+    likely = {"key": "update:C:1", "task": "Update W", "cost_inr": 5000, "saved_inr": 1, "epss_max": 0.5}
+    ordered = sorted([chore, habit, fix, likely, kev], key=actions.rank)
+    assert [t["key"] for t in ordered] == ["update:B:1", "update:C:1", "control:patching", "update:A:1", "version:A:2"]
+
+
+def test_fix_steps_name_the_safe_version_and_no_doubled_vendor():
+    findings = [SimpleNamespace(reason="10.1.34 is inside from 10.1.0 (including) up to 10.1.35 (excluding)"),
+                SimpleNamespace(reason="10.1.34 is inside from 10.1.0 (including) up to 10.1.40 (excluding)"),
+                SimpleNamespace(reason="no range")]
+    assert actions.safe_version(findings) == "10.1.40 or newer"
+    assert actions.safe_version([SimpleNamespace(reason="6.4.2 is inside up to 9.0.4 (including)")]) == "newer than 9.0.4"
+    assert actions.safe_version([]) is None
+    assert actions.product_words(SimpleNamespace(vendor="Apache", product="Apache HTTP Server")) == "Apache HTTP Server"
+    assert actions.product_words(SimpleNamespace(vendor="Apache", product="Tomcat")) == "Apache Tomcat"
+    steps = actions._steps_update({"software": "Apache Apache HTTP Server"}, SimpleNamespace(name="Web"), "2.4.66 or newer",
+                                  "Apache HTTP Server")
+    assert "Apache Apache" not in steps[0] and "2.4.66 or newer" in steps[0]
+
+
+def test_action_plan_is_cached_until_something_changes(stored_db):
+    with Session(stored_db) as db:
+        first = actions.action_plan(db, 1)
+        start = time.perf_counter()
+        assert actions.action_plan(db, 1) == first
+    assert time.perf_counter() - start < 2
+
+
+def test_default_sizes_follow_a_new_turnover():
+    asset = SimpleNamespace(criticality_tier="critical", **business.default_range("critical"))
+    assert business.is_default_loss(asset) and not business.is_default_loss(asset, "under_40l")
+    own = SimpleNamespace(criticality_tier="critical", loss_low_inr=1.0, loss_likely_inr=2.0, loss_high_inr=3.0)
+    assert not business.is_default_loss(own)

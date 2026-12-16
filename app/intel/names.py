@@ -108,7 +108,12 @@ def _without_vendor(text):
 
 
 def match(vendor, product):
-    """The product a vendor + product name means, or None when not sure."""
+    """The product a vendor + product name means, or None when not sure (remembered: the lists never change while running)."""
+    return _match(vendor or "", product or "")
+
+
+@lru_cache(maxsize=8192)
+def _match(vendor, product):
     vendor_key, product_key = clean_vendor(vendor), clean(product)
     if not product_key:
         return None
