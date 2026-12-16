@@ -87,7 +87,7 @@ def test_csv_shows_only_the_upload_box_then_only_that_files_systems(server, page
     assert errors == [], errors
 
 
-def pick_firefox(page):
+def pick_firefox(page):  # noqa: F811
     page.click("#mb-picker-open")
     form = page.locator("#mb-manual")
     form.locator("#mb-sw-input").fill("Firef")
