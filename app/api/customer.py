@@ -7,9 +7,8 @@ GET  /api/v2/business/questions   the My Business wizard: questions, pick-lists,
 POST /api/v2/business/wizard      {"answers": {...}, "losses": {...}} → self-reported assets (analyst)
 GET  /api/v2/actions?budget=…     V2-P2 Action Plan: ranked to-do list (task, cost, time, ₹ saved), optional budget
 PUT  /api/v2/actions/done         {"key", "done": true/false}: tick a task off or put it back (analyst)
-GET  /api/v2/simulation           WF-1 Loss simulation chart: simulated years counted in bins (most / worse / bad years)
 POST /api/v2/whatif               WF-1 {"keys": [open task keys]} → expected loss if those tasks were done
-GET  /api/v2/habits               V2-P2 Security Habits: 14 yes/no questions, score /100, ₹ per yes
+GET  /api/v2/habits               V2-P2 habit answers (shown as Action Plan tasks since merge-habits): 16 yes/no questions, score /100, ₹ per yes
 PUT  /api/v2/habits               {"answers": {key: true/false}} (analyst)
 GET  /api/v2/alerts               V2-P3 this organisation's alerts in plain words (CVE ID kept for Details)
 PUT  /api/v2/alerts/resolved      WF-1 {"id", "resolved": true/false}: Dismiss an alert (Resolved tab) or bring it back (analyst)
@@ -149,14 +148,7 @@ def action_done(request: Request, data: dict = Body(...)):
     return {"ok": True}
 
 
-# ---------- WF-1: Loss simulation chart and "What if I fix…" ----------
-@router.get("/simulation")
-def simulation(request: Request):
-    scope = need(request)
-    with Session(engine) as db:
-        return actions.loss_histogram(db, scope.org_id)
-
-
+# ---------- WF-1: "What if I fix…" (the Action Plan's "when all done" figure) ----------
 @router.post("/whatif")
 def what_if(request: Request, data: dict = Body(...)):
     scope = need(request)
@@ -168,7 +160,7 @@ def what_if(request: Request, data: dict = Body(...)):
     return JSONResponse(result, status_code=200 if result["ok"] else 422)
 
 
-# ---------- V2-P2: Security Habits ----------
+# ---------- V2-P2: habit answers (the Action Plan's habit tasks use the same store) ----------
 @router.get("/habits")
 def habits_view(request: Request):
     scope = need(request)

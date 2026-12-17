@@ -1,10 +1,12 @@
-// WF-1: the app shell, styled like the owner's wireframe. One page at a time (#dashboard, #business, #simulation,
-// #actions, #habits, #alerts, #reports, #settings and #howcalc), the business card in the sidebar, the alerts
+// WF-1: the app shell, styled like the owner's wireframe. One page at a time (#dashboard, #business, #actions,
+// #alerts, #reports, #settings and #howcalc), the business card in the sidebar, the alerts
 // badge, and the helpers every screen uses (window.CRQ). Every text from the server goes in with textContent.
 'use strict';
 
 (() => {
-  const PAGES = ['dashboard', 'business', 'simulation', 'actions', 'habits', 'alerts', 'reports', 'settings', 'howcalc'];
+  const PAGES = ['dashboard', 'business', 'actions', 'alerts', 'reports', 'settings', 'howcalc'];
+  // merge-habits: pages that were removed; an old link or bookmark lands on the page that took their place
+  const MOVED = { simulation: 'dashboard', habits: 'actions' };
   const q = selector => document.querySelector(selector);
   const make = (tag, className, text) => {
     const node = document.createElement(tag);
@@ -80,6 +82,8 @@
     return PAGES.includes(name) ? name : 'dashboard';
   }
   function show() {
+    const old = (location.hash || '').slice(1).split(/[?-]/)[0];
+    if (MOVED[old]) history.replaceState(null, '', `${location.pathname}${location.search}#${MOVED[old]}`);
     const name = pageFromHash();
     for (const page of document.querySelectorAll('[data-page]')) page.hidden = page.dataset.page !== name;
     for (const link of document.querySelectorAll('[data-page-link]')) {

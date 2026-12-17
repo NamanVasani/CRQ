@@ -13,8 +13,8 @@
   <script src="/static/js/dashboard.js" defer></script>
   <script src="/static/js/upload.js" defer></script>
   <script src="/static/js/mybusiness.js" defer></script>
-  <script src="/static/js/simulation.js" defer></script>
   <script src="/static/js/actionplan.js" defer></script>
+  <script src="/static/js/howcalc.js" defer></script>
   <script src="/static/js/alerts.js" defer></script>
   <script src="/static/js/reports.js" defer></script>
   <script src="/static/js/settings.js" defer></script>
@@ -36,9 +36,7 @@
     </div>
     <a class="nav-link" href="#dashboard" data-page-link="dashboard">Dashboard</a>
     <a class="nav-link" href="#business" data-page-link="business">My Business</a>
-    <a class="nav-link" href="#simulation" data-page-link="simulation">Loss simulation</a>
     <a class="nav-link" href="#actions" data-page-link="actions">Action Plan</a>
-    <a class="nav-link" href="#habits" data-page-link="habits">Security Habits</a>
     <a class="nav-link" href="#alerts" data-page-link="alerts">Alerts<span class="nav-badge" id="nav-alert-badge" hidden></span></a>
     <a class="nav-link" href="#reports" data-page-link="reports">Reports</a>
     <a class="nav-link" href="#settings" data-page-link="settings">Settings</a>
@@ -85,6 +83,7 @@
                   <span class="pill pill-peach" id="dash-level"></span>
                 </div>
                 <p class="hero-range" id="dash-range"></p>
+                <a class="hero-how" href="#howcalc" id="dash-howcalc">How we calculate this →</a>
                 <div class="scale" aria-hidden="true"><span class="scale-mark" id="dash-mark"></span></div>
                 <div class="scale-words" aria-hidden="true"><span>Low</span><span>Medium</span><span>High</span><span>Very high</span></div>
               </div>
@@ -252,89 +251,7 @@
       </dialog>
     </section>
 
-    <!-- ===================== 3. Loss simulation ===================== -->
-    <section class="page" id="page-simulation" data-page="simulation" aria-labelledby="sim-title" hidden>
-      <header class="page-head">
-        <div class="page-title">
-          <h1 id="sim-title">Loss simulation</h1>
-          <p class="sub" id="sim-sub">How bad a year could be for your business</p>
-        </div>
-        <div class="head-actions"><a class="btn" href="#howcalc">How we calculate</a></div>
-      </header>
-      <p class="note working" id="sim-working" role="status" hidden>Working out 10,000 imaginary years…</p>
-      <div class="card" id="sim-empty" hidden><p class="empty">Add your systems in <a href="#business">My Business</a> first. Then CRQ plays out 10,000 imaginary years for your business.</p></div>
-      <div class="page" id="sim-full" hidden>
-        <div class="row">
-          <div class="col c-220">
-            <div class="card-dark">
-              <div class="stack-6">
-                <span class="eyebrow">Expected loss</span>
-                <span class="figure-32" id="sim-expected">–</span>
-                <span class="note" id="sim-expected-note">Average over 10,000 years</span>
-              </div>
-            </div>
-          </div>
-          <div class="col c-220">
-            <div class="card">
-              <div class="stack-6">
-                <span class="eyebrow">Most years</span>
-                <span class="figure-32" id="sim-most">–</span>
-                <span class="note">What a normal year looks like</span>
-              </div>
-            </div>
-          </div>
-          <div class="col c-220">
-            <div class="card">
-              <div class="stack-6">
-                <span class="eyebrow">Bad year (1 in 20)</span>
-                <span class="figure-32" id="sim-bad">–</span>
-                <span class="note">Plan your savings / insurance for this</span>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="row">
-          <div class="col c-560">
-            <div class="card">
-              <div class="stack-12">
-                <h2 class="card-title">How often each loss happened</h2>
-                <div class="bars" id="sim-bars" role="img" aria-label="How many of the simulated years had each loss">
-                </div>
-                <div class="axis" id="sim-axis"></div>
-                <div class="legend">
-                  <span><span class="swatch band-most"></span>Most years</span>
-                  <span><span class="swatch band-worse"></span>Worse years</span>
-                  <span><span class="swatch band-bad"></span>Bad years (1 in 20 and worse)</span>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div class="col c-300 col-stack">
-            <div class="card">
-              <form class="stack-12" id="sim-whatif">
-                <h2 class="card-title">What if I fix…</h2>
-                <div id="sim-whatif-list"></div>
-                <p class="empty" id="sim-whatif-empty" hidden>Nothing left to fix in your Action Plan.</p>
-                <div class="new-loss"><span>New expected loss</span><strong id="sim-new" aria-live="polite">–</strong></div>
-              </form>
-            </div>
-            <div class="card">
-              <div class="stack-10">
-                <h2 class="card-title">Real-world limits we apply</h2>
-                <ul class="limits" id="sim-limits">
-                  <li>A system is broken into at most once a year</li>
-                  <li>One attack can hit several connected systems together</li>
-                  <li id="sim-limit-cap">You can't lose more than your turnover in a year</li>
-                  <li>Cost = your own ₹ estimate, or a default from your turnover</li>
-                </ul>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ===================== 4. Action Plan ===================== -->
+    <!-- ===================== 3. Action Plan ===================== -->
     <section class="page" id="page-actions" data-page="actions" aria-labelledby="ap-title" hidden>
       <header class="page-head">
         <div class="page-title">
@@ -360,31 +277,7 @@
       <p class="msg" id="ap-message" role="status" aria-live="polite"></p>
     </section>
 
-    <!-- ===================== 5. Security Habits ===================== -->
-    <section class="page" id="page-habits" data-page="habits" aria-labelledby="hb-title" hidden>
-      <header class="page-head">
-        <div class="page-title">
-          <h1 id="hb-title">Security Habits</h1>
-          <p class="sub">Simple staff habits that stop most attacks. Tick what your business already does.</p>
-        </div>
-      </header>
-      <div class="card-dark">
-        <div class="risk-now">
-          <div class="risk-now-figure">
-            <span class="eyebrow">Habits score</span>
-            <span class="risk-now-big" id="hb-score">–</span>
-          </div>
-          <div class="progress-wrap">
-            <div class="track" aria-hidden="true"><div class="track-fill" id="hb-bar"></div></div>
-            <span class="note" id="hb-progress">Loading…</span>
-          </div>
-        </div>
-      </div>
-      <div class="stack-12" id="hb-list"></div>
-      <p class="msg" id="hb-message" role="status" aria-live="polite"></p>
-    </section>
-
-    <!-- ===================== 6. Alerts ===================== -->
+    <!-- ===================== 4. Alerts ===================== -->
     <section class="page" id="page-alerts" data-page="alerts" aria-labelledby="al-title" hidden>
       <header class="page-head">
         <div class="page-title">
@@ -403,7 +296,7 @@
       <p class="msg" id="al-message" role="status" aria-live="polite"></p>
     </section>
 
-    <!-- ===================== 7. Reports (with Readiness) ===================== -->
+    <!-- ===================== 5. Reports (with Readiness) ===================== -->
     <section class="page" id="page-reports" data-page="reports" aria-labelledby="rp-title" hidden>
       <header class="page-head">
         <div class="page-title">
@@ -465,7 +358,7 @@
       </div>
     </section>
 
-    <!-- ===================== 8. Settings ===================== -->
+    <!-- ===================== 6. Settings ===================== -->
     <section class="page" id="page-settings" data-page="settings" aria-labelledby="st-title" hidden>
       <header class="page-head">
         <div class="page-title">

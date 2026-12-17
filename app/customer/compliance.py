@@ -1,13 +1,13 @@
 """V2-P3: compliance READINESS bars for DPDP Act 2023, CERT-In Directions and ISO 27001 basics.
 
-Each framework lists a few plain requirements, each mapped to one Security Habits question (V2-P2).
+Each framework lists a few plain requirements, each mapped to one habit question (V2-P2; shown as Action Plan tasks).
 Readiness = requirements whose habit is answered "yes" ÷ all its requirements listed here.
 This is a READINESS INDICATOR from the owner's own answers, NOT a certification, an audit or legal advice:
 the real laws and the standard ask for much more (written policies, evidence, contracts, an audit).
 References (public): Digital Personal Data Protection Act 2023 (sections 5, 6, 8); CERT-In Directions under
 section 70B(6) of the IT Act, 28 April 2022; ISO/IEC 27001:2022 Annex A control themes.
 """
-DISCLAIMER = ("Readiness indicator from your own Security Habits answers, not a certification, audit or legal advice. "
+DISCLAIMER = ("Readiness indicator from your own habit answers in the Action Plan, not a certification, audit or legal advice. "
               "The law and the standard ask for more (written policies, records, contracts, an audit).")
 
 FRAMEWORKS = (

@@ -9,8 +9,9 @@ Tasks come from what CRQ already knows, never typed in by the owner:
    - a NAS box                         → "Keep the NAS box off the internet";
    - custom-built software             → "Ask the maker of <program> about security updates";
    - WhatsApp Business / an online payment dashboard → "Turn on 2-step login there";
-2. every protection (control) not answered "yes" in Security Habits (MFA, backups, updates, antivirus, training);
-3. the payment-safety habits (call back before changing bank details; a second person approves payments).
+2. every protection (control) not answered "yes" (MFA, backups, updates, antivirus, training);
+3. every other habit not answered "yes" (payment safety, own logins, leavers, Wi-Fi, incident plan, logs, …).
+merge-habits: the Security Habits page is gone; its questions are Action Plan tasks (same stored answers).
 Each task: plain title, why, cost and time (rules of thumb, app/calibration_sources.json), ₹ saved a year and
 3-6 "How to do it" steps an owner can follow.
 
@@ -19,10 +20,10 @@ Each task: plain title, why, cost and time (rules of thumb, app/calibration_sour
   before and after, so the difference is the fix, not luck);
 - a task about one system that the planner cannot price (no CVE fixed: end of life, remote access, …): that system's
   expected loss, shared equally between the open tasks on it (fixing them all removes the system's known risk);
-- payment-safety habits: task.payment_check_share of the "Payment fraud" risk (each of the two checks gets half).
+- other habits: ₹0, because ticking them does not change the Dashboard ₹ (no number may contradict the Dashboard).
 Urgent first (attackers use the problem now, or the maker stopped fixes), then by ₹ saved.
 
-"Mark done": a habit task is done exactly when its Security Habits answer is "yes" (one source of truth, R1-C);
+"Mark done": a habit task is done exactly when its habit answer is "yes" (one source of truth, R1-C);
 a system task is ticked off (the risk drops once the new version is entered in My Business and CRQ re-checks it).
 Stored in risk_settings as "actions:done" = {task key: date} (no new table).
 """
@@ -45,7 +46,6 @@ from app.risk.snapshot import collect_inputs
 PREFIX = "actions:"
 UPDATE_COST, UPDATE_HOURS = calibration.value("task.update_cost"), 2   # costs: app/calibration_sources.json (RISK-T5)
 UPGRADE_COST = calibration.value("task.upgrade_cost")
-PAYMENT_SHARE = calibration.value("task.payment_check_share")
 # control -> (task in plain words, typical one-time cost ₹, hours of work, time in words)
 CONTROL_TASKS = {
     "mfa": ("Turn on 2-step login for email and remote access", calibration.value("task.mfa_cost"), 8, "about 1 day"),
@@ -58,6 +58,29 @@ CONTROL_TASKS = {
 HABIT_TASKS = {
     "pay_verify": ("Phone to confirm before paying to changed bank details", 0, 1, "about 1 hour to agree the rule"),
     "pay_dual": ("Have a second person approve payments", 0, 1, "about 1 hour to set up"),
+    # merge-habits: every other habit question is an Action Plan task too (one list, one Mark done)
+    "own_accounts": ("Give every person their own login", 0, 2, "about 2 hours"),
+    "leavers": ("Remove a leaver's access the same day", 0, 1, "about 1 hour to write the checklist"),
+    "admin_rights": ("Use computers without administrator rights", 0, 3, "about half a day"),
+    "wifi": ("Protect the office Wi-Fi and add a guest network", 0, 1, "about 1 hour"),
+    "incident_plan": ("Write a one-page plan for when you are hacked", 0, 2, "about 2 hours"),
+    "customer_data": ("List where customer data is kept and who can see it", 0, 2, "about 2 hours"),
+    "privacy_notice": ("Tell customers what data you collect and ask consent", 0, 2, "about 2 hours"),
+    "logs": ("Keep computer and firewall logs for 6 months", 0, 3, "about half a day"),
+    "report_6h": ("Know how to report an attack to CERT-In within 6 hours", 0, 1, "about 1 hour"),
+}
+HABIT_WHY = {
+    "pay_verify": "Fake \"our bank details changed\" emails and UPI tricks are the most common way small businesses lose money.",
+    "pay_dual": "A second check stops one tricked or rushed person from sending money to a fraudster.",
+    "own_accounts": "Shared passwords spread fast and you cannot tell who did what, or lock out just one person.",
+    "leavers": "An old login that still works is an open door for a former employee or anyone who finds the password.",
+    "admin_rights": "Most harmful programs can only install themselves when the person using the computer is an administrator.",
+    "wifi": "Anyone near the office can reach your computers through weak Wi-Fi; guests should never share your network.",
+    "incident_plan": "In the first hours after an attack, knowing who to call saves money and the 6-hour CERT-In deadline.",
+    "customer_data": "India's data protection law (DPDP Act) expects you to know and protect customers' personal data.",
+    "privacy_notice": "India's DPDP Act asks businesses to tell people what they collect and to get their consent.",
+    "logs": "CERT-In rules ask businesses to keep logs for 180 days; without them nobody can tell what happened.",
+    "report_6h": "CERT-In rules say serious cyber attacks must be reported within 6 hours.",
 }
 STEPS = {
     "control:patching": ["On each computer open Settings → Windows Update.",
@@ -84,6 +107,42 @@ STEPS = {
                        "In your bank's net banking, set up \"maker / checker\" (one person enters, another approves).",
                        "Do the same in the payment app or accounts software if it allows it.",
                        "The approver checks the bank details against the supplier's earlier invoices before approving."],
+    "habit:own_accounts": ["List every shared login (email, Tally, bank, Wi-Fi admin, cloud apps).",
+                           "Create a separate account for each person who needs it (most email and accounting apps allow this).",
+                           "Change the old shared passwords and stop using them.",
+                           "Keep the admin passwords with the owner only, in a password manager (Bitwarden is free)."],
+    "habit:leavers": ["Write a short leaver checklist: email, Tally, bank, WhatsApp Business, cloud apps, office Wi-Fi.",
+                      "On the last day, disable each login and change any password the person knew.",
+                      "Collect the office laptop, phone, keys and ID card.",
+                      "Tick the checklist and keep it with the person's file."],
+    "habit:admin_rights": ["On each Windows computer open Settings → Accounts → Other users.",
+                           "Create a separate admin account with a strong password, kept by the owner or IT person.",
+                           "Change each staff member's own account to \"Standard user\".",
+                           "When software must be installed, the owner or IT person types the admin password."],
+    "habit:wifi": ["Log in to the Wi-Fi router (the address is on its sticker) and change the admin password.",
+                   "Set the Wi-Fi to WPA2 or WPA3 with a long password (12+ characters).",
+                   "Switch on the \"Guest network\" and give visitors only that password.",
+                   "Change the staff Wi-Fi password when someone leaves."],
+    "habit:incident_plan": ["Write one page: who decides, your IT person's number, your bank's fraud number and 1930 (cyber crime helpline).",
+                            "Add the first steps: unplug affected computers from the network, do not pay, call IT, call the bank if money moved.",
+                            "Add how to report to CERT-In (incident@cert-in.org.in) within 6 hours.",
+                            "Print it, keep a copy away from the computers, and show it to staff."],
+    "habit:customer_data": ["List the places customer details are kept: Tally, Excel files, email, WhatsApp, the website, paper files.",
+                            "Next to each, write who can open it.",
+                            "Remove access for people who do not need it, and delete old copies you no longer need.",
+                            "Check the list once a year."],
+    "habit:privacy_notice": ["Write a short notice: what personal data you collect, why, how long you keep it and who to contact.",
+                             "Show it on your website, invoices or forms where you collect the data.",
+                             "Ask for a clear \"yes\" before using data for marketing messages.",
+                             "Give customers a way to ask you to correct or delete their data."],
+    "habit:logs": ["On Windows computers, increase the size of the Security event log (Event Viewer → Windows Logs → Security → Properties).",
+                   "In the firewall or router settings, switch on logging and send the logs to a storage that keeps 180 days.",
+                   "Ask your IT person or provider to confirm the logs are kept for 180 days.",
+                   "Check once a quarter that old logs are still there."],
+    "habit:report_6h": ["Save CERT-In's email incident@cert-in.org.in and the cyber crime helpline 1930 in your phone.",
+                        "Read CERT-In's list of incidents that must be reported (cert-in.org.in → Directions of 28 April 2022).",
+                        "Decide who in the business sends the report.",
+                        "Add these steps to your incident plan."],
 }
 MFA_STEPS = {
     "google": ["Go to admin.google.com and sign in as the admin.",
@@ -104,7 +163,7 @@ CACHE_SIZE = 32
 
 
 def habit_key(key):
-    """The task key of a Security Habits question: "control:mfa" (in the ₹ model) or "habit:pay_verify"."""
+    """The task key of a habit question: "control:mfa" (in the ₹ model) or "habit:pay_verify"."""
     return f"{'control' if habits.KINDS.get(key) == 'control' else 'habit'}:{key}"
 
 
@@ -327,16 +386,17 @@ def control_tasks(answers, mfa_steps=None):
     return tasks
 
 
-def payment_tasks(answers, payment_fraud_ale):
+def payment_tasks(answers, payment_fraud_ale=0.0):
+    """The habit tasks (habit questions that are not ₹-model protections), one per habit not yet "yes".
+    merge-habits: they carry no ₹ saving, because the Dashboard's ₹ does not change when they are ticked
+    (a saving the Dashboard would never show is a number that contradicts it)."""
     tasks = []
     for key, (text, cost, hours, time) in HABIT_TASKS.items():
         if answers.get(key):
             continue
         tasks.append({"key": f"habit:{key}", "kind": "habit", "task": text, "cost_inr": cost, "hours": hours, "time": time,
                       "cves": [], "fixes": [], "controls": [], "urgent": False, "steps": STEPS[f"habit:{key}"],
-                      "fixed_saving": round(payment_fraud_ale * PAYMENT_SHARE / len(HABIT_TASKS), 2),
-                      "why": "Fake \"our bank details changed\" emails and UPI tricks are the most common way small "
-                             "businesses lose money."})
+                      "fixed_saving": 0.0, "why": HABIT_WHY[key]})
     return tasks
 
 
@@ -406,33 +466,6 @@ def what_if(db, org_id, keys):
             "after": round(before_total - reduction, 2)}
 
 
-def loss_histogram(db, org_id, bins=18):
-    """WF-1 "How often each loss happened": the company's yearly loss in every simulated year, counted in bins.
-    Each bin is "most" (up to the 75th percentile), "worse" (up to the 95th) or "bad" (1 in 20 and worse)."""
-    import numpy as np
-    inputs = collect_inputs(db, org_id)
-    years = planner.simulate(inputs, planner.Draws(), keep_years=True)["years"]
-    if not len(years) or float(years.max()) <= 0:
-        return {"years": int(len(years)), "bins": [], "p75": 0.0, "p95": 0.0, "top": 0.0, "cap": None}
-    # deep test: the bands use the Dashboard's own P75 / P95, so "a bad year" is the same figure on both screens
-    from app.services.assessment import dashboard_payload
-    company = dashboard_payload(org_id)["company_total"]
-    p75, p95 = float(company["p75"]), float(company["p95"])
-    low, top = float(years.min()), float(np.percentile(years, 99.5))
-    if top <= low:
-        top = float(years.max())
-    edges = np.linspace(low, top, bins + 1)
-    counts, _ = np.histogram(np.clip(years, low, top), bins=edges)
-    rows = []
-    for index, count in enumerate(counts):
-        start, end = float(edges[index]), float(edges[index + 1])
-        band = "most" if end <= p75 else ("worse" if end <= p95 else "bad")
-        rows.append({"from": round(start, 2), "to": round(end, 2), "count": int(count), "band": band})
-    cap = planner.inputs_company_cap(inputs)
-    return {"years": int(len(years)), "bins": rows, "p75": round(p75, 2), "p95": round(p95, 2), "top": round(top, 2),
-            "cap": None if cap is None else round(float(cap), 2)}
-
-
 TODAY = 3   # deep test: "Today: 3 things" on the Action Plan = the Dashboard's top 3 fixes
 CHORES = ("version:", "vendor:")
 
@@ -488,7 +521,7 @@ def _action_plan(db, org_id, budget, inputs):
     answers = habits.answers_of(db, org_id)
     systems = system_tasks(db, org_id)
     asset_ale, fraud_ale = _risk_figures(org_id)
-    # R1-C: a habit task is done exactly when its Security Habits answer is "yes" (one source of truth);
+    # R1-C: a habit task is done exactly when its habit answer is "yes" (one source of truth);
     # the mark only remembers the date it was ticked.
     done = [{**task, "done_on": marks[task["key"]]} for task in systems if task["key"] in marks]
     done += [{"key": habit_key(key), "kind": "habit", "task": (CONTROL_TASKS.get(key) or HABIT_TASKS[key])[0],
@@ -598,13 +631,13 @@ def mark(db, org_id, key, done):
     else:
         marks.pop(key, None)
     write_setting(db, org_id, PREFIX + "done", marks or None)
-    if key.startswith(("control:", "habit:")):   # R1-C: the same answer the Security Habits page shows
+    if key.startswith(("control:", "habit:")):   # R1-C: the same stored habit answer
         habits.save(db, org_id, {key.split(":", 1)[1]: bool(done)}, sync_actions=False)
     return None
 
 
 def sync_from_habits(db, org_id, answers):
-    """R1-C: Security Habits answered {question: yes/no}: tick the matching task off (with today's date) or put it back."""
+    """R1-C: habit answers saved {question: yes/no}: tick the matching task off (with today's date) or put it back."""
     marks = dict(done_marks(db, org_id))
     for question, yes in answers.items():
         if question not in TASK_HABITS:

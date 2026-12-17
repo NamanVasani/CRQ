@@ -2,7 +2,7 @@
 
 Built from what Indian cyber insurers' proposal forms ask most (Zurich Kotak, Raheja QBE, Tata AIG, Bajaj, IFFCO Tokio;
 see CRQ-research/insurer_questions.md): the business profile, a yes/no table of security controls, the software status,
-past incidents and a dated "prepared by" line. Every answer comes from what the owner told CRQ (Settings, Security Habits,
+past incidents and a dated "prepared by" line. Every answer comes from what the owner told CRQ (Settings, the Action Plan habits,
 the three questions in Alerts & Reports). Nothing is guessed: a question nobody answered says "Not answered" with a link.
 
 Three questions the habits do not cover are stored as "insurer:<key>" in risk_settings (no new table):
@@ -88,7 +88,7 @@ def save(db, org_id, clean):
 
 
 def habit_states(db, org_id):
-    """{habit key: "yes" / "no" / "unsure" / None (never answered)} from the stored Security Habits answers."""
+    """{habit key: "yes" / "no" / "unsure" / None (never answered)} from the stored habit answers."""
     controls = read_settings(db, org_id, control_model.PREFIX).get("answers", {})
     stored = read_settings(db, org_id, habits.PREFIX)
     others, unsure = stored.get("answers", {}), set(stored.get("unsure", []))
@@ -133,7 +133,7 @@ def insurer_data(db, org_id, prepared_by=""):
             state = states.get(key)
         else:
             state = None if extra[key] is None else ("yes" if extra[key] else "no")
-        rows.append({"label": label, "answer": state, "link": "/#habits" if where == "habit" else "/#insurer-questions"})
+        rows.append({"label": label, "answer": state, "link": "/#actions" if where == "habit" else "/#insurer-questions"})
     return {"company": org.name if org else "", "generated_at": utcnow(), "prepared_by": prepared_by,
             "profile": {"sector": profile.SECTORS.get(prof["sector"]) if prof["sector"] else None,
                         "employees": prof["employees"],

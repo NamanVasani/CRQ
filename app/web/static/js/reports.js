@@ -50,8 +50,8 @@
         for (const gap of framework.missing.slice(0, 3)) list.append(make('li', '', gap));
         if (framework.missing.length > 3) {
           const more = make('li');
-          const link = make('a', '', `and ${framework.missing.length - 3} more in Security Habits`);
-          link.href = '#habits';
+          const link = make('a', '', `and ${framework.missing.length - 3} more in your Action Plan`);
+          link.href = '#actions';
           more.append(link);
           list.append(more);
         }

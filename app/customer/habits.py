@@ -1,4 +1,4 @@
-"""V2-P2: Security Habits, the protections as plain yes/no questions with a score out of 100.
+"""V2-P2: the security habits (Action Plan habit tasks since merge-habits), the protections as plain yes/no questions with a score out of 100.
 
 16 questions (FIX-M2 added 2 payment-safety questions). The first 5 ARE the existing protections (controls, app.risk.controls): a "yes" changes the
 risk numbers with the same labelled factors as before, and the screen shows the ₹ a year it saves (or would
