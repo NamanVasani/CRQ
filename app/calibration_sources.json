@@ -122,7 +122,6 @@
     "task.offline_backups_cost": {"value": 15000, "basis": "estimate", "sources": [], "why": "an external drive plus a day of setup"},
     "task.training_cost": {"value": 10000, "basis": "estimate", "sources": [], "why": "half a day of a trainer's time"},
     "task.upgrade_cost": {"value": 15000, "basis": "estimate", "sources": [], "why": "about one day of a local IT person's time to move a system to a supported version (licences extra when needed)"},
-    "task.payment_check_share": {"value": 0.5, "basis": "estimate", "sources": [], "why": "CRQ rule of thumb (FIX-M2): calling back on a known number before changing bank details, and a second person approving payments, stop about half of fake bank-detail and UPI frauds; no Indian survey measures it"},
     "task.edr_cost": {"value": 40000, "basis": "estimate", "sources": [], "why": "about ₹2,000 a device for 20 devices; Indian prices not verified"},
     "shared_strength.product": {"value": 0.5, "basis": "estimate", "sources": [], "why": "CRQ rule of thumb (RISK-T4): in about half of years one exploit campaign reaches every copy of the same product; no public figure fits Indian SMEs"},
     "shared_strength.network": {"value": 0.3, "basis": "estimate", "sources": [], "why": "CRQ rule of thumb (RISK-T4): in about 3 years in 10 an intruder inside the network (ransomware, stolen password, hacked VPN) reaches every internal system; no public figure fits Indian SMEs"},

@@ -1,6 +1,6 @@
 """WF-1: the backend behind the wireframe screens.
 
-- GET  /api/v2/simulation: the Loss simulation chart counts every simulated year once, in most / worse / bad bins;
+- GET  /api/v2/simulation: gone (merge-habits removed the old chart page);
 - POST /api/v2/whatif: "What if I fix…" gives a lower expected loss for open tasks, and refuses unknown keys;
 - GET  /api/v2/reports/sent: "Sent before" lists the reports this business opened.
 """
@@ -17,7 +17,7 @@ def client(empty_db):
 
 
 def test_simulation_endpoint_is_gone(client):
-    """merge-habits: the Loss simulation page and its chart endpoint were removed."""
+    """merge-habits: the old chart page and its endpoint were removed."""
     sign_up(client, "A")
     assert client.get("/api/v2/simulation").status == 404
 

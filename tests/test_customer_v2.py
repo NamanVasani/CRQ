@@ -188,7 +188,7 @@ def test_action_tasks_keep_their_cve_ids_for_details(stored_db):
     assert log4j["cves"] == ["CVE-2021-44228"]
 
 
-# ---------- V2-P2: Security Habits ----------
+# ---------- V2-P2: habit answers (Action Plan habit tasks) ----------
 def test_habits_has_10_to_15_plain_questions_score_and_rupees(stored_db):
     data = body(customer_api.habits_view(VIEWER))
     assert 10 <= data["total"] <= 16 and data["score"] == 0 and data["out_of"] == 100
@@ -272,7 +272,7 @@ def test_owner_summary_page_is_one_printable_page_in_plain_words(stored_db):
     html = response.body.decode()
     assert response.status_code == 200 and "<script>" not in html and "style=" not in html
     for text in ("Cyber risk summary for the owner", "Expected loss this year ≈ ₹", "Biggest risk", "Do these first",
-                 "Security habits score:</strong> 6 / 100", "Progress over time", "Compliance readiness", "<meter",
+                 "Good habits in place:</strong> 1 of 16 (score 6 / 100", "Progress over time", "Compliance readiness", "<meter",
                  "not a certification", "Save as PDF"):
         assert text in html, text
     for hidden in ("P95", "P50", "λ", LOG4SHELL):

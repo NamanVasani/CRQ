@@ -1,11 +1,11 @@
-"""FIX-M2: the Dashboard, Action Plan and Security Habits work for real owners.
+"""FIX-M2: the Dashboard, Action Plan and the habit answers work for real owners.
 
 Two personas on a temporary EMPTY database (no internet):
 A - a 6-person CA office (₹2 crore): TallyPrime, Gmail, Windows 10, WordPress 6.4.2, AnyDesk;
 B - a 25-person clinic (₹8 crore): custom clinic software, Microsoft 365, Windows 11, FortiOS 7.0.12,
     WhatsApp Business, Razorpay.
 Checks: tasks come from THEIR systems with steps; the Dashboard empty state; numbers agree between screens;
-Mark done and Security Habits stay one answer; payment-safety questions; the score rule (Hypothesis).
+Mark done and the habit answers stay one answer; payment-safety questions; the score rule (Hypothesis).
 """
 import pytest
 from hypothesis import HealthCheck, given, settings, strategies as st

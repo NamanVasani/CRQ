@@ -91,7 +91,7 @@ def test_mark_habit_done_lowers_dashboard_by_the_promised_amount_and_undo_restor
     assert client.put("/api/v2/actions/done", json={"key": "control:mfa", "done": True}).status == 200
     after = expected(client)
     drop = before - after
-    assert abs(drop - task["saved_inr"]) <= max(0.1 * task["saved_inr"], 100), (before, after, task["saved_inr"])
+    assert abs(drop - task["saved_inr"]) <= 1, (before, after, task["saved_inr"])   # the Dashboard's own figure
     assert habits.KINDS["mfa"] == "control"
     assert client.get("/api/v2/habits").json()["questions"][0]["state"] == "yes"   # the same stored answer
     assert "control:mfa" in {t["key"] for t in plan(client)["done"]}
@@ -159,3 +159,26 @@ def test_no_orphan_references_to_removed_pages():
             continue
         text = path.read_text(encoding="utf-8")
         assert not re.search(r"#sim-|#hb-|\"#habits\"|page-habits|page-simulation|simulation\.js", text), path.name
+
+
+def test_every_protection_line_is_exactly_the_dashboard_change(client):
+    """The engine keeps its random years when a protection changes, so a "yes" never raises the ₹ and every line
+    is exactly the Dashboard's change; Undo restores the figure to the rupee."""
+    sign_up(client, "A")
+    for task in [t for t in plan(client)["tasks"] if t["key"].startswith("control:")]:
+        before = expected(client)
+        line = next(t for t in plan(client)["tasks"] if t["key"] == task["key"])["saved_inr"]
+        assert client.put("/api/v2/actions/done", json={"key": task["key"], "done": True}).status == 200
+        assert abs((before - expected(client)) - line) <= 1, task["key"]
+        assert expected(client) <= before + 1
+        assert client.put("/api/v2/actions/done", json={"key": task["key"], "done": False}).status == 200
+        assert abs(expected(client) - before) <= 1
+
+
+def test_engine_recalculates_once_when_its_random_years_changed(stored_db):
+    from app.risk.settings import read_settings
+    from app.services.assessment import ENGINE_SEEDS, recalculate_if_engine_changed
+    assert recalculate_if_engine_changed() is True
+    assert recalculate_if_engine_changed() is False
+    with Session(stored_db) as db:
+        assert read_settings(db, 0, "engine:")["seeds"] == ENGINE_SEEDS

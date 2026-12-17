@@ -9,7 +9,7 @@ import pytest
 from tests.test_browser import MODULES, open_module, page, playwright_api, server  # noqa: F401 (fixtures)
 
 expect = playwright_api.expect
-SIX = ["Dashboard", "My Business", "Action Plan", "Security Habits", "Alerts & Reports", "Settings"]
+SIX = ["Dashboard", "My Business", "Action Plan", "Alerts", "Reports", "Settings"]   # merge-habits: the 6 menu items
 
 
 def shot(page, name, full=True):

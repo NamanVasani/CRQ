@@ -1,4 +1,4 @@
-"""UI-W2: the approved wireframe, part 2: Action Plan, Security Habits (Yes / No / Not sure), Alerts & Reports and
+"""UI-W2: the approved wireframe, part 2: Action Plan, habit answers (Yes / No / Not sure; Action Plan tasks since merge-habits), Alerts & Reports and
 Settings (profile, password dialog, 2-step status, honest delete dialog, all my data). API checks first, then the
 browser. The browser fixtures (server, page) come from tests/test_browser.py."""
 # ruff: noqa: F811
@@ -67,7 +67,7 @@ def test_export_all_my_data_in_one_file(stored_db):
 def test_ui_w2_phone_width(server, page):
     page.set_viewport_size({"width": 390, "height": 844})
     page.goto(server)
-    for module in ("actions", "habits", "alerts", "settings"):
+    for module in ("actions", "alerts", "settings"):
         open_module(page, module)
         assert page.evaluate("document.documentElement.scrollWidth") <= 390, module
         shot(page, f"phone-{module}", full=False)

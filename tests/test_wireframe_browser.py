@@ -224,6 +224,8 @@ def test_habit_task_mark_done_saves_the_habit(server, page):  # noqa: F811
     """merge-habits: a habit is an Action Plan task; Mark done saves the same habit answer as before."""
     errors = watch_errors(page)
     open_page(page, server, "actions")
+    expect(page.locator("#ap-tasks .task").first).to_be_visible()
+    page.wait_for_load_state("networkidle")
     more = page.get_by_role("button", name="Show more")
     if more.count():
         more.click()
