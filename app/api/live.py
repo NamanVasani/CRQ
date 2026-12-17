@@ -90,7 +90,8 @@ async def push_dashboard():
 async def live_feed_loop():
     poll_status["state"] = "refreshing"
     try:
-        errors = await asyncio.to_thread(refresh_now, "startup")   # recorded in the jobs table (S3-T2)
+        # fix-8: only when the data is older than a day (e.g. the Mac slept through the night), in the background
+        errors = await asyncio.to_thread(refresh_now, "startup", only_if_stale=True)   # recorded in the jobs table (S3-T2)
     except Exception as exc:
         log.exception("Risk refresh failed")
         errors = [str(exc)]

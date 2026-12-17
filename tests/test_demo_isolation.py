@@ -101,7 +101,7 @@ def run_live_loop(monkeypatch, mode):
 
     monkeypatch.setattr(live, "DATA_MODE", mode)
     monkeypatch.setattr(live, "poll_status", {"state": "starting", "last_poll": None, "errors": []})
-    monkeypatch.setattr(live, "refresh_now", lambda trigger: [])
+    monkeypatch.setattr(live, "refresh_now", lambda trigger, **options: [])
     monkeypatch.setattr(live, "push_dashboard", no_push)
     monkeypatch.setattr(live, "baseline_snapshot", lambda: {"assets": {}, "intel": {}})
     monkeypatch.setattr(live, "demo_sessions", fake_sessions)

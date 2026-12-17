@@ -8,10 +8,17 @@ The timer is APScheduler's BackgroundScheduler (free, runs inside CRQ, no extra 
 once a day at REFRESH_HOUR:REFRESH_MINUTE India time. If CRQ was asleep at that moment, the run
 happens when it wakes (within the grace time), and missed runs are merged into one (coalesce).
 Set CRQ_SCHEDULER=off to switch the timer off (tests never start it).
+
+fix-8: a missed night (the Mac slept at 03:15) is caught up: at start, and every hour while CRQ runs, a refresh starts
+in the background when the last successful one is older than STALE_HOURS. A fresh refresh means nothing is done.
+Never two at once: one lock inside CRQ, and a "running" job younger than RUNNING_HOURS (another CRQ process, e.g. two
+quick restarts) makes a new run wait for the next check.
 """
 import json
 import logging
 import os
+import threading
+from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -29,6 +36,24 @@ REFRESH_MINUTE = int(os.getenv("CRQ_REFRESH_MINUTE", "15"))
 TIMEZONE = "Asia/Kolkata"
 GRACE_SECONDS = 6 * 3600
 MAX_ERROR_LENGTH = 2000
+STALE_HOURS = 24          # fix-8: older than this → catch up
+RUNNING_HOURS = 2         # a "running" job younger than this is taken as really running (in this or another process)
+CATCH_UP_CHECK_MINUTES = 60
+SUCCESS = ("ok", "partial")
+_lock = threading.Lock()
+_stopping = threading.Event()   # set when CRQ shuts down: a waiting catch-up gives up at once
+
+
+def stop_waiting():
+    _stopping.set()
+
+
+def catch_up_delay():
+    """Seconds to wait after start-up before a catch-up refresh (CRQ_CATCH_UP_DELAY, default 30)."""
+    try:
+        return max(0.0, float(os.getenv("CRQ_CATCH_UP_DELAY", "30")))
+    except ValueError:
+        return 30.0
 
 
 def inventory_cpes(db):
@@ -130,8 +155,68 @@ def _engine():
     return assessment.engine
 
 
+def _ago(stamp, now):
+    try:
+        when = datetime.fromisoformat(stamp)
+    except (TypeError, ValueError):
+        return None
+    return now - (when if when.tzinfo else when.replace(tzinfo=timezone.utc))
+
+
+def running_elsewhere(db, now=None):
+    """fix-8: a refresh job is "running" and started less than RUNNING_HOURS ago (here or in another CRQ process)."""
+    now = now or datetime.now(timezone.utc)
+    for job in db.scalars(select(Job).where(Job.name == JOB_NAME, Job.status == "running")):
+        age = _ago(job.started_at, now)
+        if age is not None and age < timedelta(hours=RUNNING_HOURS):
+            return True
+    return False
+
+
+def last_success(db):
+    """When the newest successful (ok or partial) refresh finished, or None."""
+    job = db.scalars(select(Job).where(Job.name == JOB_NAME, Job.status.in_(SUCCESS), Job.finished_at.is_not(None))
+                     .order_by(Job.id.desc()).limit(1)).first()
+    return job.finished_at if job else None
+
+
+def is_stale(now=None):
+    """fix-8: True when no refresh has worked in the last STALE_HOURS (or ever)."""
+    now = now or datetime.now(timezone.utc)
+    with Session(_engine()) as db:
+        age = _ago(last_success(db), now)
+    return age is None or age > timedelta(hours=STALE_HOURS)
+
+
 def run_refresh_job(trigger="schedule"):
-    """Run every step once and record the run. Returns the finished Job's id."""
+    """Run every step once and record the run. Returns the finished Job's id, or None when another refresh is
+    already running (fix-8: never two at once)."""
+    if not _lock.acquire(blocking=False):
+        log.info("Threat-data refresh (%s) skipped: another one is running in CRQ", trigger)
+        return None
+    try:
+        with Session(_engine()) as db:
+            if running_elsewhere(db):
+                log.info("Threat-data refresh (%s) skipped: another one started less than %d h ago", trigger, RUNNING_HOURS)
+                return None
+        return _run_refresh_job(trigger)
+    finally:
+        _lock.release()
+
+
+def catch_up(trigger="catch-up", delay=0.0):
+    """fix-8: refresh when the last successful refresh is older than STALE_HOURS (after delay seconds); else nothing.
+    Returns the job id, or None when nothing was run."""
+    if not is_stale():
+        return None
+    if delay:
+        if _stopping.wait(delay) or not is_stale():   # shutting down, or another process caught up meanwhile
+            return None
+    log.info("Threat data is older than %d h (missed nightly refresh?): refreshing now", STALE_HOURS)
+    return run_refresh_job(trigger)
+
+
+def _run_refresh_job(trigger):
     with Session(_engine()) as db:
         job = Job(name=JOB_NAME, trigger=trigger, started_at=utcnow(), status="running")
         db.add(job)
@@ -160,9 +245,13 @@ def run_refresh_job(trigger="schedule"):
     return job_id
 
 
-def refresh_now(trigger="startup"):
-    """Run the refresh job now and return its problems as a list (empty when everything worked)."""
-    job_id = run_refresh_job(trigger)
+def refresh_now(trigger="startup", only_if_stale=False):
+    """Run the refresh job now and return its problems as a list (empty when everything worked).
+    fix-8: only_if_stale (start-up): only when the last successful refresh is older than STALE_HOURS, after a short
+    pause so start-up is never slowed; a fresh refresh, or one already running, means nothing is done."""
+    job_id = catch_up(trigger, catch_up_delay()) if only_if_stale else run_refresh_job(trigger)
+    if job_id is None:
+        return []
     with Session(_engine()) as db:
         error = db.get(Job, job_id).error
     return error.split("; ") if error else []
@@ -200,6 +289,9 @@ def start_scheduler():
     scheduler.add_job(run_refresh_job, CronTrigger(hour=REFRESH_HOUR, minute=REFRESH_MINUTE, timezone=TIMEZONE),
                       id=JOB_NAME, kwargs={"trigger": "schedule"}, coalesce=True, max_instances=1,
                       misfire_grace_time=GRACE_SECONDS, replace_existing=True)
+    # fix-8: the Mac may sleep through 03:15 (and past the grace time): check every hour and catch up when stale
+    scheduler.add_job(catch_up, "interval", minutes=CATCH_UP_CHECK_MINUTES, id=f"{JOB_NAME}-catch-up",
+                      kwargs={"trigger": "catch-up"}, coalesce=True, max_instances=1, replace_existing=True)
     scheduler.start()
     log.info("Daily threat-data refresh scheduled at %02d:%02d %s", REFRESH_HOUR, REFRESH_MINUTE, TIMEZONE)
     return scheduler
