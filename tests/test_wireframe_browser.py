@@ -273,7 +273,7 @@ def test_alerts_tabs_and_dismiss(server, stored_db, page):  # noqa: F811
 def test_reports_summary_readiness_and_sent_before(server, page):  # noqa: F811
     errors = watch_errors(page)
     open_page(page, server, "reports")
-    expect(page.locator("#rp-quote")).to_contain_text("You could lose about ₹")
+    expect(page.locator("#rp-quote")).to_contain_text("Averaged over the years, that is ≈ ₹")   # fix-8
     expect(page.locator("#rp-quote")).to_contain_text("your risk drops to about ₹")
     expect(page.locator("#rp-ready .card")).to_have_count(3)
     expect(page.locator("#rp-ready")).to_contain_text("% ready")

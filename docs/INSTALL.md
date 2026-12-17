@@ -97,6 +97,7 @@ and never put into the Docker image. Everything is optional.
 | `CRQ_SCHEDULER` | `on` | `off` = no nightly threat-data refresh |
 | `CRQ_NVD_QUEUE` | `on` | `off` = new software is not looked up in NVD in the background right after it is added (it then shows "Not checked yet" until the nightly refresh) |
 | `CRQ_REFRESH_HOUR` / `CRQ_REFRESH_MINUTE` | `3` / `15` | time of the nightly refresh |
+| `CRQ_CATCH_UP_DELAY` | `30` | seconds after start before a missed nightly refresh is caught up (only when the threat data is older than 24 h; CRQ also checks every hour) |
 | `CRQ_ML_MODEL` | `show` | `off` / `show` (model's chance next to EPSS) / `lambda` (also used, cautiously, in λ) |
 | `CRQ_ML_SCORES` | `ml/models/crq_model_scores.csv.gz` | the model's score file |
 | `CRQ_AI` | `on` | `off` = template explanations only |

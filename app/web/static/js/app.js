@@ -134,7 +134,7 @@
     if (!newest) return;
     const hours = (Date.now() - new Date(newest).getTime()) / 36e5;
     const when = hours < 24 ? 'in the last day' : hours < 48 ? 'yesterday' : `on ${new Date(newest).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}`;
-    const partial = data.feeds.nvd && data.feeds.nvd.status === 'partial' ? ' (NVD partial — some weaknesses not loaded yet)' : '';
+    const partial = data.feeds.nvd && data.feeds.nvd.status === 'partial' ? ' (partial — some weaknesses not loaded yet)' : '';
     q('#feed-note').textContent = `Threat data refreshed ${when} · NVD, EPSS, CISA KEV, CERT-In${partial}`;
   }
 

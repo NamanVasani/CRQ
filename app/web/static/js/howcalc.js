@@ -57,14 +57,14 @@
     const turnover = summary.turnover_inr;
     rows.push(inputRow('Turnover cap', turnover ? rupees(turnover) : 'Not given', turnover ? 'own' : 'default',
                        turnover ? 'Your business profile in Settings' : 'A typical small business (₹3 crore) until you add yours in Settings'));
-    // fix-8: NVD scores (how bad each weakness is): say honestly when some are not loaded yet
+    // fix-8: the U.S. vulnerability database's scores: say honestly when some are not loaded yet
     const nvd = (payload.feeds || {}).nvd;
     if (nvd) {
       const day = nvd.last_success_at ? nvd.last_success_at.slice(0, 10) : '';
       const words = nvd.status === 'partial' ? 'partial — some weaknesses not loaded yet'
         : nvd.status === 'ok' ? `Last updated ${day}` : nvd.status === 'failed' ? `Not updated since ${day || 'never'}` : 'Not checked yet';
-      rows.push(inputRow('Weakness scores (NVD)', words, 'sourced',
-        'U.S. National Vulnerability Database (CVSS); missing ones are loaded at the next nightly refresh'));
+      rows.push(inputRow('How bad each weakness is', words, 'sourced',
+        'U.S. National Vulnerability Database; missing ones are loaded at the next nightly refresh'));
     }
     // CERT-In (Govt. of India): a source for warnings, alerts and priority only; it never changes a ₹ figure
     const certin = reports && reports.ok ? reports.certin : null;
