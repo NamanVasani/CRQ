@@ -1,11 +1,12 @@
-// WF-1 Action Plan (wireframe "Web app · Action Plan") and Security Habits (not in the wireframe; same style).
-// Action Plan: risk now → risk when all tasks are done (POST /api/v2/whatif), tasks done so far, each task with
-// cost, time and ₹ saved, steps, and Mark done (PUT /api/v2/actions/done). Security Habits: the staff habits from
-// GET /api/v2/habits, each Done / Not yet (PUT /api/v2/habits). Habit tasks and habit answers are one answer.
+// WF-1 Action Plan (wireframe "Web app · Action Plan"): risk now → risk when all tasks are done (POST /api/v2/whatif),
+// tasks done so far, each task with cost, time, one "Fixing this lowers your yearly risk by about ₹X" line (the
+// server's saved_inr, from the same calculation as the Dashboard), why, steps and Mark done (PUT /api/v2/actions/done).
+// merge-habits: the staff habits are tasks here too (system tasks first, then habits); Mark done saves the same
+// habit answer as before.
 'use strict';
 
 (() => {
-  const { q, make, getJson, fresh, memo, sendJson, rupees, errorText, say } = window.CRQ;
+  const { q, make, fresh, memo, sendJson, rupees, errorText, say } = window.CRQ;
 
   const chip = (text, extra = '') => make('span', `chip ${extra}`.trim(), text);
   function costText(task) { return task.cost_inr ? `Cost: about ${rupees(task.cost_inr)}` : 'Cost: Free'; }
@@ -32,13 +33,22 @@
     loadPlan();
   }
 
+  // one plain line; the ₹ is the server's own figure, so it never contradicts the Dashboard
+  let hasSystems = false;
+  function savingText(task) {
+    if (task.saved_inr > 0) return `Fixing this lowers your yearly risk by about ${rupees(task.saved_inr)}.`;
+    if (task.key.startsWith('habit:')) return 'Not counted in your ₹ figure, but it stops real attacks and counts for compliance.';
+    if (!hasSystems) return 'Add your systems in My Business to see how much this lowers your ₹ risk.';
+    return 'This does not change your ₹ figure right now, but it still blocks real attacks.';
+  }
+
   function openCard(task, number, first) {
     const card = make('div', `card task${first ? ' is-open-first' : ''}`);
     card.dataset.key = task.key;
     const main = make('div', 'task-main');
     const chips = make('div', 'chips');
-    chips.append(chip(costText(task)), chip(timeText(task)), chip(`Saves about ${rupees(task.saved_inr)}/yr`, 'chip-yellow'));
-    main.append(make('span', 'task-name', task.task), chips);
+    chips.append(chip(costText(task)), chip(timeText(task)));
+    main.append(make('span', 'task-name', task.task), make('span', 'task-saving', savingText(task)), chips);
     const button = make('button', 'btn btn-dark', 'Mark done');
     button.type = 'button';
     button.setAttribute('aria-label', `Mark done: ${task.task}`);
@@ -56,9 +66,8 @@
         how.textContent = steps.hidden ? 'How to do it' : 'Hide steps';
       });
       main.append(how);
-    } else if (task.why) {
-      card.append(make('p', 'task-why', task.why));
     }
+    if (task.why) card.append(make('p', 'task-why', task.why));
     card.append(steps);
     return card;
   }
@@ -104,14 +113,15 @@
     q('#ap-risk').textContent = summary.ok && summary.has_assets ? rupees(summary.expected_loss) : '₹0';
     q('#ap-progress').textContent = total ? `${done.length} of ${total} task${total === 1 ? '' : 's'} done` : 'No tasks yet';
     q('#ap-bar').className = `track-fill w-${total ? Math.round((done.length / total) * 100) : 0}`;
+    hasSystems = Boolean(plan.has_systems);
     const empty = q('#ap-empty');
-    empty.hidden = Boolean(total);
+    empty.hidden = hasSystems;
     empty.replaceChildren();
-    if (!total) {
-      empty.append('No tasks yet. Add your systems in ');
+    if (!hasSystems) {   // merge-habits: the habits are listed even before any system is added
+      empty.append('No systems yet. Add them in ');
       const link = make('a', '', 'My Business');
       link.href = '#business';
-      empty.append(link, ' and answer the Security Habits; CRQ then lists what to fix first.');
+      empty.append(link, ' and CRQ puts their fixes at the top of this list.');
     }
     const today = open.slice(0, plan.today || 3);
     const rest = open.slice(today.length);
@@ -141,72 +151,11 @@
     q('#ap-after').textContent = '';
   }
 
-  // ---------- Security Habits ----------
-  const SHORT = {
-    mfa: '2-step login for email and remote access', offline_backups: 'A backup kept offline, and tested',
-    patching: 'Updates installed within 30 days', edr: 'Antivirus that watches for attacks',
-    training: 'Spot fake emails (yearly lesson)', pay_verify: 'Phone to confirm bank-detail changes',
-    pay_dual: 'A second person approves big payments', own_accounts: 'Everyone has their own login',
-    leavers: 'Leavers lose access the same day', admin_rights: 'No admin rights for everyday work',
-    wifi: 'Strong Wi-Fi password and a guest network', incident_plan: 'A written plan if you are hacked',
-    customer_data: 'Know where customer data is kept', privacy_notice: 'Tell customers what data you collect',
-    logs: 'Keep activity logs for 6 months', report_6h: 'Report attacks to CERT-In within 6 hours',
-  };
-
-  async function answer(habit, yes, group) {
-    for (const input of group.querySelectorAll('input')) input.disabled = true;
-    const result = await sendJson('/api/v2/habits', 'PUT', { answers: { [habit.key]: yes } });
-    if (!result.ok) {
-      say(q('#hb-message'), 'error', errorText(result));
-      for (const input of group.querySelectorAll('input')) input.disabled = false;
-      return;
-    }
-    say(q('#hb-message'), 'ok', `Saved: ${SHORT[habit.key] || habit.question} — ${yes ? 'done' : 'not yet'} ✓`);
-    document.dispatchEvent(new Event('crq:risk-changed'));
-    loadHabits();
-  }
-
-  function habitCard(habit) {
-    const card = make('div', 'card habit');
-    card.dataset.key = habit.key;
-    const text = make('div', 'habit-q');
-    text.append(make('span', 'habit-name', SHORT[habit.key] || habit.question), make('span', 'habit-text', habit.question));
-    if (habit.saved_inr) {
-      const chips = make('div', 'chips');
-      chips.append(chip(`Saves about ${rupees(habit.saved_inr)}/yr`, 'chip-yellow'));
-      text.append(chips);
-    }
-    const group = make('div', 'choice-row');
-    group.setAttribute('role', 'radiogroup');
-    group.setAttribute('aria-label', SHORT[habit.key] || habit.question);
-    for (const [value, label] of [['yes', 'Done'], ['no', 'Not yet']]) {
-      const choice = make('label', 'choice');
-      const input = make('input');
-      Object.assign(input, { type: 'radio', name: `habit-${habit.key}`, value,
-                             checked: value === 'yes' ? habit.state === 'yes' : habit.state === 'no' || habit.state === 'unsure' });
-      input.addEventListener('change', () => answer(habit, value === 'yes', group));
-      choice.append(input, make('span', '', label));
-      group.append(choice);
-    }
-    card.append(text, group);
-    return card;
-  }
-
-  async function loadHabits() {
-    const data = await getJson('/api/v2/habits');
-    if (!data.ok) return;
-    q('#hb-score').textContent = `${data.score} / ${data.out_of}`;
-    q('#hb-progress').textContent = `${data.yes} of ${data.total} habits done`;
-    q('#hb-bar').className = `track-fill w-${data.total ? Math.round((data.yes / data.total) * 100) : 0}`;
-    q('#hb-list').replaceChildren(...data.questions.map(habitCard));
-  }
-
   document.addEventListener('DOMContentLoaded', () => {
     q('#ap-print').addEventListener('click', () => window.print());
   });
   document.addEventListener('crq:page', event => {
     if (event.detail === 'actions') loadPlan();
-    if (event.detail === 'habits') loadHabits();
   });
   document.addEventListener('crq:inventory-changed', () => { if (window.CRQ.page() === 'actions') loadPlan(); });
 })();

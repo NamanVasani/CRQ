@@ -45,7 +45,7 @@ def test_insurer_report_is_a_separate_report_with_not_answered_links(empty_db):
     for control in ("offline", "2-step login (MFA)", "patches", "EDR", "training", "incident response plan",
                     "outside IT vendors", "bank details confirmed by phone"):
         assert control in page
-    assert page.count("Not answered") >= 12 and 'href="/#habits"' in page and 'href="/#insurer-questions"' in page
+    assert page.count("Not answered") >= 12 and 'href="/#actions"' in page and 'href="/#insurer-questions"' in page
     assert 'href="/#profile-card"' in page   # turnover and records not given yet
 
 

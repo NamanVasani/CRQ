@@ -100,7 +100,7 @@ def render(data, audience="owner"):
   <p class="headline">{e(s['level'])} risk · {e(s['expected_loss_words'])}</p>
   <p class="small">{e(s['rule'])}</p>
   <p><strong>Biggest risk:</strong> {e(biggest)}</p>
-  <p><strong>Security habits score:</strong> {int(data['habits']['score'])} / 100 ({int(data['habits']['yes'])} of {int(data['habits']['total'])} good habits in place)</p>
+  <p><strong>Good habits in place:</strong> {int(data['habits']['yes'])} of {int(data['habits']['total'])} (score {int(data['habits']['score'])} / 100; tick them in your Action Plan)</p>
   <p><strong>What changed recently:</strong></p><ul class="small">{recent}</ul>
 </section>
 <section>

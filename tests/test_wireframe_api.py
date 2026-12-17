@@ -1,6 +1,6 @@
 """WF-1: the backend behind the wireframe screens.
 
-- GET  /api/v2/simulation: the Loss simulation chart counts every simulated year once, in most / worse / bad bins;
+- GET  /api/v2/simulation: gone (merge-habits removed the old chart page);
 - POST /api/v2/whatif: "What if I fix…" gives a lower expected loss for open tasks, and refuses unknown keys;
 - GET  /api/v2/reports/sent: "Sent before" lists the reports this business opened.
 """
@@ -16,23 +16,10 @@ def client(empty_db):
     return Client(app)
 
 
-def test_simulation_bins_cover_every_year_and_are_ordered(client):
+def test_simulation_endpoint_is_gone(client):
+    """merge-habits: the old chart page and its endpoint were removed."""
     sign_up(client, "A")
-    data = client.get("/api/v2/simulation").json()
-    assert data["years"] > 0 and data["bins"]
-    assert sum(row["count"] for row in data["bins"]) == data["years"]
-    bands = [row["band"] for row in data["bins"]]
-    order = {"most": 0, "worse": 1, "bad": 2}
-    assert [order[b] for b in bands] == sorted(order[b] for b in bands)
-    assert data["p75"] <= data["p95"] <= data["top"]
-    assert data["cap"] == 2_00_00_000   # the turnover the owner gave
-
-
-def test_simulation_with_no_systems_is_empty_not_an_error(client):
-    sign_up(client, "A", with_systems=False)
-    response = client.get("/api/v2/simulation")
-    assert response.status == 200
-    assert "bins" in response.json()
+    assert client.get("/api/v2/simulation").status == 404
 
 
 @pytest.mark.usefixtures("scenarios_counted")   # a new account has no systems: only answered scenarios can be lowered

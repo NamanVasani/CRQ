@@ -3,13 +3,14 @@ My Business (three tabs, add manually, edit, delete, status badges). Screenshots
 The browser fixtures (server, page) come from tests/test_browser.py."""
 # ruff: noqa: F811
 import os
+import re
 
 import pytest
 
 from tests.test_browser import MODULES, open_module, page, playwright_api, server  # noqa: F401 (fixtures)
 
 expect = playwright_api.expect
-SIX = ["Dashboard", "My Business", "Action Plan", "Security Habits", "Alerts & Reports", "Settings"]
+SIX = ["Dashboard", "My Business", "Action Plan", "Alerts", "Reports", "Settings"]   # merge-habits: the 6 menu items
 
 
 def shot(page, name, full=True):
@@ -61,9 +62,13 @@ def test_ui_w1_phone_width_and_touch_targets(server, page):
         open_module(page, module)
         assert page.evaluate("document.documentElement.scrollWidth") <= 390, module
     open_module(page, "dashboard")
+    expect(page.locator("#side")).not_to_have_class(re.compile(r"\bis-open\b"))   # folded again after picking a screen
     nav, main = page.locator("#side").bounding_box(), page.locator("#main").bounding_box()
     assert nav["y"] + nav["height"] <= main["y"] + 1   # the menu sits on top
-    assert nav["height"] <= 80 and main["y"] <= 80   # deep test: folded behind ☰, so the content starts at the top
+    parts = page.evaluate("""() => [...document.querySelectorAll('#side, #side > *, #side-menu > *')].map(e =>
+        `${e.id || e.className}:${Math.round(e.getBoundingClientRect().height)}:${getComputedStyle(e).display}`)
+        .concat([`w=${innerWidth}`, `side=${document.querySelector('#side').className}`])""")
+    assert nav["height"] <= 80 and main["y"] <= 80, parts   # deep test: folded behind ☰, content starts at the top
     expect(page.locator("#dash-full")).to_be_visible()
     assert page.locator("#menu-btn").bounding_box()["height"] >= 44
     page.click("#menu-btn")

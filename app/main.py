@@ -13,6 +13,7 @@ from app.config import WEB_DIR
 from app.db.seed import seed_assets
 from app.db.session import engine
 from app.demo import public as public_demo
+from app.services.assessment import recalculate_if_engine_changed
 from app.services.refresh import start_scheduler
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -22,6 +23,10 @@ monitoring.init_error_reporting()   # S9-T4: optional Sentry; off unless SENTRY_
 @asynccontextmanager
 async def lifespan(app):
     seed_assets()
+    try:   # merge-habits: one recalculation when the engine's random years changed (see app.services.assessment)
+        recalculate_if_engine_changed()
+    except Exception:   # never stop CRQ from starting; the next change recalculates anyway
+        logging.getLogger(__name__).exception("start-up recalculation failed")
     if public_demo.enabled():   # S9-T3: the shared demo log-in exists (demo database only, checked in app.config)
         public_demo.ensure_accounts(engine)
     task = asyncio.create_task(live.live_feed_loop())

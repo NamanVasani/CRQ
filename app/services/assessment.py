@@ -28,7 +28,7 @@ from app.intel import impact
 from app.intel.feeds import collect_live_intel
 from app.intel.findings import build_findings
 from app.risk import shared as shared_model
-from app.risk.engine import company_summary, mc_error, portfolio_summary, quantify_risk, simulate_asset_parts
+from app.risk.engine import company_summary, mc_error, portfolio_summary, quantify_risk, simulate_asset_parts, summarize_losses
 from app.risk.controls import PREFIX as CONTROLS_PREFIX, control_factors
 from app.risk.scenarios import PREFIX as SCENARIO_PREFIX, counted, org_scale, scenario_results
 from app.risk.settings import read_settings
@@ -85,6 +85,23 @@ def refresh_risk():
         db.commit()
         recalculate_risk(db, now)
     return [message for source in FEED_SOURCES for message in errors.get(source, [])]
+
+
+# merge-habits: the engine's random years no longer change with protections or the DoS share; stored figures made
+# before that are recalculated once at start-up, so the Dashboard and the Action Plan lines agree from the first click
+ENGINE_SEEDS = "2"
+
+
+def recalculate_if_engine_changed():
+    from app.risk.settings import write_setting
+    with Session(engine) as db:
+        if read_settings(db, 0, "engine:").get("seeds") == ENGINE_SEEDS:
+            return False
+        if db.scalar(select(Asset.id).limit(1)):
+            recalculate_risk(db)
+        write_setting(db, 0, "engine:seeds", ENGINE_SEEDS)
+        db.commit()
+        return True
 
 
 def load_controls(db, org_id):
@@ -188,6 +205,37 @@ def shared_groups(db, org_id, rows):
     """RISK-T4: the shared-incident groups of this org's assets, with the owner's strengths."""
     stored = read_settings(db, org_id, shared_model.PREFIX).get(shared_model.SETTING_KEY, {})
     return shared_model.build_groups([shared_model.asset_profile(row) for row in rows], stored), stored
+
+
+def expected_loss_with(db, org_id, answers=None):
+    """merge-habits: the Dashboard's "Expected loss this year" for this org, worked out exactly as the Dashboard does
+    (stored asset figures = quantify_risk, scenarios, shared incidents, turnover cap), but with some protection
+    answers changed ({control: True/False}) without saving them. The engine's random years follow its inputs, so
+    this is the very figure the Dashboard shows after those answers are saved: an Action Plan line built from it
+    can never contradict the Dashboard."""
+    stored = read_settings(db, org_id, CONTROLS_PREFIX)
+    controls = control_factors({**stored, "answers": {**stored.get("answers", {}), **(answers or {})}})
+    rows = db.scalars(select(Asset).where(Asset.org_id == org_id)).all()
+    if not rows:   # an empty account shows ₹0 (as the Dashboard)
+        return 0.0
+    intel = {row.cve_id: row for row in db.scalars(select(CVEIntel)).all()}
+    intel.update(demo_overlay["intel"])
+    band = profile.org_profile(db, org_id)
+    cap = profile.loss_cap(band)
+    lambda_intel = mlscore.for_lambda(intel)
+    parts = {row.id: asset_parts(row, lambda_intel, controls.get("cve"), cap) for row in rows}
+    own = sum(summarize_losses((rolls < chance) * cost)["ale"] for chance, cost, rolls in parts.values())
+    scenarios = scenario_results(read_settings(db, org_id, SCENARIO_PREFIX), controls, keep_losses=True, loss_cap=cap,
+                                 scale=org_scale(db, org_id), include=counted(db, org_id))
+    for item in scenarios["items"]:
+        item.pop("losses")
+        parts[shared_model.scenario_member(item["key"])] = item.pop("parts")
+    company_cap = profile.company_cap(band)
+    if company_cap is None:   # as app.customer.summary: no cap = the sum of the two parts
+        return round(round(own, 2) + scenarios["total"]["ale"], 2)
+    groups, _ = shared_groups(db, org_id, rows)
+    together = shared_model.combine(parts, groups)
+    return company_summary(list(together.values()), company_cap)["ale"]
 
 
 def dashboard_payload(org_id):
