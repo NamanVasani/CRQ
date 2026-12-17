@@ -65,7 +65,10 @@ def test_ui_w1_phone_width_and_touch_targets(server, page):
     expect(page.locator("#side")).not_to_have_class(re.compile(r"\bis-open\b"))   # folded again after picking a screen
     nav, main = page.locator("#side").bounding_box(), page.locator("#main").bounding_box()
     assert nav["y"] + nav["height"] <= main["y"] + 1   # the menu sits on top
-    assert nav["height"] <= 80 and main["y"] <= 80   # deep test: folded behind ☰, so the content starts at the top
+    parts = page.evaluate("""() => [...document.querySelectorAll('#side, #side > *, #side-menu > *')].map(e =>
+        `${e.id || e.className}:${Math.round(e.getBoundingClientRect().height)}:${getComputedStyle(e).display}`)
+        .concat([`w=${innerWidth}`, `side=${document.querySelector('#side').className}`])""")
+    assert nav["height"] <= 80 and main["y"] <= 80, parts   # deep test: folded behind ☰, content starts at the top
     expect(page.locator("#dash-full")).to_be_visible()
     assert page.locator("#menu-btn").bounding_box()["height"] >= 44
     page.click("#menu-btn")
