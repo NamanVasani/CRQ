@@ -28,7 +28,7 @@ from sqlalchemy.orm import Session
 from app.auth.scope import need
 from app.auth.middleware import CSRF_COOKIE, SESSION_COOKIE
 from app.customer import actions, business, compliance, habits, insurer, owner_report, profile, summary
-from app.customer.alerts import plain_alerts, watching
+from app.customer.alerts import is_resolved, plain_alerts, watching
 from app.inventory.validation import parse_amount
 from app.db.session import engine
 from app.risk.settings import read_settings, write_setting
@@ -193,8 +193,9 @@ def alerts_plain(request: Request):
     with Session(engine) as db:
         watched = watching(db, scope.org_id)
         resolved = set(read_settings(db, scope.org_id, RESOLVED_KEY).get("", []))
-    for alert in alerts:
-        alert["resolved"] = alert["id"] in resolved
+    for alert in alerts:   # fix-8: one alert per system; resolved when all of its weaknesses were dismissed
+        alert["resolved"] = is_resolved(alert, resolved)
+        del alert["members"]
     return {"alerts": alerts, "new": sum(1 for a in alerts if a["urgency"] == "Urgent" and not a["resolved"]),
             "watching": watched, "channels_ready": configured()}
 
@@ -204,17 +205,23 @@ RESOLVED_KEY = "alerts:resolved"
 
 @router.put("/alerts/resolved")
 def alert_resolved(request: Request, data: dict = Body(...)):
-    """WF-1 Alerts "Dismiss": {"id": alert id, "resolved": true/false} moves it to (or out of) the Resolved tab."""
+    """WF-1 Alerts "Dismiss": {"id": alert id, "resolved": true/false} moves it to (or out of) the Resolved tab.
+    fix-8: the id is a grouped alert ("kev:<system>"); every weakness in it is dismissed together."""
     scope = need(request, "analyst")
     alert_id, resolved = data.get("id"), data.get("resolved")
-    if not isinstance(alert_id, int) or isinstance(alert_id, bool) or not isinstance(resolved, bool):
+    if not isinstance(alert_id, str) or not alert_id or not isinstance(resolved, bool):
         return JSONResponse({"ok": False, "errors": ["send {\"id\": alert id, \"resolved\": true or false}"]}, status_code=422)
-    if alert_id not in {alert["id"] for alert in plain_alerts(scope.org_id, limit=500)}:
+    found = next((alert for alert in plain_alerts(scope.org_id, limit=5000) if alert["id"] == alert_id), None)
+    if found is None:
         return JSONResponse({"ok": False, "errors": ["no such alert"]}, status_code=404)
+    members = set(found["members"])
     with Session(engine) as db:
         done = set(read_settings(db, scope.org_id, RESOLVED_KEY).get("", []))
-        done = (done | {alert_id}) if resolved else (done - {alert_id})
-        write_setting(db, scope.org_id, RESOLVED_KEY, sorted(done) or None)
+        if resolved:
+            done |= members
+        else:   # bring back: its weaknesses, and any whole stored alert dismissed before fix-8
+            done -= members | {int(m.split(":", 1)[0]) for m in members}
+        write_setting(db, scope.org_id, RESOLVED_KEY, sorted(done, key=str) or None)
         db.commit()
     audit.record(scope, "alert.resolved" if resolved else "alert.reopened", str(alert_id))
     return {"ok": True}

@@ -74,8 +74,8 @@ def test_alert_dismiss_moves_it_to_resolved_and_back(empty_db, client):
     assert data["alerts"][0]["resolved"] is True and data["new"] == 0
     assert client.put("/api/v2/alerts/resolved", json={"id": alert["id"], "resolved": False}).status == 200
     assert client.get("/api/v2/alerts").json()["alerts"][0]["resolved"] is False
-    assert client.put("/api/v2/alerts/resolved", json={"id": 999, "resolved": True}).status == 404
-    assert client.put("/api/v2/alerts/resolved", json={"id": "1", "resolved": True}).status == 422
+    assert client.put("/api/v2/alerts/resolved", json={"id": "kev:nope", "resolved": True}).status == 404
+    assert client.put("/api/v2/alerts/resolved", json={"id": 1, "resolved": True}).status == 422   # fix-8: ids are "kind:system"
 
 
 def test_profile_keeps_how_the_business_takes_payments(client):

@@ -259,6 +259,8 @@ progress{width:100%;height:10px;accent-color:var(--orange)}
 .alert-meta{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:13px;color:var(--muted)}
 .alert-title{font-family:var(--head);font-size:19px;font-weight:700;overflow-wrap:anywhere}
 .alert-text{font-size:14px;color:var(--ink2);margin:0;line-height:1.5;overflow-wrap:anywhere}
+.alert-cves summary{cursor:pointer;font-size:13px;color:var(--muted)}
+.alert-cves p{margin:6px 0 0;overflow-wrap:anywhere}
 
 /* ---------- Reports ---------- */
 .quote{font-family:var(--head);font-size:24px;font-weight:700;line-height:1.45;margin:0;overflow-wrap:anywhere}

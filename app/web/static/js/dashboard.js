@@ -146,7 +146,7 @@
 
     const urgent = ((alerts && alerts.alerts) || []).find(a => a.urgency === 'Urgent' && !a.resolved);
     q('#dash-alert').hidden = !urgent;
-    if (urgent) q('#dash-alert-text').textContent = `${urgent.text} ${urgent.what_to_do.split('.')[0]}.`;
+    if (urgent) q('#dash-alert-text').textContent = urgent.title;   // fix-8: never cut at a '.' ("10.14")
 
     const hasSystems = Boolean(summary.has_assets);
     q('#dash-empty').hidden = hasSystems;

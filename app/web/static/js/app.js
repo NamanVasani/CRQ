@@ -134,7 +134,7 @@
     if (!newest) return;
     const hours = (Date.now() - new Date(newest).getTime()) / 36e5;
     const when = hours < 24 ? 'in the last day' : hours < 48 ? 'yesterday' : `on ${new Date(newest).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}`;
-    q('#feed-note').textContent = `Threat data refreshed ${when} · NVD, EPSS, CISA KEV`;
+    q('#feed-note').textContent = `Threat data refreshed ${when} · NVD, EPSS, CISA KEV, CERT-In`;
   }
 
   function busy(text) {
