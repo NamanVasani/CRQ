@@ -114,11 +114,14 @@ def simulate_asset_parts(asset, intel, risk_multiplier=1.0, controls=None, seed=
     inputs = (risk_multiplier, [(cve, intel[cve].epss, intel[cve].cvss, intel[cve].kev) for cve in cves if cve in intel])
     # S4-T1 inputs join the fingerprint only when they differ from before, so unchanged assets keep their old years.
     extra = {cve: label for cve, label in labels.items() if LABEL_WEIGHT[label] != 1.0}
-    control = (controls or {}).get("lambda", 1.0)
-    if extra or rate["override"] is not None or control != 1.0:
-        inputs += (extra, rate["override"]) + ((control,) if control != 1.0 else ())
+    # merge-habits: protections (controls) are NOT part of the seed either: with and without one the same random years
+    # are used, so ticking a protection can only lower the figure and unticking it restores it exactly (it used to
+    # draw new years, and that luck could even raise the figure)
+    if extra or rate["override"] is not None:
+        inputs += (extra, rate["override"])
     if rate.get("impact", 1.0) != 1.0 or rate.get("version_needed"):
-        inputs += ({"impact": round(rate["impact"], 6), "version_needed": rate.get("version_needed")},)
+        # merge-habits: whether the DoS share applies is in the seed, not its value (it moves with protections)
+        inputs += ({"impact": True, "version_needed": rate.get("version_needed")},)
     if rate.get("eol"):
         inputs += ({"eol": rate["eol"]},)   # R1-A: only assets with out-of-support software get new years
     if seed or iterations != ITERATIONS:

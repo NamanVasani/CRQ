@@ -16,7 +16,10 @@ Each task: plain title, why, cost and time (rules of thumb, app/calibration_sour
 3-6 "How to do it" steps an owner can follow.
 
 ₹ saved a year:
-- protections and update tasks: the budget planner's saving of that task alone (app.risk.planner: same random years
+- protections (MFA, backups, updates, antivirus, training): the Dashboard's own figure now minus the Dashboard's
+  figure with that protection "yes" (app.services.assessment.expected_loss_with), so Mark done moves the Dashboard
+  by exactly that amount;
+- update tasks: the budget planner's saving of that task alone (app.risk.planner: same random years
   before and after, so the difference is the fix, not luck);
 - a task about one system that the planner cannot price (no CVE fixed: end of life, remote access, …): that system's
   expected loss, shared equally between the open tasks on it (fixing them all removes the system's known risk);
@@ -562,6 +565,16 @@ def _action_plan(db, org_id, budget, inputs):
         # deep test: no systems → no risk is shown (₹0), so no task can claim a saving either
         task["saved_inr"] = max(0.0, round(value, 2)) if asset_ale else 0.0
         task["in_budget"] = None
+    protections = [task for task in open_tasks if task["key"].startswith("control:")]
+    if asset_ale and protections:
+        # merge-habits: a protection's "lowers your yearly risk by about ₹X" is the Dashboard's own figure now minus
+        # the Dashboard's figure with that answer "yes" (same engine, same random years), so Mark done moves the
+        # Dashboard by exactly this amount
+        from app.services.assessment import expected_loss_with
+        now = expected_loss_with(db, org_id)
+        for task in protections:
+            control = task["key"].split(":", 1)[1]
+            task["saved_inr"] = max(0.0, round(now - expected_loss_with(db, org_id, {control: True}), 2))
     if budget is not None:   # the planner's pick, then free tasks and the cheapest of the rest while money is left
         left = budget - (planned["spent_inr"] if planned else 0)
         for task in sorted(open_tasks, key=lambda t: (t["cost_inr"], -t["saved_inr"])):

@@ -39,7 +39,7 @@
     if (task.saved_inr > 0) return `Fixing this lowers your yearly risk by about ${rupees(task.saved_inr)}.`;
     if (task.key.startsWith('habit:')) return 'Not counted in your ₹ figure, but it stops real attacks and counts for compliance.';
     if (!hasSystems) return 'Add your systems in My Business to see how much this lowers your ₹ risk.';
-    return `Fixing this lowers your yearly risk by about ${rupees(0)}.`;
+    return 'This does not change your ₹ figure right now, but it still blocks real attacks.';
   }
 
   function openCard(task, number, first) {
