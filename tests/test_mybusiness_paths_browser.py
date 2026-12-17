@@ -1,5 +1,6 @@
 """My Business: three separate paths, view-only lists, the optional "Tell us more" pop-up; the Dashboard uses real
 data only and the same priority order. Real browser, temporary database, free port, no internet."""
+import re
 import shutil
 from pathlib import Path
 
@@ -66,29 +67,96 @@ def test_no_edit_or_delete_buttons_anywhere(server, page):  # noqa: F811
     assert errors == [], errors
 
 
-def test_csv_shows_only_the_upload_box_then_only_that_files_systems(server, page, tmp_path):  # noqa: F811
+def ids_in(page, rows):  # noqa: F811
+    return page.eval_on_selector_all(f"{rows} tr.mb-row", "rows => rows.map(r => r.dataset.assetId)")
+
+
+def in_priority_order(page, source):  # noqa: F811
+    return [a["id"] for a in api(page, "/api/inventory")["assets"] if a["source"] == source]
+
+
+@pytest.mark.parametrize("width", [1440, 390])
+def test_csv_box_then_every_csv_system_under_it_sorted(server, page, tmp_path, width):  # noqa: F811
     errors = watch_errors(page)
+    page.set_viewport_size({"width": width, "height": 900})
     copy = tmp_path / "owner_upload_50.csv"
     shutil.copy(FIXTURES / "owner_upload_50.csv", copy)
     open_business(page, server)
     page.click("#mb-csv-open")
     expect(page.locator("#biz-upload")).to_be_visible()
     expect(page.locator("#mb-all")).to_be_hidden()
+    expect(page.locator("#mb-pick-list")).to_be_hidden()
+    expect(page.locator("#mb-csv-list")).to_be_visible()
+    expect(page.locator("#mb-csv-count")).to_have_text("Systems from your CSV files (11)")   # the demo CSV
+    box = page.locator("#mb-csv-box").bounding_box()
+    listing = page.locator("#mb-csv-list").bounding_box()
+    assert listing["y"] > box["y"] + box["height"] - 1   # directly under the upload box
     page.set_input_files("#biz-upload-file", str(copy))
     page.click("#biz-upload-go")
     expect(page.locator("#biz-preview-save")).to_have_text("Save 50 systems", timeout=30000)
     page.click("#biz-preview-save")
-    expect(page.locator("#mb-csv-done")).to_be_visible(timeout=60000)
-    expect(page.locator("#mb-csv-box")).to_be_hidden()
-    expect(page.locator("#mb-csv-rows tr")).to_have_count(50)
-    expect(page.locator("#mb-csv-count")).to_have_text("50 systems from this file")
-    expect(page.locator("#mb-csv-rows")).not_to_contain_text("Billing server")   # a demo system, not from this file
-    assert page.locator("#mb-csv-rows tr").first.locator("td").count() == 3
+    expect(page.locator("#mb-csv-count")).to_have_text("Systems from your CSV files (61)", timeout=60000)
+    expect(page.locator("#mb-csv-box")).to_be_visible()
+    expect(page.locator("#mb-csv-rows tr.mb-row")).to_have_count(61)
+    assert ids_in(page, "#mb-csv-rows") == in_priority_order(page, "imported")
+    first = page.locator("#mb-csv-rows tr.mb-row").first
+    expect(first.locator(".mb-tier")).not_to_be_empty()
+    expect(first.locator(".mb-status")).not_to_be_empty()
+    first.locator(".mb-check").click()
+    expect(page.locator("#mb-csv-rows tr.row-details").first).to_be_visible()
+    business = page.locator("#page-business")
+    expect(business.get_by_role("button", name="Edit")).to_have_count(0)
+    expect(business.get_by_role("button", name="Delete")).to_have_count(0)
+    assert errors == [], errors
+
+
+@pytest.mark.parametrize("width", [1440, 390])
+def test_pick_box_then_every_picked_system_under_it_sorted(server, page, width):  # noqa: F811
+    errors = watch_errors(page)
+    page.set_viewport_size({"width": width, "height": 900})
+    open_business(page, server)
+    page.click("#mb-picker-open")
+    expect(page.locator("#mb-csv-list")).to_be_hidden()
+    expect(page.locator("#mb-all")).to_be_hidden()
+    expect(page.locator("#mb-pick-count")).to_have_text("Systems you added from the list (0)")
+    expect(page.locator("#mb-pick-empty")).to_be_visible()
+    page.click("#mb-back")
+    pick_firefox(page)
+    page.select_option("#mb-importance", "high")
+    page.click("#mb-more-save")
+    expect(page.locator("#mb-pick-count")).to_have_text("Systems you added from the list (1)")
+    expect(page.locator("#mb-pick-empty")).to_be_hidden()
+    expect(page.locator("#mb-pick-rows tr.mb-row")).to_have_text(re.compile("Mozilla Firefox"))
+    pick_firefox(page)   # a second one, Medium: the High one stays first (the shared priority order)
+    page.click("#mb-more-skip")
+    expect(page.locator("#mb-pick-rows tr.mb-row")).to_have_count(2)
+    assert ids_in(page, "#mb-pick-rows") == in_priority_order(page, "manual")
+    page.reload()   # every system added this way, not only this visit's
+    page.goto(f"{server}/#business")
+    page.click("#mb-picker-open")
+    expect(page.locator("#mb-pick-rows tr.mb-row")).to_have_count(2)
+    box = page.locator("#mb-manual").bounding_box()
+    assert page.locator("#mb-pick-list").bounding_box()["y"] > box["y"] + box["height"] - 1
+    assert errors == [], errors
+
+
+@pytest.mark.parametrize("width", [1440, 390])
+def test_questions_show_only_the_questions(server, page, width):  # noqa: F811
+    errors = watch_errors(page)
+    page.set_viewport_size({"width": width, "height": 900})
+    open_business(page, server)
+    page.click("#mb-questions-open")
+    expect(page.locator("#mb-questions-list select").first).to_be_visible()
+    for hidden in ("#mb-choices", "#mb-all", "#mb-pick-list", "#mb-csv-list", "#mb-path-pick", "#mb-path-csv"):
+        expect(page.locator(hidden)).to_be_hidden()
+    visible = page.eval_on_selector_all("#page-business .card", "cards => cards.filter(c => c.offsetParent).map(c => c.id)")
+    assert visible == ["mb-path-questions"], visible
     assert errors == [], errors
 
 
 def pick_firefox(page):  # noqa: F811
-    page.click("#mb-picker-open")
+    if page.locator("#mb-picker-open").is_visible():
+        page.click("#mb-picker-open")
     form = page.locator("#mb-manual")
     form.locator("#mb-sw-input").fill("Firef")
     page.locator("#mb-sw-list [role=option]", has_text="Mozilla — Firefox").click()

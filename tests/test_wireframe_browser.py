@@ -172,15 +172,14 @@ def test_csv_import_of_the_owner_file_saves_all_50_rows(server, page, tmp_path):
     expect(page.locator("#biz-preview-save")).to_have_text("Save 50 systems")
     page.click("#biz-preview-save")
     result = page.locator("#biz-upload-result")
-    expect(page.locator("#mb-csv-done")).to_be_visible(timeout=60000)
-    expect(result).to_contain_text("Done:")
+    expect(result).to_contain_text("Done:", timeout=60000)
     labels = page.locator("#biz-upload-steps li").all_inner_texts()
     for step in ("Uploading file", "Reading", "Checking rows", "Saving", "Done"):
         assert any(step in label for label in labels), (step, labels)
     assert page.locator("#biz-upload-steps li.is-done").count() == len(labels)
     expect(result).not_to_contain_text("not saved")
     assert len(api(page, "/api/inventory")["assets"]) == 61
-    expect(page.locator("#mb-csv-rows tr")).to_have_count(50)
+    expect(page.locator("#mb-csv-rows tr.mb-row")).to_have_count(61)
     page.click("#mb-back")
     expect(page.locator("#mb-count")).to_have_text("Your systems (61)")
     assert errors == [], errors

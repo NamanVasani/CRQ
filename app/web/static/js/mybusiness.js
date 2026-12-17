@@ -1,6 +1,6 @@
 // MB-1 / WF-1: the My Business screen. Three separate paths chosen from three cards, each shown alone with
 // "← back to choices": "Answer simple questions", "Pick from list" (Software -> Version -> Add, then an optional
-// "Tell us more" pop-up) and "Upload CSV" (upload.js runs the import; afterwards only that file's systems are listed).
+// "Tell us more" pop-up) and "Upload CSV" (upload.js runs the import). Under the picker and the upload box: every system that came that way.
 // Outside a path: the three cards and the view-only list of every system (importance, threat status, Threat check),
 // in the ONE server-side priority order. No Edit / Delete here: re-upload the CSV to change systems.
 // Plain JavaScript; every text from the server goes in with textContent (never as HTML).
@@ -160,20 +160,21 @@
     return [row, details];
   }
 
-  // CSV path, after saving: only the systems from THAT file (name, versions, threat status)
-  function drawFileList(names) {
-    const wanted = new Set(names.map(name => name.toLowerCase()));
-    const mine = assets.filter(asset => wanted.has(asset.name.toLowerCase()));
-    q('#mb-csv-count').textContent = `${mine.length} system${mine.length === 1 ? '' : 's'} from this file`;
-    q('#mb-csv-rows').replaceChildren(...mine.map(asset => {
-      const row = make('tr', 'mb-csv-row');
-      const status = make('td');
-      status.append(window.CRQ.statusPill(asset.check));
-      row.append(make('td', 'strong', asset.name), make('td', 'mb-version', versionWords(asset.software)), status);
-      return row;
-    }));
-    q('#mb-csv-box').hidden = true;
-    q('#mb-csv-done').hidden = false;
+  // Pick from list / Upload CSV: under each box, every system that came that way (asset "source": "manual" from the
+  // picker, "imported" from a CSV), in the same server-side priority order as the full list
+  const PATH_LISTS = {
+    pick: { source: 'manual', title: 'Systems you added from the list', empty: 'Nothing added from the list yet. Pick your software above and press Add.' },
+    csv: { source: 'imported', title: 'Systems from your CSV files', empty: 'No systems from a CSV file yet. Choose your file above and press Import.' },
+  };
+  function drawPathList(name) {
+    const spec = PATH_LISTS[name];
+    const mine = assets.filter(asset => asset.source === spec.source);
+    q(`#mb-${name}-count`).textContent = `${spec.title} (${mine.length})`;
+    const empty = q(`#mb-${name}-empty`);
+    empty.textContent = spec.empty;
+    empty.hidden = mine.length > 0;
+    q(`#mb-${name}-table`).hidden = mine.length === 0;
+    q(`#mb-${name}-rows`).replaceChildren(...mine.flatMap(drawRow));
   }
 
   // ---------- the three paths ----------
@@ -209,9 +210,8 @@
     q('#mb-empty').hidden = count > 0;
     q('#mb-table').hidden = count === 0;
     q('#mb-rows').replaceChildren(...assets.flatMap(drawRow));
-    if (fileNames) drawFileList(fileNames);
+    Object.keys(PATH_LISTS).forEach(drawPathList);
   }
-  let fileNames = null;
 
   // ---------- Software -> Version picker (offline catalog; anything else can be typed) ----------
   // version order: newest first. "11" > "10" > "8.1" > "8"; "2.10" > "2.9"; "2012 R2" > "2012"; "22H2" > "2004" > "1909".
@@ -502,9 +502,6 @@
     swInput().focus();
   }
   function openCsv() {
-    fileNames = null;
-    q('#mb-csv-box').hidden = false;
-    q('#mb-csv-done').hidden = true;
     if (window.CRQ.uploadFresh) window.CRQ.uploadFresh();
     showPath('csv');
   }
@@ -527,7 +524,7 @@
     q('#mb-questions-open').addEventListener('click', openQuestions);
     q('#mb-back').addEventListener('click', backToChoices);
     q('#mb-questions-form').addEventListener('submit', saveQuestions);
-    document.addEventListener('crq:upload-saved', event => { fileNames = event.detail || []; loadList(); });
+    document.addEventListener('crq:upload-saved', () => loadList());
     try { catalog = (await fetch('/static/catalog/software-catalog.json').then(r => r.json())).products || []; } catch { catalog = []; }
     if (!chosen) fillVersions();
   });
