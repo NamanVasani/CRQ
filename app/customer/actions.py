@@ -599,6 +599,7 @@ def _action_plan(db, org_id, budget, inputs):
     place = {asset_id: number for number, asset_id in enumerate(ordered_ids(db, org_id))}
     open_tasks.sort(key=lambda t: (place.get(t.get("asset_id"), len(place)),
                                    rank(t, max((intel[c]["cvss"] or 0 for c in t["cves"] if c in intel), default=0.0))))
+    open_tasks = chores_after_fixes(open_tasks)
     top = open_tasks[:TODAY]
     result["today"] = len(top)
     result["top"] = {"keys": [t["key"] for t in top], "saved": combined_saving(db, org_id, top) if asset_ale else 0.0}
@@ -610,6 +611,31 @@ def _action_plan(db, org_id, budget, inputs):
         result.update(within_budget=len(picked), spent_inr=sum(t["cost_inr"] for t in picked),
                       saved_inr=round(sum(t["saved_inr"] for t in picked), 2))
     return result
+
+
+def is_chore(task):
+    return task["key"].startswith(CHORES)
+
+
+def chores_after_fixes(tasks):
+    """Naman: chores go after real fixes. tasks: already in the shared priority order (system place, then rank).
+    "Today" = the top TODAY real fixes (a system's task that is not a chore), filled with chores, then anything else,
+    when there are fewer. The rest stays grouped by system in the same order, real fixes before that system's chores;
+    systems with ONLY chores after every system with a real fix; tasks without a system (habits) last."""
+    real = [t for t in tasks if t.get("asset_id") and not is_chore(t)]
+    chores = [t for t in tasks if t.get("asset_id") and is_chore(t)]
+    others = [t for t in tasks if not t.get("asset_id")]
+    today = (real + chores + others)[:TODAY]
+    picked = {id(t) for t in today}
+    fixed_systems = {t["asset_id"] for t in real}
+    position = {id(t): number for number, t in enumerate(tasks)}
+    rest = [t for t in tasks if id(t) not in picked]
+    first = {}
+    for number, t in enumerate(tasks):
+        first.setdefault(t.get("asset_id"), number)
+    rest.sort(key=lambda t: (2 if not t.get("asset_id") else 0 if t["asset_id"] in fixed_systems else 1,
+                             first[t.get("asset_id")], is_chore(t), position[id(t)]))
+    return today + rest
 
 
 def first_step(plan):
