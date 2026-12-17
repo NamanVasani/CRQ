@@ -113,14 +113,14 @@ def test_dashboard_shows_real_figures_systems_and_top_fixes(server, page):  # no
 def test_my_business_view_only_pick_and_questions(server, page):  # noqa: F811
     errors = watch_errors(page)
     open_page(page, server, "business")
-    expect(page.locator("#mb-count")).to_have_text("Your systems (11)")
-    rows = page.locator("#mb-rows tr.mb-row")
+    expect(page.locator("#mb-csv-count")).to_have_text("Systems from your CSV files (11)")   # opens on the CSV tab
+    rows = page.locator("#mb-csv-rows tr.mb-row")
     expect(rows).to_have_count(11)
     first = rows.first
     expect(first.locator(".mb-status")).not_to_be_empty()
     first.get_by_role("button", name="Threat check").click()
-    expect(page.locator("#mb-rows tr.row-details").first).to_be_visible()
-    expect(page.locator("#mb-rows tr.row-details").first.locator(".todo-box")).to_contain_text("What to do")
+    expect(page.locator("#mb-csv-rows tr.row-details").first).to_be_visible()
+    expect(page.locator("#mb-csv-rows tr.row-details").first.locator(".todo-box")).to_contain_text("What to do")
 
     expect(page.locator("#page-business").get_by_role("button", name="Edit")).to_have_count(0)
     expect(page.locator("#page-business").get_by_role("button", name="Delete")).to_have_count(0)
@@ -136,9 +136,8 @@ def test_my_business_view_only_pick_and_questions(server, page):  # noqa: F811
     page.select_option("#mb-cost", index=2)
     page.click("#mb-more-save")
     expect(page.locator("#mb-manual-result")).to_contain_text("Added Mozilla Firefox")
-    page.click("#mb-back")
-    expect(page.locator("#mb-count")).to_have_text("Your systems (12)")
-    added = page.locator("#mb-rows tr.mb-row", has_text="Mozilla Firefox")
+    expect(page.locator("#mb-pick-count")).to_have_text("Systems you added from the list (1)")
+    added = page.locator("#mb-pick-rows tr.mb-row", has_text="Mozilla Firefox")
     expect(added.locator(".mb-version")).to_have_text("128")
     expect(added.locator(".mb-tier")).to_have_text("High")
     saved = next(a for a in api(page, "/api/inventory")["assets"] if a["name"] == "Mozilla Firefox")
@@ -150,8 +149,9 @@ def test_my_business_view_only_pick_and_questions(server, page):  # noqa: F811
     expect(dialog).to_be_visible()
     dialog.locator("[name=q-website]").select_option("wordpress")
     page.click("#mb-questions-save")
-    expect(dialog).to_be_hidden()
-    expect(page.locator("#mb-count")).to_have_text("Your systems (13)")
+    expect(page.locator("#mb-questions-result")).to_contain_text("added")
+    expect(dialog).to_be_visible()   # stays on the questions tab, no list there
+    assert len(api(page, "/api/inventory")["assets"]) == 13
     assert errors == [], errors
 
 
@@ -160,7 +160,7 @@ def test_csv_import_of_the_owner_file_saves_all_50_rows(server, page, tmp_path):
     copy = tmp_path / "owner_upload_50.csv"
     shutil.copy(FIXTURES / "owner_upload_50.csv", copy)
     open_page(page, server, "business")
-    expect(page.locator("#mb-count")).to_have_text("Your systems (11)")
+    expect(page.locator("#mb-csv-count")).to_have_text("Systems from your CSV files (11)")
     page.click("#mb-csv-open")
     expect(page.locator("#mb-path-csv")).to_be_visible()
     page.set_input_files("#biz-upload-file", str(copy))
@@ -180,8 +180,7 @@ def test_csv_import_of_the_owner_file_saves_all_50_rows(server, page, tmp_path):
     expect(result).not_to_contain_text("not saved")
     assert len(api(page, "/api/inventory")["assets"]) == 61
     expect(page.locator("#mb-csv-rows tr.mb-row")).to_have_count(61)
-    page.click("#mb-back")
-    expect(page.locator("#mb-count")).to_have_text("Your systems (61)")
+    expect(page.locator("#mb-csv-count")).to_have_text("Systems from your CSV files (61)")
     assert errors == [], errors
 
 
@@ -348,8 +347,8 @@ def test_dashboard_empty_state_with_no_systems(server, page):  # noqa: F811
     expect(page.locator("#dash-empty")).to_be_visible()
     expect(page.locator("#dash-full")).to_be_hidden()
     open_page(page, server, "business")
-    expect(page.locator("#mb-count")).to_have_text("Your systems")
-    expect(page.locator("#mb-empty")).to_be_visible()
+    expect(page.locator("#mb-path-questions")).to_be_visible()   # no systems: the questions tab
+    expect(page.locator("#mb-questions-open")).to_have_attribute("aria-selected", "true")
     open_page(page, server, "simulation")
     expect(page.locator("#sim-empty")).to_be_visible()
     assert errors == [], errors

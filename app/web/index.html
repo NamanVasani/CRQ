@@ -133,38 +133,13 @@
           <p class="sub">Tell CRQ what you use. We check each one against real threat data.</p>
         </div>
       </header>
-      <div class="row" id="mb-choices">
-        <div class="col c-240">
-          <div class="card card-fill card-strong">
-            <div class="stack">
-              <span class="card-name">Answer simple questions</span>
-              <span class="text">“Do you have a website?” “How do staff log in remotely?”</span>
-              <span><button type="button" class="btn btn-dark" id="mb-questions-open">Start questions</button></span>
-            </div>
-          </div>
-        </div>
-        <div class="col c-240">
-          <div class="card card-fill">
-            <div class="stack">
-              <span class="card-name">Pick from list</span>
-              <span class="text">Choose software and versions from dropdowns.</span>
-              <span><button type="button" class="btn" id="mb-picker-open">Open picker</button></span>
-            </div>
-          </div>
-        </div>
-        <div class="col c-240">
-          <div class="card card-fill">
-            <div class="stack">
-              <span class="card-name">Upload CSV</span>
-              <span class="text">Drop an Excel/CSV list from your IT person.</span>
-              <span><button type="button" class="btn" id="mb-csv-open">Choose file</button></span>
-            </div>
-          </div>
-        </div>
+      <div class="tabs" role="tablist" aria-label="How to add your systems" id="mb-tabs">
+        <button type="button" class="tab" role="tab" id="mb-questions-open" data-path="questions" aria-controls="mb-path-questions" aria-selected="true">Answer simple questions</button>
+        <button type="button" class="tab" role="tab" id="mb-picker-open" data-path="pick" aria-controls="mb-path-pick" aria-selected="false">Pick from list</button>
+        <button type="button" class="tab" role="tab" id="mb-csv-open" data-path="csv" aria-controls="mb-path-csv" aria-selected="false">Upload CSV</button>
       </div>
-      <p id="mb-back-row" hidden><button type="button" class="linkish" id="mb-back">← back to choices</button></p>
 
-      <div class="card" id="mb-path-questions" hidden>
+      <div class="card" id="mb-path-questions" role="tabpanel">
         <form class="stack-12" id="mb-questions-form" novalidate>
           <h2 class="card-title">Answer simple questions</h2>
           <div class="q-list" id="mb-questions-list"></div>
@@ -173,7 +148,7 @@
         </form>
       </div>
 
-      <div class="stack-14" id="mb-path-pick" hidden>
+      <div class="stack-14" id="mb-path-pick" role="tabpanel" hidden>
        <div class="card">
         <form id="mb-manual" class="stack-14" novalidate>
           <h2 class="card-title" id="mb-add-title">Pick from list</h2>
@@ -205,7 +180,7 @@
         </div>
       </div>
 
-      <div class="stack-14" id="mb-path-csv" hidden>
+      <div class="stack-14" id="mb-path-csv" role="tabpanel" hidden>
        <div class="card">
         <div class="stack-12" id="mb-csv-box">
           <h2 class="card-title" id="mb-csv-title">Upload CSV</h2>
@@ -239,17 +214,6 @@
         </div>
       </div>
 
-      <div class="card" id="mb-all">
-        <h2 class="card-title" id="mb-count" aria-live="polite">Loading…</h2>
-        <p class="empty" id="mb-empty" hidden>No systems yet. Pick one of the three ways above to add the software your business uses.</p>
-        <div class="table-wrap" id="mb-table">
-          <table class="tbl">
-            <thead><tr><th>Name</th><th>Version</th><th>How important</th><th>Threat status</th></tr></thead>
-            <tbody id="mb-rows"></tbody>
-          </table>
-        </div>
-        <p class="msg" id="mb-list-message" role="status" aria-live="polite"></p>
-      </div>
 
       <dialog id="mb-more" class="dialog" aria-labelledby="mb-more-title">
         <form id="mb-more-form" method="dialog" class="dialog-body stack-12" novalidate>

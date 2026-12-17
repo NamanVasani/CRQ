@@ -120,7 +120,8 @@ def upload_cancel(request: Request, job_id: str):
 def inventory_list(request: Request):
     scope = need(request)
     with Session(engine) as db:
-        return {"assets": editing.list_inventory(db, scope.org_id)}
+        assets = editing.list_inventory(db, scope.org_id)
+        return {"assets": assets, "default_tab": editing.default_tab(db, scope.org_id, assets)}
 
 
 def saved(db, scope, data, asset_id=None):

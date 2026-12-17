@@ -55,6 +55,24 @@ def list_inventory(db, org_id):
             for _, asset, check in rows]
 
 
+TAB_BY_ACTION = {"asset.add": "pick", "inventory.import": "csv", "business.wizard": "questions"}
+TAB_BY_SOURCE = {"manual": "pick", "imported": "csv", "self-reported": "questions"}
+
+
+def default_tab(db, org_id, assets):
+    """My Business opens on the tab of the way this business added systems MOST RECENTLY (from the audit log, so it is
+    the same on every browser and device): "pick", "csv" or "questions". No systems → "questions"."""
+    from app.db.models import AuditEntry
+    if not assets:
+        return "questions"
+    action = db.scalar(select(AuditEntry.action).where(AuditEntry.org_id == org_id, AuditEntry.action.in_(TAB_BY_ACTION))
+                       .order_by(AuditEntry.id.desc()).limit(1))
+    if action:
+        return TAB_BY_ACTION[action]
+    sources = [TAB_BY_SOURCE.get(asset["source"]) for asset in assets]   # no log yet (e.g. data loaded before it)
+    return next((tab for tab in ("csv", "pick", "questions") if tab in sources), "questions")
+
+
 def check(db, org_id, data, asset_id=None):
     """Validate one asset and its software list. Returns (details, software, errors, warnings)."""
     details, errors, warnings = validate_asset(data)
