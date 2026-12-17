@@ -1,8 +1,7 @@
-// MB-1 / WF-1: the My Business screen. Three separate paths chosen from three cards, each shown alone with
-// "← back to choices": "Answer simple questions", "Pick from list" (Software -> Version -> Add, then an optional
-// "Tell us more" pop-up) and "Upload CSV" (upload.js runs the import). Under the picker and the upload box: every system that came that way.
-// Outside a path: the three cards and the view-only list of every system (importance, threat status, Threat check),
-// in the ONE server-side priority order. No Edit / Delete here: re-upload the CSV to change systems.
+// MB-1 / WF-1: the My Business screen. Three tabs, always visible, exactly one open: "Answer simple questions" (only
+// the questions), "Pick from list" (Software -> Version -> Add, then an optional "Tell us more" pop-up) and "Upload CSV"
+// (upload.js runs the import). Under the picker and the upload box: every system that came that way, in the ONE
+// server-side priority order. No Edit / Delete here: re-upload the CSV to change systems.
 // Plain JavaScript; every text from the server goes in with textContent (never as HTML).
 'use strict';
 
@@ -177,21 +176,19 @@
     q(`#mb-${name}-rows`).replaceChildren(...mine.flatMap(drawRow));
   }
 
-  // ---------- the three paths ----------
+  // ---------- the three tabs (always visible; exactly one open) ----------
+  // The page opens on the server's "default_tab": the way this business added systems most recently (audit log),
+  // or "Answer simple questions" when there are none. A tab the user clicks stays open until they leave the page.
   let path = '';
+  let picked = false;
   function showPath(name) {
     path = name;
-    q('#mb-choices').hidden = Boolean(name);
-    q('#mb-back-row').hidden = !name;
+    for (const tab of document.querySelectorAll('#mb-tabs .tab')) tab.setAttribute('aria-selected', String(tab.dataset.path === name));
     q('#mb-path-questions').hidden = name !== 'questions';
     q('#mb-path-pick').hidden = name !== 'pick';
     q('#mb-path-csv').hidden = name !== 'csv';
-    q('#mb-all').hidden = Boolean(name);
   }
-  function backToChoices() {
-    showPath('');
-    window.scrollTo(0, 0);
-  }
+  const OPEN = { questions: () => openQuestions(), pick: () => openPicker(), csv: () => openCsv() };
 
   let run = 0;
   async function loadList() {
@@ -200,17 +197,15 @@
     if (mine !== run) return;
     if (questions && questions.sizes) { sizes = questions.sizes; fillCosts(); }
     if (questions && questions.questions) wizard = questions;
+    if (picked && path === 'questions' && wizard && !document.querySelector('#mb-questions-list select')) openQuestions();
     if (!data || !data.assets) {
-      q('#mb-count').textContent = 'Could not load your list. Check your internet connection and reload the page.';
+      for (const name of Object.keys(PATH_LISTS)) q(`#mb-${name}-count`).textContent = 'Could not load your list. Check your internet connection and reload the page.';
+      if (!picked) OPEN.questions();
       return;
     }
     assets = data.assets;
-    const count = assets.length;
-    q('#mb-count').textContent = count ? `Your systems (${count})` : 'Your systems';
-    q('#mb-empty').hidden = count > 0;
-    q('#mb-table').hidden = count === 0;
-    q('#mb-rows').replaceChildren(...assets.flatMap(drawRow));
     Object.keys(PATH_LISTS).forEach(drawPathList);
+    if (!picked) OPEN[data.default_tab in OPEN ? data.default_tab : 'questions']();
   }
 
   // ---------- Software -> Version picker (offline catalog; anything else can be typed) ----------
@@ -454,7 +449,7 @@
   function openQuestions() {
     const list = q('#mb-questions-list');
     setMessage(q('#mb-questions-result'), '', '');
-    if (!wizard) { list.replaceChildren(make('p', 'empty', 'Loading the questions…')); loadList().then(() => wizard && openQuestions()); }
+    if (!wizard) list.replaceChildren(make('p', 'empty', 'Loading the questions…'));
     else {
       list.replaceChildren(...wizard.questions.map(question => {
         const label = make('label', 'field', question.question);
@@ -492,14 +487,13 @@
     button.disabled = false;
     button.textContent = 'Add these systems';
     if (!result.ok) { setMessage(out, 'is-error', errorText(result)); return; }
-    backToChoices();
-    setMessage(q('#mb-list-message'), 'is-ok', 'Your answers were added to the list ✓');
+    picked = true;
+    setMessage(q('#mb-questions-result'), 'is-ok', 'Your answers were added ✓ CRQ is checking them now.');
     changed();
   }
 
   function openPicker() {
     showPath('pick');
-    swInput().focus();
   }
   function openCsv() {
     if (window.CRQ.uploadFresh) window.CRQ.uploadFresh();
@@ -519,15 +513,14 @@
     q('#mb-more-save').addEventListener('click', () => saveMore(true));
     q('#mb-more-skip').addEventListener('click', () => saveMore(false));
     q('#mb-more').addEventListener('cancel', () => { pending = null; });
-    q('#mb-csv-open').addEventListener('click', openCsv);
-    q('#mb-picker-open').addEventListener('click', openPicker);
-    q('#mb-questions-open').addEventListener('click', openQuestions);
-    q('#mb-back').addEventListener('click', backToChoices);
+    for (const tab of document.querySelectorAll('#mb-tabs .tab')) {
+      tab.addEventListener('click', () => { picked = true; OPEN[tab.dataset.path](); if (tab.dataset.path === 'pick') swInput().focus(); });
+    }
     q('#mb-questions-form').addEventListener('submit', saveQuestions);
-    document.addEventListener('crq:upload-saved', () => loadList());
+    document.addEventListener('crq:upload-saved', () => { picked = true; showPath('csv'); loadList(); });
     try { catalog = (await fetch('/static/catalog/software-catalog.json').then(r => r.json())).products || []; } catch { catalog = []; }
     if (!chosen) fillVersions();
   });
-  document.addEventListener('crq:page', event => { if (event.detail === 'business') { if (!path) showPath(''); loadList(); } });
+  document.addEventListener('crq:page', event => { if (event.detail === 'business') { picked = false; loadList(); } });
   document.addEventListener('crq:inventory-changed', () => { if (window.CRQ.page() === 'business') loadList(); });
 })();

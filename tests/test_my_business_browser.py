@@ -26,8 +26,8 @@ def watch_errors(pg):
 def open_business(pg, server):  # noqa: F811
     pg.goto(f"{server}/#business")
     expect(pg.locator("#page-business")).to_be_visible()
-    expect(pg.locator("#mb-count")).to_contain_text("system")
-    pg.click("#mb-picker-open")   # the "Pick from list" path, shown alone
+    expect(pg.locator("#mb-path-csv")).to_be_visible()   # the demo data came from a CSV: that tab opens first
+    pg.click("#mb-picker-open")   # the "Pick from list" tab
     return pg.locator("#mb-manual")
 
 
@@ -111,8 +111,7 @@ def test_other_software_and_other_version_are_typed(server, page):  # noqa: F811
     page.click("#mb-manual-save")
     page.click("#mb-more-skip")   # the optional pop-up: Skip = Medium
     expect(page.locator("#mb-manual-result")).to_contain_text("Added Our billing app")
-    page.click("#mb-back")
-    row = page.locator("#mb-rows tr.mb-row", has_text="Our billing app")
+    row = page.locator("#mb-pick-rows tr.mb-row", has_text="Our billing app")
     expect(row.locator(".mb-version")).to_have_text("3.2")
     expect(row.locator(".mb-tier")).to_have_text("Medium")
     assert errors == [], errors
@@ -121,7 +120,6 @@ def test_other_software_and_other_version_are_typed(server, page):  # noqa: F811
 def test_full_add_appears_in_the_list(server, page):  # noqa: F811
     errors = watch_errors(page)
     form = open_business(page, server)
-    before = len(page.evaluate("fetch('/api/inventory').then(r => r.json())")["assets"])
     form.locator("#mb-sw-input").fill("AnyD")
     options(page).first.click()
     form.locator("#mb-version").select_option("7")
@@ -133,9 +131,8 @@ def test_full_add_appears_in_the_list(server, page):  # noqa: F811
     expect(page.locator("#mb-manual-result")).to_contain_text("Added AnyDesk")
     expect(form.locator("#mb-sw-input")).to_have_value("")
     expect(form.locator("#mb-version")).to_be_disabled()
-    page.click("#mb-back")
-    expect(page.locator("#mb-rows tr.mb-row")).to_have_count(before + 1)
-    row = page.locator("#mb-rows tr.mb-row", has_text="AnyDesk").last
+    expect(page.locator("#mb-pick-rows tr.mb-row")).to_have_count(1)   # at once, under the picker
+    row = page.locator("#mb-pick-rows tr.mb-row", has_text="AnyDesk").last
     expect(row.locator(".mb-version")).to_have_text("7")
     expect(row.locator(".mb-tier")).to_have_text("Critical")
     saved = next(a for a in page.evaluate("fetch('/api/inventory').then(r => r.json())")["assets"] if a["name"].startswith("AnyDesk"))

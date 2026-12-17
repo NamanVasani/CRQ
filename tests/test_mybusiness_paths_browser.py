@@ -31,37 +31,79 @@ def api(pg, url):
 def open_business(pg, server):  # noqa: F811
     pg.goto(f"{server}/#business")
     expect(pg.locator("#page-business")).to_be_visible()
-    expect(pg.locator("#mb-count")).to_contain_text("Your systems")
+    expect(pg.locator("#mb-tabs .tab[aria-selected=true]")).to_have_count(1)
+
+
+def opened(page):  # noqa: F811
+    return page.locator("#mb-tabs .tab[aria-selected=true]").get_attribute("data-path")
 
 
 @pytest.mark.parametrize("path", ["questions", "pick", "csv"])
-def test_each_path_shows_only_its_own_section(server, page, path):  # noqa: F811
+def test_three_tabs_always_visible_exactly_one_open(server, page, path):  # noqa: F811
     errors = watch_errors(page)
     open_business(page, server)
-    expect(page.locator("#mb-choices")).to_be_visible()
-    expect(page.locator("#mb-all")).to_be_visible()
-    for section in SECTIONS.values():
-        expect(page.locator(section)).to_be_hidden()
     page.click(OPENERS[path])
+    expect(page.locator("#mb-tabs .tab")).to_have_text(["Answer simple questions", "Pick from list", "Upload CSV"])
     for name, section in SECTIONS.items():
         (expect(page.locator(section)).to_be_visible if name == path else expect(page.locator(section)).to_be_hidden)()
-    expect(page.locator("#mb-choices")).to_be_hidden()
-    expect(page.locator("#mb-all")).to_be_hidden()
-    page.click("#mb-back")
-    expect(page.locator("#mb-choices")).to_be_visible()
-    expect(page.locator(SECTIONS[path])).to_be_hidden()
+    assert opened(page) == path
+    expect(page.locator("#mb-back")).to_have_count(0)
+    expect(page.locator("#mb-choices")).to_have_count(0)
+    assert errors == [], errors
+
+
+def reopen(page, server):  # noqa: F811
+    page.goto(f"{server}/#dashboard")
+    expect(page.locator("#page-dashboard")).to_be_visible()
+    open_business(page, server)
+
+
+def test_default_tab_follows_the_last_way_systems_were_added(server, page, tmp_path):  # noqa: F811
+    errors = watch_errors(page)
+    open_business(page, server)
+    expect(page.locator("#mb-path-csv")).to_be_visible()   # the demo systems came from a CSV file
+    assert opened(page) == "csv"
+    pick_firefox(page)
+    page.click("#mb-more-skip")
+    expect(page.locator("#mb-pick-rows tr.mb-row")).to_have_count(1)
+    assert opened(page) == "pick"                          # right after a manual add: stay on Pick from list
+    reopen(page, server)
+    expect(page.locator("#mb-path-pick")).to_be_visible()  # manual add after a CSV import → Pick from list
+    assert opened(page) == "pick"
+    copy = tmp_path / "owner_upload_50.csv"
+    shutil.copy(FIXTURES / "owner_upload_50.csv", copy)
+    page.click("#mb-csv-open")
+    page.set_input_files("#biz-upload-file", str(copy))
+    page.click("#biz-upload-go")
+    expect(page.locator("#biz-preview-save")).to_have_text("Save 50 systems", timeout=30000)
+    page.click("#biz-preview-save")
+    expect(page.locator("#mb-csv-count")).to_have_text("Systems from your CSV files (61)", timeout=60000)
+    assert opened(page) == "csv"                           # right after an import: stay on Upload CSV
+    reopen(page, server)
+    expect(page.locator("#mb-path-csv")).to_be_visible()   # an import after manual adds → Upload CSV
+    assert opened(page) == "csv"
+    assert errors == [], errors
+
+
+def test_questions_tab_has_no_list(server, page):  # noqa: F811
+    errors = watch_errors(page)
+    open_business(page, server)
+    page.click("#mb-questions-open")
+    expect(page.locator("#mb-questions-list select").first).to_be_visible()
+    expect(page.locator("#mb-path-questions table")).to_have_count(0)
+    expect(page.locator("#page-business tr.mb-row:visible")).to_have_count(0)
     assert errors == [], errors
 
 
 def test_no_edit_or_delete_buttons_anywhere(server, page):  # noqa: F811
     errors = watch_errors(page)
     open_business(page, server)
-    expect(page.locator("#mb-rows tr.mb-row")).to_have_count(11)
+    expect(page.locator("#mb-csv-rows tr.mb-row")).to_have_count(11)
     business = page.locator("#page-business")
     expect(business.get_by_role("button", name="Edit")).to_have_count(0)
     expect(business.get_by_role("button", name="Delete")).to_have_count(0)
     expect(business.locator("#mb-edit")).to_have_count(0)
-    first = page.locator("#mb-rows tr.mb-row").first
+    first = page.locator("#mb-csv-rows tr.mb-row").first
     expect(first.locator(".mb-tier")).not_to_be_empty()
     expect(first.locator(".mb-status")).not_to_be_empty()
     assert errors == [], errors
@@ -84,7 +126,6 @@ def test_csv_box_then_every_csv_system_under_it_sorted(server, page, tmp_path, w
     open_business(page, server)
     page.click("#mb-csv-open")
     expect(page.locator("#biz-upload")).to_be_visible()
-    expect(page.locator("#mb-all")).to_be_hidden()
     expect(page.locator("#mb-pick-list")).to_be_hidden()
     expect(page.locator("#mb-csv-list")).to_be_visible()
     expect(page.locator("#mb-csv-count")).to_have_text("Systems from your CSV files (11)")   # the demo CSV
@@ -117,10 +158,8 @@ def test_pick_box_then_every_picked_system_under_it_sorted(server, page, width):
     open_business(page, server)
     page.click("#mb-picker-open")
     expect(page.locator("#mb-csv-list")).to_be_hidden()
-    expect(page.locator("#mb-all")).to_be_hidden()
     expect(page.locator("#mb-pick-count")).to_have_text("Systems you added from the list (0)")
     expect(page.locator("#mb-pick-empty")).to_be_visible()
-    page.click("#mb-back")
     pick_firefox(page)
     page.select_option("#mb-importance", "high")
     page.click("#mb-more-save")
@@ -147,7 +186,7 @@ def test_questions_show_only_the_questions(server, page, width):  # noqa: F811
     open_business(page, server)
     page.click("#mb-questions-open")
     expect(page.locator("#mb-questions-list select").first).to_be_visible()
-    for hidden in ("#mb-choices", "#mb-all", "#mb-pick-list", "#mb-csv-list", "#mb-path-pick", "#mb-path-csv"):
+    for hidden in ("#mb-pick-list", "#mb-csv-list", "#mb-path-pick", "#mb-path-csv"):
         expect(page.locator(hidden)).to_be_hidden()
     visible = page.eval_on_selector_all("#page-business .card", "cards => cards.filter(c => c.offsetParent).map(c => c.id)")
     assert visible == ["mb-path-questions"], visible
@@ -207,8 +246,8 @@ def test_dashboard_total_is_the_sum_of_the_systems_and_order_matches(server, pag
     expect(page.locator("#dash-systems tr.dash-sys")).to_have_count(5)
     dash = page.eval_on_selector_all("#dash-systems tr.dash-sys", "rows => rows.map(r => r.dataset.assetId)")
     open_business(page, server)
-    expect(page.locator("#mb-rows tr.mb-row")).to_have_count(11)
-    mine = page.eval_on_selector_all("#mb-rows tr.mb-row", "rows => rows.map(r => r.dataset.assetId)")
+    expect(page.locator("#mb-csv-rows tr.mb-row")).to_have_count(11)
+    mine = page.eval_on_selector_all("#mb-csv-rows tr.mb-row", "rows => rows.map(r => r.dataset.assetId)")
     assert dash == mine[:5]
     assert [a["id"] for a in api(page, "/api/inventory")["assets"]] == [s["id"] for s in data["systems"]]
     assert errors == [], errors
@@ -232,7 +271,8 @@ def test_empty_account_has_one_button_to_my_business(server, page, stored_db):  
     assert page.locator("#dash-empty a, #dash-empty button").count() == 1
     page.click("#dash-empty-go")
     expect(page.locator("#page-business")).to_be_visible()
-    expect(page.locator("#mb-empty")).to_be_visible()
+    expect(page.locator("#mb-path-questions")).to_be_visible()   # a new user: the questions tab
+    assert opened(page) == "questions"
     assert errors == [], errors
 
 
@@ -245,7 +285,6 @@ def test_phone_width_has_no_sideways_scroll(server, page, where):  # noqa: F811
     for opener in ([""] if not where else ["", *OPENERS.values()]):
         if opener:
             page.click(opener)
+            assert page.locator(opener).bounding_box()["x"] + page.locator(opener).bounding_box()["width"] <= 390
         assert page.evaluate("document.documentElement.scrollWidth") <= 390
-        if opener:
-            page.click("#mb-back")
     assert errors == [], errors
