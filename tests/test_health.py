@@ -14,7 +14,7 @@ import app.api.routes as routes
 import app.services.assessment as assessment
 
 
-def offline_feeds(cve_ids):
+def offline_feeds(cve_ids, known=()):
     return {}, None, {}, {"epss": ["EPSS: offline"], "kev": ["KEV: offline"],
                           "nvd": [f"NVD {cve}: offline" for cve in cve_ids]}
 

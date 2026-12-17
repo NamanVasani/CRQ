@@ -16,13 +16,13 @@ from app.state import demo_overlay
 LATER = "2030-01-01T00:00:00+00:00"
 
 
-def offline_feeds(cve_ids):
+def offline_feeds(cve_ids, known=()):
     """Every source failed: no data, only errors."""
     return {}, None, {}, {"epss": ["EPSS: offline"], "kev": ["KEV: offline"],
                           "nvd": [f"NVD {cve}: offline" for cve in cve_ids]}
 
 
-def nvd_partly_down(cve_ids):
+def nvd_partly_down(cve_ids, known=()):
     """EPSS and KEV worked; NVD answered for every CVE except the first."""
     first, *rest = cve_ids
     return ({cve: 0.3 for cve in cve_ids}, {}, {cve: (8.0, "3.1") for cve in rest},

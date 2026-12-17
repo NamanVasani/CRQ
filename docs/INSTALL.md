@@ -72,7 +72,7 @@ Open **http://127.0.0.1:8002**. Stop with Ctrl+C. Update: `git pull`, run the `p
 | **Plain-words explanations by a local AI** | Install [Ollama](https://ollama.com), then `ollama pull gemma4:12b-it-qat` (or set `CRQ_AI_MODEL` to a model you have). Without it CRQ uses template sentences. In Docker, CRQ reaches the Ollama on your computer by itself. |
 | **Telegram / e-mail alerts** | Fill in the Telegram bot token or Brevo key in `.env` (see `.env.example`), restart, then *Alerts* in CRQ. |
 | **Crash reports (Sentry)** | Put `SENTRY_DSN=…` in `.env`, then `python -m app.monitoring --test`. No personal data is sent. |
-| **Faster NVD downloads** | A free NVD API key in `.env` as `NVD_API_KEY=…`. |
+| **Faster NVD downloads** | Get a free NVD API key (sign up at <https://nvd.nist.gov/developers/request-an-api-key>; NVD e-mails you a link to activate it), put it in `.env` as `NVD_API_KEY=…` and restart CRQ. With the key CRQ asks NVD every 0.6 s (NVD allows 50 requests in 30 s); without it every 6 s (5 in 30 s). The key is sent only to NVD, never logged and never committed. If NVD still says "too many requests", CRQ waits, retries, and loads the rest at the next nightly refresh: *How we calculate* then shows "partial — some weaknesses not loaded yet". |
 
 ## Settings (`.env`)
 
@@ -93,7 +93,7 @@ and never put into the Docker image. Everything is optional.
 | `CRQ_ENV_FILE` | `.env` | where CRQ reads (and writes `CRQ_SECRET_KEY` into) settings |
 | `CRQ_BACKUP_DIR` | `data/crq-backups` | where backups go |
 | `FEED_CACHE_DIR` | `data/feeds` | saved copies of the threat data |
-| `NVD_API_KEY` | | free NVD key: faster downloads |
+| `NVD_API_KEY` | | free NVD key (<https://nvd.nist.gov/developers/request-an-api-key>): requests every 0.6 s instead of 6 s |
 | `CRQ_SCHEDULER` | `on` | `off` = no nightly threat-data refresh |
 | `CRQ_NVD_QUEUE` | `on` | `off` = new software is not looked up in NVD in the background right after it is added (it then shows "Not checked yet" until the nightly refresh) |
 | `CRQ_REFRESH_HOUR` / `CRQ_REFRESH_MINUTE` | `3` / `15` | time of the nightly refresh |
