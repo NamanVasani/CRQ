@@ -68,7 +68,8 @@
       return false;
     }
     q('#sim-expected').textContent = rupees(summary.expected_loss);
-    q('#sim-most').textContent = `${rupees(summary.likely_range.low)} – ${rupees(summary.likely_range.high)}`;
+    q('#sim-most').textContent = rupees(summary.likely_range.low) === rupees(0) ? 'No loss expected'
+      : `${rupees(summary.likely_range.low)} – ${rupees(summary.likely_range.high)}`;
     q('#sim-bad').textContent = rupees(summary.bad_year.amount);
     q('#sim-limit-cap').textContent = summary.company_cap
       ? `You can't lose more than your turnover in a year (${rupees(summary.company_cap)})`
@@ -124,7 +125,8 @@
     const saved = memo.read('/api/v2/summary');
     q('#hc-result').textContent = 'working it out…';
     drawResult(saved);
-    const [payload, book, summary] = await Promise.all([getJson('/api/dashboard'), getJson('/api/v2/calibration'), fresh('/api/v2/summary')]);
+    const [payload, book, summary, reports] = await Promise.all([getJson('/api/dashboard'), getJson('/api/v2/calibration'),
+      fresh('/api/v2/summary'), getJson('/api/v2/reports')]);
     drawResult(summary);
     if (!payload.ok || !book.ok) return;
     const constants = Object.fromEntries((book.constants || []).map(c => [c.key, c]));
@@ -153,6 +155,13 @@
     const turnover = summary.turnover_inr;
     rows.push(inputRow('Turnover cap', turnover ? rupees(turnover) : 'Not given', turnover ? 'own' : 'default',
                        turnover ? 'Your business profile in Settings' : 'A typical small business (₹3 crore) until you add yours in Settings'));
+    // CERT-In (Govt. of India): a source for warnings, alerts and priority only; it never changes a ₹ figure
+    const certin = reports && reports.ok ? reports.certin : null;
+    if (certin) {
+      rows.push(inputRow('CERT-In warnings (Govt. of India)', certin.failed ? `CERT-In check not updated since ${certin.last_success || "never"}`
+        : (certin.last_success ? `Last updated ${certin.last_success}` : 'Not checked yet'), 'sourced',
+      'CERT-In vulnerability notes (cert-in.org.in): used for alerts and priority, not for ₹ figures'));
+    }
     q('#hc-rows').replaceChildren(...rows);
   }
 

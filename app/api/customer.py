@@ -233,7 +233,10 @@ def reports(request: Request):
     scope = need(request)
     with Session(engine) as db:
         answers = habits.answers_of(db, scope.org_id)
-        return {"progress": owner_report.progress(db, scope.org_id), "compliance": compliance.readiness(answers)}
+        from app.intel import certin
+        info = certin.status(db)
+        return {"progress": owner_report.progress(db, scope.org_id), "compliance": compliance.readiness(answers),
+                "certin": {**info, "line": certin.status_line(info)}}
 
 
 REPORT_NAMES = {"summary": "Owner summary", "insurer": "Insurer / bank report", "report": "IT detail report"}

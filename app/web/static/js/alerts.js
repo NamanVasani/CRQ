@@ -44,7 +44,16 @@
       : item.resolved ? make('span', 'pill pill-yellow', 'Resolved')
         : item.urgent ? make('span', 'pill pill-orange', 'Act today') : make('span', 'pill pill-peach', 'Reminder');
     meta.append(pill, make('span', '', item.when));
-    main.append(meta, make('span', 'alert-title', item.title), make('p', 'alert-text', item.text));
+    const text = make('p', 'alert-text', item.url ? '' : item.text);
+    if (item.url) {
+      const link = make('a', '', item.text);
+      link.href = item.url;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      text.append(link);
+    }
+    if (item.certin) box.classList.add('alert-certin');
+    main.append(meta, make('span', 'alert-title', item.title), text);
     const actions = make('div', 'btn-row');
     if (item.kind === 'reminder') actions.append(button('Open task', 'btn-dark', null, '#actions'));
     else if (item.resolved) {
@@ -85,7 +94,11 @@
     const [data, plan] = await Promise.all([getJson('/api/v2/alerts'), getJson('/api/v2/actions')]);
     if (!data.ok) return;
     watching = data.watching;
-    items = data.alerts.map(alert => ({
+    items = data.alerts.map(alert => (alert.kind === 'certin' ? {
+      // CERT-In (Govt. of India) warning: the sentence, then the official note
+      kind: 'alert', certin: true, id: alert.id, resolved: alert.resolved, urgent: alert.urgency === 'Urgent', when: when(alert.date),
+      title: alert.text, text: `Official CERT-In note ${alert.cve_id}`, url: alert.url,
+    } : {
       kind: 'alert', id: alert.id, resolved: alert.resolved, urgent: alert.urgency === 'Urgent', when: when(alert.date),
       title: alert.what_to_do.split('.')[0] + '.', text: `${alert.text} (${alert.cve_id}, on the CISA list of holes in active use.)`,
     }));

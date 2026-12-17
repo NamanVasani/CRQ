@@ -114,11 +114,21 @@ def report_data(org_id, budget=None, prepared_by=None, language="en"):
                 said = explainer.explain(org_id, asset["id"], cve["cve_id"], language, generate=False, data=data)
                 plain.append({"asset": asset["name"], "cve_id": cve["cve_id"], "text": said["text"], "by": said["source_text"]})
     dates = {"generated_at": utcnow(), "feeds": {s: (f["last_success_at"] or "never downloaded") for s, f in data["feeds"].items()},
-             "last_refresh": (data["last_refresh"] or {}).get("finished_at"), "latest_snapshot": latest}
+             "last_refresh": (data["last_refresh"] or {}).get("finished_at"), "latest_snapshot": latest,
+             "certin": _certin_line()}
     return {"org": data["company"], "prepared_by": prepared_by, "data_mode": data["data_mode"], "summary": summary,
             "top_assets": top_assets, "top_findings": top_findings, "plain_words": plain, "top_scenarios": top_scenarios,
             "fix_options": len(options), "budget": budget, "plan": plan, "not_assessed": not_assessed,
             "assumptions": assumptions, "data_dates": dates}
+
+
+def _certin_line():
+    from sqlalchemy.orm import Session
+
+    from app.customer.owner_report import certin_line
+    from app.services import assessment
+    with Session(assessment.engine) as db:
+        return certin_line(db)
 
 
 # ---------- HTML ----------
@@ -252,6 +262,7 @@ def render_html(report):
   <h2>6. Data dates</h2>
   <ul class="small">
     {''.join(f'<li>{e(source.upper())} threat data: last successful download {e(date)}</li>' for source, date in report['data_dates']['feeds'].items())}
+    <li>{e(report['data_dates'].get('certin', ''))}</li>
     <li>Last threat-data refresh: {e(report['data_dates']['last_refresh'] or 'not yet')}</li>
     <li>Latest frozen snapshot: {e(f"#{snapshot['id']} saved {snapshot['created_at']} (fingerprint {snapshot['input_hash'][:12]})" if snapshot else 'none saved yet')}</li>
   </ul>

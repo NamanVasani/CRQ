@@ -120,6 +120,10 @@ def send(channel, destination, subject, text):
 def alert_message(alert):
     """(subject, text) with the minimum: CVE, asset names, link. No ₹, versions or reports."""
     names = [asset["name"] for asset in json.loads(alert.detail).get("assets", [])]
+    if alert.kind == "certin":   # CERT-In (Govt. of India) warning: the note ID, systems, link (no ₹ or versions)
+        detail = json.loads(alert.detail)
+        return (f"CRQ alert: CERT-In warning ({detail.get('severity', '')}) {alert.cve_id}",
+                f"{alert.title}\nOfficial note: {detail.get('url', '')}\nDetails and what to do: {public_url()}/#alerts")
     subject = f"CRQ alert: {alert.cve_id} is being exploited"
     text = (f"CRQ alert: {alert.cve_id} has just been added to CISA's list of weaknesses attackers are using now.\n"
             f"It matches: {', '.join(names)}.\n"
