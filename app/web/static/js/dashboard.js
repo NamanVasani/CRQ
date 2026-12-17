@@ -158,7 +158,10 @@
     q('#dash-loss').textContent = `≈ ${rupees(summary.expected_loss)}`;
     q('#dash-level').textContent = `${summary.level} risk`;
     const range = q('#dash-range');
-    range.replaceChildren('Most years: ', make('strong', '', `${rupees(summary.likely_range.low)} – ${rupees(summary.likely_range.high)}`),
+    // owner: "₹0 – ₹0" reads as broken; when most years cost nothing, say so
+    const most = rupees(summary.likely_range.low) === rupees(0) ? 'no loss expected'
+      : `${rupees(summary.likely_range.low)} – ${rupees(summary.likely_range.high)}`;
+    range.replaceChildren('Most years: ', make('strong', '', most),
                           ' · A bad year (1 in 20): ', make('strong', '', rupees(summary.bad_year.amount)));
     q('#dash-mark').className = `scale-mark spot-${LEVEL_SPOT[summary.level] || 50}`;
 

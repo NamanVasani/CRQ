@@ -72,6 +72,11 @@ def no_internet_and_temp_feed_cache(tmp_path, monkeypatch):
         monkeypatch.delenv(name, raising=False)
     # S8-T3: tests never reach a real AI model (Ollama may be running on this computer); they replace it.
     monkeypatch.setattr(ollama, "urlopen", offline)
+    # CERT-In: never the real site in tests; tests that need pages pass saved copies (tests/fixtures/certin).
+    from app.intel import certin
+    monkeypatch.setattr(certin, "urlopen", offline)
+    monkeypatch.setattr(certin, "sleep", lambda seconds: None)
+    certin._notes_memo.clear()
     for name in ("CRQ_AI", "CRQ_AI_MODEL", "CRQ_OLLAMA_URL", "CRQ_AI_TIMEOUT"):
         monkeypatch.delenv(name, raising=False)
 

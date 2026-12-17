@@ -4,7 +4,8 @@ Dashboard "Your systems", "Do this first", Top 3 fixes and the Action Plan.
 Top to bottom:
 1. systems WITH a problem first, systems with no problem (checked and up to date, or managed by the provider) last;
 2. then importance: Critical and High together first, then Medium, then Low;
-3. then how bad the problem is: Attacked now (CISA KEV, not denial-of-service only), Out of support,
+3. then how bad the problem is: Attacked now (CISA KEV, not denial-of-service only), a CERT-In (Govt. of India)
+   CRITICAL / HIGH warning that matches the system (app.intel.certin), Out of support,
    Update available (more likely to be used first: EPSS, then CVSS), Version needed, Can't check;
 4. ties: Critical above High, then the name.
 So: High+Attacked now, High+Out of support, High+Update, Medium+Attacked now, …, Low+…, then High OK, Medium OK, Low OK.
@@ -35,10 +36,12 @@ def epss_of(check):
     return max((row.get("epss_max") or 0.0 for row in (check or {}).get("software", [])), default=0.0)
 
 
-def sort_key(tier, check, name="", cvss=0.0):
+def sort_key(tier, check, name="", cvss=0.0, certin=False):
+    """certin: the system has a sure CERT-In CRITICAL / HIGH match: it ranks just after Attacked now, in its group."""
     level = severity(check)
     tier = (tier or "medium").lower()
-    return (1 if level == 5 else 0, IMPORTANCE_GROUP.get(tier, 1), level, -epss_of(check), -(cvss or 0.0),
+    rank = 0.5 if certin and level > 0 else level
+    return (1 if rank == 5 else 0, IMPORTANCE_GROUP.get(tier, 1), rank, -epss_of(check), -(cvss or 0.0),
             TIER_ORDER.get(tier, 2), (name or "").lower())
 
 
@@ -59,7 +62,9 @@ def ordered_ids(db, org_id):
     from sqlalchemy import select
 
     from app.db.models import Asset
+    from app.intel import certin
     from app.intel.software_status import asset_status
     assets = db.scalars(select(Asset).where(Asset.org_id == org_id)).all()
-    keyed = [(sort_key(a.criticality_tier, asset_status(db, a), a.name, max_cvss(db, a)), a.id) for a in assets]
+    warned = certin.priority_ids(db, org_id)
+    keyed = [(sort_key(a.criticality_tier, asset_status(db, a), a.name, max_cvss(db, a), a.id in warned), a.id) for a in assets]
     return [asset_id for _, asset_id in sorted(keyed)]

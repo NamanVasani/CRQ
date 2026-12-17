@@ -80,6 +80,7 @@
   async function load() {
     const [data] = await Promise.all([getJson('/api/v2/reports'), quote(), sent()]);
     if (data.ok) readiness(data);
+    if (data.ok && data.certin) q('#rp-certin').textContent = data.certin.line;
   }
 
   document.addEventListener('crq:page', event => { if (event.detail === 'reports') load(); });

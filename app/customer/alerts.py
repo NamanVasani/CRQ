@@ -22,7 +22,23 @@ def urgency(created_at, now=None):
     return "Urgent" if now - when <= timedelta(days=URGENT_DAYS) else "Soon"
 
 
+def certin_alert(alert):
+    """CERT-In (Govt. of India) warning: "🇮🇳 CERT-In warning (SEVERITY): <system> — <title>. <fix>". Urgent while the
+    note is from the last 30 days (only those make alerts)."""
+    from app.intel.certin import is_recent
+    things = sorted({a["name"] for a in alert["assets"]})
+    programs = sorted({s for a in alert["assets"] for s in a.get("software") or []})
+    return {"id": alert["id"], "kind": "certin", "asset_ids": sorted({a["id"] for a in alert["assets"] if a.get("id")}),
+            "date": alert["created_at"][:10], "text": alert["title"], "what_to_do": alert.get("fix") or "",
+            "programs": programs, "things": things, "cve_id": alert["cve_id"], "messages_sent": alert["messages_sent"],
+            "severity": alert.get("severity", ""), "url": alert.get("url", ""), "note_title": alert.get("note_title", ""),
+            "source": "CERT-In (Govt. of India) vulnerability note, matched against your systems by CRQ",
+            "urgency": "Urgent" if is_recent({"date": alert.get("date_added", "")}) else "Soon"}
+
+
 def plain_alert(alert):
+    if alert.get("kind") == "certin":
+        return certin_alert(alert)
     programs = sorted({s for a in alert["assets"] for s in a.get("software") or []})
     things = sorted({a["name"] for a in alert["assets"]})
     unsure = any(a.get("label") == "unknown" for a in alert["assets"])

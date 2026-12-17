@@ -9,6 +9,7 @@ exactly the years its stored summary came from. The company ALE is the sum of as
 add up), so it always equals the total of the numbers shown per asset.
 """
 import json
+import logging
 from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import select
@@ -20,6 +21,7 @@ from app.customer import profile
 from app.config import DATA_MODE, ITERATIONS, NEW_FLAG_SECONDS
 from app.db.models import Asset, CVEIntel, FeedStatus, Org, asset_cves, software_view
 from app.db.session import engine
+from app.config import LOGGER_NAME
 from app.intel.adapters import cache_dates
 from app.customer.business import is_default_loss
 from app.intel import impact
@@ -31,6 +33,8 @@ from app.risk.controls import PREFIX as CONTROLS_PREFIX, control_factors
 from app.risk.scenarios import PREFIX as SCENARIO_PREFIX, counted, org_scale, scenario_results
 from app.risk.settings import read_settings
 from app.state import demo_overlay, live_state, poll_status
+
+log = logging.getLogger(LOGGER_NAME)
 
 # Values the demo simulation may replace on screen (never in the database).
 SIMULATED_FIELDS = ("ale", "p50", "p95", "tef", "vulnerability", "lef", "exceedance_curve", "flags", "updated_at")
@@ -103,6 +107,24 @@ def record_attacked_now(db, now):
     for alert in created:
         audit.record(alerts.SYSTEM, "alert.create", alert.cve_id,
                      {"kind": alerts.KIND_KEV, "assets": [a["name"] for a in json.loads(alert.detail)["assets"]]}, org_id=alert.org_id)
+    record_certin_alerts(db)
+
+
+def record_certin_alerts(db):
+    """CERT-In "Act today" alerts from the notes already stored (no download), so a system added after the nightly
+    run is matched at once (app.intel.certin). A problem here never stops the recalculation."""
+    from app.intel import certin
+    from app.services import alerts, audit
+    try:
+        created = certin.create_alerts(db)
+        db.commit()
+    except Exception:   # noqa: BLE001  CERT-In is extra: the ₹ figures and other alerts must still work
+        db.rollback()
+        log.exception("CERT-In matching failed")
+        return
+    for alert in created:
+        audit.record(alerts.SYSTEM, "alert.create", alert.cve_id,
+                     {"kind": certin.KIND, "assets": [a["name"] for a in json.loads(alert.detail)["assets"]]}, org_id=alert.org_id)
 
 
 def recalculate_risk(db, now=None):

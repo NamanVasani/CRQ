@@ -37,7 +37,13 @@ def owner_data(db, org_id, prepared_by=""):
     return {"company": view["company"], "data_mode": view["data_mode"], "generated_at": utcnow(), "prepared_by": prepared_by,
             "summary": view, "tasks": plan["tasks"][:TOP_TASKS], "open_tasks": len(plan["tasks"]),
             "habits": {"score": habit_view["score"], "yes": habit_view["yes"], "total": habit_view["total"]},
-            "progress": progress(db, org_id), "compliance": compliance.readiness(answers)}
+            "progress": progress(db, org_id), "compliance": compliance.readiness(answers), "certin": certin_line(db)}
+
+
+def certin_line(db):
+    """"Checked against CERT-In (Govt. of India) vulnerability notes — last updated <date>" (or "not updated since")."""
+    from app.intel import certin
+    return certin.status_line(certin.status(db))
 
 
 def e(value):
@@ -110,6 +116,7 @@ def render(data, audience="owner"):
   <table><thead><tr><th>Framework</th><th>Readiness</th><th></th></tr></thead><tbody>{bars}</tbody></table>
   <p class="small">{e(data['compliance']['disclaimer'])}</p>
 </section>
+<p class="small" id="certin-line">{e(data.get("certin", ""))}</p>
 <footer class="small">Figures are estimates in Indian rupees from CRQ's risk model (10,000 simulated years), not predictions or guarantees.</footer>
 </main>
 </body>

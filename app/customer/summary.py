@@ -115,13 +115,14 @@ def range_words(low, high, expected=None):
     (a few very costly years pull it up, or most years cost nothing), the words say so instead of showing a range
     that seems to exclude the expected loss."""
     average = "" if expected is None else f", average ≈ {rupees(expected)}"
+    nothing = rupees(low) == rupees(0)   # owner: "₹0 – ₹0" (or "₹0 to …") reads as broken: most years cost nothing
     if expected is not None and expected > high:
-        lead = f"₹0 to {rupees(high)}" if high and not low else f"{rupees(low)} to {rupees(high)}" if high else "₹0"
+        lead = "no loss expected" if nothing else f"{rupees(low)} to {rupees(high)}"
         return f"Most years: {lead}{average} a year, because a rare bad year costs much more"
+    if nothing:
+        return f"Most years: no loss expected{average}"
     if rupees(low) == rupees(high):
         return f"Most years: about {rupees(high)}{average}"
-    if not low:
-        return f"Most years: ₹0 to {rupees(high)}{average}"
     return f"Most years: {rupees(low)} to {rupees(high)}{average}"
 
 

@@ -359,6 +359,25 @@ class Alert(Base):
     created_at: Mapped[str] = mapped_column(String)
 
 
+class CertInNote(Base):
+    """One CERT-In (Govt. of India) vulnerability note (app.intel.certin), e.g. CIVN-2026-0612.
+
+    affected and cves are JSON lists. It never changes the ₹ figures; it only feeds priority, alerts and labels."""
+    __tablename__ = "certin_notes"
+
+    civn_id: Mapped[str] = mapped_column(String, primary_key=True)
+    issued: Mapped[str] = mapped_column(String, default="", index=True)
+    title: Mapped[str] = mapped_column(String, default="")
+    severity: Mapped[str] = mapped_column(String, default="")
+    affected: Mapped[str] = mapped_column(Text, default="[]")
+    cves: Mapped[str] = mapped_column(Text, default="[]")
+    overview: Mapped[str] = mapped_column(Text, default="")
+    solution: Mapped[str] = mapped_column(Text, default="")
+    solution_url: Mapped[str] = mapped_column(String, default="")
+    url: Mapped[str] = mapped_column(String, default="")
+    fetched_at: Mapped[str] = mapped_column(String, default="")
+
+
 ALERT_CHANNELS = ("telegram", "email")
 
 

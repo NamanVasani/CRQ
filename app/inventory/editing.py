@@ -40,10 +40,14 @@ def list_inventory(db, org_id):
     query = select(Asset).where(Asset.org_id == org_id).order_by(func.lower(Asset.name))
     # UI-W1: the My Business status badge: weaknesses counted on the asset, and whether a version is missing
     from app.customer import priority
+    from app.intel import certin
+    tags = certin.tags(db, org_id)   # CERT-In (Govt. of India) notes that match each system: a small tag + details
+    warned = {asset_id for asset_id, found in tags.items() if any(certin.bumps_priority(m) for m in found)}
     rows = []
     for asset in db.scalars(query):
         check = asset_status(db, asset)
-        rows.append((priority.sort_key(asset.criticality_tier, check, asset.name, priority.max_cvss(db, asset)), asset, check))
+        rows.append((priority.sort_key(asset.criticality_tier, check, asset.name, priority.max_cvss(db, asset), asset.id in warned),
+                     asset, check))
     rows.sort(key=lambda item: item[0])   # the ONE priority order (app.customer.priority)
     return [asset_details(asset) | {"loss_note": profile.loss_note(asset.loss_high_inr, band),
                                     "weaknesses": len(asset_cves(asset)),
@@ -51,7 +55,8 @@ def list_inventory(db, org_id):
                                     "needs_version": any(not software.version and not product_unknown(software.product)
                                                          for software in asset.software),
                                     # R1-A: the truthful status (checked / problems / out of support / can't check …)
-                                    "check": check, "severity": priority.SEVERITY_WORDS[priority.severity(check)]}
+                                    "check": check, "severity": priority.SEVERITY_WORDS[priority.severity(check)],
+                                    "certin": tags.get(asset.id, [])}
             for _, asset, check in rows]
 
 

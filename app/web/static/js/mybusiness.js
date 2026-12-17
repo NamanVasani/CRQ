@@ -122,6 +122,18 @@
     const list = make('ul');
     for (const line of threatLines(asset)) list.append(make('li', '', line));
     box.append(list);
+    // CERT-In (Govt. of India) notes that match this system: title, severity and the official note
+    for (const note of asset.certin || []) {
+      const line = make('p', 'certin-line');
+      line.append(make('span', 'pill pill-peach', `CERT-In ${note.severity}`), ' ',
+        `${note.title} (${note.date})${note.label === 'possible' ? ' — possible match: check your version' : ''}. ${note.fix} `);
+      const link = make('a', '', `Official note ${note.civn_id}`);
+      link.href = note.url;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      line.append(link);
+      box.append(line);
+    }
     if (asset.check && asset.check.advice) {
       const todo = make('div', 'todo-box');
       todo.append(make('span', 'eyebrow', 'What to do'), make('span', '', asset.check.advice));
@@ -154,6 +166,11 @@
       details.hidden = !details.hidden;
       toggle.setAttribute('aria-expanded', String(!details.hidden));
     });
+    if ((asset.certin || []).length) {
+      const tag = make('span', 'pill pill-orange certin-tag', 'CERT-In');
+      tag.title = asset.certin.map(n => `${n.severity}: ${n.title}`).join('\n');
+      name.append(' ', tag);
+    }
     name.append(toggle);
     row.append(name, version, tier, status);
     return [row, details];

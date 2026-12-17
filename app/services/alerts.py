@@ -159,7 +159,8 @@ def alert_view(alert, sent=0):
     assets = [{**asset, "label_text": LABEL_WORDS.get(asset["label"], asset["label"])} for asset in detail.get("assets", [])]
     return {"id": alert.id, "kind": alert.kind, "cve_id": alert.cve_id, "title": alert.title, "created_at": alert.created_at,
             "date_added": detail.get("date_added", ""), "assets": assets, "messages_sent": sent,
-            "source": "CISA Known Exploited Vulnerabilities list, matched against your findings by CRQ"}
+            "source": "CISA Known Exploited Vulnerabilities list, matched against your findings by CRQ",
+            **{key: detail[key] for key in ("severity", "url", "fix", "note_title") if key in detail}}
 
 
 def org_alerts(org_id, limit=100):
