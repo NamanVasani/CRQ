@@ -173,7 +173,8 @@
         </form>
       </div>
 
-      <div class="card" id="mb-path-pick" hidden>
+      <div class="stack-14" id="mb-path-pick" hidden>
+       <div class="card">
         <form id="mb-manual" class="stack-14" novalidate>
           <h2 class="card-title" id="mb-add-title">Pick from list</h2>
           <div class="field combo" id="mb-sw">
@@ -191,9 +192,21 @@
           <button type="submit" class="btn btn-orange btn-wide" id="mb-manual-save">Add</button>
           <p class="msg" id="mb-manual-result" role="status" aria-live="polite"></p>
         </form>
+       </div>
+        <div class="card" id="mb-pick-list">
+          <h2 class="card-title" id="mb-pick-count" aria-live="polite">Systems you added from the list</h2>
+          <p class="empty" id="mb-pick-empty" hidden></p>
+          <div class="table-wrap" id="mb-pick-table">
+            <table class="tbl">
+              <thead><tr><th>Name</th><th>Version</th><th>How important</th><th>Threat status</th></tr></thead>
+              <tbody id="mb-pick-rows"></tbody>
+            </table>
+          </div>
+        </div>
       </div>
 
-      <div class="card" id="mb-path-csv" hidden>
+      <div class="stack-14" id="mb-path-csv" hidden>
+       <div class="card">
         <div class="stack-12" id="mb-csv-box">
           <h2 class="card-title" id="mb-csv-title">Upload CSV</h2>
           <form id="biz-upload" class="stack-12">
@@ -213,11 +226,13 @@
           <div id="biz-upload-preview" class="upload-preview" hidden></div>
           <div id="biz-upload-result" class="import-result" role="status" aria-live="polite"></div>
         </div>
-        <div id="mb-csv-done" hidden>
-          <h2 class="card-title" id="mb-csv-count">Systems from this file</h2>
-          <div class="table-wrap">
+       </div>
+        <div class="card" id="mb-csv-list">
+          <h2 class="card-title" id="mb-csv-count" aria-live="polite">Systems from your CSV files</h2>
+          <p class="empty" id="mb-csv-empty" hidden></p>
+          <div class="table-wrap" id="mb-csv-table">
             <table class="tbl">
-              <thead><tr><th>Name</th><th>Version</th><th>Threat status</th></tr></thead>
+              <thead><tr><th>Name</th><th>Version</th><th>How important</th><th>Threat status</th></tr></thead>
               <tbody id="mb-csv-rows"></tbody>
             </table>
           </div>
