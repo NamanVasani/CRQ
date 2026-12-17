@@ -91,6 +91,12 @@
       link.classList.toggle('is-on', on);
       if (on) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current');
     }
+    const side = q('#side');   // a phone's ☰ menu is folded again whenever a screen is shown
+    if (side && side.classList.contains('is-open')) {
+      side.classList.remove('is-open');
+      const button = q('#menu-btn');
+      if (button) button.setAttribute('aria-expanded', 'false');
+    }
     const changed = current !== name;
     current = name;
     const target = location.hash.startsWith('#settings-') ? document.getElementById(location.hash.slice(1)) : null;

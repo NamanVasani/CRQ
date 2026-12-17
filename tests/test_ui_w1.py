@@ -3,6 +3,7 @@ My Business (three tabs, add manually, edit, delete, status badges). Screenshots
 The browser fixtures (server, page) come from tests/test_browser.py."""
 # ruff: noqa: F811
 import os
+import re
 
 import pytest
 
@@ -61,6 +62,7 @@ def test_ui_w1_phone_width_and_touch_targets(server, page):
         open_module(page, module)
         assert page.evaluate("document.documentElement.scrollWidth") <= 390, module
     open_module(page, "dashboard")
+    expect(page.locator("#side")).not_to_have_class(re.compile(r"\bis-open\b"))   # folded again after picking a screen
     nav, main = page.locator("#side").bounding_box(), page.locator("#main").bounding_box()
     assert nav["y"] + nav["height"] <= main["y"] + 1   # the menu sits on top
     assert nav["height"] <= 80 and main["y"] <= 80   # deep test: folded behind ☰, so the content starts at the top
