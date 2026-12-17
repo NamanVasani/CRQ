@@ -429,3 +429,11 @@ def test_certin_ranks_just_after_attacked_now_in_its_group():
     assert order([("med-cert", "medium", UPDATE, True), ("high-upd", "high", UPDATE)]) == ["high-upd", "med-cert"]
     # a system CRQ can't check (Tally) with a sure CERT-In warning still counts as a problem
     assert order([("tally", "high", CANT, True), ("eol", "high", EOL)]) == ["tally", "eol"]
+
+
+def test_parse_real_note_with_systems_affected_heading_indian_app():
+    """Real page: an Indian app (Tata Motors iRA) under "Systems Affected", "26.7.3 and below"."""
+    note = parsed("CIVN-2026-0537")
+    assert note["severity"] == "HIGH" and note["affected"][0] == "Tata Motors iRA 2.0 versions 26.7.3 and below"
+    assert certin.version_rule(note["affected"][0]) == ("upto", "26.7.3")
+    assert note["cves"]

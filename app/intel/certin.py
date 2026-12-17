@@ -59,7 +59,9 @@ sleep = time.sleep
 CIVN_RE = re.compile(r"CIVN-(\d{4})-(\d{3,5})")
 CVE_RE = re.compile(r"CVE-\d{4}-\d{4,}")
 DATE_RE = re.compile(r"([A-Z][a-z]+)\s+(\d{1,2}),\s*(\d{4})")
-HEADINGS = ("Software Affected", "Overview", "Target Audience", "Risk Assessment", "Impact Assessment", "Description",
+AFFECTED_HEADINGS = ("Software Affected", "Systems Affected", "Products Affected", "Affected Software", "Affected Products",
+                     "Affected Systems", "Systems / Software Affected", "Software/Systems Affected")
+HEADINGS = AFFECTED_HEADINGS + ("Overview", "Target Audience", "Risk Assessment", "Impact Assessment", "Description",
             "Solution", "Vendor Information", "References", "CVE Name", "Disclaimer", "Workaround")
 
 
@@ -148,7 +150,7 @@ def parse_note(page, civn_id):
     title = next((line for line in lines[1:6] if not line.startswith(("Original Issue", "Severity", "CERT-In"))), "")
     if not title or not (severity or issued):
         return None
-    affected = _section(lines, "Software Affected")
+    affected = next((found for heading in AFFECTED_HEADINGS if (found := _section(lines, heading))), [])
     overview = " ".join(_section(lines, "Overview"))
     solution_lines = _section(lines, "Solution")
     solution = " ".join(solution_lines)
