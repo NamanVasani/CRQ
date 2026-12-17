@@ -226,9 +226,9 @@ def test_habit_task_mark_done_saves_the_habit(server, page):  # noqa: F811
     open_page(page, server, "actions")
     expect(page.locator("#ap-tasks .task").first).to_be_visible()
     page.wait_for_load_state("networkidle")
-    more = page.get_by_role("button", name="Show more")
-    if more.count():
-        more.click()
+    habits = page.get_by_role("button", name="Show the")   # fix-8: habits are one "Good habits (N)" group
+    if habits.count():
+        habits.click()
     card = page.locator("#ap-tasks .task[data-key='habit:pay_verify']")
     expect(card).to_contain_text("Phone to confirm before paying to changed bank details")
     expect(card.locator(".task-saving")).to_be_visible()

@@ -33,13 +33,29 @@
     loadPlan();
   }
 
+  // fix-8: "Mark all done" on a system row ticks off every open fix of that system (each one as before)
+  async function markMany(tasks, button) {
+    button.disabled = true;
+    button.textContent = 'Saving…';
+    for (const task of tasks) {
+      const result = await sendJson('/api/v2/actions/done', 'PUT', { key: task.key, done: true });
+      if (!result.ok) {
+        say(q('#ap-message'), 'error', errorText(result));
+        break;
+      }
+    }
+    say(q('#ap-message'), 'ok', `Done: ${tasks.length} fixes ✓ Your risk is updated.`);
+    document.dispatchEvent(new Event('crq:risk-changed'));
+    loadPlan();
+  }
+
   // one plain line; the ₹ is the server's own figure, so it never contradicts the Dashboard
   let hasSystems = false;
   function savingText(task) {
     if (task.saved_inr > 0) return `Fixing this lowers your yearly risk by about ${rupees(task.saved_inr)}.`;
-    if (task.key.startsWith('habit:')) return 'Not counted in your ₹ figure, but it stops real attacks and counts for compliance.';
     if (!hasSystems) return 'Add your systems in My Business to see how much this lowers your ₹ risk.';
-    return 'This does not change your ₹ figure right now, but it still blocks real attacks.';
+    // fix-8: no ₹ for a task that does not move the Dashboard by itself; the server says why in plain words
+    return task.saving_note || 'This does not change your ₹ figure right now, but it still blocks real attacks.';
   }
 
   function openCard(task, number, first) {
@@ -72,6 +88,53 @@
     return card;
   }
 
+  function toggleList(label, items) {
+    const list = make('div', 'stack-12 task-subs');
+    list.hidden = true;
+    list.append(...items);
+    const toggle = make('button', 'linkish', label);
+    toggle.type = 'button';
+    toggle.setAttribute('aria-expanded', 'false');
+    toggle.addEventListener('click', () => {
+      list.hidden = !list.hidden;
+      toggle.setAttribute('aria-expanded', String(!list.hidden));
+      toggle.textContent = list.hidden ? label : 'Hide';
+    });
+    return [toggle, list];
+  }
+
+  // fix-8: one row per system: its main fix (Mark done) and, when it has more, "Mark all done" and the sub-tasks
+  function systemRow(tasks, number) {
+    const [main, ...more] = tasks;
+    const card = openCard(main, number, false);
+    card.classList.add('task-system');
+    card.querySelector('.task-main').prepend(make('span', 'eyebrow', main.asset_name || 'System'));
+    if (more.length) {
+      const all = make('button', 'btn', 'Mark all done');
+      all.type = 'button';
+      all.setAttribute('aria-label', `Mark all ${tasks.length} fixes done: ${main.asset_name || ''}`);
+      all.addEventListener('click', () => markMany(tasks, all));
+      card.querySelector('.btn-dark').after(all);
+      const [toggle, list] = toggleList(`${more.length} more fix${more.length === 1 ? '' : 'es'} for this system`,
+        more.map(task => openCard(task, '·', false)));
+      card.querySelector('.task-main').append(toggle);
+      card.append(list);
+    }
+    return card;
+  }
+
+  function habitRow(tasks, number) {
+    const card = make('div', 'card task task-system');
+    const main = make('div', 'task-main');
+    main.append(make('span', 'task-name', `Good habits (${tasks.length})`),
+                make('span', 'task-saving', 'Simple rules for you and your staff. Each one says if it changes your ₹ figure.'));
+    const [toggle, list] = toggleList(`Show the ${tasks.length} habit${tasks.length === 1 ? '' : 's'}`,
+      tasks.map(task => openCard(task, '·', false)));
+    main.append(toggle);
+    card.append(make('span', 'num-dot num-dot-lg', String(number)), main, list);
+    return card;
+  }
+
   function doneCard(task, number) {
     const card = make('div', 'card task is-done');
     card.dataset.key = task.key;
@@ -87,7 +150,6 @@
   }
 
   let loading = 0;
-  let showAll = false;
   async function loadPlan() {
     const mine = ++loading;
     const savedPlan = memo.read('/api/v2/actions');
@@ -129,23 +191,19 @@
     const parts = [];
     if (today.length) parts.push(make('h2', 'card-title', `Today: ${today.length} thing${today.length === 1 ? '' : 's'}`));
     parts.push(...today.map((task, index) => openCard(task, ++number, index === 0)));
-    if (rest.length) {
-      const more = make('div', 'stack-12');
-      more.hidden = !showAll;
-      more.append(...rest.map(task => openCard(task, ++number, false)));
-      const toggle = make('button', 'btn', showAll ? 'Show less' : `Show more (${rest.length})`);
-      toggle.type = 'button';
-      toggle.setAttribute('aria-expanded', String(showAll));
-      toggle.addEventListener('click', () => {
-        showAll = !showAll;
-        more.hidden = !showAll;
-        toggle.setAttribute('aria-expanded', String(showAll));
-        toggle.textContent = showAll ? 'Show less' : `Show more (${rest.length})`;
-      });
-      const row = make('span');
-      row.append(toggle);
-      parts.push(row, more);
+    // fix-8: the rest grouped BY SYSTEM (one row each: its main fix, the others behind "more fixes"), in the same
+    // shared priority order, then every habit in one "Good habits (N)" group
+    const systems = [];
+    const bySystem = new Map();
+    const habitsLeft = [];
+    for (const task of rest) {
+      if (!task.asset_id) { habitsLeft.push(task); continue; }
+      if (!bySystem.has(task.asset_id)) { bySystem.set(task.asset_id, []); systems.push(task.asset_id); }
+      bySystem.get(task.asset_id).push(task);
     }
+    if (rest.length) parts.push(make('h2', 'card-title', 'Then, system by system'));
+    for (const id of systems) parts.push(systemRow(bySystem.get(id), ++number));
+    if (habitsLeft.length) parts.push(habitRow(habitsLeft, ++number));
     parts.push(...done.map(task => doneCard(task, ++number)));
     q('#ap-tasks').replaceChildren(...parts);
     q('#ap-after').textContent = '';
