@@ -171,7 +171,8 @@
 
     const biggest = summary.biggest_risk;
     q('#dash-biggest').textContent = biggest ? biggest.name : 'Nothing big found';
-    q('#dash-biggest-text').textContent = biggest ? biggest.text : '';
+    // fix-8: "Largest ₹ share" (not a second first step; that is "Do this first", the Action Plan's #1)
+    q('#dash-biggest-text').textContent = biggest ? `About ${rupees(biggest.expected_loss)} a year of your expected loss.` : '';
     const first = summary.quickest_fix;
     q('#dash-first').textContent = first ? `${first.task} →` : 'See your action plan →';
     drawFixes(summary);

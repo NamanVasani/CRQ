@@ -109,9 +109,19 @@
       kind: 'alert', id: alert.id, resolved: alert.resolved, urgent: alert.urgency === 'Urgent', when: when(alert.date),
       title: alert.title, text: `${alert.text} On the CISA list of weaknesses in active use.`, cves: alert.cve_ids,
     }));
+    // fix-8: one "Out of support" reminder per system (its programs together), not one per program
+    const bySystem = new Map();
     for (const task of (plan && plan.tasks) || []) {
       if (!task.key.startsWith('upgrade:')) continue;
-      items.push({ kind: 'reminder', urgent: false, resolved: false, when: 'Out of support', title: task.task, text: task.why });
+      const id = task.asset_id || task.key;
+      if (!bySystem.has(id)) bySystem.set(id, []);
+      bySystem.get(id).push(task);
+    }
+    for (const tasks of bySystem.values()) {
+      const title = tasks.length === 1 ? tasks[0].task
+        : `Upgrade ${tasks.length} programs on ${tasks[0].asset_name}: their makers stopped security fixes`;
+      items.push({ kind: 'reminder', urgent: false, resolved: false, when: 'Out of support', title,
+                   text: tasks.length === 1 ? tasks[0].why : tasks.map(t => t.task).join(' · ') });
     }
     draw();
   }
