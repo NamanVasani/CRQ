@@ -61,8 +61,18 @@ class FeedResult:
     extra: dict = field(default_factory=dict)
 
 
+NVD_PAUSE_WITH_KEY, NVD_PAUSE_WITHOUT_KEY = 0.6, 6.0   # NVD allows 50 requests / 30 s with a key, 5 without
+
+
 def nvd_api_key():
-    return os.getenv("NVD_API_KEY", "").strip() or None
+    """The free NVD key from the environment or .env (fix-8), or None. Never logged, never stored in Git."""
+    from app.auth.secretbox import env_setting
+    return env_setting("NVD_API_KEY") or None
+
+
+def nvd_pause():
+    """Seconds between NVD requests: the faster allowed rate with a key, the polite one without."""
+    return NVD_PAUSE_WITH_KEY if nvd_api_key() else NVD_PAUSE_WITHOUT_KEY
 
 
 def retry_wait(error, attempt):
@@ -170,7 +180,7 @@ def nvd_cve(cve_id):
 def nvd_product(cpe_prefix):
     """Every CVE NVD lists for a product, e.g. cpe_prefix "cpe:2.3:a:apache:log4j". Reads all pages,
     pausing between pages as NVD asks (6 s without an API key, 0.6 s with one)."""
-    pause = 0.6 if nvd_api_key() else 6.0
+    pause = nvd_pause()
 
     def download():
         pages, start = [], 0

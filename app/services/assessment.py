@@ -43,8 +43,10 @@ SIMULATED_FIELDS = ("ale", "p50", "p95", "tef", "vulnerability", "lef", "exceeda
 FEED_SOURCES = ("epss", "kev", "nvd")
 
 
-def record_feed_status(db, errors, now, nvd_requests):
-    """Save, per source, when we tried, whether it worked, and (only on success) the new data date."""
+def record_feed_status(db, errors, now, nvd_requests, missing=()):
+    """Save, per source, when we tried, whether it worked, and (only on success) the new data date.
+    fix-8: when some weaknesses still have no NVD score, NVD's error starts with how many are not loaded yet
+    (shown as "partial — some weaknesses not loaded yet")."""
     for source in FEED_SOURCES:
         row = db.get(FeedStatus, source) or FeedStatus(source=source)
         problems = errors.get(source, [])
@@ -53,7 +55,8 @@ def record_feed_status(db, errors, now, nvd_requests):
             row.status, row.last_success_at, row.error = "ok", now, None
         else:
             row.status = "partial" if source == "nvd" and len(problems) < nvd_requests else "failed"
-            row.error = "; ".join(problems)[:2000]
+            lead = [f"{len(missing)} weakness(es) not loaded yet"] if source == "nvd" and missing else []
+            row.error = "; ".join(lead + problems)[:2000]
         db.add(row)
 
 
@@ -66,7 +69,8 @@ def refresh_risk():
     with Session(engine) as db:
         assets = db.scalars(select(Asset)).all()
         cve_ids = sorted({cve for asset in assets for cve in asset_cves(asset)})
-        epss, kev, cvss, errors = collect_live_intel(cve_ids)
+        known = set(db.scalars(select(CVEIntel.cve_id).where(CVEIntel.cvss.is_not(None))))
+        epss, kev, cvss, errors = collect_live_intel(cve_ids, known)
         now = utcnow()
         for cve in cve_ids:
             record = db.get(CVEIntel, cve) or CVEIntel(cve_id=cve, epss=0.0, kev=False, kev_date_added="", updated_at="")
@@ -81,7 +85,11 @@ def refresh_risk():
             if received:
                 record.updated_at = now
             db.add(record)
-        record_feed_status(db, errors, now, len(cve_ids))
+        db.flush()
+        # fix-8: weaknesses still without an NVD score are said honestly: "partial — some weaknesses not loaded yet"
+        missing = [cve for cve in cve_ids if (db.get(CVEIntel, cve) is None or db.get(CVEIntel, cve).cvss is None)
+                   and cve not in cvss and errors.get("nvd")]
+        record_feed_status(db, errors, now, len(cve_ids), missing)
         db.commit()
         recalculate_risk(db, now)
     return [message for source in FEED_SOURCES for message in errors.get(source, [])]
@@ -207,35 +215,71 @@ def shared_groups(db, org_id, rows):
     return shared_model.build_groups([shared_model.asset_profile(row) for row in rows], stored), stored
 
 
-def expected_loss_with(db, org_id, answers=None):
+class _WithFixed:
+    """fix-8: an asset as it would be with more CVEs marked fixed (nothing is changed or saved)."""
+
+    def __init__(self, row, fixed):
+        self._row = row
+        self.fixed_cves = json.dumps(sorted(row.fixed_list | set(fixed)))
+
+    def __getattr__(self, name):
+        return getattr(self._row, name)
+
+
+def expected_loss_with(db, org_id, answers=None, fixed=None):
     """merge-habits: the Dashboard's "Expected loss this year" for this org, worked out exactly as the Dashboard does
     (stored asset figures = quantify_risk, scenarios, shared incidents, turnover cap), but with some protection
     answers changed ({control: True/False}) without saving them. The engine's random years follow its inputs, so
     this is the very figure the Dashboard shows after those answers are saved: an Action Plan line built from it
-    can never contradict the Dashboard."""
-    stored = read_settings(db, org_id, CONTROLS_PREFIX)
-    controls = control_factors({**stored, "answers": {**stored.get("answers", {}), **(answers or {})}})
+    can never contradict the Dashboard. fix-8: fixed = {asset id: CVEs} marked fixed as well ("Mark done")."""
+    return expected_losses(db, org_id, [{"answers": answers or {}, "fixed": fixed or {}}])[0]
+
+
+def expected_losses(db, org_id, variants):
+    """expected_loss_with for many variants ({"answers": {...}, "fixed": {asset id: CVEs}}) at once: the systems that
+    a variant does not touch are simulated only once (an Action Plan has one variant per task)."""
     rows = db.scalars(select(Asset).where(Asset.org_id == org_id)).all()
     if not rows:   # an empty account shows ₹0 (as the Dashboard)
-        return 0.0
+        return [0.0 for _ in variants]
+    stored = read_settings(db, org_id, CONTROLS_PREFIX)
     intel = {row.cve_id: row for row in db.scalars(select(CVEIntel)).all()}
     intel.update(demo_overlay["intel"])
     band = profile.org_profile(db, org_id)
     cap = profile.loss_cap(band)
-    lambda_intel = mlscore.for_lambda(intel)
-    parts = {row.id: asset_parts(row, lambda_intel, controls.get("cve"), cap) for row in rows}
-    own = sum(summarize_losses((rolls < chance) * cost)["ale"] for chance, cost, rolls in parts.values())
-    scenarios = scenario_results(read_settings(db, org_id, SCENARIO_PREFIX), controls, keep_losses=True, loss_cap=cap,
-                                 scale=org_scale(db, org_id), include=counted(db, org_id))
-    for item in scenarios["items"]:
-        item.pop("losses")
-        parts[shared_model.scenario_member(item["key"])] = item.pop("parts")
     company_cap = profile.company_cap(band)
-    if company_cap is None:   # as app.customer.summary: no cap = the sum of the two parts
-        return round(round(own, 2) + scenarios["total"]["ale"], 2)
-    groups, _ = shared_groups(db, org_id, rows)
-    together = shared_model.combine(parts, groups)
-    return company_summary(list(together.values()), company_cap)["ale"]
+    lambda_intel = mlscore.for_lambda(intel)
+    groups = shared_groups(db, org_id, rows)[0] if company_cap is not None else None
+    scenario_inputs = (read_settings(db, org_id, SCENARIO_PREFIX), org_scale(db, org_id), counted(db, org_id))
+    by_controls = {}
+
+    def base(answers):   # every system and scenario with these protection answers
+        key = json.dumps(answers, sort_keys=True)
+        if key not in by_controls:
+            controls = control_factors({**stored, "answers": {**stored.get("answers", {}), **answers}})
+            parts = {row.id: asset_parts(row, lambda_intel, controls.get("cve"), cap) for row in rows}
+            scenarios = scenario_results(scenario_inputs[0], controls, keep_losses=True, loss_cap=cap,
+                                         scale=scenario_inputs[1], include=scenario_inputs[2])
+            extra = {}
+            for item in scenarios["items"]:
+                item.pop("losses")
+                extra[shared_model.scenario_member(item["key"])] = item.pop("parts")
+            by_controls[key] = (controls, parts, extra, scenarios["total"]["ale"])
+        return by_controls[key]
+
+    results = []
+    for variant in variants:
+        controls, parts, extra, scenario_ale = base(variant.get("answers") or {})
+        parts = dict(parts)
+        for row in rows:
+            if variant.get("fixed", {}).get(row.id):
+                parts[row.id] = asset_parts(_WithFixed(row, variant["fixed"][row.id]), lambda_intel, controls.get("cve"), cap)
+        if company_cap is None:   # as app.customer.summary: no cap = the sum of the two parts
+            own = sum(summarize_losses((rolls < chance) * cost)["ale"] for chance, cost, rolls in parts.values())
+            results.append(round(round(own, 2) + scenario_ale, 2))
+            continue
+        together = shared_model.combine({**parts, **extra}, groups)
+        results.append(company_summary(list(together.values()), company_cap)["ale"])
+    return results
 
 
 def dashboard_payload(org_id):

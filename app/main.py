@@ -14,7 +14,7 @@ from app.db.seed import seed_assets
 from app.db.session import engine
 from app.demo import public as public_demo
 from app.services.assessment import recalculate_if_engine_changed
-from app.services.refresh import start_scheduler
+from app.services.refresh import start_scheduler, stop_waiting
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 monitoring.init_error_reporting()   # S9-T4: optional Sentry; off unless SENTRY_DSN is set; no personal data
@@ -32,6 +32,7 @@ async def lifespan(app):
     task = asyncio.create_task(live.live_feed_loop())
     scheduler = start_scheduler()   # daily threat-data refresh (S3-T2)
     yield
+    stop_waiting()   # fix-8: a catch-up refresh still waiting to start gives up
     if scheduler:
         scheduler.shutdown(wait=False)
     task.cancel()

@@ -29,7 +29,7 @@ def test_what_if_lowers_the_expected_loss_and_agrees_with_the_dashboard(client):
     expected = client.get("/api/v2/summary").json()["expected_loss"]
     none = client.post("/api/v2/whatif", json={"keys": []}).json()
     assert none["ok"] and none["saved"] == 0 and none["before"] == none["after"] == round(expected, 2)
-    keys = [task["key"] for task in tasks[:2]]
+    keys = [task["key"] for task in tasks if task["saved_inr"] > 0][:2]   # fix-8: only tasks that move the ₹ figure
     some = client.post("/api/v2/whatif", json={"keys": keys}).json()
     assert some["ok"] and some["saved"] > 0
     assert some["after"] == pytest.approx(some["before"] - some["saved"])
@@ -74,8 +74,8 @@ def test_alert_dismiss_moves_it_to_resolved_and_back(empty_db, client):
     assert data["alerts"][0]["resolved"] is True and data["new"] == 0
     assert client.put("/api/v2/alerts/resolved", json={"id": alert["id"], "resolved": False}).status == 200
     assert client.get("/api/v2/alerts").json()["alerts"][0]["resolved"] is False
-    assert client.put("/api/v2/alerts/resolved", json={"id": 999, "resolved": True}).status == 404
-    assert client.put("/api/v2/alerts/resolved", json={"id": "1", "resolved": True}).status == 422
+    assert client.put("/api/v2/alerts/resolved", json={"id": "kev:nope", "resolved": True}).status == 404
+    assert client.put("/api/v2/alerts/resolved", json={"id": 1, "resolved": True}).status == 422   # fix-8: ids are "kind:system"
 
 
 def test_profile_keeps_how_the_business_takes_payments(client):

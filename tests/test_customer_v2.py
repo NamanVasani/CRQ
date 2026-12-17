@@ -271,7 +271,7 @@ def test_owner_summary_page_is_one_printable_page_in_plain_words(stored_db):
     response = customer_api.owner_summary(OWNER)
     html = response.body.decode()
     assert response.status_code == 200 and "<script>" not in html and "style=" not in html
-    for text in ("Cyber risk summary for the owner", "Expected loss this year ≈ ₹", "Biggest risk", "Do these first",
+    for text in ("Cyber risk summary for the owner", "Expected loss this year ≈ ₹", "Largest ₹ share", "Do these first",
                  "Good habits in place:</strong> 1 of 16 (score 6 / 100", "Progress over time", "Compliance readiness", "<meter",
                  "not a certification", "Save as PDF"):
         assert text in html, text

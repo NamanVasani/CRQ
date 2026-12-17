@@ -54,6 +54,12 @@
     }
     if (item.certin) box.classList.add('alert-certin');
     main.append(meta, make('span', 'alert-title', item.title), text);
+    if (item.cves && item.cves.length) {   // fix-8: the weaknesses of this one system, in Details
+      const more = make('details', 'alert-cves');
+      more.append(make('summary', '', `Details (${item.cves.length} weakness${item.cves.length === 1 ? '' : 'es'})`),
+                  make('p', 'note', item.cves.join(', ')));
+      main.append(more);
+    }
     const actions = make('div', 'btn-row');
     if (item.kind === 'reminder') actions.append(button('Open task', 'btn-dark', null, '#actions'));
     else if (item.resolved) {
@@ -97,14 +103,25 @@
     items = data.alerts.map(alert => (alert.kind === 'certin' ? {
       // CERT-In (Govt. of India) warning: the sentence, then the official note
       kind: 'alert', certin: true, id: alert.id, resolved: alert.resolved, urgent: alert.urgency === 'Urgent', when: when(alert.date),
-      title: alert.text, text: `Official CERT-In note ${alert.cve_id}`, url: alert.url,
+      title: alert.title, text: `Official CERT-In note ${alert.cve_id}`, url: alert.url, cves: alert.cve_ids.length > 1 ? alert.cve_ids : [],
     } : {
+      // fix-8: one alert per system; the full title from the server (never cut at a '.', so "10.14" stays whole)
       kind: 'alert', id: alert.id, resolved: alert.resolved, urgent: alert.urgency === 'Urgent', when: when(alert.date),
-      title: alert.what_to_do.split('.')[0] + '.', text: `${alert.text} (${alert.cve_id}, on the CISA list of holes in active use.)`,
+      title: alert.title, text: `${alert.text} On the CISA list of weaknesses in active use.`, cves: alert.cve_ids,
     }));
+    // fix-8: one "Out of support" reminder per system (its programs together), not one per program
+    const bySystem = new Map();
     for (const task of (plan && plan.tasks) || []) {
       if (!task.key.startsWith('upgrade:')) continue;
-      items.push({ kind: 'reminder', urgent: false, resolved: false, when: 'Out of support', title: task.task, text: task.why });
+      const id = task.asset_id || task.key;
+      if (!bySystem.has(id)) bySystem.set(id, []);
+      bySystem.get(id).push(task);
+    }
+    for (const tasks of bySystem.values()) {
+      const title = tasks.length === 1 ? tasks[0].task
+        : `Upgrade ${tasks.length} programs on ${tasks[0].asset_name}: their makers stopped security fixes`;
+      items.push({ kind: 'reminder', urgent: false, resolved: false, when: 'Out of support', title,
+                   text: tasks.length === 1 ? tasks[0].why : tasks.map(t => t.task).join(' · ') });
     }
     draw();
   }

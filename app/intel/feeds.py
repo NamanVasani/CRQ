@@ -12,8 +12,8 @@ from app.intel import adapters
 log = logging.getLogger(LOGGER_NAME)
 
 
-def http_json(url, params=None):
-    return adapters.request_json(url, params)
+def http_json(url, params=None, headers=None):
+    return adapters.request_json(url, params, headers=headers)
 
 
 def fresh(result):
@@ -56,11 +56,34 @@ def parse_nvd_cvss(answer):
 
 
 def fetch_cvss(cve_id):
-    result = adapters.cached_fetch("nvd", f"cve-{cve_id}", lambda: http_json(NVD_URL, {"cveId": cve_id}), adapters._nvd_date)
+    """fix-8: the free NVD key (when set) is sent as the apiKey header; it is never logged."""
+    key = adapters.nvd_api_key()
+    extra = {"headers": {"apiKey": key}} if key else {}
+    result = adapters.cached_fetch("nvd", f"cve-{cve_id}", lambda: http_json(NVD_URL, {"cveId": cve_id}, **extra), adapters._nvd_date)
     return parse_nvd_cvss(fresh(result))
 
 
-def collect_live_intel(cve_ids):
+NVD_FRESH_DAYS = 7   # a CVSS score downloaded in the last week is not asked for again (scores rarely change)
+
+
+def nvd_wanted(cve_ids, known=()):
+    """fix-8: the CVEs to ask NVD about this run, missing scores first (so a run cut short by NVD's limit carries on
+    where it stopped next time); a CVE with a score whose saved copy is under NVD_FRESH_DAYS old is skipped."""
+    from datetime import datetime, timedelta, timezone
+    known = set(known)
+    recent = (datetime.now(timezone.utc) - timedelta(days=NVD_FRESH_DAYS)).isoformat()
+    missing, stale = [], []
+    for cve in cve_ids:
+        if cve not in known:
+            missing.append(cve)
+            continue
+        saved = adapters.read_cache("nvd", f"cve-{cve}")
+        if not saved or (saved.get("fetched_at") or "") < recent:
+            stale.append(cve)
+    return missing + stale
+
+
+def collect_live_intel(cve_ids, known=()):
     """Download all three sources. Returns (epss, kev, cvss, errors).
 
     epss: CVE -> score, or None when the EPSS download failed. kev: CVE -> date added, or None when
@@ -81,10 +104,19 @@ def collect_live_intel(cve_ids):
         kev = None
         errors["kev"].append(f"KEV: {exc}")
     cvss = {}
-    for cve in cve_ids:
+    wanted = nvd_wanted(cve_ids, known)
+    pause = adapters.nvd_pause()   # fix-8: 0.6 s with the free key, 6 s without (NVD's published limits)
+    for number, cve in enumerate(wanted):
+        if number:
+            adapters.sleep(pause)
         try:
             cvss[cve] = fetch_cvss(cve)
         except Exception as exc:
             log.warning("NVD fetch failed for %s: %s", cve, exc)
             errors["nvd"].append(f"NVD {cve}: {exc}")
+            if "429" in str(exc):   # NVD still says "too many requests" after the retries: stop, carry on next run
+                left = len(wanted) - number - 1
+                if left:
+                    errors["nvd"].append(f"NVD: rate limit reached; {left} weakness(es) not loaded yet, the next refresh carries on")
+                break
     return epss, kev, cvss, errors

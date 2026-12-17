@@ -270,7 +270,7 @@ def system_tasks(db, org_id):
     tasks = []
     for asset in db.scalars(select(Asset).where(Asset.org_id == org_id).order_by(Asset.name)):
         status = asset_status(db, asset)
-        counted = asset_cve_labels(asset)
+        counted = asset_cve_labels(asset, include_fixed=True)   # fix-8: a task marked done keeps its CVEs
         checked = {finding.software_id for finding in asset.findings}
         by_id = {software.id: software for software in asset.software}
         for row in status["software"]:
@@ -295,7 +295,9 @@ def system_tasks(db, org_id):
                                    8, "about 1 day", _steps_eol(row, asset), asset, cves, urgent=True, kind="update") | extra)
             elif cves:
                 target = safe_version([f for f in asset.findings if f.software_id == software.id and f.cve_id in cves])
-                tasks.append(_task(f"update:{asset.id}:{software.id}", f"Update {label} on {asset.name}",
+                # fix-8: the exact action with the safe version, the same words on the Dashboard and the Action Plan
+                to = "" if not target else f" to {target}" if not target.startswith("newer than") else f" to a version {target}"
+                tasks.append(_task(f"update:{asset.id}:{software.id}", f"Update {label} on {asset.name}{to}",
                                    f"CRQ found {len(cves)} known weakness(es) in this version that attackers can use.{used_now}"
                                    + (f" Safe version: {target}." if target else ""),
                                    UPDATE_COST, UPDATE_HOURS, "about 2 hours",
@@ -446,27 +448,43 @@ def what_if(db, org_id, keys):
         return {"ok": False, "errors": [f"not an open task: {unknown[0]}"]}
     before_total = float(dashboard_summary(db, org_id).get("expected_loss") or 0.0)
     picked = [known[key] for key in keys]
-    reduction = 0.0
-    options = [{"name": t["key"], "cost_inr": t["cost_inr"], "fixes": t["fixes"], "controls": t["controls"]}
-               for t in picked if t["fixes"] or t["controls"]]
-    if options:
-        inputs = collect_inputs(db, org_id)
-        draws = planner.Draws()
-        before = planner.simulate(inputs, draws)
-        after = planner.simulate(planner.apply_options(inputs, options), draws)
-        reduction += max(0.0, before["total"] - after["total"])
-    unpriced = {}
-    for task in tasks:   # as in the Action Plan: a system task the planner can't price shares its system's loss
-        if task.get("asset_id") and not (task["fixes"] or task["controls"]) and "fixed_saving" not in task:
-            unpriced[task["asset_id"]] = unpriced.get(task["asset_id"], 0) + 1
-    for task in picked:
-        if "fixed_saving" in task:
-            reduction += task["fixed_saving"]
-        elif task.get("asset_id") and not (task["fixes"] or task["controls"]):
-            reduction += asset_ale.get(task["asset_id"], 0.0) / unpriced[task["asset_id"]]
+    reduction = combined_saving(db, org_id, picked) if asset_ale else 0.0
     reduction = min(round(reduction, 2), round(before_total, 2))
     return {"ok": True, "keys": keys, "before": round(before_total, 2), "saved": reduction,
             "after": round(before_total - reduction, 2)}
+
+
+def variant_of(tasks):
+    """fix-8: what doing these tasks changes in the risk model: {"answers": protections now "yes",
+    "fixed": {asset id: CVEs marked fixed}}. Tasks that change nothing in the model add nothing."""
+    answers, fixed = {}, {}
+    for task in tasks:
+        for control in task.get("controls") or []:
+            answers[control] = True
+        for fix in task.get("fixes") or []:
+            fixed.setdefault(fix["asset_id"], set()).add(fix["cve_id"])
+    return {"answers": answers, "fixed": fixed}
+
+
+def combined_saving(db, org_id, tasks):
+    """₹ a year the Dashboard drops when ALL these tasks are marked done (the same engine and random years)."""
+    from app.services.assessment import expected_losses
+    variant = variant_of(tasks)
+    if not variant["answers"] and not variant["fixed"]:
+        return 0.0
+    now, after = expected_losses(db, org_id, [{}, variant])
+    return round(max(0.0, now - after), 2)
+
+
+def no_saving_note(task):
+    """fix-8: the plain line shown instead of a ₹ saving for a task that does not change the ₹ model by itself."""
+    if task["key"].startswith(CHORES):
+        return "Helps CRQ check this system properly."
+    if task["key"].startswith("habit:"):
+        return "Not counted in your ₹ figure, but it stops real attacks and counts for compliance."
+    if task["key"].startswith("control:"):
+        return "Already counted: your ₹ figure does not change with this right now."
+    return "Makes this system harder to break into. CRQ's ₹ figure does not count this step."
 
 
 TODAY = 3   # deep test: "Today: 3 things" on the Action Plan = the Dashboard's top 3 fixes
@@ -546,41 +564,32 @@ def _action_plan(db, org_id, budget, inputs):
     priced = [t for t in open_tasks if t["fixes"] or t["controls"]]
     options = [{"name": t["name"], "cost_inr": t["cost_inr"], "fixes": t["fixes"], "controls": t["controls"]} for t in priced]
     saving, chosen, planned = {}, set(), None
-    if options:
+    if options and budget is not None:   # the budget planner only picks; the ₹ lines below are the Dashboard's own
         total_cost = sum(t["cost_inr"] for t in priced)
         planned = _planned(inputs, options, total_cost if budget is None else budget)
         saving = {option["name"]: option["reduction_alone"] for option in planned["options"]}
         chosen = {option["name"] for option in planned["chosen"]}
-    # a system task the planner cannot price: the system's expected loss, shared between its unpriced open tasks
-    unpriced = {}
+    # fix-8: a task shows a ₹ saving only when marking it done moves the Dashboard, and then exactly by that amount:
+    # the Dashboard's figure now minus the Dashboard's figure with that task done (same engine, same random years).
+    # Tasks that do not change the ₹ model by themselves ("find the version", "ask the maker", lock down remote
+    # access, habits) show a plain line instead (saving_note).
+    exact = {}
+    if asset_ale and priced:
+        from app.services.assessment import expected_losses
+        figures = expected_losses(db, org_id, [{}] + [variant_of([t]) for t in priced])
+        exact = {t["key"]: max(0.0, round(figures[0] - after, 2)) for t, after in zip(priced, figures[1:])}
     for task in open_tasks:
-        if task.get("asset_id") and saving.get(task["name"], 0) <= 0:
-            unpriced[task["asset_id"]] = unpriced.get(task["asset_id"], 0) + 1
-    for task in open_tasks:
-        value = saving.get(task["name"], 0.0)
-        if "fixed_saving" in task:
-            value = task.pop("fixed_saving")
-        elif task.get("asset_id") and value <= 0:
-            value = asset_ale.get(task["asset_id"], 0.0) / unpriced[task["asset_id"]]
-        # deep test: no systems → no risk is shown (₹0), so no task can claim a saving either
-        task["saved_inr"] = max(0.0, round(value, 2)) if asset_ale else 0.0
+        task.pop("fixed_saving", None)
+        task["saved_inr"] = exact.get(task["key"], 0.0)
         task["in_budget"] = None
-    protections = [task for task in open_tasks if task["key"].startswith("control:")]
-    if asset_ale and protections:
-        # merge-habits: a protection's "lowers your yearly risk by about ₹X" is the Dashboard's own figure now minus
-        # the Dashboard's figure with that answer "yes" (same engine, same random years), so Mark done moves the
-        # Dashboard by exactly this amount
-        from app.services.assessment import expected_loss_with
-        now = expected_loss_with(db, org_id)
-        for task in protections:
-            control = task["key"].split(":", 1)[1]
-            task["saved_inr"] = max(0.0, round(now - expected_loss_with(db, org_id, {control: True}), 2))
+        if task["saved_inr"] <= 0:
+            task["saving_note"] = no_saving_note(task) if asset_ale else ""
     if budget is not None:   # the planner's pick, then free tasks and the cheapest of the rest while money is left
         left = budget - (planned["spent_inr"] if planned else 0)
         for task in sorted(open_tasks, key=lambda t: (t["cost_inr"], -t["saved_inr"])):
             if task["name"] in chosen:
                 task["in_budget"] = True
-            elif task["cost_inr"] <= left and (task["key"].startswith("habit:") or task["name"] not in saving):
+            elif task["cost_inr"] <= left and task["name"] not in saving:
                 task["in_budget"], left = True, left - task["cost_inr"]
             else:
                 task["in_budget"] = False
@@ -592,7 +601,7 @@ def _action_plan(db, org_id, budget, inputs):
                                    rank(t, max((intel[c]["cvss"] or 0 for c in t["cves"] if c in intel), default=0.0))))
     top = open_tasks[:TODAY]
     result["today"] = len(top)
-    result["top"] = {"keys": [t["key"] for t in top], "saved": _together(inputs, top, open_tasks, asset_ale) if asset_ale else 0.0}
+    result["top"] = {"keys": [t["key"] for t in top], "saved": combined_saving(db, org_id, top) if asset_ale else 0.0}
     for task in open_tasks:
         del task["fixes"], task["controls"]
     result["tasks"] = open_tasks
@@ -601,22 +610,6 @@ def _action_plan(db, org_id, budget, inputs):
         result.update(within_budget=len(picked), spent_inr=sum(t["cost_inr"] for t in picked),
                       saved_inr=round(sum(t["saved_inr"] for t in picked), 2))
     return result
-
-
-def _together(inputs, picked, open_tasks, asset_ale):
-    """₹ a year saved when these tasks are ALL done (as what_if: planner before/after on the same years, plus the
-    shares of tasks the planner can't price)."""
-    reduction = 0.0
-    options = [{"name": t["key"], "cost_inr": t["cost_inr"], "fixes": t["fixes"], "controls": t["controls"]}
-               for t in picked if t["fixes"] or t["controls"]]
-    if options:
-        draws = planner.Draws()
-        reduction += max(0.0, planner.simulate(inputs, draws)["total"]
-                         - planner.simulate(planner.apply_options(inputs, options), draws)["total"])
-    for task in picked:
-        if not (task["fixes"] or task["controls"]):
-            reduction += task["saved_inr"]
-    return round(reduction, 2)
 
 
 def first_step(plan):
@@ -635,9 +628,16 @@ def valid_keys(db, org_id):
 
 
 def mark(db, org_id, key, done):
-    """Tick a task off (done=True) or put it back. Returns an error text or None. Does not commit."""
-    if key not in valid_keys(db, org_id):
+    """Tick a task off (done=True) or put it back. Returns an error text or None. Does not commit.
+    fix-8: an update task's CVEs are marked fixed on its system, so the Dashboard drops by the ₹ the task showed
+    (call recalculate_risk after committing)."""
+    systems = {task["key"]: task for task in system_tasks(db, org_id)}
+    if key not in systems and key not in {habit_key(k) for k in TASK_HABITS}:
         return "unknown task"
+    if key in systems and systems[key]["cves"]:   # fix-8: its weaknesses stop (or start again) counting in the ₹ risk
+        asset = db.get(Asset, systems[key]["asset_id"])
+        cves = set(systems[key]["cves"])
+        asset.fixed_cves = json.dumps(sorted(asset.fixed_list | cves if done else asset.fixed_list - cves))
     marks = dict(done_marks(db, org_id))
     if done:
         marks[key] = utcnow()[:10]

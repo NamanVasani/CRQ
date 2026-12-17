@@ -22,37 +22,98 @@ def urgency(created_at, now=None):
     return "Urgent" if now - when <= timedelta(days=URGENT_DAYS) else "Soon"
 
 
-def certin_alert(alert):
-    """CERT-In (Govt. of India) warning: "🇮🇳 CERT-In warning (SEVERITY): <system> — <title>. <fix>". Urgent while the
-    note is from the last 30 days (only those make alerts)."""
+def _plural(count, one, many):
+    return one if count == 1 else many.format(count)
+
+
+def group_key(kind, asset):
+    """fix-8: ONE alert per system and kind ("kev": attacked now, "certin": CERT-In warning)."""
+    return f"{kind}:{asset.get('id') or asset.get('name')}"
+
+
+def member_key(alert_id, asset):
+    """What Dismiss stores: one stored alert row on one system ("<row id>:<system id>")."""
+    return f"{alert_id}:{asset.get('id') or asset.get('name')}"
+
+
+def grouped(rows):
+    """fix-8: the stored alerts (one per CVE / CERT-In note, each listing its systems) turned into ONE alert per system
+    and kind. A new weakness on a system that already has an alert joins that alert (same id), so it updates rather
+    than adding a second one. Returns [{"key", "kind", "asset", "rows": [(row, asset entry)]}] newest first."""
+    groups = {}
+    for row in rows:
+        kind = "certin" if row.get("kind") == "certin" else "kev"
+        for asset in row["assets"]:
+            key = group_key(kind, asset)
+            entry = groups.setdefault(key, {"key": key, "kind": kind, "asset": asset, "rows": []})
+            entry["rows"].append((row, asset))
+    return sorted(groups.values(), key=lambda g: max(r["created_at"] for r, _ in g["rows"]), reverse=True)
+
+
+def _certin_group(group):
+    """CERT-In (Govt. of India) warnings for one system: "🇮🇳 CERT-In warning (SEVERITY): <system> — <title>. <fix>" for one
+    note; "🇮🇳 CERT-In: N warnings for <system> — …" for several. Urgent while a note is from the last 30 days."""
     from app.intel.certin import is_recent
-    things = sorted({a["name"] for a in alert["assets"]})
-    programs = sorted({s for a in alert["assets"] for s in a.get("software") or []})
-    return {"id": alert["id"], "kind": "certin", "asset_ids": sorted({a["id"] for a in alert["assets"] if a.get("id")}),
-            "date": alert["created_at"][:10], "text": alert["title"], "what_to_do": alert.get("fix") or "",
-            "programs": programs, "things": things, "cve_id": alert["cve_id"], "messages_sent": alert["messages_sent"],
-            "severity": alert.get("severity", ""), "url": alert.get("url", ""), "note_title": alert.get("note_title", ""),
+    rows = sorted((r for r, _ in group["rows"]), key=lambda r: r["created_at"], reverse=True)
+    asset = group["asset"]
+    programs = sorted({s for _, a in group["rows"] for s in a.get("software") or []})
+    newest = rows[0]
+    if len(rows) == 1:
+        title = (f"🇮🇳 CERT-In warning ({newest.get('severity', '')}): {asset['name']} — {newest.get('note_title', '')}. "
+                 f"{newest.get('fix', '')}").strip()
+    else:
+        title = (f"🇮🇳 CERT-In: {len(rows)} warnings for {', '.join(programs) or 'a program'} on {asset['name']} — "
+                 f"newest: {newest.get('note_title', '')}. {newest.get('fix', '')}").strip()
+    return {"id": group["key"], "kind": "certin", "asset_ids": [asset["id"]] if asset.get("id") else [],
+            "date": newest["created_at"][:10], "text": title, "title": title, "what_to_do": newest.get("fix") or "",
+            "programs": programs, "things": [asset["name"]], "cve_id": newest["cve_id"],
+            "cve_ids": [r["cve_id"] for r in rows], "messages_sent": sum(r["messages_sent"] for r in rows),
+            "severity": newest.get("severity", ""), "url": newest.get("url", ""), "note_title": newest.get("note_title", ""),
             "source": "CERT-In (Govt. of India) vulnerability note, matched against your systems by CRQ",
-            "urgency": "Urgent" if is_recent({"date": alert.get("date_added", "")}) else "Soon"}
+            "urgency": "Urgent" if any(is_recent({"date": r.get("date_added", "")}) for r in rows) else "Soon",
+            "members": [member_key(r["id"], a) for r, a in group["rows"]]}
 
 
-def plain_alert(alert):
-    if alert.get("kind") == "certin":
-        return certin_alert(alert)
-    programs = sorted({s for a in alert["assets"] for s in a.get("software") or []})
-    things = sorted({a["name"] for a in alert["assets"]})
-    unsure = any(a.get("label") == "unknown" for a in alert["assets"])
+def _kev_group(group):
+    """Attacked now (CISA KEV) for one system: "Update macOS 10.14 on Apple macOS today — attackers are using 7 of its
+    weaknesses". The CVE IDs are in "cve_ids" (Details). The title never cuts a version ("10.14" stays "10.14")."""
+    asset = group["asset"]
+    rows = sorted((r for r, _ in group["rows"]), key=lambda r: r["created_at"], reverse=True)
+    programs = sorted({s for _, a in group["rows"] for s in a.get("software") or []})
     what = ", ".join(programs) or "a program you use"
-    text = f"Attackers have started using a known weakness in {what} (on {', '.join(things)})."
-    todo = (f"Check which version of {what} you have and update it today; then tell CRQ the version in My Business."
-            if unsure else f"Update {what} today. It is at the top of your Action Plan.")
-    return {"id": alert["id"], "asset_ids": sorted({a["id"] for a in alert["assets"] if a.get("id")}), "date": alert["created_at"][:10], "text": text, "what_to_do": todo,
-            "programs": programs, "things": things, "cve_id": alert["cve_id"], "messages_sent": alert["messages_sent"],
-            "source": alert["source"], "urgency": urgency(alert["created_at"])}
+    count = len({r["cve_id"] for r in rows})
+    unsure = all(a.get("label") == "unknown" for _, a in group["rows"])
+    using = _plural(count, "a weakness in it", "{} of its weaknesses")
+    if unsure:
+        title = f"Check which version of {what} is on {asset['name']} today — attackers are using {_plural(count, 'a weakness', '{} weaknesses')} in some versions"
+        todo = f"Check which version of {what} you have and update it today; then tell CRQ the version in My Business."
+    else:
+        title = f"Update {what} on {asset['name']} today — attackers are using {using}"
+        todo = f"Update {what} today. It is at the top of your Action Plan."
+    text = (f"Attackers have started using a known weakness in {what} (on {asset['name']})." if count == 1 else
+            f"Attackers have started using {count} known weaknesses in {what} (on {asset['name']}).")
+    return {"id": group["key"], "kind": "kev", "asset_ids": [asset["id"]] if asset.get("id") else [], "date": rows[0]["created_at"][:10],
+            "title": title, "text": text, "what_to_do": todo, "programs": programs, "things": [asset["name"]],
+            "cve_id": rows[0]["cve_id"], "cve_ids": sorted({r["cve_id"] for r in rows}),
+            "messages_sent": sum(r["messages_sent"] for r in rows), "source": rows[0]["source"],
+            "urgency": "Urgent" if any(urgency(r["created_at"]) == "Urgent" for r in rows) else "Soon",
+            "members": [member_key(r["id"], a) for r, a in group["rows"]]}
+
+
+def plain_alert(group):
+    return _certin_group(group) if group["kind"] == "certin" else _kev_group(group)
 
 
 def plain_alerts(org_id, limit=50):
-    return [plain_alert(alert) for alert in org_alerts(org_id, limit)]
+    """fix-8: ONE alert per system and kind (newest first), built from every stored alert of this organisation."""
+    return [plain_alert(group) for group in grouped(org_alerts(org_id, 5000))][:limit]
+
+
+def is_resolved(alert, dismissed):
+    """A grouped alert is resolved when every (alert row, system) in it was dismissed. A new weakness on that system
+    adds a member that was not dismissed, so the alert comes back, updated. Plain numbers are dismissals saved before
+    fix-8 (a whole stored alert)."""
+    return all(m in dismissed or int(m.split(":", 1)[0]) in dismissed for m in alert["members"])
 
 
 def watching(db, org_id):

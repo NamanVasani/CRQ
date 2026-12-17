@@ -60,7 +60,7 @@ def render(data, audience="owner"):
     eyebrow, title = AUDIENCE.get(audience, AUDIENCE["owner"])
     s = data["summary"]
     tasks = "".join(f"<tr><td>{e(t['task'])}</td><td class=\"num\">{e(rupees(t['cost_inr']) if t['cost_inr'] else 'Free')}</td>"
-                    f"<td>{e(t['time'])}</td><td class=\"num\">{e(rupees(t['saved_inr']))}</td></tr>" for t in data["tasks"])
+                    f"<td>{e(t['time'])}</td><td class=\"num\">{e(rupees(t['saved_inr']) if t['saved_inr'] > 0 else '—')}</td></tr>" for t in data["tasks"])
     tasks = tasks or "<tr><td colspan=\"4\">Nothing to do right now.</td></tr>"
     bars = "".join(f"<tr><td>{e(f['name'])}</td><td><meter min=\"0\" max=\"100\" low=\"50\" high=\"80\" optimum=\"100\" "
                    f"value=\"{int(f['percent'])}\">{int(f['percent'])}%</meter> {int(f['percent'])}%</td><td>{e(f['words'])}</td></tr>"
@@ -98,8 +98,10 @@ def render(data, audience="owner"):
 <section>
   <h2>Am I safe?</h2>
   <p class="headline">{e(s['level'])} risk · {e(s['expected_loss_words'])}</p>
+  {f'<p id="range-words">{e(words)}</p>' if (words := (s.get("likely_range") or {}).get("words")) else ''}
   <p class="small">{e(s['rule'])}</p>
-  <p><strong>Biggest risk:</strong> {e(biggest)}</p>
+  <p><strong>Largest ₹ share:</strong> {e(biggest)}</p>
+  {f'<p><strong>Do this first:</strong> {e(data["tasks"][0]["task"])}</p>' if data["tasks"] else ''}
   <p><strong>Good habits in place:</strong> {int(data['habits']['yes'])} of {int(data['habits']['total'])} (score {int(data['habits']['score'])} / 100; tick them in your Action Plan)</p>
   <p><strong>What changed recently:</strong></p><ul class="small">{recent}</ul>
 </section>

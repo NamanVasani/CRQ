@@ -117,13 +117,13 @@ def test_exact_turnover_sets_the_level():
     assert "your figure" in exact["rule"]
 
 
-@given(low=st.floats(0, 1e8), spread=st.floats(0, 1e8), expected=st.floats(0, 3e8))
-def test_most_years_words_never_contradict_the_average(low, spread, expected):
-    high = low + spread
-    words = summary.range_words(low, high, expected)
-    assert f"average ≈ {profile.rupees(expected)}" in words
-    if expected > high:
-        assert "rare bad year" in words
+@given(chance=st.floats(0.0001, 1.0), when_hit=st.floats(1.0, 1e9))
+def test_range_words_never_contradict_the_average(chance, when_hit):
+    """fix-8: chance × loss in such a year = the average, and the words always end with that average."""
+    expected = chance * when_hit
+    words = summary.range_words(chance, when_hit, expected)
+    assert words.endswith(f"≈ {profile.rupees(expected)} a year.")
+    assert "no loss expected" not in words
 
 
 def test_summary_range_contains_the_expected_loss_or_says_why(client):
@@ -131,7 +131,8 @@ def test_summary_range_contains_the_expected_loss_or_says_why(client):
     data = client.get("/api/v2/summary").json()
     rng = data["likely_range"]
     assert rng["contains_expected"] == (rng["low"] <= data["expected_loss"] <= rng["high"])
-    assert profile.rupees(data["expected_loss"]) in rng["words"]
+    # fix-8: the words end with the same average (an account without systems has no words at all)
+    assert rng["words"] == "" if not data["expected_loss"] else profile.rupees(data["expected_loss"]) in rng["words"]
     assert data["turnover_inr"] == 2_00_00_000 and data["share_of_turnover"] == pytest.approx(data["expected_loss"] / 2e7, abs=1e-4)
 
 

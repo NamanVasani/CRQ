@@ -226,9 +226,9 @@ def test_habit_task_mark_done_saves_the_habit(server, page):  # noqa: F811
     open_page(page, server, "actions")
     expect(page.locator("#ap-tasks .task").first).to_be_visible()
     page.wait_for_load_state("networkidle")
-    more = page.get_by_role("button", name="Show more")
-    if more.count():
-        more.click()
+    habits = page.get_by_role("button", name="Show the")   # fix-8: habits are one "Good habits (N)" group
+    if habits.count():
+        habits.click()
     card = page.locator("#ap-tasks .task[data-key='habit:pay_verify']")
     expect(card).to_contain_text("Phone to confirm before paying to changed bank details")
     expect(card.locator(".task-saving")).to_be_visible()
@@ -273,7 +273,7 @@ def test_alerts_tabs_and_dismiss(server, stored_db, page):  # noqa: F811
 def test_reports_summary_readiness_and_sent_before(server, page):  # noqa: F811
     errors = watch_errors(page)
     open_page(page, server, "reports")
-    expect(page.locator("#rp-quote")).to_contain_text("You could lose about ₹")
+    expect(page.locator("#rp-quote")).to_contain_text("Averaged over the years, that is ≈ ₹")   # fix-8
     expect(page.locator("#rp-quote")).to_contain_text("your risk drops to about ₹")
     expect(page.locator("#rp-ready .card")).to_have_count(3)
     expect(page.locator("#rp-ready")).to_contain_text("% ready")
