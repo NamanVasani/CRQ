@@ -195,7 +195,10 @@ def company_summary(year_losses, cap):
     likely_low / likely_high = P25 / P75 ("most years land in this range"); bad_year = P95 (1 year in 20 is worse)."""
     total = np.sum(year_losses, axis=0) if len(year_losses) else np.zeros(ITERATIONS)
     capped, share = cap_years(total, cap)
+    hit = capped > 0   # fix-8: how often a year has any loss, and what such a year costs on average
     return {**summarize_losses(capped), "uncapped_ale": round(float(np.mean(total)), 2),
+            "chance_any": round(float(np.mean(hit)), 4) if len(capped) else 0.0,
+            "loss_when_hit": round(float(np.mean(capped[hit])), 2) if hit.any() else 0.0,
             "p25": round(float(np.percentile(capped, 25)), 2), "p75": round(float(np.percentile(capped, 75)), 2),
             "company_cap": check_cap(cap), "capped_share": round(share, 4)}
 

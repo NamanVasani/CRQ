@@ -36,7 +36,8 @@
   function taskFacts(task) {
     const cost = task.cost_inr ? `about ${rupees(task.cost_inr)}` : 'Free';
     const time = (task.time || '').replace(/^about /, '');
-    return `${cost} · ${time} · saves about ${rupees(task.saved_inr)}/yr`;
+    // fix-8: a ₹ saving only when marking it done really lowers this Dashboard figure
+    return `${cost} · ${time} · ${task.saved_inr > 0 ? `saves about ${rupees(task.saved_inr)}/yr` : (task.saving_note || 'no ₹ change')}`;
   }
   window.CRQ.taskFacts = taskFacts;
 
@@ -72,9 +73,14 @@
     }));
   }
 
-  function drawSystems(assets) {
+  // fix-8: the Action Plan's order (its #1 task's system first) and its own words for "What to do"
+  function drawSystems(all, summary) {
+    const rows = (summary && summary.systems) || [];
+    const place = new Map(rows.map((row, index) => [row.id, index]));
+    const fix = new Map(rows.map(row => [row.id, row.main_fix]));
+    const assets = [...all].sort((a, b) => (place.has(a.id) ? place.get(a.id) : 1e9) - (place.has(b.id) ? place.get(b.id) : 1e9));
     q('#dash-systems-title').textContent = assets.length ? `Your systems (${assets.length})` : 'Your systems';
-    const rows = assets.slice(0, 5).map(asset => {
+    const lines = assets.slice(0, 5).map(asset => {
       const row = make('tr', 'dash-sys');
       row.dataset.assetId = asset.id;
       const first = asset.software[0];
@@ -82,7 +88,7 @@
       if (first && first.version) name.title = `${first.product} ${first.version}`;
       const status = make('td', 'dash-status');
       status.append(tierPill(asset.criticality_tier), ' ', statusPill(asset.check));
-      row.append(name, status, make('td', 'muted', (asset.check && asset.check.advice) || 'Add its software in My Business'));
+      row.append(name, status, make('td', 'muted', fix.get(asset.id) || (asset.check && asset.check.advice) || 'Add its software in My Business'));
       return row;
     });
     if (assets.length > 5) {
@@ -93,9 +99,9 @@
       link.href = '#business';
       cell.append(link);
       more.append(cell);
-      rows.push(more);
+      lines.push(more);
     }
-    q('#dash-systems').replaceChildren(...rows);
+    q('#dash-systems').replaceChildren(...lines);
   }
 
   // deep test: the Top 3 and "Do all 3 →" come from the summary itself: the Action Plan's "Today" list, worked out
@@ -133,7 +139,7 @@
     const [payload, inventory] = await Promise.all([getJson('/api/dashboard'), getJson('/api/inventory')]);
     if (mine !== loading) return;
     drawScenarios(payload);
-    drawSystems((inventory && inventory.assets) || []);   // already in the ONE server-side priority order
+    drawSystems((inventory && inventory.assets) || [], summary);
   }
 
   function drawSummary(summary, alerts) {
@@ -158,11 +164,9 @@
     q('#dash-loss').textContent = `≈ ${rupees(summary.expected_loss)}`;
     q('#dash-level').textContent = `${summary.level} risk`;
     const range = q('#dash-range');
-    // owner: "₹0 – ₹0" reads as broken; when most years cost nothing, say so
-    const most = rupees(summary.likely_range.low) === rupees(0) ? 'no loss expected'
-      : `${rupees(summary.likely_range.low)} – ${rupees(summary.likely_range.high)}`;
-    range.replaceChildren('Most years: ', make('strong', '', most),
-                          ' · A bad year (1 in 20): ', make('strong', '', rupees(summary.bad_year.amount)));
+    // fix-8: how often a costly year comes and what it costs, from the simulation; it ends with the same average
+    range.replaceChildren(summary.likely_range.words || '', summary.likely_range.words ? ' ' : '',
+                          'A bad year (1 in 20): ', make('strong', '', rupees(summary.bad_year.amount)), '.');
     q('#dash-mark').className = `scale-mark spot-${LEVEL_SPOT[summary.level] || 50}`;
 
     const biggest = summary.biggest_risk;

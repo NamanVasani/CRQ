@@ -109,6 +109,13 @@ class Asset(Base):
     exceedance_curve: Mapped[str] = mapped_column(Text, default="[]")
     flags: Mapped[str] = mapped_column(Text, default="[]")
     updated_at: Mapped[str] = mapped_column(String, default="")
+    # fix-8: CVEs the owner marked fixed in the Action Plan ("Mark done" on an update task): they stop counting in the
+    # risk until the task is put back. Entering the new version in My Business makes CRQ re-check it for real.
+    fixed_cves: Mapped[str] = mapped_column(Text, default="[]", server_default="[]")
+
+    @property
+    def fixed_list(self):
+        return set(json.loads(self.fixed_cves or "[]"))
 
 
 class CVEIntel(Base):
@@ -464,12 +471,18 @@ def asset_cves(asset):
     checked = {finding.software_id for finding in findings}
     cves = {finding.cve_id for finding in findings if finding.label in COUNTED_LABELS}
     cves |= {cve for software in asset.software if getattr(software, "id", None) not in checked for cve in software.cve_list}
-    return sorted(cves)
+    return sorted(cves - _fixed(asset))
 
 
-def asset_cve_labels(asset):
+def _fixed(asset):
+    """fix-8: the CVEs marked fixed in the Action Plan (not counted)."""
+    return set(json.loads(getattr(asset, "fixed_cves", None) or "[]"))
+
+
+def asset_cve_labels(asset, include_fixed=False):
     """{cve_id: label} for the CVEs that drive an asset's risk (S4-T1): "affected" or "possibly_affected"
-    from findings, or "hand-typed" for software CRQ can't check yet. The strongest label wins."""
+    from findings, or "hand-typed" for software CRQ can't check yet. The strongest label wins.
+    fix-8: CVEs marked fixed in the Action Plan are left out unless include_fixed."""
     findings = getattr(asset, "findings", None) or []
     checked = {finding.software_id for finding in findings}
     labels = {}
@@ -480,7 +493,8 @@ def asset_cve_labels(asset):
     for finding in findings:
         if finding.label == "affected" or (finding.label == "possibly_affected" and labels.get(finding.cve_id) is None):
             labels[finding.cve_id] = finding.label
-    return dict(sorted(labels.items()))
+    fixed = set() if include_fixed else _fixed(asset)
+    return dict(sorted((cve, label) for cve, label in labels.items() if cve not in fixed))
 
 
 def software_view(software):

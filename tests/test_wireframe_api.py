@@ -29,7 +29,7 @@ def test_what_if_lowers_the_expected_loss_and_agrees_with_the_dashboard(client):
     expected = client.get("/api/v2/summary").json()["expected_loss"]
     none = client.post("/api/v2/whatif", json={"keys": []}).json()
     assert none["ok"] and none["saved"] == 0 and none["before"] == none["after"] == round(expected, 2)
-    keys = [task["key"] for task in tasks[:2]]
+    keys = [task["key"] for task in tasks if task["saved_inr"] > 0][:2]   # fix-8: only tasks that move the ₹ figure
     some = client.post("/api/v2/whatif", json={"keys": keys}).json()
     assert some["ok"] and some["saved"] > 0
     assert some["after"] == pytest.approx(some["before"] - some["saved"])

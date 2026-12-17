@@ -16,8 +16,9 @@
       return;
     }
     const top = summary.top_fixes || [];
-    const because = summary.biggest_risk ? `, mainly because of ${summary.biggest_risk.name}` : '';
-    let text = `“You could lose about ${rupees(summary.expected_loss)} this year${because}.`;
+    // fix-8: the same honest words as the Dashboard (how often, how much, and the average)
+    const words = summary.likely_range && summary.likely_range.words;
+    let text = words ? `“${words}` : `“You could lose about ${rupees(summary.expected_loss)} this year.`;
     if (top.length) {
       const cost = top.reduce((sum, t) => sum + (t.cost_inr || 0), 0);
       const things = top.length === 1 ? 'this 1 thing' : `these ${top.length} things`;

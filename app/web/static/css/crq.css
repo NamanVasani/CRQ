@@ -324,6 +324,11 @@ progress{width:100%;height:10px;accent-color:var(--orange)}
   .card-dark{padding:20px}
   .quote{font-size:20px}
   .login-quote{font-size:24px}
+  /* fix-8: on phones the Dashboard's systems table becomes one card per system (no 3 cramped columns) */
+  .tbl-cards thead{display:none}
+  .tbl-cards tr{display:block;padding:12px 0;border-top:1px solid var(--line)}
+  .tbl-cards tr:first-child{border-top:0}
+  .tbl-cards td{display:block;border-top:0;padding:3px 0}
 }
 @media print{
   .side,.head-actions,.btn,.skip-link{display:none !important}
@@ -331,6 +336,7 @@ progress{width:100%;height:10px;accent-color:var(--orange)}
   body{background:#fff}
 }
 .task-main .linkish{align-self:flex-start;font-size:14px}
+.task-subs{flex:1 1 100%;padding-left:12px;border-left:2px solid var(--line)}
 .card > .card-title{margin-bottom:10px}
 .login-pitch .login-quote{font-size:30px;color:var(--bg);line-height:1.3}
 @media (max-width:700px){.login-pitch .login-quote{font-size:24px}}

@@ -142,8 +142,8 @@ def action_done(request: Request, data: dict = Body(...)):
         if problem:
             return JSONResponse({"ok": False, "errors": [problem]}, status_code=404)
         db.commit()
-        if key.startswith("control:"):
-            recalculate_risk(db)   # a protection changes every asset's numbers
+        if key.startswith(("control:", "update:", "upgrade:")):
+            recalculate_risk(db)   # a protection changes every asset's numbers; fix-8: an update its system's
     audit.record(scope, "action.done" if done else "action.undone", key[:200], {"done": done})
     return {"ok": True}
 
