@@ -15,7 +15,7 @@ def test_most_years_says_no_loss_expected_when_the_low_end_is_zero():
 
 
 def test_dashboard_js_uses_the_same_words():
-    for name in ("dashboard.js", "simulation.js"):
+    for name in ("dashboard.js",):
         text = (ROOT / "app/web/static/js" / name).read_text(encoding="utf-8")
         assert "o loss expected" in text, name
 

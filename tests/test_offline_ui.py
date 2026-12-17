@@ -12,7 +12,7 @@ PAGE_FILES = [WEB_DIR / "index.html", WEB_DIR / "login.html", WEB_DIR / "static"
               WEB_DIR / "static" / "js" / "dashboard.js",
               WEB_DIR / "static" / "js" / "upload.js",
               WEB_DIR / "static" / "js" / "mybusiness.js",
-              WEB_DIR / "static" / "js" / "simulation.js",
+              WEB_DIR / "static" / "js" / "howcalc.js",
               WEB_DIR / "static" / "js" / "actionplan.js",
               WEB_DIR / "static" / "js" / "alerts.js",
               WEB_DIR / "static" / "js" / "reports.js",
@@ -29,7 +29,7 @@ def test_offline_page_files_load_nothing_from_the_internet():
 def test_offline_every_local_file_the_page_uses_exists():
     page = (WEB_DIR / "index.html").read_text()
     used = re.findall(r'(?:src|href)="(/static/[^"]+)"', page)
-    assert sorted(used) == ["/static/css/crq.css", "/static/js/actionplan.js", "/static/js/alerts.js", "/static/js/app.js", "/static/js/auth.js", "/static/js/busy.js", "/static/js/dashboard.js", "/static/js/mybusiness.js", "/static/js/reports.js", "/static/js/settings.js", "/static/js/simulation.js", "/static/js/upload.js"]   # WF-1: the wireframe app
+    assert sorted(used) == ["/static/css/crq.css", "/static/js/actionplan.js", "/static/js/alerts.js", "/static/js/app.js", "/static/js/auth.js", "/static/js/busy.js", "/static/js/dashboard.js", "/static/js/howcalc.js", "/static/js/mybusiness.js", "/static/js/reports.js", "/static/js/settings.js", "/static/js/upload.js"]   # WF-1: the wireframe app
     for url in used:
         assert (WEB_DIR / url.removeprefix("/")).is_file()
     login = re.findall(r'(?:src|href)="(/static/[^"]+)"', (WEB_DIR / "login.html").read_text())

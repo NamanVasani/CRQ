@@ -1,6 +1,6 @@
 // How we calculate (wireframe "Web app · How we calculate"), reached from the Dashboard's "How we calculate this" link.
 // The inputs table lists every number the model uses with its basis (sourced / adjusted / your estimate) and its
-// source reports. merge-habits: the Loss simulation page that used to share this file was removed.
+// source reports. merge-habits: moved here when the old chart page was removed.
 'use strict';
 
 (() => {

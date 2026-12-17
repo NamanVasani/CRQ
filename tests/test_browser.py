@@ -19,8 +19,8 @@ from app.auth import accounts, orgs
 playwright_api = pytest.importorskip("playwright.sync_api", reason="Playwright is not installed")
 
 
-# WF-1: the wireframe app: 8 menu items, plus How we calculate (reached by links)
-MODULES = ("dashboard", "business", "simulation", "actions", "habits", "alerts", "reports", "settings", "howcalc")
+# WF-1 + merge-habits: the app: 6 menu items, plus How we calculate (reached by links)
+MODULES = ("dashboard", "business", "actions", "alerts", "reports", "settings", "howcalc")
 BROWSER_EMAIL, BROWSER_PASSWORD = "browser@example.in", "browser test password"
 
 

@@ -16,7 +16,7 @@ from tests.test_browser import playwright_api
 server, page = test_browser.server, test_browser.page   # the shared browser fixtures (logged-in owner)
 
 expect = playwright_api.expect
-OWNER_MODULES = ("dashboard", "business", "simulation", "actions", "habits", "alerts", "reports", "settings", "howcalc")
+OWNER_MODULES = ("dashboard", "business", "actions", "alerts", "reports", "settings", "howcalc")
 
 
 def open_module(page, name):

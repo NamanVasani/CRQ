@@ -40,7 +40,7 @@ def test_sec_dashboard_runs_with_no_csp_violation(server, page):  # noqa: F811
     """WF-1: every screen of the app works without inline styles or scripts."""
     problems = []
     page.on("console", lambda message: problems.append(message.text) if "Content Security Policy" in message.text else None)
-    for name in ("dashboard", "business", "simulation", "actions", "habits", "alerts", "reports", "settings", "howcalc"):
+    for name in ("dashboard", "business", "actions", "alerts", "reports", "settings", "howcalc"):
         page.goto(f"{server}/#{name}")
         playwright_api.expect(page.locator(f"#page-{name}")).to_be_visible()
         page.wait_for_load_state("networkidle")

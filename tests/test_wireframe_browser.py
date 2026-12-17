@@ -1,9 +1,9 @@
 """WF-1: the whole web app, styled like the owner's wireframe, in a real (hidden) browser.
 
-Every screen (the 8 menu items, How we calculate and the login page) opens with zero console errors (this includes
+Every screen (the 6 menu items, How we calculate and the login page) opens with zero console errors (this includes
 CSP violations) and no sideways scroll at desktop and at a 390px phone width. Then the key actions of each screen:
 add / edit / delete a system with the dropdowns, the Threat check details, the CSV import of the owner's 50-row
-file with live steps, "What if I fix…", Mark done, a habit, Dismiss an alert, the reports and "Sent before",
+file with live steps, How we calculate, Mark done on a task and on a habit, Dismiss an alert, the reports and "Sent before",
 the business profile, password change and invites. Temporary database, free port, no internet.
 Set CRQ_WF_SHOTS to a folder to save screenshots.
 """
@@ -19,10 +19,9 @@ from tests.test_browser import BROWSER_PASSWORD, page, server  # noqa: F401  (py
 playwright_api = pytest.importorskip("playwright.sync_api", reason="Playwright is not installed")
 expect = playwright_api.expect
 FIXTURES = Path(__file__).parent / "fixtures"
-PAGES = {"dashboard": "Good", "business": "My Business", "simulation": "Loss simulation", "actions": "Action Plan",
-         "habits": "Security Habits", "alerts": "Alerts", "reports": "Reports", "settings": "Settings",
-         "howcalc": "How we calculate"}
-MENU = ["Dashboard", "My Business", "Loss simulation", "Action Plan", "Security Habits", "Alerts", "Reports", "Settings"]
+PAGES = {"dashboard": "Good", "business": "My Business", "actions": "Action Plan", "alerts": "Alerts", "reports": "Reports",
+         "settings": "Settings", "howcalc": "How we calculate"}
+MENU = ["Dashboard", "My Business", "Action Plan", "Alerts", "Reports", "Settings"]   # merge-habits: 6 items
 
 
 def shot(pg, name):
@@ -184,33 +183,20 @@ def test_csv_import_of_the_owner_file_saves_all_50_rows(server, page, tmp_path):
     assert errors == [], errors
 
 
-def test_loss_simulation_chart_and_what_if(server, page):  # noqa: F811
+def test_how_we_calculate_from_the_dashboard_and_old_links(server, page):  # noqa: F811
+    """merge-habits: the Dashboard links to How we calculate; old #simulation / #habits links land on the new pages."""
     errors = watch_errors(page)
-    open_page(page, server, "simulation")
-    expect(page.locator("#sim-full")).to_be_visible()
-    expect(page.locator("#sim-expected")).to_contain_text("₹")
-    expect(page.locator("#sim-bars .bar")).to_have_count(18)
-    expect(page.locator("#sim-axis span")).to_have_count(4)
-    boxes = page.locator("#sim-whatif-list input[type=checkbox]")
-    expect(boxes.first).to_be_visible()
-    new = page.locator("#sim-new")
-    expect(new).to_contain_text("₹")
-    before = api(page, "/api/v2/summary")["expected_loss"]
-    boxes.first.check()
-    page.wait_for_load_state("networkidle")
-    expect(new).not_to_have_text("Working it out…")
-    keys = [boxes.first.get_attribute("value")]
-    after = page.evaluate("""keys => fetch('/api/v2/whatif', {method: 'POST', headers: {'Content-Type': 'application/json',
-        'X-CSRF-Token': decodeURIComponent(document.cookie.split('; ').find(c => c.startsWith('crq_csrf=')).slice(9))},
-        body: JSON.stringify({keys})}).then(r => r.json())""", keys)
-    assert after["after"] < before
-    expect(page.locator("#sim-limits li")).to_have_count(4)
-    page.get_by_role("link", name="How we calculate").click()
+    open_page(page, server, "dashboard")
+    page.locator("#dash-howcalc").click()
     expect(page.locator("#page-howcalc")).to_be_visible()
     expect(page.locator("#hc-rows tr").first).to_be_visible()
     assert page.locator("#hc-rows tr").count() >= 2
     expect(page.locator("#hc-rows")).not_to_contain_text("Ransomware")   # real data only: no business answers yet
     expect(page.locator("#hc-result")).to_contain_text("expected")
+    for old, new in (("simulation", "dashboard"), ("habits", "actions")):
+        page.goto(f"{server}/#{old}")
+        expect(page.locator(f"#page-{new}")).to_be_visible()
+        assert page.evaluate("location.hash") == f"#{new}"
     assert errors == [], errors
 
 
@@ -234,17 +220,22 @@ def test_action_plan_mark_done_and_undo(server, page):  # noqa: F811
     assert errors == [], errors
 
 
-def test_security_habits_done_changes_the_score(server, page):  # noqa: F811
+def test_habit_task_mark_done_saves_the_habit(server, page):  # noqa: F811
+    """merge-habits: a habit is an Action Plan task; Mark done saves the same habit answer as before."""
     errors = watch_errors(page)
-    open_page(page, server, "habits")
-    expect(page.locator("#hb-list .habit")).to_have_count(16)
-    expect(page.locator("#hb-score")).to_have_text("0 / 100")
-    card = page.locator("#hb-list .habit[data-key=pay_verify]")
-    expect(card).to_contain_text("Phone to confirm bank-detail changes")
-    card.locator("label", has_text="Done").click()
-    expect(page.locator("#hb-message")).to_contain_text("done ✓")
-    expect(page.locator("#hb-progress")).to_have_text("1 of 16 habits done")
-    expect(page.locator("#hb-score")).not_to_have_text("0 / 100")
+    open_page(page, server, "actions")
+    more = page.get_by_role("button", name="Show more")
+    if more.count():
+        more.click()
+    card = page.locator("#ap-tasks .task[data-key='habit:pay_verify']")
+    expect(card).to_contain_text("Phone to confirm before paying to changed bank details")
+    expect(card.locator(".task-saving")).to_be_visible()
+    expect(card.locator(".task-why")).to_be_visible()
+    button = card.get_by_role("button", name="Mark done")
+    assert button.bounding_box()["height"] >= 44
+    button.click()
+    expect(page.locator("#ap-message")).to_contain_text("Done: Phone to confirm")
+    expect(page.locator("#ap-tasks .task.is-done[data-key='habit:pay_verify']")).to_have_count(1)
     assert api(page, "/api/v2/habits")["yes"] == 1
     assert errors == [], errors
 
@@ -349,6 +340,6 @@ def test_dashboard_empty_state_with_no_systems(server, page):  # noqa: F811
     open_page(page, server, "business")
     expect(page.locator("#mb-path-questions")).to_be_visible()   # no systems: the questions tab
     expect(page.locator("#mb-questions-open")).to_have_attribute("aria-selected", "true")
-    open_page(page, server, "simulation")
-    expect(page.locator("#sim-empty")).to_be_visible()
+    open_page(page, server, "actions")
+    expect(page.locator("#ap-empty")).to_contain_text("No systems yet")
     assert errors == [], errors
