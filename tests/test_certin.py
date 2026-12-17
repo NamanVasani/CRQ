@@ -437,3 +437,10 @@ def test_parse_real_note_with_systems_affected_heading_indian_app():
     assert note["severity"] == "HIGH" and note["affected"][0] == "Tata Motors iRA 2.0 versions 26.7.3 and below"
     assert certin.version_rule(note["affected"][0]) == ("upto", "26.7.3")
     assert note["cves"]
+
+
+def test_fix_words_hide_the_raw_link_text():
+    note = {"solution": "Users are advised to apply appropriate updates as mentioned: https://www.jetbrains.com/x"}
+    assert certin.fix_words(note) == "Apply the vendor's security update."
+    assert certin.fix_words({"solution": "Upgrade TallyPrime to release 5.1. Then restart."}) == "Upgrade TallyPrime to release 5.1."
+    assert certin.fix_words({"solution": ""}) == "See the official CERT-In note for the fix."

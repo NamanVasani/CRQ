@@ -166,7 +166,9 @@ def fix_words(note):
     solution = (note.get("solution") or "").strip()
     if not solution:
         return "See the official CERT-In note for the fix."
-    if solution.lower().startswith("apply appropriate") or solution.startswith("http"):
+    lower = solution.lower()
+    if solution.startswith("http") or "appropriate update" in lower or "appropriate security update" in lower \
+            or "updates as mentioned" in lower:
         return "Apply the vendor's security update."
     words = solution.split(". ")[0]
     return (words[:157] + "…") if len(words) > 160 else words.rstrip(".") + "."
