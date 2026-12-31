@@ -46,6 +46,9 @@ def check_version(text):
         return None, f"The version is too long (at most {MAX_VERSION} characters)."
     if not SAFE_TEXT.match(text):
         return None, "Type the version number only, for example 2.4.62 (letters, numbers, dots and dashes)."
+    from app.intel.distro import distro_of
+    if re.match(r"^\d+:", text) and distro_of(text) is None:   # an epoch ("99:") outside a distro package version: the
+        return None, "Type the version number only, for example 2.4.62 (without a \"1:\" in front)."   # matcher reads it differently
     return text, None
 
 

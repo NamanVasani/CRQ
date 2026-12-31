@@ -12,7 +12,9 @@ MAC = {"id": "A-mac", "name": "Apple macOS", "software": ["macOS 10.14"], "label
 WEB = {"id": "A-web", "name": "Web server", "software": ["Apache HTTP Server 2.4.49"], "label": "affected"}
 
 
-def kev(db_engine, org_id, cves, asset, now="2026-12-17T00:00:00+00:00"):
+def kev(db_engine, org_id, cves, asset, now=None):
+    from datetime import datetime, timezone   # "Urgent" = made in the last 7 days
+    now = now or datetime.now(timezone.utc).isoformat()
     with Session(db_engine) as db:
         made = kev_alerts.create_alerts(db, {org_id: {cve: [asset] for cve in cves}}, {cve: "2026-12-16" for cve in cves}, now)
         db.commit()
@@ -33,7 +35,7 @@ def test_case1_ten_kev_cves_on_one_system_make_one_alert_with_the_full_version(e
 
 
 def test_case2_a_new_kev_cve_on_an_alerted_system_updates_that_alert(empty_db):
-    kev(empty_db, 1, ["CVE-2024-0001"], MAC)
+    kev(empty_db, 1, ["CVE-2024-0001"], MAC, now="2026-12-17T00:00:00+00:00")
     [before] = plain_alerts(1)
     assert before["title"].endswith("attackers are using a weakness in it")
     kev(empty_db, 1, ["CVE-2024-0002"], MAC, now="2026-12-18T00:00:00+00:00")

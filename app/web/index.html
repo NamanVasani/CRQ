@@ -256,7 +256,7 @@
       <header class="page-head">
         <div class="page-title">
           <h1 id="ap-title">Action Plan</h1>
-          <p class="sub">Most valuable first. Mark a task done and your ₹ risk drops right away.</p>
+          <p class="sub">Most valuable first. Mark a task done; for an update, tell CRQ the new version and your ₹ risk drops once CRQ checks it.</p>
         </div>
         <div class="head-actions"><button type="button" class="btn" id="ap-print">Export as checklist</button></div>
       </header>
@@ -275,6 +275,26 @@
       <p class="empty" id="ap-empty" hidden></p>
       <div class="stack-12" id="ap-tasks"></div>
       <p class="msg" id="ap-message" role="status" aria-live="polite"></p>
+
+      <dialog id="ap-version" class="dialog" aria-labelledby="ap-version-title" aria-describedby="ap-version-help">
+        <form id="ap-version-form" method="dialog" class="dialog-body stack-12" novalidate>
+          <h2 class="card-title" id="ap-version-title">Which version did you update to?</h2>
+          <p class="note" id="ap-version-help"></p>
+          <label class="field">New version
+            <select id="ap-version-pick"></select>
+          </label>
+          <label class="field" id="ap-version-other-wrap" hidden>Type the version
+            <input type="text" id="ap-version-other" maxlength="64" autocomplete="off" inputmode="text" placeholder="for example 2.4.62">
+          </label>
+          <p class="field-hint" id="ap-version-where"></p>
+          <p class="msg" id="ap-version-result" role="status" aria-live="polite"></p>
+          <div class="btn-row">
+            <button type="button" class="btn btn-dark" id="ap-version-save">Save and mark done</button>
+            <button type="button" class="btn" id="ap-version-anyway" hidden>Save this version anyway</button>
+            <button type="button" class="btn" id="ap-version-later">I'll check later</button>
+          </div>
+        </form>
+      </dialog>
     </section>
 
     <!-- ===================== 4. Alerts ===================== -->

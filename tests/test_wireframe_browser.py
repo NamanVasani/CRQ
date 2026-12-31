@@ -209,8 +209,17 @@ def test_action_plan_mark_done_and_undo(server, page):  # noqa: F811
     first = page.locator("#ap-tasks .task").first
     expect(first).to_have_class("card task is-open-first")
     expect(first.locator(".task-steps li").first).to_be_visible()
-    name = first.locator(".task-name").inner_text()
+    # mark-done-confirm-version: the top task is an update, so Mark done asks for the new version first
     first.get_by_role("button", name="Mark done").click()
+    dialog = page.locator("#ap-version")
+    expect(dialog).to_be_visible()
+    expect(page.locator("#ap-version-pick option", has_text="Other version")).to_have_count(1)
+    page.get_by_role("button", name="I'll check later").click()
+    expect(dialog).to_be_hidden()
+    expect(progress).to_contain_text("0 of")   # nothing changed
+    habit = page.locator("#ap-tasks .task[data-key^='habit:']").first
+    name = habit.locator(".task-name").inner_text()
+    habit.evaluate("node => node.querySelector('.btn-dark').click()")
     expect(page.locator("#ap-message")).to_contain_text(f"Done: {name}")
     expect(progress).to_contain_text("1 of")
     done = page.locator("#ap-tasks .task.is-done")

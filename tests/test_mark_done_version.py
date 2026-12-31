@@ -327,7 +327,7 @@ def test_case13_popup_is_a_labelled_modal_dialog_that_fits_a_phone():
     js = (ROOT / "app/web/static/js/actionplan.js").read_text()
     css = (ROOT / "app/web/static/css/crq.css").read_text()
     assert '<dialog id="ap-version" class="dialog"' in html and 'aria-labelledby="ap-version-title"' in html
-    assert "showModal()" in js and "Other version" in js and "Save this version anyway" in js
+    assert "showModal()" in js and "Other version" in js and "Save this version anyway" in html
     assert "max-width:min(560px,calc(100vw - 24px))" in css
     assert "onclick" not in html
 
@@ -340,3 +340,14 @@ def test_case14_plain_words_without_jargon(client, empty_db):
     html = (ROOT / "app/web/index.html").read_text()
     start = html.index('<dialog id="ap-version"')
     assert "CVE" not in html[start:html.index("</dialog>", start)]
+
+
+@pytest.mark.parametrize("version", ["1:10.5.8-1", "99:2.4.50"])
+def test_security_epoch_versions_are_refused_and_never_safe(client, empty_db, version):
+    """Review fix 4: the gate and the matcher read ONE version; an epoch outside a distro version is refused."""
+    web_shop(client, empty_db)
+    key = task_of(client, "update:")["key"]
+    response = confirm(client, key, version)
+    assert response.status == 422 and response.json()["code"] == "bad_version"
+    assert confirm(client, key, version, anyway=True).status == 422
+    assert client.get("/api/inventory/software").json()["rows"][0]["version"] == "2.4.49"

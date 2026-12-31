@@ -111,8 +111,7 @@ def test_every_habit_can_be_marked_done(client):
 
 def test_marking_a_system_task_updates_the_plan(client):
     sign_up(client, "A")
-    first = plan(client)["tasks"][0]
-    assert first["asset_id"]
+    first = next(t for t in plan(client)["tasks"] if t["asset_id"] and not t.get("needs_version"))
     assert client.put("/api/v2/actions/done", json={"key": first["key"], "done": True}).status == 200
     data = plan(client)
     assert first["key"] in {t["key"] for t in data["done"]} and first["key"] not in {t["key"] for t in data["tasks"]}

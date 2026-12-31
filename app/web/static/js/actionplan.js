@@ -33,10 +33,97 @@
     loadPlan();
   }
 
-  // fix-8: "Mark all done" on a system row ticks off every open fix of that system (each one as before)
+  // mark-done-confirm-version: an update (or "find the version") is done only when the owner tells CRQ the new
+  // version. The pop-up offers the same newest-first list as Add manually, plus "Other version"; CRQ checks it and the
+  // ₹ drops only when it is really safe. "I'll check later" closes it and changes nothing.
+  const OTHER = '__other__';
+  let picking = null;
+  const vq = id => q(`#ap-version-${id}`);
+
+  function pickedVersion() {
+    return vq('pick').value === OTHER ? vq('other').value.trim() : vq('pick').value;
+  }
+
+  async function openPicker(task, button) {
+    const pick = task.pick || {};
+    picking = { task, button };
+    const isChore = task.key.startsWith('version:');
+    vq('title').textContent = isChore ? `Which version of ${pick.product || 'it'} do you have?` : 'Which version did you update to?';
+    vq('help').textContent = isChore
+      ? 'CRQ checks this version for known problems and updates your plan.'
+      : `Now: ${pick.current || 'unknown'}.${task.target_version ? ` Safe: ${task.target_version}.` : ''} Your ₹ risk drops only when the new version is safe.`;
+    vq('where').textContent = `Not sure? ${pick.where || ''}`;
+    vq('save').textContent = isChore ? 'Save version' : 'Save and mark done';
+    vq('anyway').hidden = true;
+    say(vq('result'), '', '');
+    const select = vq('pick');
+    select.replaceChildren(make('option', '', 'Loading versions…'));
+    vq('other-wrap').hidden = true;
+    vq('other').value = '';
+    q('#ap-version').showModal();
+    let versions = [];
+    if (pick.entry_id) {
+      const found = await window.CRQ.fresh(`/api/inventory/catalogue/${encodeURIComponent(pick.entry_id)}/versions`);
+      const sort = (window.CRQ_versions || {}).newestFirst || (list => list);
+      versions = sort(found.versions || []);
+    }
+    const options = [make('option', '', versions.length ? 'Choose the version…' : 'Choose…')];
+    options[0].value = '';
+    for (const version of versions) {
+      const option = make('option', '', version === pick.current ? `${version} (what you have now)` : version);
+      option.value = version;
+      options.push(option);
+    }
+    const other = make('option', '', 'Other version (type it)');
+    other.value = OTHER;
+    options.push(other);
+    select.replaceChildren(...options);
+    if (!versions.length) { select.value = OTHER; vq('other-wrap').hidden = false; }
+    select.focus();
+  }
+
+  async function saveVersion(anyway) {
+    if (!picking) return;
+    const version = pickedVersion();
+    if (!version) { say(vq('result'), 'error', 'Choose the new version, or type it.'); return; }
+    const buttons = [vq('save'), vq('anyway'), vq('later')];
+    buttons.forEach(b => { b.disabled = true; });
+    const result = await sendJson('/api/v2/actions/version', 'POST', { key: picking.task.key, version, save_anyway: anyway });
+    buttons.forEach(b => { b.disabled = false; });
+    if (!result.ok) {
+      say(vq('result'), 'error', errorText(result));
+      vq('anyway').hidden = !(result.code === 'still_at_risk' || result.code === 'not_verified');
+      return;
+    }
+    q('#ap-version').close();
+    const saved = result.safe && result.saved > 0 ? ` Your yearly risk went down by ${rupees(result.saved)}.` : '';
+    say(q('#ap-message'), result.safe ? 'ok' : 'error', `${result.message}${saved}`);
+    picking = null;
+    document.dispatchEvent(new Event('crq:risk-changed'));
+    document.dispatchEvent(new Event('crq:inventory-changed'));
+    loadPlan();
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    vq('pick').addEventListener('change', () => {
+      const other = vq('pick').value === OTHER;
+      vq('other-wrap').hidden = !other;
+      vq('anyway').hidden = true;
+      if (other) vq('other').focus();
+    });
+    vq('other').addEventListener('input', () => { vq('anyway').hidden = true; });
+    vq('save').addEventListener('click', () => saveVersion(false));
+    vq('anyway').addEventListener('click', () => saveVersion(true));
+    vq('later').addEventListener('click', () => { q('#ap-version').close(); });
+    q('#ap-version').addEventListener('close', () => { if (picking) picking.button.focus(); picking = null; });
+    vq('form').addEventListener('submit', event => { event.preventDefault(); saveVersion(false); });
+  });
+
+  // fix-8: "Mark all done" on a system row ticks off every open step of that system that needs no version
   async function markMany(tasks, button) {
     button.disabled = true;
     button.textContent = 'Saving…';
+    tasks = tasks.filter(task => !task.needs_version);
     for (const task of tasks) {
       const result = await sendJson('/api/v2/actions/done', 'PUT', { key: task.key, done: true });
       if (!result.ok) {
@@ -44,7 +131,7 @@
         break;
       }
     }
-    say(q('#ap-message'), 'ok', `Done: ${tasks.length} fixes ✓ Your risk is updated.`);
+    say(q('#ap-message'), 'ok', `Done: ${tasks.length} step${tasks.length === 1 ? '' : 's'} ✓ Updates need their new version: use Mark done on each.`);
     document.dispatchEvent(new Event('crq:risk-changed'));
     loadPlan();
   }
@@ -68,7 +155,8 @@
     const button = make('button', 'btn btn-dark', 'Mark done');
     button.type = 'button';
     button.setAttribute('aria-label', `Mark done: ${task.task}`);
-    button.addEventListener('click', () => mark(task, true, button));
+    button.addEventListener('click', () => (task.needs_version ? openPicker(task, button) : mark(task, true, button)));
+    if (task.confirm_note) main.append(make('span', 'note', task.confirm_note));
     card.append(make('span', 'num-dot num-dot-lg', String(number)), main, button);
     const steps = stepsList(task);
     if (!first) {
@@ -109,12 +197,15 @@
     const card = openCard(main, number, false);
     card.classList.add('task-system');
     card.querySelector('.task-main').prepend(make('span', 'eyebrow', main.asset_name || 'System'));
+    const simple = tasks.filter(task => !task.needs_version);
     if (more.length) {
-      const all = make('button', 'btn', 'Mark all done');
-      all.type = 'button';
-      all.setAttribute('aria-label', `Mark all ${tasks.length} fixes done: ${main.asset_name || ''}`);
-      all.addEventListener('click', () => markMany(tasks, all));
-      card.querySelector('.btn-dark').after(all);
+      if (simple.length > 1 || (simple.length && simple.length < tasks.length)) {
+        const all = make('button', 'btn', simple.length === tasks.length ? 'Mark all done' : 'Mark other steps done');
+        all.type = 'button';
+        all.setAttribute('aria-label', `Mark ${simple.length} steps done: ${main.asset_name || ''}`);
+        all.addEventListener('click', () => markMany(simple, all));
+        card.querySelector('.btn-dark').after(all);
+      }
       const [toggle, list] = toggleList(`${more.length} more fix${more.length === 1 ? '' : 'es'} for this system`,
         more.map(task => openCard(task, '·', false)));
       card.querySelector('.task-main').append(toggle);

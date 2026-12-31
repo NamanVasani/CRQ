@@ -26,36 +26,47 @@ def plan_now():
     return body(customer_api.action_plan(VIEWER))
 
 
+def drop_if_done(tasks):
+    """The Dashboard figure if these tasks were done. Updates now count only with a confirmed new version
+    (tests/test_mark_done_version.py checks that real drop against real version ranges); here the same engine run
+    with their weaknesses gone, which is exactly what a confirmed safe version does."""
+    from app.services.assessment import expected_loss_with
+    fixed, answers = {}, {}
+    for task in tasks:
+        for cve in task["cves"]:
+            fixed.setdefault(task["asset_id"], set()).add(cve)
+        if task["key"].startswith("control:"):
+            answers[task["key"].split(":", 1)[1]] = True
+    with Session(customer_api.engine) as db:
+        return expected_loss_with(db, 1, answers, fixed)
+
+
 def test_case4_every_rupee_line_is_the_real_dashboard_drop(stored_db):
     plan = plan_now()
     priced = [t for t in plan["tasks"] if t["saved_inr"] > 0]
     assert priced, "the stored test business has update tasks that lower its risk"
-    picked = [t for t in priced if t["key"].startswith(("update:", "upgrade:"))][:3] + \
-             [t for t in priced if t["key"].startswith("control:")][:1]
-    for task in picked:
+    for task in [t for t in priced if t["key"].startswith(("update:", "upgrade:"))][:3]:
+        assert expected_now() - drop_if_done([task]) == pytest.approx(task["saved_inr"], abs=1.0), task["key"]
+    for task in [t for t in priced if t["key"].startswith("control:")][:1]:
         before = expected_now()
         assert body(customer_api.action_done(ANALYST, {"key": task["key"], "done": True}))["ok"]
-        after = expected_now()
-        assert before - after == pytest.approx(task["saved_inr"], abs=1.0), task["key"]
+        assert before - expected_now() == pytest.approx(task["saved_inr"], abs=1.0), task["key"]
         assert body(customer_api.action_done(ANALYST, {"key": task["key"], "done": False}))["ok"]
-        assert expected_now() == pytest.approx(before, abs=0.01)   # undo puts the risk back exactly
+        assert expected_now() == pytest.approx(before, abs=0.01)
 
 
 def test_what_if_for_all_open_tasks_matches_marking_them_done(stored_db):
     plan = plan_now()
-    keys = [t["key"] for t in plan["tasks"] if t["key"].startswith(("update:", "upgrade:"))][:4]
-    result = actions.what_if(Session(stored_db), 1, keys)
-    for key in keys:
-        customer_api.action_done(ANALYST, {"key": key, "done": True})
-    assert result["after"] == pytest.approx(expected_now(), abs=1.0)
+    picked = [t for t in plan["tasks"] if t["key"].startswith(("update:", "upgrade:"))][:4]
+    result = actions.what_if(Session(stored_db), 1, [t["key"] for t in picked])
+    assert result["after"] == pytest.approx(drop_if_done(picked), abs=1.0)
 
 
 def test_today_total_is_the_real_drop(stored_db):
     summary = body(customer_api.dashboard_summary(VIEWER))
-    for task in summary["top_fixes"]:
-        if not task["key"].startswith("habit:"):
-            customer_api.action_done(ANALYST, {"key": task["key"], "done": True})
-    assert expected_now() == pytest.approx(summary["top_after"], abs=1.0)
+    picked = [t for t in plan_now()["tasks"] if t["key"] in {f["key"] for f in summary["top_fixes"]}
+              and not t["key"].startswith("habit:")]
+    assert drop_if_done(picked) == pytest.approx(summary["top_after"], abs=1.0)
 
 
 @pytest.fixture

@@ -116,7 +116,7 @@ def test_mark_done_and_habits_are_one_answer(client):
     client.put("/api/v2/habits", json={"answers": {"mfa": True}})
     done = client.get("/api/v2/actions").json()["done"]
     assert any(t["key"] == "control:mfa" for t in done)
-    key = next(t["key"] for t in tasks_of(client) if t["key"].startswith("upgrade:"))
+    key = next(t["key"] for t in tasks_of(client) if t["key"].startswith("remote:"))
     assert client.put("/api/v2/actions/done", json={"key": key, "done": True}).json()["ok"]
     assert any(t["key"] == key for t in client.get("/api/v2/actions").json()["done"])
 
