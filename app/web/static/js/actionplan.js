@@ -63,7 +63,8 @@
     q('#ap-version').showModal();
     let versions = [];
     if (pick.entry_id) {
-      const found = await window.CRQ.fresh(`/api/inventory/catalogue/${encodeURIComponent(pick.entry_id)}/versions`);
+      const newer = pick.current ? `?newer_than=${encodeURIComponent(pick.current)}` : '';
+      const found = await window.CRQ.fresh(`/api/inventory/catalogue/${encodeURIComponent(pick.entry_id)}/versions${newer}`);
       const sort = (window.CRQ_versions || {}).newestFirst || (list => list);
       versions = sort(found.versions || []);
     }

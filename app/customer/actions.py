@@ -40,7 +40,7 @@ from sqlalchemy import select
 from app import calibration
 from app.clock import utcnow
 from app.customer import habits
-from app.db.models import COUNTED_LABELS, Asset, asset_cve_labels
+from app.db.models import COUNTED_LABELS, Asset, asset_cve_labels, asset_software
 from app.risk import controls as control_model
 from app.risk import planner
 from app.risk.settings import read_settings, write_setting
@@ -253,7 +253,7 @@ def _steps_update(row, asset, target=None, software_name=None):
                 f"Open {product} → About to check the new version number.",
                 "Type the new version in My Business so CRQ re-checks it."]
     return [f"Ask your IT person or the vendor to install the latest version of {software_name or row['software']} on {asset.name}"
-            + (f": {target} fixes every problem CRQ found." if target else "."),
+            + (f": {target} has none of the known weaknesses CRQ knows for it." if target else "."),
             "Take a backup before updating.",
             "Switch on automatic updates for it if it offers them.",
             "Type the new version in My Business so CRQ re-checks it."]
@@ -267,7 +267,10 @@ def system_tasks(db, org_id):
     """FIX-M2: the tasks from the business list, one or more per program on a system (see the module docstring)."""
     from app.intel.software_status import CUSTOM_WORDS, WHERE_VERSION, asset_status
     from app.intel.names import match
-    tasks = []
+    from app.customer.confirm import LATEST_WORDS, safe_target, target_words
+    tasks, cache = [], {}
+    sources = {(a, s): src for a, s, src in db.execute(select(asset_software.c.asset_id, asset_software.c.software_id,
+                                                              asset_software.c.source))}
     for asset in db.scalars(select(Asset).where(Asset.org_id == org_id).order_by(Asset.name)):
         status = asset_status(db, asset)
         counted = asset_cve_labels(asset, include_fixed=True)   # fix-8: a task marked done keeps its CVEs
@@ -294,9 +297,11 @@ def system_tasks(db, org_id):
                                    0 if "windows" in lower and str(eol.get("name", "")).startswith("Windows 10") else UPGRADE_COST,
                                    8, "about 1 day", _steps_eol(row, asset), asset, cves, urgent=True, kind="update") | extra)
             elif cves:
-                target = safe_version([f for f in asset.findings if f.software_id == software.id and f.cve_id in cves])
-                # fix-8: the exact action with the safe version, the same words on the Dashboard and the Action Plan
-                to = "" if not target else f" to {target}" if not target.startswith("newer than") else f" to a version {target}"
+                # fix-8 + safe-version: the LOWEST version with no known weakness at all (the same matcher as the Mark-done
+                # check, so the title's version is exactly what the pop-up accepts), the same words everywhere
+                version = safe_target(db, asset, software, sources.get((asset.id, software.id)), cache)
+                target = target_words(version)
+                to = f" to {target}" if target else f" to {LATEST_WORDS}"
                 tasks.append(_task(f"update:{asset.id}:{software.id}", f"Update {label} on {asset.name}{to}",
                                    f"CRQ found {len(cves)} known weakness(es) in this version that attackers can use.{used_now}"
                                    + (f" Safe version: {target}." if target else ""),
