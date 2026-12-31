@@ -18,6 +18,7 @@ PAGE_FILES = [WEB_DIR / "index.html", WEB_DIR / "login.html", WEB_DIR / "static"
               WEB_DIR / "static" / "js" / "reports.js",
               WEB_DIR / "static" / "js" / "settings.js",
               WEB_DIR / "static" / "js" / "login.js",
+              WEB_DIR / "static" / "js" / "password-eye.js",
               WEB_DIR / "static" / "js" / "report.js"]
 
 
@@ -29,11 +30,11 @@ def test_offline_page_files_load_nothing_from_the_internet():
 def test_offline_every_local_file_the_page_uses_exists():
     page = (WEB_DIR / "index.html").read_text()
     used = re.findall(r'(?:src|href)="(/static/[^"]+)"', page)
-    assert sorted(used) == ["/static/css/crq.css", "/static/js/actionplan.js", "/static/js/alerts.js", "/static/js/app.js", "/static/js/auth.js", "/static/js/busy.js", "/static/js/dashboard.js", "/static/js/howcalc.js", "/static/js/mybusiness.js", "/static/js/reports.js", "/static/js/settings.js", "/static/js/upload.js"]   # WF-1: the wireframe app
+    assert sorted(used) == ["/static/css/crq.css", "/static/js/actionplan.js", "/static/js/alerts.js", "/static/js/app.js", "/static/js/auth.js", "/static/js/busy.js", "/static/js/dashboard.js", "/static/js/howcalc.js", "/static/js/mybusiness.js", "/static/js/password-eye.js", "/static/js/reports.js", "/static/js/settings.js", "/static/js/upload.js"]   # WF-1: the wireframe app
     for url in used:
         assert (WEB_DIR / url.removeprefix("/")).is_file()
     login = re.findall(r'(?:src|href)="(/static/[^"]+)"', (WEB_DIR / "login.html").read_text())
-    assert sorted(login) == ["/static/css/crq.css", "/static/js/login.js"]   # S7-T1 login page
+    assert sorted(login) == ["/static/css/crq.css", "/static/js/login.js", "/static/js/password-eye.js"]   # S7-T1 login page
 
 
 def test_offline_chartjs_is_the_pinned_version_with_its_licence():
