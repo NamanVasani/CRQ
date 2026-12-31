@@ -6,7 +6,8 @@ PUT  /api/v2/profile              any of {"turnover_band", "turnover_inr", "sect
 GET  /api/v2/business/questions   the My Business wizard: questions, pick-lists, loss sizes (by turnover when known)
 POST /api/v2/business/wizard      {"answers": {...}, "losses": {...}} → self-reported assets (analyst)
 GET  /api/v2/actions?budget=…     V2-P2 Action Plan: ranked to-do list (task, cost, time, ₹ saved), optional budget
-PUT  /api/v2/actions/done         {"key", "done": true/false}: tick a task off or put it back (analyst)
+PUT  /api/v2/actions/done         {"key", "done": true/false}: tick a task off or put it back (analyst); updates → 409
+POST /api/v2/actions/version      {"key", "version", "save_anyway"}: Mark done on an update = the real new version (analyst)
 POST /api/v2/whatif               WF-1 {"keys": [open task keys]} → expected loss if those tasks were done
 GET  /api/v2/habits               V2-P2 habit answers (shown as Action Plan tasks since merge-habits): 16 yes/no questions, score /100, ₹ per yes
 PUT  /api/v2/habits               {"answers": {key: true/false}} (analyst)
@@ -25,9 +26,10 @@ from fastapi import APIRouter, Body, Query, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 from sqlalchemy.orm import Session
 
+from app.auth import ratelimit
 from app.auth.scope import need
 from app.auth.middleware import CSRF_COOKIE, SESSION_COOKIE
-from app.customer import actions, business, compliance, habits, insurer, owner_report, profile, summary
+from app.customer import actions, business, confirm, compliance, habits, insurer, owner_report, profile, summary
 from app.customer.alerts import is_resolved, plain_alerts, watching
 from app.inventory.validation import parse_amount
 from app.db.session import engine
@@ -139,6 +141,8 @@ def action_done(request: Request, data: dict = Body(...)):
         return JSONResponse({"ok": False, "errors": ["send {\"key\": task, \"done\": true or false}"]}, status_code=422)
     with Session(engine) as db:
         problem = actions.mark(db, scope.org_id, key, done)
+        if problem == confirm.NEEDS_VERSION:
+            return JSONResponse({"ok": False, "code": "needs_version", "errors": [problem]}, status_code=409)
         if problem:
             return JSONResponse({"ok": False, "errors": [problem]}, status_code=404)
         db.commit()
@@ -146,6 +150,25 @@ def action_done(request: Request, data: dict = Body(...)):
             recalculate_risk(db)   # a protection changes every asset's numbers; fix-8: an update its system's
     audit.record(scope, "action.done" if done else "action.undone", key[:200], {"done": done})
     return {"ok": True}
+
+
+@router.post("/actions/version")
+def action_version(request: Request, data: dict = Body(...)):
+    """mark-done-confirm-version: {"key": update/upgrade/version task, "version": "2.4.62", "save_anyway": false}.
+    The ₹ drops only when the new version is really newer and safe (app.customer.confirm)."""
+    scope = need(request, "analyst")
+    key, version, anyway = data.get("key"), data.get("version"), data.get("save_anyway", False)
+    if not isinstance(key, str) or len(key) > 200 or not isinstance(anyway, bool):
+        return JSONResponse({"ok": False, "errors": ["send {\"key\": task, \"version\": text}"]}, status_code=422)
+    who = str(scope.user_id)
+    if wait := ratelimit.version_confirms.wait_seconds(who):
+        return JSONResponse({"ok": False, "errors": [f"Too many tries. Please wait {wait} seconds."]}, status_code=429)
+    ratelimit.version_confirms.add(who)
+    with Session(engine) as db:
+        status, result = confirm.confirm(db, scope.org_id, key, version, anyway)
+    if status == 200:
+        audit.record(scope, "action.version", key[:200], {"version": result["version"], "safe": result["safe"]})
+    return JSONResponse(result, status_code=status)
 
 
 # ---------- WF-1: "What if I fix…" (the Action Plan's "when all done" figure) ----------
@@ -193,6 +216,7 @@ def alerts_plain(request: Request):
     with Session(engine) as db:
         watched = watching(db, scope.org_id)
         resolved = set(read_settings(db, scope.org_id, RESOLVED_KEY).get("", []))
+        resolved |= confirm.auto_resolved(db, scope.org_id)   # confirmed updates; reopen if the weakness is back
     for alert in alerts:   # fix-8: one alert per system; resolved when all of its weaknesses were dismissed
         alert["resolved"] = is_resolved(alert, resolved)
         del alert["members"]
@@ -221,6 +245,9 @@ def alert_resolved(request: Request, data: dict = Body(...)):
             done |= members
         else:   # bring back: its weaknesses, and any whole stored alert dismissed before fix-8
             done -= members | {int(m.split(":", 1)[0]) for m in members}
+            auto = {k: v for k, v in (read_settings(db, scope.org_id, confirm.AUTO_KEY).get("", {}) or {}).items()
+                    if k not in members}
+            write_setting(db, scope.org_id, confirm.AUTO_KEY, auto or None)
         write_setting(db, scope.org_id, RESOLVED_KEY, sorted(done, key=str) or None)
         db.commit()
     audit.record(scope, "alert.resolved" if resolved else "alert.reopened", str(alert_id))

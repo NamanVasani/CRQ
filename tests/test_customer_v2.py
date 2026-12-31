@@ -163,7 +163,10 @@ def test_action_plan_budget_picks_what_fits(stored_db):
 
 def test_mark_done_ticks_off_and_a_protection_task_changes_the_risk(stored_db):
     before = body(customer_api.dashboard_summary(VIEWER))["expected_loss"]
-    update = next(t for t in body(customer_api.action_plan(VIEWER, ""))["tasks"] if t["kind"] == "update")
+    tasks = body(customer_api.action_plan(VIEWER, ""))["tasks"]
+    needs = next(t for t in tasks if t.get("needs_version"))   # an update needs its new version (POST …/version)
+    assert customer_api.action_done(ANALYST, {"key": needs["key"], "done": True}).status_code == 409
+    update = next(t for t in tasks if t["asset_id"] and not t.get("needs_version"))
     assert body(customer_api.action_done(ANALYST, {"key": update["key"], "done": True}))["ok"]
     data = body(customer_api.action_plan(VIEWER, ""))
     assert update["key"] not in {t["key"] for t in data["tasks"]}

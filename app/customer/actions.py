@@ -361,6 +361,16 @@ def system_tasks(db, org_id):
                                     "Open Account / Settings → Security and turn on 2-step (two-factor) login.",
                                     "Remove team members who no longer need access.",
                                     "Turn on alerts for any change to your bank (settlement) account."], asset))
+    # mark-done-confirm-version: an update, upgrade or "find the version" task is done only when the owner tells CRQ the
+    # new version; the picker needs the catalogue entry (newest-first list), the current version and where to look
+    from app.customer.confirm import needs_version, picker
+    software_of = {(a.id, s.id): s for a in db.scalars(select(Asset).where(Asset.org_id == org_id)) for s in a.software}
+    for task in tasks:
+        if needs_version(task["key"]):
+            _, asset_id, software_id = task["key"].split(":", 2)
+            software = software_of.get((asset_id, int(software_id)))
+            task["needs_version"] = True
+            task["pick"] = picker(software) if software else None
     return tasks
 
 
@@ -426,9 +436,17 @@ def _risk_figures(org_id):
 
 
 def _open_tasks(db, org_id, systems, marks, answers, fraud_ale):
-    """The open tasks, still with their "fixes" / "controls" (what the planner changes) and "fixed_saving"."""
-    return ([task for task in systems if task["key"] not in marks] + control_tasks(answers, _mfa_steps(db, org_id))
-            + payment_tasks(answers, fraud_ale))
+    """The open tasks, still with their "fixes" / "controls" (what the planner changes) and "fixed_saving".
+    mark-done-confirm-version: an update ticked off before without a new version is open again, with a note."""
+    from app.customer.confirm import CONFIRM_NOTE, needs_version
+    opened = []
+    for task in systems:
+        if task["key"] in marks and needs_version(task["key"]):
+            task = {**task, "confirm_note": CONFIRM_NOTE}
+        elif task["key"] in marks:
+            continue
+        opened.append(task)
+    return opened + control_tasks(answers, _mfa_steps(db, org_id)) + payment_tasks(answers, fraud_ale)
 
 
 def what_if(db, org_id, keys):
@@ -544,7 +562,8 @@ def _action_plan(db, org_id, budget, inputs):
     asset_ale, fraud_ale = _risk_figures(org_id)
     # R1-C: a habit task is done exactly when its habit answer is "yes" (one source of truth);
     # the mark only remembers the date it was ticked.
-    done = [{**task, "done_on": marks[task["key"]]} for task in systems if task["key"] in marks]
+    from app.customer.confirm import needs_version
+    done = [{**task, "done_on": marks[task["key"]]} for task in systems if task["key"] in marks and not needs_version(task["key"])]
     done += [{"key": habit_key(key), "kind": "habit", "task": (CONTROL_TASKS.get(key) or HABIT_TASKS[key])[0],
               "done_on": marks.get(habit_key(key), ""), "cves": []} for key in (*CONTROL_TASKS, *HABIT_TASKS) if answers.get(key)]
     for task in done:
@@ -655,15 +674,17 @@ def valid_keys(db, org_id):
 
 def mark(db, org_id, key, done):
     """Tick a task off (done=True) or put it back. Returns an error text or None. Does not commit.
-    fix-8: an update task's CVEs are marked fixed on its system, so the Dashboard drops by the ₹ the task showed
-    (call recalculate_risk after committing)."""
+    mark-done-confirm-version: update / upgrade / "find the version" tasks are never ticked off here; they need the new
+    version (app.customer.confirm), so the ₹ drops only for a real update."""
+    from app.customer.confirm import NEEDS_VERSION, needs_version
     systems = {task["key"]: task for task in system_tasks(db, org_id)}
     if key not in systems and key not in {habit_key(k) for k in TASK_HABITS}:
         return "unknown task"
-    if key in systems and systems[key]["cves"]:   # fix-8: its weaknesses stop (or start again) counting in the ₹ risk
+    if done and needs_version(key):   # mark-done-confirm-version: only the real new version counts (POST …/version)
+        return NEEDS_VERSION
+    if key in systems and systems[key]["cves"] and not done:   # an old fix-8 tick put back: its weaknesses count again
         asset = db.get(Asset, systems[key]["asset_id"])
-        cves = set(systems[key]["cves"])
-        asset.fixed_cves = json.dumps(sorted(asset.fixed_list | cves if done else asset.fixed_list - cves))
+        asset.fixed_cves = json.dumps(sorted(asset.fixed_list - set(systems[key]["cves"])))
     marks = dict(done_marks(db, org_id))
     if done:
         marks[key] = utcnow()[:10]
