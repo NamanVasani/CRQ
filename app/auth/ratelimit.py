@@ -63,3 +63,4 @@ def reset_all():
     for window in (failed_logins, login_tries, signup_tries, failed_codes, alert_tests):
         with window.lock:
             window.hits.clear()
+version_confirms = SlidingWindow(20, window=60)   # Mark done with a new version: each one recalculates the risk

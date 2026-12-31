@@ -25,7 +25,8 @@ def client(empty_db):
 
 
 def test_case1_ten_kev_cves_on_one_system_make_one_alert_with_the_full_version(empty_db):
-    kev(empty_db, 1, [f"CVE-2024-{n:04d}" for n in range(10)], MAC)
+    from datetime import datetime, timezone   # "Urgent" = from the last 7 days, so the alert is made today
+    kev(empty_db, 1, [f"CVE-2024-{n:04d}" for n in range(10)], MAC, now=datetime.now(timezone.utc).isoformat())
     [alert] = plain_alerts(1)
     assert alert["title"] == "Update macOS 10.14 on Apple macOS today — attackers are using 10 of its weaknesses"
     assert "10.14" in alert["title"] and len(alert["cve_ids"]) == 10 and alert["urgency"] == "Urgent"
