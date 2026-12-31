@@ -1,0 +1,377 @@
+{
+ "fetched": "2026-12-31",
+ "sources": {
+  "Apple|macOS": "https://endoflife.date/api/macos.json",
+  "Apple|iOS": "https://endoflife.date/api/ios.json",
+  "Apple|iPadOS": "https://endoflife.date/api/ipados.json",
+  "Google|Android": "https://endoflife.date/api/android.json",
+  "Canonical|Ubuntu": "https://endoflife.date/api/ubuntu.json",
+  "Red Hat|Red Hat Enterprise Linux": "https://endoflife.date/api/rhel.json",
+  "Rocky Enterprise Software Foundation|Rocky Linux": "https://endoflife.date/api/rocky-linux.json",
+  "AlmaLinux|AlmaLinux": "https://endoflife.date/api/almalinux.json",
+  "Linux Mint|Linux Mint": "https://endoflife.date/api/linuxmint.json",
+  "VMware|ESXi": "https://endoflife.date/api/esxi.json",
+  "Proxmox|Proxmox Virtual Environment": "https://endoflife.date/api/proxmox-ve.json",
+  "The Document Foundation|LibreOffice": "https://endoflife.date/api/libreoffice.json",
+  "Tally Solutions|TallyPrime": "https://help.tallysolutions.com/release-notes-tallyprime/",
+  "WordPress|WordPress": "https://endoflife.date/api/wordpress.json",
+  "Drupal|Drupal": "https://endoflife.date/api/drupal.json",
+  "Joomla|Joomla!": "https://endoflife.date/api/joomla.json",
+  "Adobe|Magento Open Source": "https://endoflife.date/api/magento.json",
+  "Moodle|Moodle": "https://endoflife.date/api/moodle.json",
+  "MediaWiki|MediaWiki": "https://endoflife.date/api/mediawiki.json",
+  "Nextcloud|Nextcloud Server": "https://endoflife.date/api/nextcloud.json",
+  "GitLab|GitLab": "https://endoflife.date/api/gitlab.json",
+  "Jenkins|Jenkins": "https://endoflife.date/api/jenkins.json",
+  "JetBrains|TeamCity": "https://data.services.jetbrains.com/products/releases?code=TC",
+  "Grafana Labs|Grafana": "https://endoflife.date/api/grafana.json",
+  "Zabbix|Zabbix": "https://endoflife.date/api/zabbix.json",
+  "Elastic|Kibana": "https://endoflife.date/api/kibana.json",
+  "Elastic|Elasticsearch": "https://endoflife.date/api/elasticsearch.json",
+  "Roundcube|Roundcube Webmail": "https://endoflife.date/api/roundcube.json",
+  "Redmine|Redmine": "https://endoflife.date/api/redmine.json",
+  "Apache|Apache HTTP Server": "https://downloads.apache.org/httpd/CHANGES_2.4",
+  "F5|nginx": "https://endoflife.date/api/nginx.json",
+  "OpenJS Foundation|Node.js": "https://endoflife.date/api/nodejs.json",
+  "PHP Group|PHP": "https://endoflife.date/api/php.json",
+  "Oracle|Java (JRE)": "https://endoflife.date/api/oracle-jdk.json",
+  "Python Software Foundation|Python": "https://endoflife.date/api/python.json",
+  "Microsoft|.NET": "https://endoflife.date/api/dotnet.json",
+  "Apache|Log4j": "https://endoflife.date/api/log4j.json",
+  "OpenSSL|OpenSSL": "https://endoflife.date/api/openssl.json",
+  "Squid|Squid": "https://endoflife.date/api/squid.json",
+  "Oracle|MySQL": "https://endoflife.date/api/mysql.json",
+  "MariaDB|MariaDB": "https://endoflife.date/api/mariadb.json",
+  "PostgreSQL|PostgreSQL": "https://endoflife.date/api/postgresql.json",
+  "MongoDB|MongoDB": "https://endoflife.date/api/mongodb.json",
+  "Redis|Redis": "https://endoflife.date/api/redis.json",
+  "OpenVPN|OpenVPN": "https://endoflife.date/api/openvpn.json",
+  "Fortinet|FortiOS": "https://endoflife.date/api/fortios.json",
+  "Fortinet|FortiGate": "https://endoflife.date/api/fortios.json",
+  "Palo Alto Networks|PAN-OS": "https://endoflife.date/api/pan-os.json",
+  "Veeam|Veeam Backup & Replication": "https://endoflife.date/api/veeam-backup-and-replication.json",
+  "Google|Chrome": "https://endoflife.date/api/chrome.json",
+  "Mozilla|Firefox": "https://endoflife.date/api/firefox.json",
+  "Atlassian|Confluence Data Center": "https://endoflife.date/api/confluence.json",
+  "Atlassian|Jira Software": "https://endoflife.date/api/jira-software.json",
+  "Docker|Docker Engine": "https://endoflife.date/api/docker-engine.json"
+ },
+ "versions": {
+  "Apple|macOS": [
+   "27"
+  ],
+  "Apple|iOS": [
+   "27"
+  ],
+  "Apple|iPadOS": [
+   "27"
+  ],
+  "Google|Android": [
+   "17"
+  ],
+  "Canonical|Ubuntu": [
+   "26.10",
+   "26.04",
+   "25.10",
+   "25.04",
+   "24.10"
+  ],
+  "Red Hat|Red Hat Enterprise Linux": [
+   "10"
+  ],
+  "Rocky Enterprise Software Foundation|Rocky Linux": [
+   "10"
+  ],
+  "AlmaLinux|AlmaLinux": [
+   "10"
+  ],
+  "Linux Mint|Linux Mint": [
+   "27"
+  ],
+  "VMware|ESXi": [
+   "9.1",
+   "9.0"
+  ],
+  "Proxmox|Proxmox Virtual Environment": [
+   "9"
+  ],
+  "The Document Foundation|LibreOffice": [
+   "26.8",
+   "26.2",
+   "25.8",
+   "25.2"
+  ],
+  "Tally Solutions|TallyPrime": [
+   "7.2",
+   "7.1",
+   "7.0",
+   "6.2",
+   "6.1",
+   "6.0",
+   "5.1"
+  ],
+  "WordPress|WordPress": [
+   "7.2",
+   "7.1",
+   "7.0",
+   "6.9"
+  ],
+  "Drupal|Drupal": [
+   "12"
+  ],
+  "Joomla|Joomla!": [
+   "6"
+  ],
+  "Adobe|Magento Open Source": [
+   "2.4.9",
+   "2.4.8"
+  ],
+  "Moodle|Moodle": [
+   "5.3",
+   "5.2",
+   "5.1",
+   "5.0"
+  ],
+  "MediaWiki|MediaWiki": [
+   "1.47",
+   "1.46",
+   "1.45",
+   "1.44",
+   "1.43"
+  ],
+  "Nextcloud|Nextcloud Server": [
+   "35",
+   "34",
+   "33",
+   "32",
+   "31"
+  ],
+  "GitLab|GitLab": [
+   "19",
+   "18"
+  ],
+  "Jenkins|Jenkins": [
+   "2.596",
+   "2.580",
+   "2.568",
+   "2.555",
+   "2.541",
+   "2.528",
+   "2.516",
+   "2.504",
+   "2.492"
+  ],
+  "JetBrains|TeamCity": [
+   "2026.3",
+   "2026.2",
+   "2026.1",
+   "2025.11",
+   "2025.07",
+   "2025.03",
+   "2024.12"
+  ],
+  "Grafana Labs|Grafana": [
+   "13",
+   "12"
+  ],
+  "Zabbix|Zabbix": [
+   "8.0",
+   "7.4",
+   "7.2"
+  ],
+  "Elastic|Kibana": [
+   "9"
+  ],
+  "Elastic|Elasticsearch": [
+   "9"
+  ],
+  "Roundcube|Roundcube Webmail": [
+   "1.7"
+  ],
+  "Redmine|Redmine": [
+   "7.0",
+   "6.1",
+   "6.0"
+  ],
+  "Apache|Apache HTTP Server": [
+   "2.4.72",
+   "2.4.71",
+   "2.4.70",
+   "2.4.69",
+   "2.4.68",
+   "2.4.67",
+   "2.4.66",
+   "2.4.65",
+   "2.4.64"
+  ],
+  "F5|nginx": [
+   "1.31",
+   "1.30",
+   "1.29"
+  ],
+  "OpenJS Foundation|Node.js": [
+   "26",
+   "25"
+  ],
+  "PHP Group|PHP": [
+   "8.6",
+   "8.5"
+  ],
+  "Oracle|Java (JRE)": [
+   "27",
+   "26"
+  ],
+  "Python Software Foundation|Python": [
+   "3.15",
+   "3.14"
+  ],
+  "Microsoft|.NET": [
+   "11.0"
+  ],
+  "Apache|Log4j": [
+   "2.26"
+  ],
+  "OpenSSL|OpenSSL": [
+   "4.1",
+   "4.0",
+   "3.6"
+  ],
+  "Squid|Squid": [
+   "7"
+  ],
+  "Oracle|MySQL": [
+   "26.10",
+   "26.7",
+   "9.7",
+   "9.6",
+   "9.5",
+   "9.4",
+   "9.3",
+   "9.2",
+   "9.1"
+  ],
+  "MariaDB|MariaDB": [
+   "13.1",
+   "13.0",
+   "12.3",
+   "12.2",
+   "12.1",
+   "12.0",
+   "11.8",
+   "11.7",
+   "11.6",
+   "11.5"
+  ],
+  "PostgreSQL|PostgreSQL": [
+   "19"
+  ],
+  "MongoDB|MongoDB": [
+   "9.0",
+   "8.3",
+   "8.2",
+   "8.1"
+  ],
+  "Redis|Redis": [
+   "8.12",
+   "8.10",
+   "8.8",
+   "8.6",
+   "8.4",
+   "8.2"
+  ],
+  "OpenVPN|OpenVPN": [
+   "2.7"
+  ],
+  "Fortinet|FortiOS": [
+   "8.0"
+  ],
+  "Fortinet|FortiGate": [
+   "8.0"
+  ],
+  "Palo Alto Networks|PAN-OS": [
+   "12.2",
+   "12.1",
+   "11.2"
+  ],
+  "Veeam|Veeam Backup & Replication": [
+   "13"
+  ],
+  "Google|Chrome": [
+   "159",
+   "158",
+   "157",
+   "156",
+   "155",
+   "154",
+   "153",
+   "152",
+   "151",
+   "150",
+   "149",
+   "148",
+   "147",
+   "146",
+   "145",
+   "144",
+   "143",
+   "142",
+   "141",
+   "140",
+   "139"
+  ],
+  "Mozilla|Firefox": [
+   "162",
+   "161",
+   "160",
+   "159",
+   "158",
+   "157",
+   "156",
+   "155",
+   "154",
+   "153",
+   "152",
+   "151",
+   "150",
+   "149",
+   "148",
+   "147",
+   "146",
+   "145",
+   "144",
+   "143",
+   "142",
+   "141"
+  ],
+  "Atlassian|Confluence Data Center": [
+   "11.1",
+   "11.0",
+   "10.2",
+   "10.1",
+   "10.0",
+   "9.5",
+   "9.4",
+   "9.3",
+   "9.2",
+   "9.1"
+  ],
+  "Atlassian|Jira Software": [
+   "12.0",
+   "11.3",
+   "11.2",
+   "11.1",
+   "11.0",
+   "10.7",
+   "10.6",
+   "10.5",
+   "10.4",
+   "10.3",
+   "10.2",
+   "10.1"
+  ],
+  "Docker|Docker Engine": [
+   "29",
+   "28"
+  ]
+ }
+}
