@@ -93,7 +93,8 @@ def preview(db, asset, software, version, source=None):
     from app.intel.findings import advisory_rules, asset_systems, judge, ranges_by_cve
     from app.intel.names import match
     found = match(software.vendor, software.product)
-    cves, reasons, checked = [], [], False
+    from app.intel.versions import UNKNOWN
+    cves, reasons, unknown, checked = [], [], [], False
     if found and found.cpe and not found.cloud:
         grouped = ranges_by_cve(db, found.cpe)
         checked = bool(grouped)
@@ -103,10 +104,13 @@ def preview(db, asset, software, version, source=None):
             if result.label in COUNTED_LABELS:
                 cves.append(cve_id)
                 reasons.append(SimpleNamespace(reason=result.reason))
+            elif result.label == UNKNOWN:
+                unknown.append(cve_id)
     info = eol.lookup(found.entry_id, software.product, version) if found else None
     ended = bool(info and info["state"] == "ended")
     return {"cves": sorted(cves), "out_of_support": ended, "eol_name": (info or {}).get("name"),
-            "target": safe_version(reasons), "checked": checked or info is not None}
+            "target": safe_version(reasons), "unknown": sorted(unknown), "checked": checked,
+            "verified": checked and not unknown}
 
 
 def _expected(db, org_id):
@@ -114,16 +118,46 @@ def _expected(db, org_id):
     return round(float(summary(db, org_id).get("expected_loss") or 0.0), 2)
 
 
+AUTO_KEY = "alerts:auto_resolved"
+
+
+def _live_cves(asset):
+    """CVEs that still apply to the system (affected, possibly affected or unknown; hand-typed too)."""
+    from app.intel.versions import NOT_AFFECTED
+    live = {f.cve_id for f in asset.findings if f.label != NOT_AFFECTED}
+    checked = {f.software_id for f in asset.findings}
+    return live | {c for s in asset.software if s.id not in checked for c in s.cve_list}
+
+
 def _resolve_alerts(db, org_id, asset_id, cves):
-    """The system's alerts for the weaknesses this update fixed go to Resolved (one alert per system)."""
+    """The system's alerts for weaknesses the confirmed update really removed are resolved automatically. They are
+    stored apart from the owner's own dismissals ({member: [system, CVE]}), so they reopen if the weakness comes back."""
     from app.customer.alerts import member_key
     from app.services.alerts import org_alerts
-    done = set(read_settings(db, org_id, "alerts:resolved").get("", []))
-    added = {member_key(row["id"], a) for row in org_alerts(org_id, 5000) if row["cve_id"] in cves
-             for a in row["assets"] if (a.get("id") or a.get("name")) == asset_id}
-    if added - done:
-        write_setting(db, org_id, "alerts:resolved", sorted(done | added, key=str))
-        db.commit()
+    asset = db.get(Asset, asset_id)
+    gone = set(cves) - _live_cves(asset)
+    auto = dict(read_settings(db, org_id, AUTO_KEY).get("", {}))
+    for row in org_alerts(org_id, 5000):
+        if row["cve_id"] in gone:
+            for a in row["assets"]:
+                if (a.get("id") or a.get("name")) == asset_id:
+                    auto[member_key(row["id"], a)] = [asset_id, row["cve_id"]]
+    write_setting(db, org_id, AUTO_KEY, auto or None)
+    db.commit()
+
+
+def auto_resolved(db, org_id):
+    """The automatic resolutions that still hold: a member whose weakness is back on its system is dropped."""
+    auto = read_settings(db, org_id, AUTO_KEY).get("", {}) or {}
+    live = {}
+    kept = set()
+    for member, (asset_id, cve) in auto.items():
+        if asset_id not in live:
+            asset = db.scalar(select(Asset).where(Asset.id == asset_id, Asset.org_id == org_id))
+            live[asset_id] = _live_cves(asset) if asset else set()
+        if cve not in live[asset_id]:
+            kept.add(member)
+    return kept
 
 
 def still_at_risk_text(version, result, product):
@@ -150,11 +184,12 @@ def confirm(db, org_id, key, raw_version, save_anyway=False):
         return 404, {"ok": False, "errors": ["unknown task"]}
     task, asset, software, source = found
     current = software.version
+    from app.intel.distro import upstream
+    new_key, old_key = parse(upstream(version)), parse(upstream(current)) if current else None
+    if new_key is None:
+        return 422, {"ok": False, "code": "bad_version",
+                     "errors": ["Start with the version number, for example 2.4.62."]}
     if key.startswith(("update:", "upgrade:")):
-        new_key, old_key = parse(version), parse(current)
-        if new_key is None:
-            return 422, {"ok": False, "code": "bad_version",
-                         "errors": ["Start with the version number, for example 2.4.62."]}
         if old_key is not None and compare(new_key, old_key) <= 0:
             same = compare(new_key, old_key) == 0
             return 422, {"ok": False, "code": "not_newer", "errors": [
@@ -162,6 +197,14 @@ def confirm(db, org_id, key, raw_version, save_anyway=False):
                 f"({current}). Choose the version you updated to."]}
     result = preview(db, asset, software, version, source)
     risky = bool(result["cves"]) or result["out_of_support"]
+    unsure = not risky and not result["verified"]   # CRQ cannot check it: never counted as safe
+    if key.startswith("version:"):
+        save_anyway = True   # telling CRQ the version is information: always saved, then checked honestly
+    if unsure and not save_anyway:
+        return 409, {"ok": False, "code": "not_verified", "still_at_risk": False, "count": 0,
+                     "errors": [f"CRQ cannot check {software.product} {version} yet, so it cannot count this fix. "
+                                "Check the version number, or choose \"Save this version anyway\" (the ₹ is then "
+                                "worked out honestly from what CRQ knows)."]}
     if risky and not save_anyway:
         return 409, {"ok": False, "code": "still_at_risk", "still_at_risk": True,
                      "count": len(result["cves"]), "out_of_support": result["out_of_support"],
@@ -179,11 +222,13 @@ def confirm(db, org_id, key, raw_version, save_anyway=False):
     write_setting(db, org_id, actions.PREFIX + "done", marks or None)
     db.commit()
     recalculate_risk(db)
-    if not risky:
+    safe = not risky and not unsure
+    if safe:
         _resolve_alerts(db, org_id, asset.id, old_cves)
     after = _expected(db, org_id)
-    return 200, {"ok": True, "safe": not risky, "version": version, "software_id": row["software_id"],
+    return 200, {"ok": True, "safe": safe, "verified": result["verified"], "version": version, "software_id": row["software_id"],
                  "before": before, "after": after, "saved": round(max(0.0, before - after), 2),
                  "still_at_risk": risky, "count": len(result["cves"]), "target": result["target"],
-                 "message": (f"Done ✓ {software.product} on {asset.name} is now {version}." if not risky else
-                             still_at_risk_text(version, result, software.product) + " Saved anyway; the task stays.")}
+                 "message": (f"Done ✓ {software.product} on {asset.name} is now {version}." if safe else
+                             still_at_risk_text(version, result, software.product) + " Saved anyway; the task stays."
+                             if risky else f"Saved: {software.product} is now {version}. CRQ cannot check it yet.")}

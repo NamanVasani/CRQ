@@ -216,6 +216,7 @@ def alerts_plain(request: Request):
     with Session(engine) as db:
         watched = watching(db, scope.org_id)
         resolved = set(read_settings(db, scope.org_id, RESOLVED_KEY).get("", []))
+        resolved |= confirm.auto_resolved(db, scope.org_id)   # confirmed updates; reopen if the weakness is back
     for alert in alerts:   # fix-8: one alert per system; resolved when all of its weaknesses were dismissed
         alert["resolved"] = is_resolved(alert, resolved)
         del alert["members"]
@@ -244,6 +245,9 @@ def alert_resolved(request: Request, data: dict = Body(...)):
             done |= members
         else:   # bring back: its weaknesses, and any whole stored alert dismissed before fix-8
             done -= members | {int(m.split(":", 1)[0]) for m in members}
+            auto = {k: v for k, v in (read_settings(db, scope.org_id, confirm.AUTO_KEY).get("", {}) or {}).items()
+                    if k not in members}
+            write_setting(db, scope.org_id, confirm.AUTO_KEY, auto or None)
         write_setting(db, scope.org_id, RESOLVED_KEY, sorted(done, key=str) or None)
         db.commit()
     audit.record(scope, "alert.resolved" if resolved else "alert.reopened", str(alert_id))

@@ -97,7 +97,7 @@ def refresh_risk():
 
 # merge-habits: the engine's random years no longer change with protections or the DoS share; stored figures made
 # before that are recalculated once at start-up, so the Dashboard and the Action Plan lines agree from the first click
-ENGINE_SEEDS = "2"
+ENGINE_SEEDS = "3"   # 3: mark-done-confirm-version cleared unconfirmed fixes (migration 0023)
 
 
 def recalculate_if_engine_changed():
