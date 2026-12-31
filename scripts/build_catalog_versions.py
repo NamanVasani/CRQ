@@ -18,12 +18,15 @@ sys.path.insert(0, str(ROOT))
 CATALOG = ROOT / "app" / "web" / "static" / "catalog" / "software-catalog.json"
 # newer real releases fetched from official sources by scripts/fetch_catalog_releases.py (endoflife.date, Apache, Tally, JetBrains)
 FETCHED = ROOT / "scripts" / "catalog_releases.json"
+MAX_FETCHED = 10
 
 
 def fetched_releases():
     if not FETCHED.is_file():
         return {}
-    return {tuple(key.split("|", 1)): versions for key, versions in json.loads(FETCHED.read_text())["versions"].items()}
+    # at most the newest MAX_FETCHED per product, so a browser with a new number every month keeps a short list
+    return {tuple(key.split("|", 1)): sort_newest_first(versions)[:MAX_FETCHED]
+            for key, versions in json.loads(FETCHED.read_text())["versions"].items()}
 
 # version names without numbers, and how new they are (same table as NAMED in mybusiness.js)
 NAMED = {"xp": [5, 1], "vista": [6, 0], "rtm": [0], "x": [10], "xi": [11], "dc": [2015], "se": [2025]}

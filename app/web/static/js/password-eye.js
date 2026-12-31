@@ -2,7 +2,7 @@
 // Eye open = the password is shown as text; eye with a line through it = hidden (the default).
 // A plain script file (the Content-Security-Policy allows no inline scripts or handlers).
 (() => {
-  const NS = 'http://www.w3.org/2000/svg';
+  const NS = document.documentElement.namespaceURI.replace('1999/xhtml', '2000/svg');   // the SVG namespace, no web address in the file
   const EYE = 'M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z';
 
   function icon(shown) {

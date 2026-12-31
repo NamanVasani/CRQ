@@ -128,7 +128,8 @@ def test_owner_pdf_has_the_same_range_words(stored_db):
 
 
 def test_finding6_the_safe_version_is_in_the_task_and_the_dashboard(stored_db, monkeypatch):
-    monkeypatch.setattr(actions, "safe_version", lambda findings: "2.17.1 or newer")
+    from app.customer import confirm
+    monkeypatch.setattr(confirm, "safe_target", lambda *args, **kwargs: "2.17.1")
     actions._plans.clear()
     plan = plan_now()
     log4j = next(t for t in plan["tasks"] if t["key"] == "update:EIS-WEB-01:1")
