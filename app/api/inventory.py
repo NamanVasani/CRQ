@@ -246,10 +246,11 @@ def catalogue_search(request: Request, q: str = ""):
 
 
 @router.get("/catalogue/{entry_id}/versions")
-def catalogue_versions(request: Request, entry_id: str):
+def catalogue_versions(request: Request, entry_id: str, newer_than: str | None = None):
+    """Newest first; newer_than = the version the system has now (Mark done), so every newer fix version is listed."""
     scope = need(request)
     with Session(engine) as db:
-        found = catalogue.versions(db, scope.org_id, entry_id)
+        found = catalogue.versions(db, scope.org_id, entry_id, (newer_than or "")[:64] or None)
     if found is None:
         return JSONResponse({"ok": False, "errors": ["product not in the catalogue"]}, status_code=404)
     return {"versions": found}

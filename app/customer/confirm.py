@@ -89,30 +89,100 @@ def picker(software):
             "where": WHERE_VERSION.get(entry or "", WHERE_DEFAULT)}
 
 
+def _judge_all(db, asset, found, grouped, version, source, system, stop_early=False):
+    """(counted CVEs, unknown CVEs) for `version` against every stored range of the product (the Mark-done matcher)."""
+    from app.intel.findings import advisory_rules, judge
+    from app.intel.versions import UNKNOWN
+    cves, reasons, unknown = [], [], []
+    for cve_id, rules in grouped.items():
+        result = judge(version, "known", source, rules, lambda c=cve_id: advisory_rules(db, system, found, c))
+        if result.label in COUNTED_LABELS:
+            cves.append(cve_id)
+            reasons.append(SimpleNamespace(reason=result.reason))
+        elif result.label == UNKNOWN:
+            unknown.append(cve_id)
+        if stop_early and (cves or unknown):
+            break
+    return cves, reasons, unknown
+
+
+LATEST_WORDS = "the latest version from the maker"
+
+
+def _candidates(db, found, software):
+    """Versions that could be the safe one: the fix versions in the weakness data for the product (no pre-releases)
+    plus the real releases in the version catalogue: exactly what the Mark-done picker lists (catalogue.versions)."""
+    from app.inventory.catalogue import fix_versions, release_versions
+    return set(fix_versions(db, found.entry_id)) | set(release_versions(found.entry_id, software.vendor, software.product))
+
+
+def safe_target(db, asset, software, source=None, cache=None):
+    """The LOWEST version newer than the one now that has NO known weakness (counted or unknown match) across every
+    weakness CRQ knows for the product, and is still supported: exactly what confirm() accepts as safe. None when no
+    such version is known (then say "the latest version from the maker")."""
+    from functools import cmp_to_key
+
+    from app.intel import eol
+    from app.intel.distro import upstream
+    from app.intel.findings import asset_systems, ranges_by_cve
+    from app.intel.names import match
+    from app.intel.versions import compare, parse
+    found = match(software.vendor, software.product)
+    if not (found and found.cpe and not found.cloud):
+        return None
+    cache = {} if cache is None else cache
+    grouped = cache.get(("ranges", found.cpe))
+    if grouped is None:
+        grouped = cache[("ranges", found.cpe)] = ranges_by_cve(db, found.cpe)
+    if not grouped:
+        return None
+    system = asset_systems(db).get(asset.id) if ("systems",) not in cache else cache[("systems",)].get(asset.id)
+    current = parse(upstream(software.version)) if software.version else None
+    names = cache.get(("candidates", found.cpe, software.vendor, software.product))
+    if names is None:
+        names = cache[("candidates", found.cpe, software.vendor, software.product)] = _candidates(db, found, software)
+    keyed = {}
+    for name in names:
+        key = parse(name)
+        if key is None or (current is not None and compare(key, current) <= 0):
+            continue
+        if key not in keyed or len(name) < len(keyed[key]):
+            keyed[key] = name
+    for key in sorted(keyed, key=cmp_to_key(compare)):
+        version = keyed[key]
+        verdict = cache.get(("ok", found.cpe, version, source, system))
+        if verdict is None:
+            info = eol.lookup(found.entry_id, software.product, version)
+            ended = bool(info and info["state"] == "ended")
+            verdict = not ended and not any(_judge_all(db, asset, found, grouped, version, source, system, True)[::2])
+            cache[("ok", found.cpe, version, source, system)] = verdict
+        if verdict:
+            return version
+    return None
+
+
+def target_words(version):
+    """"2.4.71 or newer", or the honest words when no safe version is known."""
+    return f"{version} or newer" if version else None
+
+
 def preview(db, asset, software, version, source=None):
     """How the new version would look, nothing saved: {"cves": still counted, "out_of_support", "target", "checked"}."""
-    from app.customer.actions import safe_version
     from app.intel import eol
-    from app.intel.findings import advisory_rules, asset_systems, judge, ranges_by_cve
+    from app.intel.findings import asset_systems, ranges_by_cve
     from app.intel.names import match
     found = match(software.vendor, software.product)
-    from app.intel.versions import UNKNOWN
-    cves, reasons, unknown, checked = [], [], [], False
+    cves, unknown, checked = [], [], False
     if found and found.cpe and not found.cloud:
         grouped = ranges_by_cve(db, found.cpe)
         checked = bool(grouped)
         system = asset_systems(db).get(asset.id)
-        for cve_id, rules in grouped.items():
-            result = judge(version, "known", source, rules, lambda c=cve_id: advisory_rules(db, system, found, c))
-            if result.label in COUNTED_LABELS:
-                cves.append(cve_id)
-                reasons.append(SimpleNamespace(reason=result.reason))
-            elif result.label == UNKNOWN:
-                unknown.append(cve_id)
+        cves, _, unknown = _judge_all(db, asset, found, grouped, version, source, system)
     info = eol.lookup(found.entry_id, software.product, version) if found else None
     ended = bool(info and info["state"] == "ended")
+    target = safe_target(db, asset, software, source) if checked else None
     return {"cves": sorted(cves), "out_of_support": ended, "eol_name": (info or {}).get("name"),
-            "target": safe_version(reasons), "unknown": sorted(unknown), "checked": checked,
+            "target": target_words(target), "unknown": sorted(unknown), "checked": checked,
             "verified": checked and not unknown}
 
 
@@ -168,7 +238,7 @@ def still_at_risk_text(version, result, product):
         return (f"Still at risk — {product} {version} no longer gets security fixes from its maker. "
                 "Choose a version that is still supported.")
     count = len(result["cves"])
-    target = result["target"] or "the newest version"
+    target = result["target"] or LATEST_WORDS
     return (f"Still at risk — version {version} still has {count} known weakness{'' if count == 1 else 'es'}. "
             f"Update to {target}.")
 

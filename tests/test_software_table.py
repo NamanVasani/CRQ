@@ -48,7 +48,7 @@ def test_catalogue_search_suggests_products_and_versions(stored_db):
     # The customer's own software appears too, marked as not in the catalogue.
     own = inventory_api.catalogue_search(OWNER, "moveit")["products"]
     assert own == [{"id": None, "vendor": "", "product": "Progress MOVEit Transfer", "versions": ["2023.0.0"], "in_catalogue": False}]
-    assert inventory_api.catalogue_versions(OWNER, "tally-solutions-tallyprime")["versions"][:2] == ["5.0", "4.1"]
+    assert inventory_api.catalogue_versions(OWNER, "tally-solutions-tallyprime")["versions"][:2] == ["7.2", "7.1"]   # newer real releases (Tally release notes)
     assert body(inventory_api.catalogue_versions(OWNER, "nope"))[0] == 404
 
 

@@ -14,7 +14,6 @@ Sign-up rule (secure default): the FIRST account of a new installation can alway
 becomes the owner). After that, sign-up is closed unless CRQ_SIGNUP=open is set in .env.
 """
 import hashlib
-import os
 import re
 import secrets
 from datetime import datetime, timedelta, timezone
@@ -52,9 +51,10 @@ def normal_email(email):
 
 def signup_open(db):
     """Sign-up is allowed for the very first account, or when CRQ_SIGNUP=open. Never in the public demo (S9-T3)."""
-    if os.getenv("CRQ_PUBLIC_DEMO", "off").strip().lower() in ("on", "1", "true", "yes"):
+    from app.auth.secretbox import env_setting   # the environment, else the .env file (the app does not load .env)
+    if (env_setting("CRQ_PUBLIC_DEMO") or "off").lower() in ("on", "1", "true", "yes"):
         return False
-    if os.getenv("CRQ_SIGNUP", "closed").strip().lower() == "open":
+    if (env_setting("CRQ_SIGNUP") or "closed").lower() == "open":
         return True
     return not db.scalar(select(func.count()).select_from(User))
 

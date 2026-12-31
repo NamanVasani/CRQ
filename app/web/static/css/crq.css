@@ -354,3 +354,13 @@ progress{width:100%;height:10px;accent-color:var(--orange)}
 /* CERT-In (Govt. of India) warnings: a small tag on the system, one line per note in its details */
 .certin-tag{font-size:11px;padding:1px 8px;margin-left:6px;vertical-align:middle}
 .certin-line{margin:0;font-size:14px;line-height:1.5;overflow-wrap:anywhere;flex:1 1 100%}
+/* Show / hide password (password-eye.js): eye open = shown, eye with a line = hidden. Safari's own key / lock
+   button inside the box is hidden so only one button is there. */
+.pw-wrap{position:relative;display:block;width:100%;min-width:0}
+.pw-wrap input{width:100%;padding-right:52px!important}
+.pw-eye{position:absolute;top:0;right:0;height:100%;min-height:44px;width:48px;display:flex;align-items:center;justify-content:center;border:0;background:transparent;color:var(--ink2);cursor:pointer;border-radius:0 10px 10px 0;padding:0}
+.pw-eye:hover{color:var(--ink)}
+.pw-eye:focus-visible{outline:2px solid var(--orange);outline-offset:-3px}
+.pw-eye svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.pw-wrap input::-webkit-credentials-auto-fill-button,.pw-wrap input::-webkit-strong-password-auto-fill-button,.pw-wrap input::-webkit-caps-lock-indicator{visibility:hidden;display:none!important;pointer-events:none;width:0}
+.pw-wrap input::-ms-reveal,.pw-wrap input::-ms-clear{display:none}

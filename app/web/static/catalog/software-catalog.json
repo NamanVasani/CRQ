@@ -218,6 +218,7 @@
    "product": "macOS",
    "category": "os",
    "versions": [
+    "27",
     "26",
     "15",
     "14",
@@ -236,6 +237,7 @@
    "product": "iOS",
    "category": "mobile",
    "versions": [
+    "27",
     "26",
     "18",
     "17",
@@ -258,6 +260,7 @@
    "product": "iPadOS",
    "category": "mobile",
    "versions": [
+    "27",
     "26",
     "18",
     "17",
@@ -272,6 +275,7 @@
    "product": "Android",
    "category": "mobile",
    "versions": [
+    "17",
     "16",
     "15",
     "14",
@@ -296,6 +300,11 @@
    "product": "Ubuntu",
    "category": "server-os",
    "versions": [
+    "26.10",
+    "26.04",
+    "25.10",
+    "25.04",
+    "24.10",
     "24.04",
     "22.04",
     "20.04",
@@ -348,6 +357,7 @@
    "product": "Red Hat Enterprise Linux",
    "category": "server-os",
    "versions": [
+    "10",
     "9",
     "8",
     "7"
@@ -360,6 +370,7 @@
    "product": "Rocky Linux",
    "category": "server-os",
    "versions": [
+    "10",
     "9",
     "8"
    ],
@@ -371,6 +382,7 @@
    "product": "AlmaLinux",
    "category": "server-os",
    "versions": [
+    "10",
     "9",
     "8"
    ],
@@ -382,6 +394,7 @@
    "product": "Linux Mint",
    "category": "os",
    "versions": [
+    "27",
     "22",
     "21"
    ],
@@ -393,6 +406,8 @@
    "product": "ESXi",
    "category": "server-os",
    "versions": [
+    "9.1",
+    "9.0",
     "8.0",
     "7.0",
     "6.7",
@@ -406,6 +421,7 @@
    "product": "Proxmox Virtual Environment",
    "category": "server-os",
    "versions": [
+    "9",
     "8",
     "7"
    ],
@@ -693,6 +709,10 @@
    "product": "LibreOffice",
    "category": "office",
    "versions": [
+    "26.8",
+    "26.2",
+    "25.8",
+    "25.2",
     "24.8",
     "7.6",
     "7.5"
@@ -729,6 +749,13 @@
    "product": "TallyPrime",
    "category": "accounting",
    "versions": [
+    "7.2",
+    "7.1",
+    "7.0",
+    "6.2",
+    "6.1",
+    "6.0",
+    "5.1",
     "5.0",
     "4.1",
     "4.0",
@@ -875,6 +902,10 @@
    "product": "WordPress",
    "category": "web",
    "versions": [
+    "7.2",
+    "7.1",
+    "7.0",
+    "6.9",
     "6.8",
     "6.7",
     "6.6",
@@ -911,6 +942,7 @@
    "product": "Drupal",
    "category": "web",
    "versions": [
+    "12",
     "11",
     "10",
     "9",
@@ -925,6 +957,7 @@
    "product": "Joomla!",
    "category": "web",
    "versions": [
+    "6",
     "5",
     "4",
     "3"
@@ -937,6 +970,8 @@
    "product": "Magento Open Source",
    "category": "web",
    "versions": [
+    "2.4.9",
+    "2.4.8",
     "2.4.7",
     "2.4.6",
     "2.4.5",
@@ -998,6 +1033,10 @@
    "product": "Moodle",
    "category": "web",
    "versions": [
+    "5.3",
+    "5.2",
+    "5.1",
+    "5.0",
     "4.5",
     "4.4",
     "4.3",
@@ -1023,6 +1062,11 @@
    "product": "MediaWiki",
    "category": "web",
    "versions": [
+    "1.47",
+    "1.46",
+    "1.45",
+    "1.44",
+    "1.43",
     "1.42",
     "1.41",
     "1.39",
@@ -1036,6 +1080,11 @@
    "product": "Nextcloud Server",
    "category": "web",
    "versions": [
+    "35",
+    "34",
+    "33",
+    "32",
+    "31",
     "30",
     "29",
     "28",
@@ -1098,6 +1147,8 @@
    "product": "GitLab",
    "category": "tools",
    "versions": [
+    "19",
+    "18",
     "17",
     "16",
     "15",
@@ -1123,6 +1174,15 @@
    "product": "Jenkins",
    "category": "tools",
    "versions": [
+    "2.596",
+    "2.580",
+    "2.568",
+    "2.555",
+    "2.541",
+    "2.528",
+    "2.516",
+    "2.504",
+    "2.492",
     "2.479",
     "2.462",
     "2.440",
@@ -1136,6 +1196,13 @@
    "product": "TeamCity",
    "category": "tools",
    "versions": [
+    "2026.3",
+    "2026.2",
+    "2026.1",
+    "2025.11",
+    "2025.07",
+    "2025.03",
+    "2024.12",
     "2024.07",
     "2023.11",
     "2023.05"
@@ -1148,6 +1215,8 @@
    "product": "Grafana",
    "category": "tools",
    "versions": [
+    "13",
+    "12",
     "11",
     "10",
     "9",
@@ -1161,6 +1230,9 @@
    "product": "Zabbix",
    "category": "tools",
    "versions": [
+    "8.0",
+    "7.4",
+    "7.2",
     "7.0",
     "6.4",
     "6.0",
@@ -1174,6 +1246,7 @@
    "product": "Kibana",
    "category": "tools",
    "versions": [
+    "9",
     "8",
     "7"
    ],
@@ -1185,6 +1258,7 @@
    "product": "Elasticsearch",
    "category": "database",
    "versions": [
+    "9",
     "8",
     "7",
     "6"
@@ -1219,6 +1293,7 @@
    "product": "Roundcube Webmail",
    "category": "email",
    "versions": [
+    "1.7",
     "1.6",
     "1.5",
     "1.4"
@@ -1267,6 +1342,9 @@
    "product": "Redmine",
    "category": "tools",
    "versions": [
+    "7.0",
+    "6.1",
+    "6.0",
     "5.1",
     "5.0",
     "4.2"
@@ -1379,6 +1457,15 @@
    "product": "Apache HTTP Server",
    "category": "server",
    "versions": [
+    "2.4.72",
+    "2.4.71",
+    "2.4.70",
+    "2.4.69",
+    "2.4.68",
+    "2.4.67",
+    "2.4.66",
+    "2.4.65",
+    "2.4.64",
     "2.4.63",
     "2.4.62",
     "2.4.58",
@@ -1400,6 +1487,9 @@
    "product": "nginx",
    "category": "server",
    "versions": [
+    "1.31",
+    "1.30",
+    "1.29",
     "1.28",
     "1.27",
     "1.26",
@@ -1485,6 +1575,8 @@
    "product": "Node.js",
    "category": "server",
    "versions": [
+    "26",
+    "25",
     "24",
     "22",
     "20",
@@ -1501,6 +1593,8 @@
    "product": "PHP",
    "category": "server",
    "versions": [
+    "8.6",
+    "8.5",
     "8.4",
     "8.3",
     "8.2",
@@ -1534,6 +1628,8 @@
    "product": "Java (JRE)",
    "category": "server",
    "versions": [
+    "27",
+    "26",
     "25",
     "21",
     "17",
@@ -1555,6 +1651,8 @@
    "product": "Python",
    "category": "server",
    "versions": [
+    "3.15",
+    "3.14",
     "3.13",
     "3.12",
     "3.11",
@@ -1581,6 +1679,7 @@
    "product": ".NET",
    "category": "server",
    "versions": [
+    "11.0",
     "10.0",
     "9.0",
     "8.0",
@@ -1612,6 +1711,7 @@
    "product": "Log4j",
    "category": "server",
    "versions": [
+    "2.26",
     "2.24",
     "2.17.1",
     "2.14.1"
@@ -1624,6 +1724,9 @@
    "product": "OpenSSL",
    "category": "server",
    "versions": [
+    "4.1",
+    "4.0",
+    "3.6",
     "3.5",
     "3.4",
     "3.3",
@@ -1656,6 +1759,7 @@
    "product": "Squid",
    "category": "server",
    "versions": [
+    "7",
     "6",
     "5",
     "4"
@@ -1668,6 +1772,15 @@
    "product": "MySQL",
    "category": "database",
    "versions": [
+    "26.10",
+    "26.7",
+    "9.7",
+    "9.6",
+    "9.5",
+    "9.4",
+    "9.3",
+    "9.2",
+    "9.1",
     "9.0",
     "8.4",
     "8.0",
@@ -1689,6 +1802,16 @@
    "product": "MariaDB",
    "category": "database",
    "versions": [
+    "13.1",
+    "13.0",
+    "12.3",
+    "12.2",
+    "12.1",
+    "12.0",
+    "11.8",
+    "11.7",
+    "11.6",
+    "11.5",
     "11.4",
     "10.11",
     "10.6",
@@ -1704,6 +1827,7 @@
    "product": "PostgreSQL",
    "category": "database",
    "versions": [
+    "19",
     "18",
     "17",
     "16",
@@ -1740,6 +1864,10 @@
    "product": "MongoDB",
    "category": "database",
    "versions": [
+    "9.0",
+    "8.3",
+    "8.2",
+    "8.1",
     "8.0",
     "7.0",
     "6.0",
@@ -1756,6 +1884,12 @@
    "product": "Redis",
    "category": "database",
    "versions": [
+    "8.12",
+    "8.10",
+    "8.8",
+    "8.6",
+    "8.4",
+    "8.2",
     "8.0",
     "7.4",
     "7.2",
@@ -1872,6 +2006,7 @@
    "product": "OpenVPN",
    "category": "remote",
    "versions": [
+    "2.7",
     "2.6",
     "2.5",
     "2.4"
@@ -1921,6 +2056,7 @@
    "product": "FortiOS",
    "category": "network",
    "versions": [
+    "8.0",
     "7.6",
     "7.4",
     "7.2",
@@ -1945,6 +2081,7 @@
    "product": "FortiGate",
    "category": "network",
    "versions": [
+    "8.0",
     "7.6",
     "7.4",
     "7.2",
@@ -2032,6 +2169,9 @@
    "product": "PAN-OS",
    "category": "network",
    "versions": [
+    "12.2",
+    "12.1",
+    "11.2",
     "11.1",
     "10.2",
     "10.1",
@@ -2172,6 +2312,7 @@
    "product": "Veeam Backup & Replication",
    "category": "storage",
    "versions": [
+    "13",
     "12",
     "11",
     "10"
@@ -2467,6 +2608,16 @@
    "product": "Chrome",
    "category": "browser",
    "versions": [
+    "159",
+    "158",
+    "157",
+    "156",
+    "155",
+    "154",
+    "153",
+    "152",
+    "151",
+    "150",
     "138",
     "131",
     "120",
@@ -2482,6 +2633,16 @@
    "product": "Firefox",
    "category": "browser",
    "versions": [
+    "162",
+    "161",
+    "160",
+    "159",
+    "158",
+    "157",
+    "156",
+    "155",
+    "154",
+    "153",
     "140",
     "133",
     "128",
@@ -2671,6 +2832,16 @@
    "product": "Confluence Data Center",
    "category": "tools",
    "versions": [
+    "11.1",
+    "11.0",
+    "10.2",
+    "10.1",
+    "10.0",
+    "9.5",
+    "9.4",
+    "9.3",
+    "9.2",
+    "9.1",
     "9.0",
     "8.9",
     "8.5",
@@ -2685,6 +2856,16 @@
    "product": "Jira Software",
    "category": "tools",
    "versions": [
+    "12.0",
+    "11.3",
+    "11.2",
+    "11.1",
+    "11.0",
+    "10.7",
+    "10.6",
+    "10.5",
+    "10.4",
+    "10.3",
     "10.0",
     "9.12",
     "9.4",
@@ -2722,6 +2903,8 @@
    "product": "Docker Engine",
    "category": "server",
    "versions": [
+    "29",
+    "28",
     "27",
     "26",
     "25",

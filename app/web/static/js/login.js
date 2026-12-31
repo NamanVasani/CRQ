@@ -43,7 +43,7 @@
     if (show) q('#code-form').code.focus();
   }
 
-  // WF-1: "New here? Check my risk — free" switches the page to creating an account (and back)
+  // WF-1: "New here? Create account" switches the page to creating an account (and back)
   let signupOpen = false;
   function mode(signup) {
     q('#login-title').textContent = signup ? 'Check my risk — free' : 'Welcome back';

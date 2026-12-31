@@ -7,7 +7,7 @@ fully offline. Its versions are SUGGESTIONS only: CRQ never fills in a version b
 Suggestions also include software already in the customer's own inventory.
 """
 import json
-from functools import lru_cache
+from functools import cmp_to_key, lru_cache
 from pathlib import Path
 
 from sqlalchemy import select
@@ -15,6 +15,8 @@ from sqlalchemy import select
 from app.db.models import Asset, Software, asset_software
 
 CATALOGUE_FILE = Path(__file__).with_name("catalogue.json")
+# the bigger offline list behind My Business > Add manually (real releases, newest first, scripts/build_catalog_versions.py)
+RELEASES_FILE = Path(__file__).parents[1] / "web" / "static" / "catalog" / "software-catalog.json"
 MAX_RESULTS = 10
 
 
@@ -90,6 +92,81 @@ def search(db, org_id, text, limit=MAX_RESULTS):
     return (results + list(own.values()))[:limit]
 
 
-def versions(db, org_id, entry_id):
+@lru_cache(maxsize=1)
+def _releases_by_entry():
+    """catalogue id -> real release versions from the Add-manually list (same product via app/intel/names.py)."""
+    from app.intel.names import match
+    table = {}
+    for item in json.loads(RELEASES_FILE.read_text())["products"]:
+        found = match(item["vendor"], item["product"])
+        if found and item["versions"]:
+            table.setdefault(found.entry_id, []).extend(v for v in item["versions"] if v not in table.get(found.entry_id, []))
+    return table
+
+
+def release_versions(entry_id, vendor=None, product=None):
+    """Every real release CRQ lists for the product: this catalogue plus the Add-manually list."""
+    entry = known_entry(entry_id) if entry_id else (find(vendor, product) if product else None)
+    own = list(entry["versions"]) if entry else []
+    more = _releases_by_entry().get(entry_id or (entry or {}).get("id"), [])
+    return [v for v in dict.fromkeys([*own, *more]) if v != "cloud"]
+
+
+def known_entry(entry_id):
+    """This catalogue's entry, else the matcher's extra product (app/intel/aliases.json, e.g. Jetty), else None."""
     entry = by_id(entry_id)
-    return None if entry is None else suggestion(db, org_id, entry)["versions"]
+    if entry is not None:
+        return entry
+    from app.intel.names import entries
+    found = next((e for e in entries() if e["id"] == entry_id and not e.get("cloud")), None)
+    return None if found is None else {"aliases": [], "versions": [], **found}
+
+
+def fix_versions(db, entry_id):
+    """Versions named as the fix (first safe version) in the weakness data for the product, without pre-releases."""
+    from app.db.models import VulnRange
+    entry = known_entry(entry_id) if entry_id else None
+    cpe = (entry or {}).get("cpe")
+    if not cpe:
+        return []
+    rows = db.scalars(select(VulnRange.version_end).where(VulnRange.product == cpe, VulnRange.source == "nvd",
+                                                          VulnRange.end_including.is_(False),
+                                                          VulnRange.version_end.is_not(None))).all()
+    import re
+    return sorted({v.strip() for v in rows if v and v.strip()[:1].isdigit()
+                   and not re.search(r"(alpha|beta|rc|dev|pre|preview|snapshot)", v, re.I)})
+
+
+def versions(db, org_id, entry_id, newer_than=None):
+    """The Mark-done / Add-manually picker list: real releases, this business's own versions and the fix versions from
+    the weakness data that are newer than `newer_than` (the version the system has now; without it: newer than the
+    newest listed release), so the safe version CRQ asks for can always be picked. Newest first."""
+    from app.intel.distro import upstream
+    from app.intel.versions import compare, parse
+    entry = known_entry(entry_id)
+    if entry is None:
+        return None
+    listed = list(dict.fromkeys([*release_versions(entry_id), *suggestion(db, org_id, entry)["versions"]]))
+    floor = parse(upstream(newer_than)) if newer_than else None
+    if floor is None:
+        keys = [k for k in (parse(v) for v in listed) if k is not None]
+        floor = max(keys, key=cmp_to_key(compare)) if keys else None
+    for fix in fix_versions(db, entry_id):
+        key = parse(fix)
+        if fix not in listed and key is not None and (floor is None or compare(key, floor) > 0):
+            listed.append(fix)
+    return sort_newest_first(listed)
+
+
+def sort_newest_first(listed):
+    """Newest first with the same rule as the picker (versionKey in mybusiness.js / scripts/build_catalog_versions.py)."""
+    import re
+    named = {"xp": [5, 1], "vista": [6, 0], "rtm": [0], "x": [10], "xi": [11], "dc": [2015], "se": [2025]}
+
+    def key(version):
+        text = str(version).strip().lower()
+        if text in named:
+            return named[text]
+        text = re.sub(r"(\d{2})h([12])", lambda m: str(int(m.group(1)) * 100 + (4 if m.group(2) == "1" else 10)), text)
+        return [int(n) for n in re.findall(r"\d+", text)] or [-1]
+    return sorted(listed, key=key, reverse=True)
