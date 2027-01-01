@@ -7,14 +7,14 @@ The rule (general, no list of CVE numbers). An entry is "can't be confirmed for 
 1. every rule it has for the product says "every version", with no start and no end;
 2. it is not on CISA's list of problems attackers use now;
 3. the installed version is provably released at least YEARS years after the entry: the product has another problem,
-   numbered at least YEARS years later, whose newest affected or fixed version is not newer than the installed one. A fix
-   for a 2017 problem cannot be older than 2017, so that version cannot be from 2007.
+   numbered at least YEARS years later, whose newest FIXED version is not newer than the installed one. A fix for a 2017
+   problem is not from 2007. (A version that is only named as affected proves nothing: it may be much older than the entry.)
 Such an entry is shown separately, is not counted in the ₹ figure and does not block a fix. A newer entry for "every version"
 (no fix exists yet), or an old version, still counts as a real problem.
 """
 from types import SimpleNamespace
 
-from app.intel.versions import compare, parse
+from app.intel.versions import compare, parse, parser
 
 YEARS = 5
 REASON = ("NVD lists this entry from {year} for every version and never says where it was fixed. Your version was released at "
@@ -37,16 +37,18 @@ def cve_year(cve_id):
 
 
 def newest_named(rules):
-    """The newest version these rules name as affected or fixed (key, text), or None when a rule has no end."""
-    best = None
+    """The newest version these rules name (key, text) when it is the one with the fix ("up to, not including"); None when a
+    rule has no end, or when the newest one is only named as affected: that can be years older than the entry."""
+    best, fixed = None, False
     for rule in rules:
         text = _get(rule, "version_exact") or _get(rule, "version_end")
-        key = parse(text) if text else None
+        key = parser(rule)(text) if text else None
         if key is None:
             return None
         if best is None or compare(key, best[0]) > 0:
             best = (key, text)
-    return best
+            fixed = not _get(rule, "version_exact") and not _get(rule, "end_including")
+    return best if best and fixed else None
 
 
 def soften(grouped, attacked=()):
@@ -54,9 +56,9 @@ def soften(grouped, attacked=()):
     below it are still affected, versions from it on are "unconfirmed" (rule.never_bounded tells the matcher)."""
     old = {cve: cve_year(cve) for cve, rules in grouped.items()
            if cve not in attacked and cve_year(cve) and rules and all(_get(rule, "all_versions") for rule in rules)}
-    # the same proof for an old entry that also names a release CRQ can't read (PHP "pl1" in an entry from 2006): a version
-    # released years later can't be that release
-    unread = {cve: cve_year(cve) for cve, rules in grouped.items() if cve not in old and cve_year(cve)
+    # the same for an old entry that also names a release CRQ can't read (PHP "pl1" in an entry from 2006): a version released
+    # years later is hardly that release. "Unconfirmed" too (shown, not called safe), and never for a problem attackers use
+    unread = {cve: cve_year(cve) for cve, rules in grouped.items() if cve not in old and cve not in attacked and cve_year(cve)
               and any(_get(rule, "version_exact") and parse(_get(rule, "version_exact")) is None for rule in rules)}
     if not old and not unread:
         return grouped

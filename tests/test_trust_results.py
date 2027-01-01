@@ -14,13 +14,13 @@ from sqlalchemy.orm import Session
 
 import app.api.customer as customer_api
 from app import backup
-from app.customer import actions, alerts as plain, insurer
+from app.customer import actions, alerts as plain, confirm, insurer
 from app.customer.summary import LEFT_OUT, summary
 from app.db.models import Alert, Asset, CVEIntel, VulnRange
 from app.intel import adapters, editions, findings, lookup, names, ranges, scores, unbounded
 from app.intel.exactness import KnownReleases, readable
 from app.intel.software_status import asset_status
-from app.intel.versions import match_cve
+from app.intel.versions import ClearCheck, match_cve
 from app.inventory import editing
 from app.inventory.csv_import import read_lines
 from app.inventory.upload import plan_columns
@@ -475,11 +475,11 @@ def test_h3_which_versions_are_only_a_beginning():
 
 def test_h3_a_synology_build_stands_only_for_its_own_updates():
     def label(version, end, **more):
-        return match_cve(version, [{"version_end": end, "end_including": False, **more}], branch=True).label
+        return match_cve(version, [{"product": DSM, "version_end": end, "end_including": False, **more}], branch=True).label
     assert label("7.1-42661", "7.1-42661") == "not_affected"
     assert label("7.1-42661", "7.1-42661-4") == "possibly_affected"
     assert label("7.1-42661", "7.1.1-42962-2") == "affected"
-    exact = [{"version_end": "7.1.1-42962-2", "end_including": False}]
+    exact = [{"product": DSM, "version_end": "7.1.1-42962-2", "end_including": False}]
     assert match_cve("7.1-42661-4", exact).label == "affected"   # was read as 7.1.42661, newer than 7.1.1: falsely safe
     assert match_cve("7.2-64570", exact).label == "not_affected"
 
@@ -586,3 +586,60 @@ def test_m_free_updates_cost_nothing(empty_db):
 def test_viewer_cannot_change_a_version(empty_db):
     with pytest.raises(HTTPException):
         customer_api.action_version(VIEWER, {"key": "x", "version": "1"})
+
+
+# ---------- security review of this change: nothing may fail open ----------
+HTTPD, DSM = "cpe:2.3:a:apache:http_server", "cpe:2.3:o:synology:diskstation_manager"
+
+
+def agree(version, rules, branch=False):
+    """match_cve's label, after checking that the fast path for safe versions gives the same answer."""
+    label = match_cve(version, rules, branch=branch).label
+    rough = match_cve(version, rules, rough=True).label
+    assert ClearCheck({"CVE-1": rules}).clear(version) == (match_cve(version, rules).label in ("not_affected", "unconfirmed"))
+    assert ClearCheck({"CVE-1": rules}).clear(version, rough=True) == (rough in ("not_affected", "unconfirmed"))
+    return label
+
+
+@pytest.mark.parametrize("version", ["2.4.49-5", "2.4.49-2023", "2.4.49-20230"])
+@pytest.mark.parametrize("limit", [{"version_exact": "2.4.49"}, {"version_end": "2.4.49", "end_including": True}])
+@pytest.mark.parametrize("branch", [False, True])
+def test_a_package_revision_is_never_cleared_by_its_dash(version, limit, branch):
+    assert agree(version, [{"product": HTTPD, **limit}], branch) == "possibly_affected"
+
+
+@pytest.mark.parametrize("version, limit, label", [
+    ("6.2-23739", {"version_exact": "6.2"}, "possibly_affected"),   # CVE-2021-3156 names the release, not a build
+    ("6.2-23739-2", {"version_end": "6.2", "end_including": True}, "possibly_affected"),
+    ("6.2.4-25556", {"version_exact": "6.2"}, "not_affected"),
+    ("7.1-42661-4", {"version_end": "7.1.1-42962-2", "end_including": False}, "affected"),
+    ("7.1.1-42962-2", {"version_end": "7.1.1-42962-2", "end_including": False}, "not_affected")])
+def test_a_synology_build_is_cleared_only_by_a_limit_with_a_build(version, limit, label):
+    assert agree(version, [{"product": DSM, **limit}]) == label
+
+
+def test_an_attacked_entry_with_an_unreadable_release_stays_unknown():
+    later = {"CVE-2026-2": [rule(version_end="6.4.3")]}
+    entry = {"CVE-2006-1": [rule(version_exact="pl1"), rule(version_end="1.2")]}
+    attacked = unbounded.soften({**entry, **later}, {"CVE-2006-1"})["CVE-2006-1"]
+    assert agree("7.1", attacked) == "unknown"
+    assert agree("7.1", unbounded.soften({**entry, **later})["CVE-2006-1"]) == "unconfirmed"   # age is likely, not proof: shown, not "safe"
+
+
+def test_an_affected_version_is_no_proof_of_age():
+    """CVE-2026-2 may say "up to and including 4.9", a release from 2016: that says nothing about when 4.9 came out."""
+    for proof in (rule(version_end="4.9", end_including=True), rule(version_exact="4.9")):
+        softened = unbounded.soften({"CVE-2015-1": [rule(all_versions=True)], "CVE-2026-2": [proof]})
+        assert match_cve("4.9", softened["CVE-2015-1"]).label == "affected"
+
+
+def test_mark_done_gives_the_same_answer_as_the_matcher(empty_db):
+    with Session(empty_db) as db:
+        load(db, HTTPD, cve("CVE-2026-49", (HTTPD, {"exact": "2.4.49"})), cve("CVE-2026-50", (HTTPD, {"before": "2.4.40"})))
+        load(db, DSM, cve("CVE-2026-62", (DSM, {"exact": "6.2"})), cve("CVE-2026-63", (DSM, {"before": "7.1.1-42962-2"})))
+        for name, product, vendor, old, still, safe in (("Web", "Apache HTTP Server", "Apache", "2.4.39", "2.4.49-5", "2.4.50"),
+                                                        ("NAS", "DiskStation Manager", "Synology", "6.1", "6.2-23739", "7.1.1-42962-2")):
+            asset = db.get(Asset, add(db, name, product, old, vendor))
+            risky, fine = (confirm.preview(db, asset, asset.software[0], version) for version in (still, safe))
+            assert risky["cves"] and not fine["cves"] and fine["verified"], name
+            assert confirm.safe_target(db, asset, asset.software[0]) not in (still, None)

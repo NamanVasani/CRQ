@@ -159,7 +159,7 @@ def judge(version, version_status, source, rules, advisory=None, branch=False, o
     return match_cve(version, rules, rough=rough, branch=branch)
 
 
-RULES_VERSION = "trust-5"   # raise it when the matching rules change: every system is then checked again once
+RULES_VERSION = "trust-6"   # raise it when the matching rules change: every system is then checked again once
 INSERT_ROWS = 2000
 
 

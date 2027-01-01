@@ -33,8 +33,9 @@ END = (1,)   # what a shorter version is padded with: after pre-releases, before
 
 CLEAN = re.compile(r"^\d+(\.\d+)*[a-z]{0,2}([.\-_+]?(dev|snapshot|alpha|a|beta|b|m|milestone|pre|preview|rc|cr)[.\-_]?\d*)?$")
 
-BUILD_NUMBER = re.compile(r"^(\d+\.\d+)(?=-\d{4,6}(?:-\d+)?$)")
-WITH_BUILD = re.compile(r"^\d+\.\d+(\.\d+)?-\d{4,6}(-\d+)?$")
+# Synology writes DSM as release-build-update ("7.1-42661-4"). Only for Synology: in every other product a dash starts a package
+# revision or words, and "2.4.49-5" says nothing more exact than 2.4.49.
+SYNOLOGY_BUILD = re.compile(r"^\d+\.\d+(?:\.\d+)?-\d{4,6}(?:-\d+)?$")
 
 
 @dataclass
@@ -53,9 +54,6 @@ def parse(text):
 def _parse(text):
     if not text or not text[0].isdigit():
         return None
-    build = BUILD_NUMBER.match(text)
-    if build:   # Synology: "7.1-42661" is 7.1.0 build 42661, older than 7.1.1-42962 (not release "7.1.42661")
-        text = ".".join((build.group(1).split(".") + ["0", "0"])[:3]) + text[build.end(1):]
     key = []
     tokens = list(re.finditer(r"\d+|[a-z]+", text))
     for number, found in enumerate(tokens):
@@ -88,16 +86,11 @@ def compare(a, b):
 def is_rough(text):
     """A version too vague to place exactly: one number only ("5"), or extra words ("2019 CU8", "23H2")."""
     text = (text or "").strip().lower()
-    if WITH_BUILD.match(text):   # Synology "7.1-42661-4": nothing vague about it
-        return False
     return not CLEAN.match(text) or "." not in text.split("-")[0]
 
 
 def rough_interval(text):
     """The versions a rough version may stand for: "5" -> [5, 6); "2019 CU8" -> [2019, 2020); None if unreadable."""
-    built = re.fullmatch(r"(\d+(?:\.\d+)*(?:-\d+)*-)(\d+)", (text or "").strip())
-    if built:   # Synology "7.1-42661" stands for its own updates (7.1-42661-4), not for every 7.1
-        return parse(built.group()), parse(f"{built.group(1)}{int(built.group(2)) + 1}")
     prefix = re.match(r"^\d+(\.\d+)*", (text or "").strip())
     if not prefix:
         return None
@@ -112,10 +105,39 @@ def _get(rule, name):
     return None if value == "-" and name == "version_start" else value   # NVD writes "from - to 18.009": no first version given
 
 
+def is_synology(product):
+    return bool(re.match(r"cpe:2\.3:[aho]:synology:", product or ""))
+
+
+def parse_synology(text):
+    """"7.1-42661" is 7.1.0 build 42661: older than 7.1.1-42962, not "release 7.1.42661"."""
+    text = (text or "").strip()
+    if SYNOLOGY_BUILD.match(text):
+        release, rest = text.split("-", 1)
+        text = ".".join((release.split(".") + ["0"])[:3]) + "-" + rest
+    return parse(text)
+
+
+def parser(rule):
+    """How the versions of this rule's product are read."""
+    return parse_synology if is_synology(_get(rule, "product")) else parse
+
+
+def _placed(text, rule):
+    """(rough?, interval) for a version against one rule. A Synology build is exact, and without its update number it stands
+    for that build's updates only, but ONLY against a limit that names a build too. Against "6.2" every build of 6.2 may be
+    meant, so there it is read like any rough version: [6.2, 6.3)."""
+    limit = _get(rule, "version_exact") or _get(rule, "version_end")
+    if is_synology(_get(rule, "product")) and SYNOLOGY_BUILD.match(text) and (not limit or re.search(r"[-_]\d{4,6}", limit)):
+        head, _, last = text.rpartition("-")
+        return False, (parse_synology(text), parse_synology(f"{head}-{int(last) + 1}"))
+    return is_rough(text), rough_interval(text)
+
+
 def _released_later(rule, key):
     """The rule names one release CRQ can't read ("pl1"), but this version is proven to be years younger than the entry
     (app.intel.unbounded), so it can't be that release."""
-    after = parse(_get(rule, "not_after") or "")
+    after = parser(rule)(_get(rule, "not_after") or "")
     return after is not None and compare(key, after) >= 0
 
 
@@ -134,11 +156,12 @@ def describe(rule):
 
 def _inside(key, rule):
     """True / False, or None when a bound can't be read."""
+    read = parser(rule)
     if _get(rule, "all_versions"):
         return True
     exact = _get(rule, "version_exact")
     if exact:
-        bound = parse(exact)
+        bound = read(exact)
         if bound is None:
             return False if _released_later(rule, key) else None
         return compare(key, bound) == 0
@@ -146,14 +169,14 @@ def _inside(key, rule):
     if not start and not end:
         return None
     if start:
-        bound = parse(start)
+        bound = read(start)
         if bound is None:
             return None
         c = compare(key, bound)
         if c < 0 or (c == 0 and _get(rule, "start_including") is False):
             return False
     if end:
-        bound = parse(end)
+        bound = read(end)
         if bound is None:
             return None
         c = compare(key, bound)
@@ -164,19 +187,20 @@ def _inside(key, rule):
 
 def _overlaps(low, high, rule):
     """Can any version in [low, high) be inside the rule? True / False / None (unreadable bound)."""
+    read = parser(rule)
     if _get(rule, "all_versions"):
         return True
     exact = _get(rule, "version_exact")
     if exact:
-        bound = parse(exact)
+        bound = read(exact)
         if bound is None:
             return False if _released_later(rule, low) else None
         return compare(bound, low) >= 0 and compare(bound, high) < 0
     start, end = _get(rule, "version_start"), _get(rule, "version_end")
     if not start and not end:
         return None
-    start_key = parse(start) if start else None
-    end_key = parse(end) if end else None
+    start_key = read(start) if start else None
+    end_key = read(end) if end else None
     if (start and start_key is None) or (end and end_key is None):
         return None
     if end_key is not None:   # the interval starts after the range ends
@@ -190,12 +214,13 @@ def _overlaps(low, high, rule):
 
 def _covers(low, high, rule):
     """Is EVERY version in [low, high) inside the rule?"""
+    read = parser(rule)
     if _get(rule, "all_versions"):
         return True
     start, end = _get(rule, "version_start"), _get(rule, "version_end")
     if _get(rule, "version_exact") or not (start or end):
         return False
-    start_key, end_key = parse(start) if start else None, parse(end) if end else None
+    start_key, end_key = read(start) if start else None, read(end) if end else None
     if (start and start_key is None) or (end and end_key is None):
         return False
     if start_key is not None:
@@ -213,15 +238,15 @@ def match_range(version, rule, rough=False, branch=False):
         return Match(UNKNOWN, "no version given, so CRQ can't tell", rule)
     if text.lower() in CLOUD_VERSIONS:
         return Match(UNKNOWN, "a cloud service patched by its provider; not matched by version", rule)
-    key = parse(text)
+    key = parser(rule)(text)
     if key is None:
         return Match(UNKNOWN, f"the version \"{text}\" can't be compared", rule)
     where = describe(rule)
-    if branch and not rough and not _get(rule, "condition") and (interval := rough_interval(text)) and _covers(*interval, rule):
+    vague, interval = _placed(text, rule)
+    if branch and not rough and not _get(rule, "condition") and interval and _covers(*interval, rule):
         return Match(AFFECTED, f"every {text} release is inside {where}", rule)
-    rough = rough or branch or is_rough(text)
+    rough = rough or branch or vague
     if rough:
-        interval = rough_interval(text)
         overlap = None if interval is None else _overlaps(*interval, rule)
         if overlap is None:
             return Match(UNKNOWN, f"the range ({where}) or the version \"{text}\" can't be compared", rule)
@@ -253,30 +278,39 @@ def match_cve(version, rules, rough=False, branch=False):
         found = [r for r in results if r.label == label]
         if found:
             return found[0]
-    never = next((rule for rule in rules if _get(rule, "never_bounded")), None)
+    # an unreadable release that got this far was only ruled out by age: likely, not proven, so shown and not called safe
+    never = next((rule for rule in rules if _get(rule, "never_bounded")
+                  or (_get(rule, "not_after") and _get(rule, "version_exact") and parse(_get(rule, "version_exact")) is None)), None)
     if never is not None:
-        return Match(UNCONFIRMED, _get(never, "never_bounded"), never)
+        return Match(UNCONFIRMED, _get(never, "never_bounded") or f"NVD names a release CRQ can't read ({_get(never, 'version_exact')}) in an "
+                     "entry that is years older than your version, so CRQ can't confirm that it still applies", never)
     return Match(NOT_AFFECTED, f"{(version or '').strip()} is outside every affected range ("
                  + "; ".join(describe(rule) for rule in rules) + ")")
 
 
 class ClearCheck:
     """Is a version clearly outside EVERY affected range of a product? The same answer as asking match_cve about each
-    CVE and getting "not_affected" every time, but much faster, because the Action Plan asks it for hundreds of
-    versions: the range bounds are read once, no explanation text is built, and the CVE that ruled out the last version
+    CVE and getting "not_affected" (or "unconfirmed", which is shown but never blocks a fix) every time, but much faster,
+    because the Action Plan asks it for hundreds of versions: the range bounds are read once, no explanation text is built, and the CVE that ruled out the last version
     is tried first (it usually rules out the next one too)."""
 
     def __init__(self, rules_by_cve):
+        # Synology reads a version differently per limit (see _placed); its list is short, so match_cve itself is asked
+        self._slow = list(rules_by_cve.values()) if any(is_synology(_get(rule, "product")) for rules in rules_by_cve.values()
+                                                        for rule in rules) else None
         self._cves = [[self._bounds(rule) for rule in rules] for rules in rules_by_cve.values()]
 
     @staticmethod
     def _bounds(rule):
         exact, start, end = _get(rule, "version_exact"), _get(rule, "version_start"), _get(rule, "version_end")
-        return (bool(_get(rule, "all_versions")), bool(exact), parse(exact) if exact else None,
-                bool(start), parse(start) if start else None, _get(rule, "start_including") is False,
-                bool(end), parse(end) if end else None, bool(_get(rule, "end_including")), parse(_get(rule, "not_after") or ""))
+        read = parser(rule)
+        return (bool(_get(rule, "all_versions")), bool(exact), read(exact) if exact else None,
+                bool(start), read(start) if start else None, _get(rule, "start_including") is False,
+                bool(end), read(end) if end else None, bool(_get(rule, "end_including")), read(_get(rule, "not_after") or ""))
 
     def clear(self, version, rough=False):
+        if self._slow is not None:
+            return all(match_cve(version, rules, rough=rough).label in (NOT_AFFECTED, UNCONFIRMED) for rules in self._slow)
         text = (version or "").strip()
         if not text or text.lower() in CLOUD_VERSIONS or (key := parse(text)) is None:
             return not self._cves

@@ -180,8 +180,8 @@ def link_status(db, asset_id, software, version_status, kev=None, on=None, exact
                        "the maker's security page.", [], kev, db)
     old = len(result["old_entries"])
     note = (f" Not counted: {old} very old {'entry' if old == 1 else 'entries'} ({', '.join(result['old_entries'][:3])}"
-            f"{' …' if old > 3 else ''}) that the public list gives for every version, without ever saying where "
-            f"{'it was' if old == 1 else 'they were'} fixed; CRQ can't confirm {'it' if old == 1 else 'them'} for your version.") if old else ""
+            f"{' …' if old > 3 else ''}) that the public list does not tie to version numbers "
+            f"CRQ can compare; CRQ can't confirm {'it' if old == 1 else 'them'} for your version.") if old else ""
     return _finish(result, "checked_ok", "Keep automatic updates on." + note, [], kev, db)
 
 

@@ -107,6 +107,16 @@ def _judge_all(db, data, source, system):
             [cve for cve, (result, _, _) in judged.items() if result.label == UNKNOWN])
 
 
+def version_key(entry_id, version):
+    """The comparable key of a version the way the matcher reads it: Synology builds as builds, packages by their upstream."""
+    from app.intel.distro import upstream
+    from app.intel.editions import SYNOLOGY, plain_version
+    from app.intel.versions import parse, parse_synology
+    if entry_id == SYNOLOGY:
+        return parse_synology(plain_version(entry_id, version))
+    return parse(plain_version(entry_id, upstream(version)))
+
+
 LATEST_WORDS = "the latest version from the maker"
 
 
@@ -124,11 +134,11 @@ def safe_target(db, asset, software, source=None, cache=None):
     from functools import cmp_to_key
 
     from app.intel import eol, lookup
-    from app.intel.distro import distro_of, upstream
+    from app.intel.distro import distro_of
     from app.intel.editions import cpes, plain_version
     from app.intel.findings import asset_systems
     from app.intel.names import match
-    from app.intel.versions import ClearCheck, compare, parse
+    from app.intel.versions import ClearCheck, compare
     found = match(software.vendor, software.product)
     names_used = cpes(found, software.product, software.version)
     if not names_used or not lookup.has_all(db, names_used):   # C2: half a list can never name a safe version
@@ -143,13 +153,13 @@ def safe_target(db, asset, software, source=None, cache=None):
     checks = cache.get(("check", names_used))
     if checks is None:
         checks = cache[("check", names_used)] = [(ClearCheck(grouped), known) for _, _, grouped, known in data.parts]
-    current = parse(plain_version(found.entry_id, upstream(software.version) if distro_of(software.version) else software.version)) if software.version else None
+    current = version_key(found.entry_id, software.version) if software.version else None
     names = cache.get(("candidates", names_used, software.vendor, software.product))
     if names is None:
         names = cache[("candidates", names_used, software.vendor, software.product)] = _candidates(db, found, software)
     keyed = {}
     for name in names:
-        key = parse(plain_version(found.entry_id, name))
+        key = version_key(found.entry_id, name)
         if key is None or (current is not None and compare(key, current) <= 0):
             continue
         if key not in keyed or len(name) < len(keyed[key]):
@@ -265,10 +275,8 @@ def confirm(db, org_id, key, raw_version, save_anyway=False, replace_with=None):
     replace_with (H1): the catalogue id of the product that replaces this one (Windows 10 → Windows 11); only the ones
     app.inventory.successors names for it. The system then runs the new product."""
     from app.customer import actions
-    from app.intel.distro import upstream
-    from app.intel.editions import plain_version
     from app.intel.names import match
-    from app.intel.versions import compare, parse
+    from app.intel.versions import compare
     from app.inventory import software_rows
     from app.inventory.successors import successor
     from app.services.assessment import recalculate_risk
@@ -289,8 +297,8 @@ def confirm(db, org_id, key, raw_version, save_anyway=False, replace_with=None):
         return 422, {"ok": False, "code": "bad_version", "errors": [problem]}
     target = SimpleNamespace(id=software.id, vendor=new["vendor"], product=new["product"], version=None) if new else software
     current = None if new else software.version
-    new_key = parse(plain_version(entry, upstream(version)))
-    old_key = parse(plain_version(entry, upstream(current))) if current else None
+    new_key = version_key(entry, version)
+    old_key = version_key(entry, current) if current else None
     if new_key is None and not (new and new["cloud"]):
         return 422, {"ok": False, "code": "bad_version",
                      "errors": ["Start with the version number, for example 2.4.62."]}
