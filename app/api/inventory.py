@@ -18,7 +18,7 @@ from app.auth.scope import need
 from app.db.models import Asset
 from app.db.session import engine
 from app.intel.software_status import asset_status
-from app.inventory import catalogue, csv_import, editing, questionnaire, software_rows, upload
+from app.inventory import catalogue, csv_import, editing, questionnaire, removal, software_rows, upload
 from app.inventory.quality import inventory_quality
 from app.services import audit
 from app.services.assessment import recalculate_risk
@@ -160,15 +160,29 @@ def edit_asset(request: Request, asset_id: str, data: dict = Body(...)):
 
 @router.delete("/assets/{asset_id}")
 def remove_asset(request: Request, asset_id: str):
+    """My Business "I don't use this". {"name", "programs", "undo": token for POST /assets/undo, "left": systems left}."""
     scope = need(request, "analyst")
     with Session(engine) as db:
         old = editing.org_asset(db, scope.org_id, asset_id)
         before = editing.asset_details(old) if old else None
-        if not editing.delete_asset(db, scope.org_id, asset_id):
-            return JSONResponse({"ok": False, "errors": ["asset not found"]}, status_code=404)
+        gone = removal.remove(db, scope.org_id, asset_id)
+        if gone is None:
+            return JSONResponse({"ok": False, "errors": [removal.NOT_FOUND], "code": "not_found"}, status_code=404)
+        audit.record(scope, "asset.delete", f"{gone['name']} ({asset_id})", {"asset": before})   # it is gone: logged even if the next step fails
         recalculate_risk(db, org_id=scope.org_id)
-    audit.record(scope, "asset.delete", f"{before['name']} ({asset_id})", {"asset": before})
-    return {"ok": True}
+    return {"ok": True, **gone}
+
+
+@router.post("/assets/undo")
+def undo_remove(request: Request, data: dict = Body(...)):
+    """{"undo": token}: put the system that was just removed back as it was (also its ticks and alerts)."""
+    scope = need(request, "analyst")
+    with Session(engine) as db:
+        status, answer = removal.undo(db, scope.org_id, data.get("undo"))
+        if status == 200 and not answer["again"]:
+            audit.record(scope, "asset.restore", f"{answer['name']} ({answer['asset_id']})")
+            recalculate_risk(db, org_id=scope.org_id)
+    return JSONResponse(answer, status_code=status)
 
 
 @router.get("/questionnaire")

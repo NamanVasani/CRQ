@@ -28,6 +28,7 @@ CHANGE_WORDS = {
     "asset.add": "You added {target} to your business list",
     "asset.edit": "You changed {target}",
     "asset.delete": "You removed {target}",
+    "asset.restore": "You put back {target}",
     "inventory.import": "You uploaded a list ({target})",
     "inventory.questionnaire": "You added {target} with the simple questions",
     "business.wizard": "You added {target} with the My Business questions",

@@ -162,6 +162,11 @@ def record_certin_alerts(db, org_id=None):
 _org_locks = defaultdict(threading.RLock)
 
 
+def org_lock(org_id):
+    """Held while one business is recalculated. Removing a system takes it too (app.inventory.removal)."""
+    return _org_locks[org_id]
+
+
 def recalculate_risk(db, now=None, org_id=None):
     """Recalculate from the threat data already stored (no download), then commit. org_id: only this business (C4: a
     save in one business never recalculates, or waits for, the others); None = every business, one after the other.
