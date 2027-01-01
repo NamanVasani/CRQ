@@ -49,14 +49,14 @@ def check_status(found, loaded):
 
 def ranges_by_cve(db, product):
     """{CVE: its rules for this NVD name}; very old "every version" entries are softened (app.intel.unbounded)."""
-    from app.intel.software_status import kev_ids
+    from app.intel.software_status import attacked_cves
     grouped = {}   # plain rows, not database objects: a popular product has thousands of ranges
     for row in db.execute(select(VulnRange.__table__).where(VulnRange.product == product, VulnRange.source == "nvd")
                           .order_by(VulnRange.cve_id, VulnRange.id)):
         grouped.setdefault(row.cve_id, []).append(row)
     if product in editions.NAMES_ONLY_THE_NEWEST:
         grouped = {cve: [_and_older(rule) for rule in rules] for cve, rules in grouped.items()}
-    return unbounded.soften(grouped, kev_ids())
+    return unbounded.soften(grouped, attacked_cves(db))
 
 
 def _and_older(rule):
@@ -159,7 +159,7 @@ def judge(version, version_status, source, rules, advisory=None, branch=False, o
     return match_cve(version, rules, rough=rough, branch=branch)
 
 
-RULES_VERSION = "trust-6"   # raise it when the matching rules change: every system is then checked again once
+RULES_VERSION = "trust-7"   # raise it when the matching rules change: every system is then checked again once
 INSERT_ROWS = 2000
 
 
@@ -184,7 +184,7 @@ def build_findings(db, org_id=None):
     C4: only links whose version, threat data or rules changed since they were last checked are judged again
     (asset_software.checked_key). All the work is done before anything is written; then one short transaction. Commits."""
     from app.intel.lookup import has_all
-    from app.intel.software_status import kev_ids
+    from app.intel.software_status import attacked_cves
     now, cache, statuses = utcnow(), {}, {}
     systems = asset_systems(db)
     mine = select(Asset.id) if org_id is None else select(Asset.id).where(Asset.org_id == org_id)
@@ -194,7 +194,8 @@ def build_findings(db, org_id=None):
                        .join(Software, Software.id == asset_software.c.software_id)
                        .where(asset_software.c.asset_id.in_(mine))
                        .order_by(asset_software.c.asset_id, asset_software.c.software_id)).all()
-    common = f"{RULES_VERSION}|{_catalogue_stamp()}|{len(kev_ids())}"
+    attacked = attacked_cves(db)   # which ones, not how many: CISA may take one off its list on the day it adds another
+    common = f"{RULES_VERSION}|{_catalogue_stamp()}|" + hashlib.sha256(repr(attacked and sorted(attacked)).encode()).hexdigest()
     changed, keys, judged, exactness = [], [], {}, {}
     for asset_id, software_id, source, version_status, checked_key, vendor, product, version in links:
         found = match_name(vendor, product)

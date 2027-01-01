@@ -2,13 +2,17 @@
 
 Each test names the finding of the user test it guards (C1-C5, H1-H8, M…). No internet: NVD and FIRST answers are made here.
 """
+import itertools
 import json
 import sqlite3
 import threading
 import time
+from datetime import datetime, timedelta, timezone
 
+import hypothesis
 import pytest
 from fastapi import HTTPException
+from hypothesis import given, strategies as st
 from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
@@ -17,7 +21,7 @@ from app import backup
 from app.customer import actions, alerts as plain, confirm, insurer
 from app.customer.summary import LEFT_OUT, summary
 from app.db.models import Alert, Asset, CVEIntel, VulnRange
-from app.intel import adapters, editions, findings, lookup, names, ranges, scores, unbounded
+from app.intel import adapters, editions, findings, lookup, names, ranges, scores, software_status, unbounded
 from app.intel.exactness import KnownReleases, readable
 from app.intel.software_status import asset_status
 from app.intel.versions import ClearCheck, match_cve
@@ -62,6 +66,16 @@ def score(db, *cves, epss=0.5, kev=False):
         row.cvss, row.cvss_version = 9.8, "3.1"
         db.add(row)
     db.commit()
+
+
+def save_kev(*cves, days_ago=0, fetched_at=None):
+    """The saved copy of CISA's list (real list: always well over a thousand; here one other entry is enough)."""
+    when = fetched_at or (datetime.now(timezone.utc) - timedelta(days=days_ago)).isoformat()
+    path = adapters.cache_path("kev", "catalog")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"source": "kev", "key": "catalog", "fetched_at": when, "source_date": None, "data": {
+        "vulnerabilities": [{"cveID": number, "dateAdded": "2026-12-01"} for number in cves]}}))
+    software_status._kev_memo.clear()
 
 
 def add(db, name, product, version, vendor="", org_id=1):
@@ -427,31 +441,36 @@ def rule(**values):
 
 
 def test_h2_an_old_entry_for_every_version_is_shown_but_does_not_block(empty_db):
+    save_kev("CVE-2021-44228")
     with Session(empty_db) as db:
         load(db, WORDPRESS, cve("CVE-2007-2627", (WORDPRESS, {})), cve("CVE-2024-1001", (WORDPRESS, {"before": "6.4.3"})))
         new = status(db, add(db, "New", "WordPress", "7.1.5"))
-        assert new["status"] == "checked_ok" and new["old_entries"] == ["CVE-2007-2627"] and "CVE-2007-2627" in new["advice"]
+        assert new["status"] == "partly_checked" and new["problems"] == 0 and new["old_entries"] == ["CVE-2007-2627"]
+        assert "CVE-2007-2627" in new["advice"] and new["label"] == "No known problems found, but 1 very old entry can't be confirmed"
         old = status(db, add(db, "Old", "WordPress", "4.0.1"))
         assert "CVE-2007-2627" in old["cve_ids"]   # not proven to be released later: still a problem
 
 
 def test_h2_a_new_or_attacked_entry_for_every_version_still_counts():
     later = {"CVE-2026-2": [rule(version_end="6.4.3")]}
-    fresh = unbounded.soften({"CVE-2024-1": [rule(all_versions=True)], **later})
+    fresh = unbounded.soften({"CVE-2024-1": [rule(all_versions=True)], **later}, set())
     assert fresh["CVE-2024-1"][0]["all_versions"]
     attacked = unbounded.soften({"CVE-2007-1": [rule(all_versions=True)], **later}, {"CVE-2007-1"})
     assert attacked["CVE-2007-1"][0]["all_versions"]
 
 
 def test_h2_an_unreadable_release_in_an_old_entry_does_not_block_a_new_version(empty_db):
+    save_kev("CVE-2021-44228")
     php = "cpe:2.3:a:php:php"
     listed = (cve("CVE-2006-3017", (php, {"until": "4.4.2"}), (php, {"exact": "pl1"})), cve("CVE-2024-1", (php, {"before": "8.3.1"})))
     with Session(empty_db) as db:
         load(db, php, *listed)
-        assert status(db, add(db, "New", "PHP", "8.4.29"))["status"] == "checked_ok"
+        new = status(db, add(db, "New", "PHP", "8.4.29"))
+        assert (new["status"], new["unknown"], new["old_entries"]) == ("partly_checked", 0, ["CVE-2006-3017"])
         assert status(db, add(db, "Old", "PHP", "5.6.1"))["unknown"] == 1   # not proven to be younger: said, not hidden
         load(db, php, *listed[1:], cve("CVE-2026-3017", (php, {"until": "4.4.2"}), (php, {"exact": "pl1"})))
-        assert status(db, add(db, "New 2", "PHP", "8.4.28"))["status"] == "partly_checked"   # a recent entry still counts
+        recent = status(db, add(db, "New 2", "PHP", "8.4.28"))   # a recent entry still counts as "could not be checked"
+        assert (recent["status"], recent["unknown"], recent["old_entries"]) == ("partly_checked", 1, [])
 
 
 # ---------- H3: the beginning of a version ----------
@@ -623,13 +642,13 @@ def test_an_attacked_entry_with_an_unreadable_release_stays_unknown():
     entry = {"CVE-2006-1": [rule(version_exact="pl1"), rule(version_end="1.2")]}
     attacked = unbounded.soften({**entry, **later}, {"CVE-2006-1"})["CVE-2006-1"]
     assert agree("7.1", attacked) == "unknown"
-    assert agree("7.1", unbounded.soften({**entry, **later})["CVE-2006-1"]) == "unconfirmed"   # age is likely, not proof: shown, not "safe"
+    assert agree("7.1", unbounded.soften({**entry, **later}, set())["CVE-2006-1"]) == "unconfirmed"   # age is likely, not proof: shown, not "safe"
 
 
 def test_an_affected_version_is_no_proof_of_age():
     """CVE-2026-2 may say "up to and including 4.9", a release from 2016: that says nothing about when 4.9 came out."""
     for proof in (rule(version_end="4.9", end_including=True), rule(version_exact="4.9")):
-        softened = unbounded.soften({"CVE-2015-1": [rule(all_versions=True)], "CVE-2026-2": [proof]})
+        softened = unbounded.soften({"CVE-2015-1": [rule(all_versions=True)], "CVE-2026-2": [proof]}, set())
         assert match_cve("4.9", softened["CVE-2015-1"]).label == "affected"
 
 
@@ -643,3 +662,109 @@ def test_mark_done_gives_the_same_answer_as_the_matcher(empty_db):
             risky, fine = (confirm.preview(db, asset, asset.software[0], version) for version in (still, safe))
             assert risky["cves"] and not fine["cves"] and fine["verified"], name
             assert confirm.safe_target(db, asset, asset.software[0]) not in (still, None)
+
+
+# ---------- the whole rule for old entries (app.intel.unbounded): every missing, unreadable, tied or stale input ----------
+OLD = {"CVE-2007-1": [rule(all_versions=True)]}
+UNREAD = {"CVE-2006-1": [rule(version_exact="pl1"), rule(version_end="1.2")]}
+FIX = {"CVE-2026-2": [rule(version_end="6.4.3")]}
+
+
+def old_label(grouped, attacked=frozenset(), version="7.1", entry="CVE-2007-1"):
+    return agree(version, unbounded.soften(grouped, attacked)[entry])
+
+
+def test_a_fix_counts_only_when_every_rule_at_the_newest_version_says_so():
+    fix, affected = rule(version_end="6.4.3"), rule(version_end="6.4.3", end_including=True)
+    assert old_label({**OLD, "CVE-2026-2": [fix, dict(fix)]}) == "unconfirmed"
+    for tied in (affected, rule(version_exact="6.4.3"), rule(version_exact="6.4.3.0"), rule(version_end="6.4.3", end_including=None)):
+        for rules in itertools.permutations([fix, tied, rule(version_end="5.0")]):
+            assert old_label({**OLD, "CVE-2026-2": list(rules)}) == "affected"
+
+
+def test_nothing_is_softened_when_the_attacked_list_is_not_known():
+    for entry, hard in ((OLD, "affected"), (UNREAD, "unknown")):
+        name = next(iter(entry))
+        assert old_label({**entry, **FIX}, None, entry=name) == hard
+        assert old_label({**entry, **FIX}, {name.lower()}, entry=name) == hard
+        assert old_label({**entry, **FIX}, set(), entry=name) == "unconfirmed"
+
+
+@pytest.mark.parametrize("grouped", [
+    {**OLD}, {**OLD, "CVE-2026-2": []}, {**OLD, "CVE-2026-2": [rule(version_end="new")]}, {**OLD, "CVE-2026-2": [rule(version_start="2.0")]},
+    {**OLD, "CVE-2026-2": [rule(version_end="6.4.3"), rule(all_versions=True)]}, {**OLD, "CVE-2011-2": [rule(version_end="6.4.3")]},
+    {**OLD, "CVE-9999-2": [rule(version_end="6.4.3")]}, {**OLD, "GHSA-2026-2": [rule(version_end="6.4.3")]},
+    {**OLD, **FIX, "CVE-2009-1": [rule(version_exact="2007")]}, {**OLD, **FIX, "GHSA-x": [rule(version_end="8")]},
+    {"CVE-2007-1": [rule(all_versions=True), rule(version_end="9")], **FIX}, {"CVE-2007-1": [rule(all_versions=True, version_end="9")], **FIX}])
+def test_an_old_entry_stays_a_problem_when_the_age_is_not_proven(grouped):
+    assert old_label(grouped) == "affected"
+
+
+def test_a_late_number_for_an_old_release_proves_nothing():
+    """Live data: CVE-2025-25226 was fixed in Joomla 3.4.0 (2015), a version older than ones already named in 2019."""
+    grouped = {"CVE-2015-1": [rule(all_versions=True)], "CVE-2025-2": [rule(version_end="3.4.0")],
+               "CVE-2019-3": [rule(version_end="3.9.13", end_including=True)], "CVE-2020-4": [rule(version_end="3.9.15")]}
+    assert [old_label(grouped, version=v, entry="CVE-2015-1") for v in ("3.4.0", "3.9.13", "3.9.15", "3", "5.1")] == [
+        "affected", "affected", "unconfirmed", "possibly_affected", "unconfirmed"]
+
+
+NAMES = st.sampled_from(["CVE-1999-5", "CVE-2006-1", "CVE-2007-1", "CVE-2011-4", "CVE-2012-5", "CVE-2019-3", "CVE-2025-2", "CVE-2026-2", "GHSA-x"])
+TEXTS = st.sampled_from([None, "-", "pl1", "1.2", "2.0", "2.0-rc1", "3.9", "4.0.1", "6.4.3", "6.4.3.0", "2007"])
+RULES = st.builds(rule, version_exact=TEXTS, version_start=TEXTS, version_end=TEXTS, end_including=st.sampled_from([True, False, None]),
+                  start_including=st.booleans(), all_versions=st.sampled_from([True, True, False]),
+                  condition=st.sampled_from([None, None, "only together with x"]), product=st.sampled_from([WORDPRESS, DSM]))
+LISTS = st.dictionaries(NAMES, st.lists(RULES, max_size=3), max_size=7)
+
+
+@hypothesis.settings(deadline=None, max_examples=400)
+@given(LISTS, st.sets(NAMES), st.sampled_from(["1.0", "4.0.1", "6.4.3", "7.1", "7", "2019", "7.1-42661", "2.0-rc1", "new"]), st.booleans(), st.randoms())
+def test_softening_never_makes_anything_safe(grouped, attacked, version, rough, random):
+    plain = {name: match_cve(version, rules, rough=rough).label for name, rules in grouped.items()}
+    assert unbounded.soften(grouped, None) == grouped
+    soft = unbounded.soften(grouped, attacked)
+    labels = {name: match_cve(version, rules, rough=rough).label for name, rules in soft.items()}
+    for name, label in labels.items():
+        assert label == plain[name] or (label == "unconfirmed" and name not in attacked and plain[name] != "not_affected")
+    assert ClearCheck(soft).clear(version, rough=rough) == all(label in ("not_affected", "unconfirmed") for label in labels.values())
+    names = random.sample(list(grouped), len(grouped))   # the order of CVEs and of their rows changes nothing
+    mixed = unbounded.soften({name: random.sample(grouped[name], len(grouped[name])) for name in names}, attacked)
+    assert {name: match_cve(version, rules, rough=rough).label for name, rules in mixed.items()} == labels
+
+
+def test_the_attacked_list_must_be_there_recent_and_readable(empty_db):
+    with Session(empty_db) as db:
+        assert software_status.attacked_cves(db) is None   # never downloaded
+        for wrong in ({"days_ago": 31}, {"days_ago": -3}, {"fetched_at": "yesterday"}):
+            save_kev("CVE-2021-44228", **wrong)
+            assert software_status.attacked_cves(db) is None
+        save_kev()
+        assert software_status.attacked_cves(db) is None   # CISA's list is never empty: this copy is broken
+        score(db, "CVE-2007-2627", kev=True)
+        save_kev("CVE-2021-44228", days_ago=29)
+        assert software_status.attacked_cves(db) == {"CVE-2021-44228", "CVE-2007-2627"}   # with the ones stored before
+
+
+def test_an_old_entry_follows_the_attacked_list(empty_db):
+    """Checked again when the list arrives, gets too old, or swaps one entry for another (the same number of entries)."""
+    with Session(empty_db) as db:
+        load(db, WORDPRESS, cve("CVE-2007-2627", (WORDPRESS, {})), cve("CVE-2024-1001", (WORDPRESS, {"before": "6.4.3"})))
+        asset = add(db, "Shop", "WordPress", "7.1.5")
+
+        def now():
+            assessment.recalculate_risk(db, org_id=1)
+            return status(db, asset)["status"]
+        assert now() == "problems"   # no list yet: not softened
+        save_kev("CVE-2021-44228")
+        assert now() == "partly_checked"
+        save_kev("CVE-2007-2627")
+        assert now() == "problems"
+        save_kev("CVE-2021-44228", days_ago=40)
+        assert now() == "problems"
+
+
+def test_the_insurer_page_never_counts_an_old_entry_as_fully_checked(empty_db):
+    save_kev("CVE-2021-44228")
+    with Session(empty_db) as db:
+        load(db, WORDPRESS, cve("CVE-2007-2627", (WORDPRESS, {})), cve("CVE-2024-1001", (WORDPRESS, {"before": "6.4.3"})))
+        add(db, "Shop", "WordPress", "7.1.5")
+        assert insurer.STATUS_WORDS[status(db, db.query(Asset).one().id)["status"]] == "partly"

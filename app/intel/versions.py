@@ -12,7 +12,7 @@ The labels:
 - possibly_affected: it may be inside (a rough version such as "5" or "2019 CU8", or a rule that
                      only applies together with another product),
 - unconfirmed:       a very old entry NVD lists for every version ever made, and this version is much newer
-                     (app.intel.unbounded): shown separately, never counted and never hidden;
+                     (app.intel.unbounded): shown separately, never counted, never hidden, never "safe";
 - unknown:           not enough information: no version, a cloud service, a version we can't
                      read, or no range data. Unknown is NEVER reported as safe.
 """
@@ -134,15 +134,15 @@ def _placed(text, rule):
     return is_rough(text), rough_interval(text)
 
 
-def _released_later(rule, key):
-    """The rule names one release CRQ can't read ("pl1"), but this version is proven to be years younger than the entry
-    (app.intel.unbounded), so it can't be that release."""
-    after = parser(rule)(_get(rule, "not_after") or "")
-    return after is not None and compare(key, after) >= 0
+def _past_bar(rule, key):
+    """This old entry has no end CRQ can compare, and this version is proven to be years newer (app.intel.unbounded marks such
+    rules with unconfirmed_from). Then the answer is "unconfirmed": not a fact, and not safe either."""
+    bar = parser(rule)(_get(rule, "unconfirmed_from") or "")
+    return bar is not None and compare(key, bar) >= 0
 
 
 def describe(rule):
-    if _get(rule, "all_versions") or _get(rule, "never_bounded"):
+    if _get(rule, "all_versions"):
         return "every version"
     if _get(rule, "version_exact"):
         return f"exactly {_get(rule, 'version_exact')}"
@@ -163,7 +163,7 @@ def _inside(key, rule):
     if exact:
         bound = read(exact)
         if bound is None:
-            return False if _released_later(rule, key) else None
+            return None
         return compare(key, bound) == 0
     start, end = _get(rule, "version_start"), _get(rule, "version_end")
     if not start and not end:
@@ -194,7 +194,7 @@ def _overlaps(low, high, rule):
     if exact:
         bound = read(exact)
         if bound is None:
-            return False if _released_later(rule, low) else None
+            return None
         return compare(bound, low) >= 0 and compare(bound, high) < 0
     start, end = _get(rule, "version_start"), _get(rule, "version_end")
     if not start and not end:
@@ -243,9 +243,13 @@ def match_range(version, rule, rough=False, branch=False):
         return Match(UNKNOWN, f"the version \"{text}\" can't be compared", rule)
     where = describe(rule)
     vague, interval = _placed(text, rule)
-    if branch and not rough and not _get(rule, "condition") and interval and _covers(*interval, rule):
+    told, rough = rough, rough or vague
+    if _get(rule, "unconfirmed_from") and (interval is not None or not (rough or branch)) and _past_bar(
+            rule, interval[0] if rough or branch else key):
+        return Match(UNCONFIRMED, _get(rule, "unconfirmed_why"), rule)
+    if branch and not told and not _get(rule, "condition") and interval and _covers(*interval, rule):
         return Match(AFFECTED, f"every {text} release is inside {where}", rule)
-    rough = rough or branch or vague
+    rough = rough or branch
     if rough:
         overlap = None if interval is None else _overlaps(*interval, rule)
         if overlap is None:
@@ -267,23 +271,17 @@ def match_range(version, rule, rough=False, branch=False):
 def match_cve(version, rules, rough=False, branch=False):
     """The label for one version against every range rule of one CVE (for one product).
 
-    Any affected -> affected; else any possibly -> possibly; else any unknown -> unknown;
+    Any affected -> affected; else any possibly -> possibly; else any unknown -> unknown; else any unconfirmed -> unconfirmed;
     else (every rule clearly outside) -> not_affected. No rules at all -> unknown.
     """
     rules = list(rules)
     if not rules:
         return Match(UNKNOWN, "no affected-version data for this product")
     results = [match_range(version, rule, rough, branch) for rule in rules]
-    for label in (AFFECTED, POSSIBLY, UNKNOWN):
+    for label in (AFFECTED, POSSIBLY, UNKNOWN, UNCONFIRMED):
         found = [r for r in results if r.label == label]
         if found:
             return found[0]
-    # an unreadable release that got this far was only ruled out by age: likely, not proven, so shown and not called safe
-    never = next((rule for rule in rules if _get(rule, "never_bounded")
-                  or (_get(rule, "not_after") and _get(rule, "version_exact") and parse(_get(rule, "version_exact")) is None)), None)
-    if never is not None:
-        return Match(UNCONFIRMED, _get(never, "never_bounded") or f"NVD names a release CRQ can't read ({_get(never, 'version_exact')}) in an "
-                     "entry that is years older than your version, so CRQ can't confirm that it still applies", never)
     return Match(NOT_AFFECTED, f"{(version or '').strip()} is outside every affected range ("
                  + "; ".join(describe(rule) for rule in rules) + ")")
 
@@ -306,7 +304,7 @@ class ClearCheck:
         read = parser(rule)
         return (bool(_get(rule, "all_versions")), bool(exact), read(exact) if exact else None,
                 bool(start), read(start) if start else None, _get(rule, "start_including") is False,
-                bool(end), read(end) if end else None, bool(_get(rule, "end_including")), read(_get(rule, "not_after") or ""))
+                bool(end), read(end) if end else None, bool(_get(rule, "end_including")), read(_get(rule, "unconfirmed_from") or ""))
 
     def clear(self, version, rough=False):
         if self._slow is not None:
@@ -328,12 +326,14 @@ class ClearCheck:
 
     @staticmethod
     def _outside(key, bounds):
-        """Exactly `_inside(...) is False`."""
-        every, has_exact, exact, has_start, start, start_open, has_end, end, end_closed, after = bounds
+        """Exactly `match_range(...)` is not_affected or unconfirmed."""
+        every, has_exact, exact, has_start, start, start_open, has_end, end, end_closed, bar = bounds
+        if bar is not None and compare(key, bar) >= 0:
+            return True
         if every:
             return False
         if has_exact:
-            return compare(key, exact) != 0 if exact is not None else after is not None and compare(key, after) >= 0
+            return exact is not None and compare(key, exact) != 0
         if has_start:
             if start is None:
                 return False
@@ -347,15 +347,15 @@ class ClearCheck:
 
     @staticmethod
     def _interval_outside(interval, bounds):
-        """Exactly `_overlaps(...) is False`."""
+        """The same for a rough version."""
         low, high = interval
-        every, has_exact, exact, has_start, start, _, has_end, end, end_closed, after = bounds
+        every, has_exact, exact, has_start, start, _, has_end, end, end_closed, bar = bounds
+        if bar is not None and compare(low, bar) >= 0:
+            return True
         if every:
             return False
         if has_exact:
-            if exact is None:
-                return after is not None and compare(low, after) >= 0
-            return not (compare(exact, low) >= 0 and compare(exact, high) < 0)
+            return exact is not None and not (compare(exact, low) >= 0 and compare(exact, high) < 0)
         if (has_start and start is None) or (has_end and end is None):
             return False
         if has_end:

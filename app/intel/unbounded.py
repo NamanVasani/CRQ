@@ -1,24 +1,29 @@
 """Very old entries that NVD lists for "every version" (H2, user test Jan 2027). Full text: docs/unconfirmed_old_entries.md
 
 NVD lists CVE-2007-2627 for every WordPress version ever made, because nobody ever wrote down where it was fixed. Taken
-literally, no WordPress can ever be safe, not even one released 18 years later. Hiding it would be wrong too.
+literally, no WordPress could ever be finished. Hiding it, or calling the system safe, would be wrong too. So such an entry
+can become "can't be confirmed for your version": shown, not counted in ₹, not blocking a fix, and the program is then
+"partly checked", NEVER "no known problems". Nothing in this file can make a result "not affected".
 
-The rule (general, no list of CVE numbers). An entry is "can't be confirmed for your version" only when ALL are true:
-1. every rule it has for the product says "every version", with no start and no end;
-2. it is not on CISA's list of problems attackers use now;
-3. the installed version is provably released at least YEARS years after the entry: the product has another problem,
-   numbered at least YEARS years later, whose newest FIXED version is not newer than the installed one. A fix for a 2017
-   problem is not from 2007. (A version that is only named as affected proves nothing: it may be much older than the entry.)
-Such an entry is shown separately, is not counted in the ₹ figure and does not block a fix. A newer entry for "every version"
-(no fix exists yet), or an old version, still counts as a real problem.
+An entry is marked only when ALL of this is known for certain; anything missing, unreadable, tied or stale = not marked:
+1. CISA's list of attacked problems is loaded and recent, and the entry is not on it (attacked=None: nothing is marked);
+2. every rule of the entry says "every version" without any bound, or the entry names a release CRQ can't read (PHP "pl1");
+3. the installed version is at or above the BAR: the lowest version that fixed a problem numbered at least YEARS years after
+   the entry AND is newer than every version named by the entries numbered before that. (The second half matters: a late
+   number can describe an old release. CVE-2025-25226 was fixed in Joomla 3.4.0, which is from 2015.)
 """
+import re
+from functools import cmp_to_key
 from types import SimpleNamespace
 
-from app.intel.versions import compare, parse, parser
+from app.clock import utcnow
+from app.intel.versions import compare, parser
 
 YEARS = 5
-REASON = ("NVD lists this entry from {year} for every version and never says where it was fixed. Your version was released at "
-          "least {gap} years later, so CRQ can't confirm that it still applies")
+ORDER = cmp_to_key(compare)
+BOUNDS = ("version_exact", "version_start", "version_end")
+REASON = ("This entry from {year} {what}, and the public list never says where it was fixed. Your version is years newer, so CRQ "
+          "can't confirm whether it still applies")
 
 
 def _get(rule, name):
@@ -30,55 +35,75 @@ def _fields(rule):
 
 
 def cve_year(cve_id):
-    try:
-        return int(cve_id.split("-")[1])
-    except (IndexError, ValueError):
-        return None
+    """The year in the number; None for anything that is not a real year, so it never proves an age."""
+    found = re.fullmatch(r"CVE-(\d{4})-\d+", (cve_id or "").upper())
+    year = int(found.group(1)) if found else 0
+    return year if 1999 <= year <= int(utcnow()[:4]) else None
 
 
-def newest_named(rules):
-    """The newest version these rules name (key, text) when it is the one with the fix ("up to, not including"); None when a
-    rule has no end, or when the newest one is only named as affected: that can be years older than the entry."""
-    best, fixed = None, False
+def fixed_in(rules):
+    """(key, text) of the newest version these rules name, when it is the FIXED one. None when a rule names no readable end, or
+    when ANY rule calls that newest version affected: an affected version can be years older than the entry."""
+    ends = []
     for rule in rules:
-        text = _get(rule, "version_exact") or _get(rule, "version_end")
+        exact = _get(rule, "version_exact")
+        text = exact or _get(rule, "version_end")
         key = parser(rule)(text) if text else None
-        if key is None:
+        if key is None or _get(rule, "all_versions"):
             return None
-        if best is None or compare(key, best[0]) > 0:
-            best = (key, text)
-            fixed = not _get(rule, "version_exact") and not _get(rule, "end_including")
-    return best if best and fixed else None
+        ends.append((key, text, not exact and _get(rule, "end_including") is False))
+    top = max((key for key, _, _ in ends), key=ORDER, default=None)
+    newest = [(key, text, is_fix) for key, text, is_fix in ends if compare(key, top) == 0]
+    return min((text, key) for key, text, _ in newest)[::-1] if newest and all(is_fix for _, _, is_fix in newest) else None
 
 
-def soften(grouped, attacked=()):
-    """The same rules per CVE, where an old never-bounded entry ends at the version that proves rule 3 above: versions
-    below it are still affected, versions from it on are "unconfirmed" (rule.never_bounded tells the matcher)."""
-    old = {cve: cve_year(cve) for cve, rules in grouped.items()
-           if cve not in attacked and cve_year(cve) and rules and all(_get(rule, "all_versions") for rule in rules)}
-    # the same for an old entry that also names a release CRQ can't read (PHP "pl1" in an entry from 2006): a version released
-    # years later is hardly that release. "Unconfirmed" too (shown, not called safe), and never for a problem attackers use
-    unread = {cve: cve_year(cve) for cve, rules in grouped.items() if cve not in old and cve not in attacked and cve_year(cve)
-              and any(_get(rule, "version_exact") and parse(_get(rule, "version_exact")) is None for rule in rules)}
-    if not old and not unread:
+def _without_end(rule):
+    """True for "every version" (no bound at all) and for one named release that can't be read."""
+    if _get(rule, "all_versions"):
+        return not any(_get(rule, name) for name in BOUNDS)
+    exact = _get(rule, "version_exact")
+    return bool(exact) and parser(rule)(exact) is None
+
+
+def _candidate(rules):
+    every = [bool(_get(rule, "all_versions")) for rule in rules]
+    return all(_without_end(rule) for rule in rules) if any(every) else any(_without_end(rule) for rule in rules)
+
+
+def _bar(grouped, year):
+    """The text of the version described in 3 above, or None when nothing proves it."""
+    fixes, early = [], []
+    for cve, rules in grouped.items():
+        when = cve_year(cve)
+        if when is not None and when >= year + YEARS:
+            fixes += [found] if (found := fixed_in(rules)) else []
+            continue
+        early += [key for rule in rules for name in BOUNDS if (key := parser(rule)(_get(rule, name) or "")) is not None]
+    top = max(early, key=ORDER, default=None)
+    above = [fix for fix in fixes if top is None or compare(fix[0], top) > 0]
+    return min(above, key=lambda fix: (ORDER(fix[0]), fix[1]))[1] if above else None
+
+
+def soften(grouped, attacked):
+    """The same rules per CVE; the ones without an end, in entries that pass 1 and 2, also carry unconfirmed_from (the bar) and
+    unconfirmed_why. Only app.intel.versions reads them: versions from the bar on are "unconfirmed", all others as before.
+    attacked: the CVE numbers attackers use, or None when CRQ doesn't know them (then nothing is marked)."""
+    if attacked is None:
         return grouped
-    proofs = [(cve_year(cve), found) for cve, rules in grouped.items() if cve not in old and cve_year(cve)
-              and (found := newest_named(rules))]
-    result = dict(grouped)
-    for cve, year in {**old, **unread}.items():
-        later = [found for when, found in proofs if when >= year + YEARS]
-        if not later:
+    attacked = {cve.upper() for cve in attacked}
+    result, bars = dict(grouped), {}
+    for cve, rules in grouped.items():
+        year = cve_year(cve)
+        if year is None or cve.upper() in attacked or not rules or not _candidate(rules):
             continue
-        proof = later[0]
-        for found in later[1:]:
-            if compare(found[0], proof[0]) < 0:
-                proof = found
-        if cve in unread:
-            result[cve] = [SimpleNamespace(**_fields(rule), not_after=proof[1]) for rule in grouped[cve]]
-            continue
-        result[cve] = [SimpleNamespace(
-            cve_id=cve, product=_get(rule, "product"), version_exact=None, version_start=None, start_including=True,
-            version_end=proof[1], end_including=False, all_versions=False, condition=_get(rule, "condition"),
-            data_date=_get(rule, "data_date"), source=_get(rule, "source"), record_id=_get(rule, "record_id"),
-            never_bounded=REASON.format(year=year, gap=YEARS)) for rule in grouped[cve]]
+        if year not in bars:
+            bars[year] = _bar(grouped, year)
+        if bars[year] is not None:
+            result[cve] = [SimpleNamespace(**{**_fields(rule), "unconfirmed_from": bars[year], "unconfirmed_why": _why(rule, year)})
+                           if _without_end(rule) else rule for rule in rules]
     return result
+
+
+def _why(rule, year):
+    return REASON.format(year=year, what="is listed for every version" if _get(rule, "all_versions")
+                         else f"names a release CRQ can't compare (\"{_get(rule, 'version_exact')}\")")

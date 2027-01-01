@@ -3,11 +3,12 @@
 The one rule (user test, Jan 2027): CRQ NEVER says a program is safe unless it was fully checked. "checked_ok" needs ALL of:
 a recognised product with an NVD name; the product's own FULL list loaded for every name NVD uses (app.intel.lookup);
 a version CRQ can read and compare; a list that is still kept up (lookup.quiet_since); and not one listed problem left
-undecided ("unknown").
+undecided ("unknown" or "unconfirmed").
 
 Statuses (code -> words on My Business):
 - checked_ok      "Checked – no known problems": all of the above, and no problem matched;
-- partly_checked  "No known problems found, but N could not be checked": some listed problems can't be compared;
+- partly_checked  "No known problems found, but N could not be checked": some listed problems can't be compared, or
+                  a very old entry can't be confirmed (H2, app.intel.unbounded);
 - possible        "Full version needed – N possible problems": only the beginning of a version was given ("6.8"), so the
                   problems may or may not apply (H3, app.intel.exactness);
 - problems        "N problems found": affected / possibly affected CVEs (or CVEs typed in by hand);
@@ -21,8 +22,11 @@ Statuses (code -> words on My Business):
 
 Each status carries "advice": one plain step for the owner. An asset shows its worst status.
 """
+from datetime import datetime
+
 from sqlalchemy import select
 
+from app.clock import utcnow
 from app.db.models import CVEIntel, Finding, asset_software
 from app.intel import editions, eol, impact, lookup
 from app.intel.exactness import readable
@@ -74,6 +78,7 @@ CUSTOM_WORDS = ("custom", "in-house", "inhouse", "hms", "own software", "bespoke
 
 
 _kev_memo = {}
+KEV_DAYS = 30   # CISA adds to its list every week: an older copy can't prove that a problem is NOT attacked
 
 
 def kev_ids():
@@ -85,9 +90,22 @@ def kev_ids():
     if stamp is None:
         return set()
     if _kev_memo.get("stamp") != stamp:
-        found, _ = kev_from_cache()
-        _kev_memo.update(stamp=stamp, ids=frozenset(found or {}))
+        found, fetched_at = kev_from_cache()
+        _kev_memo.update(stamp=stamp, ids=frozenset(found or {}), fetched_at=fetched_at)
     return _kev_memo["ids"]
+
+
+def attacked_cves(db):
+    """Every problem attackers are known to use (CISA's saved list and the ones stored before), or None when CRQ can't know:
+    no list, an empty or unreadable one, or one older than KEV_DAYS. None must never be read as "not attacked"."""
+    ids = kev_ids()
+    try:
+        age = datetime.fromisoformat(utcnow()) - datetime.fromisoformat(_kev_memo.get("fetched_at"))
+    except (TypeError, ValueError):
+        return None
+    if not ids or not -1 <= age.days <= KEV_DAYS:
+        return None
+    return set(ids) | set(db.scalars(select(CVEIntel.cve_id).where(CVEIntel.kev.is_(True))))
 
 
 def _more(unknown, ready):
@@ -174,15 +192,16 @@ def link_status(db, asset_id, software, version_status, kev=None, on=None, exact
                        "safe. Keep automatic updates on and look at the maker's security page.", [], kev, db)
     if not result["unknown"] and unversioned * 10 > versioned:   # e.g. Windows: thousands of entries without any build number
         result["unknown"] = unversioned
-    if result["unknown"]:
-        return _finish(result, "partly_checked", f"CRQ found nothing that fits your version, but {result['unknown']:,} listed "
-                       f"problem{'' if result['unknown'] == 1 else 's'} can't be compared with it. Keep automatic updates on and look at "
-                       "the maker's security page.", [], kev, db)
     old = len(result["old_entries"])
-    note = (f" Not counted: {old} very old {'entry' if old == 1 else 'entries'} ({', '.join(result['old_entries'][:3])}"
-            f"{' …' if old > 3 else ''}) that the public list does not tie to version numbers "
-            f"CRQ can compare; CRQ can't confirm {'it' if old == 1 else 'them'} for your version.") if old else ""
-    return _finish(result, "checked_ok", "Keep automatic updates on." + note, [], kev, db)
+    if result["unknown"] or old:
+        parts = [f"{result['unknown']:,} listed problem{'' if result['unknown'] == 1 else 's'} can't be compared with it"] if result["unknown"] else []
+        if old:
+            parts.append(f"{old} very old {'entry' if old == 1 else 'entries'} ({', '.join(result['old_entries'][:3])}{' …' if old > 3 else ''}) "
+                         "can't be confirmed for your version, because the public list never says where it was fixed")
+        return _finish(result, "partly_checked", f"CRQ found nothing that fits your version, but {' and '.join(parts)}. "
+                       + ("Keep automatic updates on and look at the maker's security page." if result["unknown"] else
+                          "It is not counted in the ₹ figure. There is nothing to install for it: keep automatic updates on."), [], kev, db)
+    return _finish(result, "checked_ok", "Keep automatic updates on.", [], kev, db)
 
 
 def _find_it(found, lead):
@@ -213,7 +232,8 @@ def _finish(result, status, advice, cves, kev, db, sure=None):
     elif status == "possible":
         words = f"Full version needed – {len(cves)} possible problem{'' if len(cves) == 1 else 's'}"
     elif status == "partly_checked":
-        words = f"No known problems found, but {result['unknown']:,} could not be checked"
+        words = f"No known problems found, but {result['unknown']:,} could not be checked" if result["unknown"] else (
+            f"No known problems found, but {len(result['old_entries'])} very old entr{'y' if len(result['old_entries']) == 1 else 'ies'} can't be confirmed")
     if result["eol"] and result["eol"]["state"] == "ends_soon" and status in ("checked_ok", "partly_checked", "cant_check", "version_needed"):
         advice += f" Note: support ends on {result['eol']['eol_date']}; plan the upgrade."
     return result | {"status": status, "kind": kind, "label": words, "advice": advice}
