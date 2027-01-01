@@ -289,6 +289,49 @@ def test_c4_nobody_waits_while_the_risk_is_calculated(empty_db, tmp_path, monkey
     assert set(tries) == {"free"} and len(tries) >= 4
 
 
+def test_c4_nobody_waits_while_cert_in_notes_are_downloaded(empty_db, tmp_path, monkeypatch):
+    """Found in the first-day test: the nightly CERT-In step kept the database locked for its whole six-minute download."""
+    from app.intel import certin
+    tries = []
+
+    def page(url):
+        other = sqlite3.connect(tmp_path / "test.db", timeout=0)
+        try:
+            other.execute("BEGIN IMMEDIATE")
+            tries.append("free")
+        except sqlite3.OperationalError as error:
+            tries.append(str(error))
+        other.close()
+        return url
+    monkeypatch.setattr(certin, "get", page)
+    monkeypatch.setattr(certin, "parse_list", lambda url: [{"civn_id": "CIVN-2026-0003", "date": "2026-12-30"}] if "CIVN" not in url else [])
+    monkeypatch.setattr(certin, "years_to_read", lambda today: [2026])
+    monkeypatch.setattr(certin, "parse_note", lambda text_of, civn: {
+        "civn_id": civn, "date": "2026-12-30", "title": "t", "severity": "HIGH", "affected": [], "cves": [], "overview": "", "solution": "",
+        "solution_url": "", "url": ""})
+    with Session(empty_db) as db:
+        assert len(certin.fetch_new(db)) == 3
+    assert set(tries) == {"free"} and len(tries) == 4
+
+
+def test_c2_a_download_cut_short_goes_on_where_it_stopped(monkeypatch):
+    """A big list (Chrome: five pages) started from the first page again after every NVD error, and so never finished."""
+    asked, broken = [], [True]
+
+    def page(params):
+        asked.append(params["startIndex"])
+        if params["startIndex"] == 2 and broken:
+            broken.clear()
+            raise adapters.FeedError("NVD: HTTP Error 500")
+        number = params["startIndex"]
+        return {"vulnerabilities": [cve(f"CVE-2026-{number}", (WORDPRESS, {}))], "resultsPerPage": 1, "totalResults": 4}
+    monkeypatch.setattr(adapters, "_nvd_get", page)
+    with pytest.raises(adapters.FeedError):
+        adapters.nvd_product(WORDPRESS)
+    found = adapters.nvd_product(WORDPRESS).data["vulnerabilities"]
+    assert asked == [0, 1, 2, 2, 3] and [item["cve"]["id"] for item in found] == [f"CVE-2026-{n}" for n in range(4)]
+
+
 def test_c4_a_problem_after_saving_is_not_reported_as_nothing_saved(empty_db, monkeypatch):
     from tests.test_csv1_upload import save, start, wait
 

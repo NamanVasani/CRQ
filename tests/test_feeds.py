@@ -86,7 +86,7 @@ def test_feeds_nvd_product_reads_every_page_politely(internet, monkeypatch):
     fake = internet((200, json.dumps(first)), (200, json.dumps(second)))
     result = adapters.nvd_product("cpe:2.3:a:apache:log4j")
     assert len(result.data["vulnerabilities"]) == 2 and len(fake.requests) == 2
-    assert waits == [6.0]                              # no API key: NVD asks for 6 s between requests
+    assert waits == [pytest.approx(6.0, abs=0.5)]   # no API key: NVD asks for 6 s between requests (counted from the last one)
     assert "virtualMatchString=cpe:2.3:a:apache:log4j" in fake.requests[0].full_url
 
 

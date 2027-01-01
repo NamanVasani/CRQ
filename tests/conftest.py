@@ -51,6 +51,8 @@ def no_internet_and_temp_feed_cache(tmp_path, monkeypatch):
     monkeypatch.setattr(adapters, "urlopen", offline)
     monkeypatch.setattr(adapters, "sleep", lambda seconds: None)
     monkeypatch.setattr(adapters, "CACHE_DIR", tmp_path / "feed-cache")
+    monkeypatch.setattr(adapters, "_nvd_last", [float("-inf")])   # no test waits for the NVD question of another test
+    monkeypatch.setattr(adapters, "_half", {})
     monkeypatch.setenv("CRQ_SCHEDULER", "off")   # no daily timer inside tests (S3-T2)
     monkeypatch.setenv("CRQ_NVD_QUEUE", "off")   # R1-A: no background NVD thread; tests call lookup.run_queue themselves
     import app.intel.lookup as lookup
