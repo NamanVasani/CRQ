@@ -85,8 +85,12 @@ def main(argv=None):
             return 0
         stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
         backup = path.with_name(f"{path.name}.before-reset-{stamp}")
-        with sqlite3.connect(backup) as copy:
+        copy = sqlite3.connect(backup)
+        try:
             con.backup(copy)
+            copy.execute("PRAGMA journal_mode=DELETE")   # one complete file, without a -wal next to it
+        finally:
+            copy.close()
         print(f"backup written: {backup}")
         now = datetime.now(timezone.utc).isoformat()
         with con:   # one transaction

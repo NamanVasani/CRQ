@@ -28,6 +28,12 @@ asset_software = Table(
     Column("source", String, nullable=True),
     Column("version_status", String, nullable=True),
     Column("in_catalogue", Boolean, nullable=True),
+    # C4: what the findings of this link were made from (version, threat data, rules). Same key = still right, so a save
+    # only re-checks what changed. NULL = never checked. Written by app.intel.findings.
+    Column("checked_key", String, nullable=True),
+    # H3: "exact", "branch" (only the beginning of a longer version: "6.8" may be any 6.8.x) or "other" (counted in
+    # another way than the public list, so it can't be compared). Written together with checked_key.
+    Column("exactness", String, nullable=True),
 )
 
 
@@ -131,6 +137,9 @@ class CVEIntel(Base):
     updated_at: Mapped[str] = mapped_column(String, default="")
     # Deep test: True when the CVE only causes denial of service (CVSS C:N/I:N/A:H); None = not checked yet.
     dos_only: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    # C3: when FIRST last answered for this CVE's attack score (EPSS). NULL = not known yet: epss is then only a
+    # placeholder 0, and a ₹ figure built on it is shown as "still working this out", never as a low figure.
+    epss_at: Mapped[str | None] = mapped_column(String, nullable=True)
 
 
 class FeedStatus(Base):
@@ -192,6 +201,21 @@ class VulnRange(Base):
     condition: Mapped[str | None] = mapped_column(Text, nullable=True)
     data_date: Mapped[str | None] = mapped_column(String, nullable=True)
     loaded_at: Mapped[str] = mapped_column(String)
+
+
+class ProductDownload(Base):
+    """C2: one row per product (NVD name) whose OWN full list of known problems has been loaded into vuln_ranges.
+
+    Only this row makes a product "checked". Rows in vuln_ranges alone prove nothing: one CVE names many products, so
+    downloading Apache also leaves a few rows for Oracle, Debian, … whose own lists were never fetched."""
+    __tablename__ = "product_downloads"
+
+    product: Mapped[str] = mapped_column(String, primary_key=True)
+    loaded_at: Mapped[str] = mapped_column(String)
+    data_date: Mapped[str | None] = mapped_column(String, nullable=True)
+    cves: Mapped[int] = mapped_column(Integer, default=0)
+    # problems NVD lists for the product without naming any version: nobody can tell whether they apply
+    unversioned: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
 
 
 class RiskSetting(Base):

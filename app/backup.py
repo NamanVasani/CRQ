@@ -14,7 +14,8 @@ comes with a restore drill.
   check, and compares every table's row count and fingerprint with the manifest. The backup itself and
   the live database are never changed.
 - restore: writes the backup into a NEW file you name, then checks it like the drill. To switch to
-  it: stop CRQ, keep the old database aside, put the restored file in its place, start CRQ.
+  it: stop CRQ, keep the old database aside TOGETHER with its "-wal" and "-shm" files when they exist (they belong to
+  the old database and must not stay next to the new one), put the restored file in its place, start CRQ.
 Backups go to data/crq-backups/ (git-ignored; set CRQ_BACKUP_DIR to change it). The project's own
 backups/ folder is never used or touched.
 A backup contains every organisation's data: from the screen, only owners of the first organisation
@@ -53,6 +54,9 @@ def _copy(source, target):
     dst = sqlite3.connect(str(target))
     try:
         src.backup(dst)
+        # C4: CRQ's database runs in WAL mode (changes wait in a second file, "-wal"). The backup command read both; the
+        # copy is switched to the plain mode, so this ONE file is the whole backup and can be moved on its own.
+        dst.execute("PRAGMA journal_mode=DELETE")
     finally:
         dst.close()
         src.close()
@@ -203,7 +207,8 @@ def main(argv=None, out=print):
     if command == "restore" and len(args) == 3:
         result = restore(args[1], args[2])
         out(f"Restored to {result['restored_to']}: {'checked OK' if result['ok'] else 'PROBLEMS: ' + '; '.join(result['problems'])}")
-        out("To use it: stop CRQ, move the old database aside, put this file in its place, start CRQ.")
+        out("To use it: stop CRQ, move the old database aside (with its -wal and -shm files, if there are any), "
+            "put this file in its place, start CRQ.")
         return 0 if result["ok"] else 1
     out(__doc__.split("\n\n")[1])
     return 2
