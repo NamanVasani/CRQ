@@ -18,7 +18,22 @@
     box.textContent = text;
   }
 
+  // one request at a time: a double-click or Enter twice never creates an account twice
+  let sending = false;
   async function send(path) {
+    if (sending) return;
+    sending = true;
+    for (const id of ['#login-button', '#signup-button']) q(id).disabled = true;
+    let leaving = false;
+    try { leaving = await submit(path); } finally {
+      if (!leaving) {   // logged in: the page is already changing, so the buttons stay off
+        sending = false;
+        for (const id of ['#login-button', '#signup-button']) q(id).disabled = false;
+      }
+    }
+  }
+
+  async function submit(path) {
     const form = q('#login-form');
     const message = q('#login-message');
     tell(message, '');
@@ -29,7 +44,7 @@
         q('#signup-business').hidden = false;
         fail(message, { errors: ['Type your business name to create an account.'] });
         form.business_name.focus();
-        return;
+        return false;
       }
       body.business_name = form.business_name.value.trim();   // WF-1: the rest of the profile lives in Settings
       const band = form.querySelector('input[name="turnover_band"]:checked');
@@ -39,18 +54,19 @@
     let response;
     try { response = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); } catch {
       fail(message, { errors: ['Could not reach CRQ. Check your internet connection and try again.'] });
-      return;
+      return false;
     }
     const result = await response.json().catch(() => ({}));
     if (response.ok && result.ok && result.two_factor) {   // S7-T9: password right, now the code
       showCodeStep(true);
-      return;
+      return false;
     }
     if (response.ok && result.ok) {
       location.replace('/');
-      return;
+      return true;
     }
     fail(message, result);
+    return false;
   }
 
   function showCodeStep(show) {
@@ -62,7 +78,9 @@
 
   // WF-1: "New here? Create account" switches the page to creating an account (and back)
   let signupOpen = false;
+  let creating = false;   // which form is on screen: Enter and the button both do what that form says
   function mode(signup) {
+    creating = signup;
     q('#login-title').textContent = signup ? 'Create your account' : 'Welcome back';
     q('#login-sub').textContent = signup ? 'Free. It takes a minute, then CRQ shows your risk in rupees.' : 'Sign in to see your risk in rupees.';
     document.title = signup ? 'CRQ · Create account' : 'CRQ · Sign in';
@@ -106,7 +124,7 @@
     mode(Boolean(invite));
     // FIX-M3: after "Delete my account"
     if (new URLSearchParams(location.search).get('deleted')) q('#login-message').textContent = 'Your account and your business data were deleted.';
-    q('#login-form').addEventListener('submit', event => { event.preventDefault(); send('/api/auth/login'); });
+    q('#login-form').addEventListener('submit', event => { event.preventDefault(); send(creating ? '/api/auth/signup' : '/api/auth/login'); });
     q('#signup-button').addEventListener('click', () => {
       if (q('#login-form').reportValidity()) send('/api/auth/signup');
     });

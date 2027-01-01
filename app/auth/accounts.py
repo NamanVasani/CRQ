@@ -21,6 +21,7 @@ from datetime import datetime, timedelta, timezone
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError, VerifyMismatchError
 from sqlalchemy import delete, func, select
+from sqlalchemy.exc import IntegrityError
 
 from app.db.models import User, UserSession
 
@@ -30,6 +31,7 @@ PENDING_MINUTES = 5
 MIN_PASSWORD = 10
 MAX_PASSWORD = 256
 MAX_EMAIL = 254
+EMAIL_TAKEN = "this e-mail address can't be used; log in instead"
 EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 # argon2id with argon2-cffi's defaults (RFC 9106 "low memory" profile: 64 MiB, 3 passes, 4 lanes).
 hasher = PasswordHasher()
@@ -77,10 +79,14 @@ def create_user(db, email, password):
     if errors:
         return None, errors
     if db.scalar(select(User.id).where(User.email == email)):
-        return None, ["this e-mail address can't be used; log in instead"]
+        return None, [EMAIL_TAKEN]
     user = User(email=email, password_hash=hasher.hash(password), created_at=now().isoformat())
     db.add(user)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:   # "Create account" pressed twice: the other request made this account a moment ago
+        db.rollback()
+        return None, [EMAIL_TAKEN]
     return user, []
 
 
