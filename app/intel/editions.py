@@ -64,7 +64,7 @@ def plain_version(entry_id, version):
     if not text:
         return version
     if entry_id == READER:
-        return re.sub(r"^20(\d{2})(?=\.\d)", r"\1", text)
+        return re.sub(r"^20(\d{2})(?=\.\d|$)", r"\1", text)
     if entry_id == JAVA:   # "8u202", "8 Update 202", "1.8.0_202" → 1.8.0-update202; "8" → 1.8.0
         found = re.match(r"^(?:1\.)?([5-8])(?:\.0)?(?:\s*(?:_|u|-?update[ _]?)\s*(\d+))?(?:[-. ].*)?$", text, re.I)
         return f"1.{found.group(1)}.0" + (f"-update{found.group(2)}" if found.group(2) else "") if found else text

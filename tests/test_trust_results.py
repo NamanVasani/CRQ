@@ -20,6 +20,7 @@ from app.db.models import Alert, Asset, CVEIntel, VulnRange
 from app.intel import adapters, editions, findings, lookup, names, ranges, scores, unbounded
 from app.intel.exactness import KnownReleases, readable
 from app.intel.software_status import asset_status
+from app.intel.versions import match_cve
 from app.inventory import editing
 from app.inventory.csv_import import read_lines
 from app.inventory.upload import plan_columns
@@ -119,6 +120,11 @@ def test_c1_a_list_nvd_stopped_keeping_up_proves_nothing(empty_db):
         load(db, iis, cve("CVE-2017-7269", (iis, {"exact": "6.0"})))
         row = status(db, add(db, "Web server", "Internet Information Services", "10.0", "Microsoft"))
         assert row["status"] == "cant_check" and "since 2017" in row["advice"]
+
+
+def test_c1_a_range_without_a_first_version_can_be_compared():
+    rules = [{"product": READER_DC, "version_start": "-", "version_end": "18.009.20050", "end_including": True}]
+    assert match_cve("26.002.21901", rules).label == "not_affected" and match_cve("17.1.1", rules).label == "affected"
 
 
 def test_c1_free_nginx_is_not_compared_with_nginx_plus_numbers(empty_db):
@@ -437,6 +443,17 @@ def test_h2_a_new_or_attacked_entry_for_every_version_still_counts():
     assert attacked["CVE-2007-1"][0]["all_versions"]
 
 
+def test_h2_an_unreadable_release_in_an_old_entry_does_not_block_a_new_version(empty_db):
+    php = "cpe:2.3:a:php:php"
+    listed = (cve("CVE-2006-3017", (php, {"until": "4.4.2"}), (php, {"exact": "pl1"})), cve("CVE-2024-1", (php, {"before": "8.3.1"})))
+    with Session(empty_db) as db:
+        load(db, php, *listed)
+        assert status(db, add(db, "New", "PHP", "8.4.29"))["status"] == "checked_ok"
+        assert status(db, add(db, "Old", "PHP", "5.6.1"))["unknown"] == 1   # not proven to be younger: said, not hidden
+        load(db, php, *listed[1:], cve("CVE-2026-3017", (php, {"until": "4.4.2"}), (php, {"exact": "pl1"})))
+        assert status(db, add(db, "New 2", "PHP", "8.4.28"))["status"] == "partly_checked"   # a recent entry still counts
+
+
 # ---------- H3: the beginning of a version ----------
 def test_h3_a_rough_version_is_possible_and_never_attacked_now_as_a_fact(empty_db):
     with Session(empty_db) as db:
@@ -454,6 +471,17 @@ def test_h3_a_rough_version_is_possible_and_never_attacked_now_as_a_fact(empty_d
 def test_h3_which_versions_are_only_a_beginning():
     known = KnownReleases(["6.8.13", "7.2", "159.0.8154.113"])
     assert known.is_branch("6.8") and known.is_branch("159") and not known.is_branch("6.8.0") and not known.is_branch("7.2")
+
+
+def test_h3_a_synology_build_stands_only_for_its_own_updates():
+    def label(version, end, **more):
+        return match_cve(version, [{"version_end": end, "end_including": False, **more}], branch=True).label
+    assert label("7.1-42661", "7.1-42661") == "not_affected"
+    assert label("7.1-42661", "7.1-42661-4") == "possibly_affected"
+    assert label("7.1-42661", "7.1.1-42962-2") == "affected"
+    exact = [{"version_end": "7.1.1-42962-2", "end_including": False}]
+    assert match_cve("7.1-42661-4", exact).label == "affected"   # was read as 7.1.42661, newer than 7.1.1: falsely safe
+    assert match_cve("7.2-64570", exact).label == "not_affected"
 
 
 def test_h3_the_list_offers_patch_releases():

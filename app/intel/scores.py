@@ -34,6 +34,7 @@ NO_SCORE = and_(CVEIntel.epss_at.is_(None), CVEIntel.epss <= 0)   # a stored sco
 _lock = threading.Lock()
 _worker = None
 _running = False
+_failed = False   # the last try did not work (offline …): only then may a page say "a download did not work"
 
 
 def missing(db, org_id=None):
@@ -155,17 +156,18 @@ def start(db):
 
 
 def _work():
-    global _worker, _running
+    global _worker, _running, _failed
     tries = 0
     while True:
         problem = None
         try:
             _running = True
             while fetch():   # again for what was added meanwhile
-                pass
+                _failed = False
+            _failed = False
         except Exception as exc:   # offline, FIRST down: say so, keep what arrived, try again
             log.warning("Attack scores could not be downloaded: %s", exc)
-            problem = exc
+            problem, _failed = exc, True
         from app.services import assessment
         with _lock:
             _running = False
@@ -211,9 +213,10 @@ def figure(db, org_id):
         if state != "ready":
             (checking if state == "checking" else waiting).append(software.product)
     gap = len(missing(db, org_id))
+    asking = bool(gap) and (working() or (lookup.queue_enabled() and not _failed and start(db)))   # also in the second before it starts
     kev = db.get(FeedStatus, "kev")
     no_kev = bool(gap) and not (kev and kev.last_success_at) and adapters.read_cache("kev", "catalog") is None
-    if checking or (gap and working()):
+    if checking or asking:
         what = f"checking {_names(checking)} against the public list of known problems" if checking else "looking up how likely each problem is to be attacked"
         state, words = "working", f"Still working this out: CRQ is {what}. This page updates by itself."
     elif waiting or gap:

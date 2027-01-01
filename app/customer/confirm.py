@@ -143,7 +143,7 @@ def safe_target(db, asset, software, source=None, cache=None):
     checks = cache.get(("check", names_used))
     if checks is None:
         checks = cache[("check", names_used)] = [(ClearCheck(grouped), known) for _, _, grouped, known in data.parts]
-    current = parse(plain_version(found.entry_id, upstream(software.version))) if software.version else None
+    current = parse(plain_version(found.entry_id, upstream(software.version) if distro_of(software.version) else software.version)) if software.version else None
     names = cache.get(("candidates", names_used, software.vendor, software.product))
     if names is None:
         names = cache[("candidates", names_used, software.vendor, software.product)] = _candidates(db, found, software)

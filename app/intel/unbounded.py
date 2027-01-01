@@ -25,6 +25,10 @@ def _get(rule, name):
     return rule.get(name) if isinstance(rule, dict) else getattr(rule, name, None)
 
 
+def _fields(rule):
+    return rule if isinstance(rule, dict) else dict(rule._mapping) if hasattr(rule, "_mapping") else dict(vars(rule))
+
+
 def cve_year(cve_id):
     try:
         return int(cve_id.split("-")[1])
@@ -50,12 +54,16 @@ def soften(grouped, attacked=()):
     below it are still affected, versions from it on are "unconfirmed" (rule.never_bounded tells the matcher)."""
     old = {cve: cve_year(cve) for cve, rules in grouped.items()
            if cve not in attacked and cve_year(cve) and rules and all(_get(rule, "all_versions") for rule in rules)}
-    if not old:
+    # the same proof for an old entry that also names a release CRQ can't read (PHP "pl1" in an entry from 2006): a version
+    # released years later can't be that release
+    unread = {cve: cve_year(cve) for cve, rules in grouped.items() if cve not in old and cve_year(cve)
+              and any(_get(rule, "version_exact") and parse(_get(rule, "version_exact")) is None for rule in rules)}
+    if not old and not unread:
         return grouped
     proofs = [(cve_year(cve), found) for cve, rules in grouped.items() if cve not in old and cve_year(cve)
               and (found := newest_named(rules))]
     result = dict(grouped)
-    for cve, year in old.items():
+    for cve, year in {**old, **unread}.items():
         later = [found for when, found in proofs if when >= year + YEARS]
         if not later:
             continue
@@ -63,6 +71,9 @@ def soften(grouped, attacked=()):
         for found in later[1:]:
             if compare(found[0], proof[0]) < 0:
                 proof = found
+        if cve in unread:
+            result[cve] = [SimpleNamespace(**_fields(rule), not_after=proof[1]) for rule in grouped[cve]]
+            continue
         result[cve] = [SimpleNamespace(
             cve_id=cve, product=_get(rule, "product"), version_exact=None, version_start=None, start_including=True,
             version_end=proof[1], end_including=False, all_versions=False, condition=_get(rule, "condition"),

@@ -33,6 +33,9 @@ END = (1,)   # what a shorter version is padded with: after pre-releases, before
 
 CLEAN = re.compile(r"^\d+(\.\d+)*[a-z]{0,2}([.\-_+]?(dev|snapshot|alpha|a|beta|b|m|milestone|pre|preview|rc|cr)[.\-_]?\d*)?$")
 
+BUILD_NUMBER = re.compile(r"^(\d+\.\d+)(?=-\d{4,6}(?:-\d+)?$)")
+WITH_BUILD = re.compile(r"^\d+\.\d+(\.\d+)?-\d{4,6}(-\d+)?$")
+
 
 @dataclass
 class Match:
@@ -50,6 +53,9 @@ def parse(text):
 def _parse(text):
     if not text or not text[0].isdigit():
         return None
+    build = BUILD_NUMBER.match(text)
+    if build:   # Synology: "7.1-42661" is 7.1.0 build 42661, older than 7.1.1-42962 (not release "7.1.42661")
+        text = ".".join((build.group(1).split(".") + ["0", "0"])[:3]) + text[build.end(1):]
     key = []
     tokens = list(re.finditer(r"\d+|[a-z]+", text))
     for number, found in enumerate(tokens):
@@ -82,11 +88,16 @@ def compare(a, b):
 def is_rough(text):
     """A version too vague to place exactly: one number only ("5"), or extra words ("2019 CU8", "23H2")."""
     text = (text or "").strip().lower()
+    if WITH_BUILD.match(text):   # Synology "7.1-42661-4": nothing vague about it
+        return False
     return not CLEAN.match(text) or "." not in text.split("-")[0]
 
 
 def rough_interval(text):
     """The versions a rough version may stand for: "5" -> [5, 6); "2019 CU8" -> [2019, 2020); None if unreadable."""
+    built = re.fullmatch(r"(\d+(?:\.\d+)*(?:-\d+)*-)(\d+)", (text or "").strip())
+    if built:   # Synology "7.1-42661" stands for its own updates (7.1-42661-4), not for every 7.1
+        return parse(built.group()), parse(f"{built.group(1)}{int(built.group(2)) + 1}")
     prefix = re.match(r"^\d+(\.\d+)*", (text or "").strip())
     if not prefix:
         return None
@@ -97,7 +108,15 @@ def rough_interval(text):
 
 
 def _get(rule, name):
-    return rule.get(name) if isinstance(rule, dict) else getattr(rule, name, None)
+    value = rule.get(name) if isinstance(rule, dict) else getattr(rule, name, None)
+    return None if value == "-" and name == "version_start" else value   # NVD writes "from - to 18.009": no first version given
+
+
+def _released_later(rule, key):
+    """The rule names one release CRQ can't read ("pl1"), but this version is proven to be years younger than the entry
+    (app.intel.unbounded), so it can't be that release."""
+    after = parse(_get(rule, "not_after") or "")
+    return after is not None and compare(key, after) >= 0
 
 
 def describe(rule):
@@ -120,7 +139,9 @@ def _inside(key, rule):
     exact = _get(rule, "version_exact")
     if exact:
         bound = parse(exact)
-        return None if bound is None else compare(key, bound) == 0
+        if bound is None:
+            return False if _released_later(rule, key) else None
+        return compare(key, bound) == 0
     start, end = _get(rule, "version_start"), _get(rule, "version_end")
     if not start and not end:
         return None
@@ -148,7 +169,9 @@ def _overlaps(low, high, rule):
     exact = _get(rule, "version_exact")
     if exact:
         bound = parse(exact)
-        return None if bound is None else compare(bound, low) >= 0 and compare(bound, high) < 0
+        if bound is None:
+            return False if _released_later(rule, low) else None
+        return compare(bound, low) >= 0 and compare(bound, high) < 0
     start, end = _get(rule, "version_start"), _get(rule, "version_end")
     if not start and not end:
         return None
@@ -251,7 +274,7 @@ class ClearCheck:
         exact, start, end = _get(rule, "version_exact"), _get(rule, "version_start"), _get(rule, "version_end")
         return (bool(_get(rule, "all_versions")), bool(exact), parse(exact) if exact else None,
                 bool(start), parse(start) if start else None, _get(rule, "start_including") is False,
-                bool(end), parse(end) if end else None, bool(_get(rule, "end_including")))
+                bool(end), parse(end) if end else None, bool(_get(rule, "end_including")), parse(_get(rule, "not_after") or ""))
 
     def clear(self, version, rough=False):
         text = (version or "").strip()
@@ -272,11 +295,11 @@ class ClearCheck:
     @staticmethod
     def _outside(key, bounds):
         """Exactly `_inside(...) is False`."""
-        every, has_exact, exact, has_start, start, start_open, has_end, end, end_closed = bounds
+        every, has_exact, exact, has_start, start, start_open, has_end, end, end_closed, after = bounds
         if every:
             return False
         if has_exact:
-            return exact is not None and compare(key, exact) != 0
+            return compare(key, exact) != 0 if exact is not None else after is not None and compare(key, after) >= 0
         if has_start:
             if start is None:
                 return False
@@ -292,11 +315,13 @@ class ClearCheck:
     def _interval_outside(interval, bounds):
         """Exactly `_overlaps(...) is False`."""
         low, high = interval
-        every, has_exact, exact, has_start, start, _, has_end, end, end_closed = bounds
+        every, has_exact, exact, has_start, start, _, has_end, end, end_closed, after = bounds
         if every:
             return False
         if has_exact:
-            return exact is not None and not (compare(exact, low) >= 0 and compare(exact, high) < 0)
+            if exact is None:
+                return after is not None and compare(low, after) >= 0
+            return not (compare(exact, low) >= 0 and compare(exact, high) < 0)
         if (has_start and start is None) or (has_end and end is None):
             return False
         if has_end:
