@@ -68,17 +68,17 @@
     // fix-8: the U.S. vulnerability database's scores: say honestly when some are not loaded yet
     const nvd = (payload.feeds || {}).nvd;
     if (nvd) {
-      const day = nvd.last_success_at ? nvd.last_success_at.slice(0, 10) : '';
+      const day = nvd.last_success_at ? window.CRQ.day(nvd.last_success_at) : '';
       const words = nvd.status === 'partial' ? 'Partly loaded, the rest follows tonight'
         : nvd.status === 'ok' ? `Last updated ${day}` : nvd.status === 'failed' ? `Not updated since ${day || 'never'}` : 'Not checked yet';
       rows.push(inputRow('Known problems in each program', words, 'sourced',
-        'The US National Vulnerability Database (NVD), a public list. How likely each problem is to be attacked: EPSS scores and the CISA list of problems in real use'));
+        'The US government\'s public list of known problems. How likely each one is to be attacked comes from two more public sources: a daily score from the security group FIRST, and the US cyber agency\'s list of problems attackers really use'));
     }
     // CERT-In (Govt. of India): a source for warnings, alerts and priority only; it never changes a ₹ figure
     const certin = reports && reports.ok ? reports.certin : null;
     if (certin) {
-      rows.push(inputRow('CERT-In warnings (Govt. of India)', certin.failed ? `Not updated since ${certin.last_success || 'the start'}`
-        : (certin.last_success ? `Last updated ${certin.last_success}` : 'Not checked yet'), 'sourced',
+      rows.push(inputRow('CERT-In warnings (Govt. of India)', certin.failed ? `Not updated since ${window.CRQ.day(certin.last_success) || 'the start'}`
+        : (certin.last_success ? `Last updated ${window.CRQ.day(certin.last_success)}` : 'Not checked yet'), 'sourced',
       'Warnings of the Indian government\'s cyber security agency (cert-in.org.in). Used for alerts and order, not for ₹ figures'));
     }
     q('#hc-rows').replaceChildren(...rows);

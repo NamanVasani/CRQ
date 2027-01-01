@@ -153,7 +153,7 @@
     q('#dash-working').hidden = true;
     q('#dash-error').replaceChildren();
     if (!summary.ok) {
-      if (!saved) q('#dash-sub').textContent = '';
+      if (!saved) for (const id of ['#dash-sub', '#dash-summary', '#dash-plan']) q(id).hidden = true;   // nothing to open yet
       q('#dash-error').append(problem(summary, load));
       return;
     }
@@ -168,6 +168,7 @@
     const data = summary;
     q('#demo-badge').hidden = data.data_mode !== 'demo';   // the public demo says it is a made-up company
     q('#dash-title').textContent = `${greeting()}, ${summary.company || 'there'}`;
+    q('#dash-sub').hidden = false;
     q('#dash-sub').textContent = summary.has_assets ? `Your cyber risk in rupees${updated(summary.last_checked)}` : 'Three steps and you know your cyber risk in rupees.';
     const prof = summary.profile || {};
     const hasTurnover = Boolean(prof.turnover_inr || prof.turnover_band);

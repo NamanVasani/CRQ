@@ -45,7 +45,7 @@ from app.risk import controls as control_model
 from app.risk import planner
 from app.risk.settings import read_settings, write_setting
 from app.risk.snapshot import collect_inputs
-from app.wording import count_of
+from app.wording import count_of, plain_day
 
 PREFIX = "actions:"
 UPDATE_COST, UPDATE_HOURS = calibration.value("task.update_cost"), 2   # costs: app/calibration_sources.json (RISK-T5)
@@ -299,7 +299,7 @@ def system_tasks(db, org_id, statuses=None, assets=None):
             if row["status"] == "out_of_support":
                 eol = row.get("eol") or {}
                 tasks.append(_task(f"upgrade:{asset.id}:{software.id}", f"Upgrade {label} on {asset.name}",
-                                   f"Its maker stopped security fixes on {eol.get('eol_date', 'an earlier date')}, so new problems in it stay open."
+                                   f"Its maker stopped security fixes on {plain_day(eol['eol_date']) if eol.get('eol_date') else 'an earlier date'}, so new problems in it stay open."
                                    + (f" CRQ also found {count_of(len(cves), 'known problem')} in it." if cves else "") + used_now,
                                    0 if "windows" in lower and str(eol.get("name", "")).startswith("Windows 10") else UPGRADE_COST,
                                    8, "about 1 day", _steps_eol(row, asset), asset, cves, urgent=True, kind="update") | extra)

@@ -72,6 +72,11 @@
     if (size >= 1000) return `₹${indian(Math.round(amount / 100) * 100)}`;
     return `₹${indian(amount)}`;
   }
+  // 2026-12-31 → 31 Dec 2026
+  function day(iso) {
+    const when = new Date(iso);
+    return !iso || Number.isNaN(when.getTime()) ? iso || '' : when.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+  }
   const plural = (n, word, many) => `${n} ${n === 1 ? word : (many || `${word}s`)}`;
 
   // what a screen shows when CRQ could not answer: the reason and a button, never a blank page
@@ -105,6 +110,12 @@
   const TITLES = { dashboard: 'Dashboard', business: 'My Business', actions: 'Action Plan', alerts: 'Alerts', reports: 'Reports',
                    settings: 'Settings', howcalc: 'How we calculate' };
   let current = null;
+  // #reports-insurer, #settings-profile…: a card inside a page (a page calls this again once its data has loaded)
+  function toAnchor() {
+    const target = /^#(settings|reports)-/.test(location.hash) ? document.getElementById(location.hash.slice(1)) : null;
+    if (target) target.scrollIntoView({ block: 'start' });
+    return Boolean(target);
+  }
   function pageFromHash() {
     const name = (location.hash || '').slice(1).split(/[?-]/)[0];
     return PAGES.includes(name) ? name : 'dashboard';
@@ -128,9 +139,7 @@
     document.title = `${TITLES[name]} · CRQ`;
     const changed = current !== name;
     current = name;
-    const target = /^#(settings|reports)-/.test(location.hash) ? document.getElementById(location.hash.slice(1)) : null;
-    if (target) target.scrollIntoView({ block: 'start' });
-    else if (changed) window.scrollTo(0, 0);
+    if (!toAnchor() && changed) window.scrollTo(0, 0);
     document.dispatchEvent(new CustomEvent('crq:page', { detail: name }));
   }
 
@@ -168,7 +177,7 @@
     if (!newest) return;
     const hours = (Date.now() - new Date(newest).getTime()) / 36e5;
     const when = hours < 24 ? 'in the last day' : hours < 48 ? 'yesterday' : `on ${new Date(newest).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}`;
-    q('#feed-note').textContent = `Your software was last checked against new threats ${when}.`;
+    q('#feed-note').textContent = `CRQ last checked for new threats ${when}.`;
   }
 
   function busy(text) {
@@ -179,8 +188,8 @@
     return () => { box.hidden = true; };
   }
 
-  window.CRQ = { q, make, call, getJson, fresh, memo, sendJson, errorText, say, rupees, indian, plural, busy, problem, profile: null,
-                 refreshSidebar: sidebar, refreshBadge: badge, page: () => current };
+  window.CRQ = { q, make, call, getJson, fresh, memo, sendJson, errorText, say, rupees, indian, plural, day, busy, problem, profile: null,
+                 refreshSidebar: sidebar, refreshBadge: badge, toAnchor, page: () => current };
 
   // deep test: the ☰ menu on phones (folds the sidebar away; closes after picking a screen)
   function menu(open) {

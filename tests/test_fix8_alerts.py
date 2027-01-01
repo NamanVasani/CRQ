@@ -30,18 +30,18 @@ def test_case1_ten_kev_cves_on_one_system_make_one_alert_with_the_full_version(e
     from datetime import datetime, timezone   # "Urgent" = from the last 7 days, so the alert is made today
     kev(empty_db, 1, [f"CVE-2024-{n:04d}" for n in range(10)], MAC, now=datetime.now(timezone.utc).isoformat())
     [alert] = plain_alerts(1)
-    assert alert["title"] == "Update macOS 10.14 on Apple macOS today — attackers are using 10 of its weaknesses"
+    assert alert["title"] == "Update macOS 10.14 on Apple macOS: attackers are using 10 of its known problems"
     assert "10.14" in alert["title"] and len(alert["cve_ids"]) == 10 and alert["urgency"] == "Urgent"
 
 
 def test_case2_a_new_kev_cve_on_an_alerted_system_updates_that_alert(empty_db):
     kev(empty_db, 1, ["CVE-2024-0001"], MAC, now="2026-12-17T00:00:00+00:00")
     [before] = plain_alerts(1)
-    assert before["title"].endswith("attackers are using a weakness in it")
+    assert before["title"].endswith("attackers are using a known problem in it")
     kev(empty_db, 1, ["CVE-2024-0002"], MAC, now="2026-12-18T00:00:00+00:00")
     [after] = plain_alerts(1)
     assert after["id"] == before["id"] and after["cve_ids"] == ["CVE-2024-0001", "CVE-2024-0002"]
-    assert after["title"].endswith("2 of its weaknesses") and after["date"] == "2026-12-18"
+    assert after["title"].endswith("2 of its known problems") and after["date"] == "2026-12-18"
 
 
 def test_case3_dismiss_hides_the_grouped_alert_and_other_systems_still_alert(client, empty_db):
@@ -93,4 +93,5 @@ def test_the_alerts_page_never_cuts_a_title_at_a_dot():
     root = Path(__file__).resolve().parents[1] / "app" / "web"
     for name in ("alerts.js", "dashboard.js"):
         assert "split('.')" not in (root / "static" / "js" / name).read_text()
-    assert "CERT-In" in (root / "static" / "js" / "app.js").read_text().split("Threat data refreshed")[1][:80]
+    alerts_page = (root / "index.html").read_text().split('id="page-alerts"')[1].split("</section>")[0]
+    assert "CERT-In" in alerts_page and "CISA" in alerts_page   # the sources are named once, where the alerts are

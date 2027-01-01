@@ -275,13 +275,17 @@ def test_owner_summary_page_is_one_printable_page_in_plain_words(stored_db):
     html = response.body.decode()
     assert response.status_code == 200 and "<script>" not in html and "style=" not in html
     for text in ("Cyber risk summary for the owner", "Expected loss this year ≈ ₹", "Largest ₹ share", "Do these first",
-                 "Good habits in place:</strong> 1 of 16 (score 6 / 100", "Progress over time", "Compliance readiness", "<meter",
+                 "Good habits in place:</strong> 1 of 16 (score 6 / 100", "Compliance readiness", "<meter",
                  "not a certification", "Save as PDF"):
         assert text in html, text
     for hidden in ("P95", "P50", "λ", LOG4SHELL):
         assert hidden not in html, hidden
     from app.customer import owner_report
+    from app.risk.snapshot import save_snapshot
+    assert "Progress over time" not in html   # one saved day is no progress yet: no empty heading
     with Session(stored_db) as db:
         data = owner_report.owner_data(db, 1)
+        save_snapshot(db, 1)
+        assert "Progress over time" in owner_report.render(owner_report.owner_data(db, 1))   # a saved day brings the section
     data["company"] = "<b>Evil & Co</b>"
     assert "&lt;b&gt;Evil &amp; Co&lt;/b&gt;" in owner_report.render(data)   # every value is escaped

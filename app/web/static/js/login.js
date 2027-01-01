@@ -81,8 +81,14 @@
     const form = q('#code-form');
     const message = q('#code-message');
     tell(message, '');
-    const response = await fetch('/api/auth/login/2fa', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ code: form.code.value }) });
+    let response;
+    try {
+      response = await fetch('/api/auth/login/2fa', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code: form.code.value }) });
+    } catch {
+      fail(message, { errors: ['Could not reach CRQ. Check your internet connection and try again.'] });
+      return;
+    }
     const result = await response.json().catch(() => ({}));
     if (response.ok && result.ok) {
       location.replace('/');

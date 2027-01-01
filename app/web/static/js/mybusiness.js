@@ -221,7 +221,7 @@
   // the next step, always in view once there is at least one system (however it was added)
   function drawNext() {
     q('#mb-next').hidden = !assets.length;
-    q('#mb-next-text').textContent = `You have ${window.CRQ.plural(assets.length, 'system')} in CRQ. They are checked every night.`;
+    q('#mb-next-text').textContent = `You have ${window.CRQ.plural(assets.length, 'system')} in CRQ. CRQ checks ${assets.length === 1 ? 'it' : 'them'} every night.`;
   }
 
   let run = 0;

@@ -144,7 +144,7 @@
   let hasSystems = false;
   function savingText(task) {
     if (task.saved_inr > 0) return `Fixing this lowers your yearly risk by about ${rupees(task.saved_inr)}.`;
-    if (!hasSystems) return 'Add your systems in My Business to see how much this lowers your ₹ risk.';
+    if (!hasSystems) return '';   // the card at the top already says: add your systems
     // fix-8: no ₹ for a task that does not move the Dashboard by itself; the server says why in plain words
     return task.saving_note || 'This does not change your ₹ figure right now, but it still blocks real attacks.';
   }
@@ -164,7 +164,8 @@
     const main = make('div', 'task-main');
     const chips = make('div', 'chips');
     chips.append(...[urgency(task)].filter(Boolean), chip(costText(task)), chip(timeText(task)));
-    main.append(make('span', 'task-name', task.task), make('span', 'task-saving', savingText(task)), chips);
+    const saving = savingText(task);
+    main.append(make('span', 'task-name', task.task), ...(saving ? [make('span', 'task-saving', saving)] : []), chips);
     const words = task.key.startsWith('version:') ? 'Add version' : 'Mark done';
     const button = make('button', 'btn btn-dark', words);
     button.type = 'button';
@@ -253,7 +254,7 @@
     card.dataset.key = task.key;
     const main = make('div', 'task-main');
     main.append(make('span', 'task-name', task.task));
-    if (task.done_on) main.append(make('span', 'note', `Done on ${task.done_on.slice(0, 10)}`));
+    if (task.done_on) main.append(make('span', 'note', `Done on ${window.CRQ.day(task.done_on)}`));
     const button = make('button', 'btn btn-done', 'Done ✓');
     button.type = 'button';
     button.setAttribute('aria-label', `Undo done: ${task.task}`);
@@ -262,17 +263,17 @@
     return card;
   }
 
-  // counted the way the list is shown: systems (a system is done when none of its steps is left) and habits
-  function progressWords(left, done) {
-    if (!left.length && !done.length) return 'No tasks yet';
+  // counted the way the list is shown: systems (fixed when none of its steps is left) and habits; the bar uses the same count
+  function progress(left, done) {
+    if (!left.length && !done.length) return ['No tasks yet', 0];
     const busy = new Set(left.map(task => task.asset_id).filter(Boolean));
     const all = new Set([...left, ...done].map(task => task.asset_id).filter(Boolean));
     const habits = list => list.filter(task => !task.asset_id).length;
     const words = [];
-    if (all.size) words.push(`${all.size - busy.size} of ${plural(all.size, 'system')} done`);
+    if (all.size) words.push(`${all.size - busy.size} of ${plural(all.size, 'system')} with something to fix ${all.size === 1 ? 'is' : 'are'} done`);
     const total = habits(left) + habits(done);
     if (total) words.push(`${habits(done)} of ${plural(total, 'good habit')} in place`);
-    return words.join(' · ');
+    return [words.join(' · '), Math.round(((all.size - busy.size + habits(done)) / (all.size + total)) * 100)];
   }
 
   function showTarget() {
@@ -319,8 +320,9 @@
     const done = plan.done || [];
     const total = left.length + done.length;
     q('#ap-risk').textContent = summary.ok && summary.has_assets ? rupees(summary.expected_loss) : '₹0';
-    q('#ap-progress').textContent = progressWords(left, done);
-    q('#ap-bar').className = `track-fill w-${total ? Math.round((done.length / total) * 100) : 0}`;
+    const [words, percent] = progress(left, done);
+    q('#ap-progress').textContent = words;
+    q('#ap-bar').className = `track-fill w-${percent}`;
     hasSystems = Boolean(plan.has_systems);
     q('#ap-risk-card').hidden = !hasSystems;
     const empty = q('#ap-empty');

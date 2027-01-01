@@ -19,7 +19,7 @@ from app.customer import habits, profile
 from app.db.models import Asset, Org
 from app.risk import controls as control_model
 from app.risk.settings import read_settings, write_setting
-from app.wording import count_of
+from app.wording import count_of, plain_day
 
 PREFIX = "insurer:"
 QUESTIONS = {   # key: (question, what a "yes" means for the insurer)
@@ -206,7 +206,7 @@ def render(data):
 <header>
   <p class="eyebrow">Security report for your insurer or bank</p>
   <h1>{e(data['company'])}</h1>
-  <p class="meta">Date: {e(data['generated_at'][:10])}</p>
+  <p class="meta">Date: {e(plain_day(data['generated_at']))}</p>
   {missing_html}
 </header>
 <section>
@@ -226,7 +226,7 @@ def render(data):
   {incident_html}
 </section>
 <section class="signoff">
-  <p>Prepared by: {e(data['prepared_by']) or '______________________'} &nbsp;·&nbsp; Date: {e(data['generated_at'][:10])}</p>
+  <p>Prepared by: {e(data['prepared_by']) or '______________________'} &nbsp;·&nbsp; Date: {e(plain_day(data['generated_at']))}</p>
   <p>Signature: ______________________</p>
 </section>
 <footer class="small">Answers are the business's own declarations in CRQ, not an audit or certificate.

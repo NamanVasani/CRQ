@@ -8,6 +8,7 @@
 - in a hidden browser: menu badge, plain header, insurer questions, delete flow and no dead buttons.
 """
 import json
+import re
 
 import pytest
 from sqlalchemy import func, select, text
@@ -45,8 +46,8 @@ def test_insurer_report_is_a_separate_report_with_not_answered_links(empty_db):
     for control in ("offline", "2-step login (MFA)", "patches", "EDR", "training", "incident response plan",
                     "outside IT vendors", "bank details confirmed by phone"):
         assert control in page
-    assert page.count("Not answered") >= 12 and 'href="/#actions"' in page and 'href="/#insurer-questions"' in page
-    assert 'href="/#profile-card"' in page   # turnover and records not given yet
+    assert page.count("Not answered") >= 12 and 'href="/#actions"' in page and 'href="/#reports-insurer"' in page
+    assert 'href="/#settings-profile"' in page   # turnover and records not given yet
 
 
 def test_insurer_report_uses_the_answers(stored_db):
@@ -63,7 +64,7 @@ def test_insurer_report_uses_the_answers(stored_db):
     assert "Not sure" in row("Antivirus") and "Yes" in row("outside IT vendors") and "No" in row("confirmed by phone")
     assert "1,000 to 10,000" in page and "₹3 crore" in page
     assert "ransomware on one laptop" in page
-    assert "program(s) on" in page and "out of support" in page   # the demo company's software summary
+    assert re.search(r"\d+ programs? on \d+ systems?", page) and "(s)" not in page and "out of support" in page   # the demo company's software summary
     bad = client.put("/api/v2/insurer", json={"incidents": "maybe"})
     assert bad.status == 422
 

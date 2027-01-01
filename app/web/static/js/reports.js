@@ -130,6 +130,7 @@
     sync();
     box.replaceChildren(choiceField('records_band', 'About how many customer or patient records do you keep?',
       (prof.records || []).map(item => [item.key, item.label]), prof.records_band || ''), ...fields, note);
+    window.CRQ.toAnchor();   // the card grew: keep it in view when a link opened it
   }
   async function saveInsurer(event) {
     event.preventDefault();
@@ -152,6 +153,7 @@
     if (data.ok) readiness(data);
     else q('#rp-ready').replaceChildren(window.CRQ.problem(data, load));
     if (data.ok && data.certin) q('#rp-certin').textContent = data.certin.line;
+    window.CRQ.toAnchor();   // every card has their full height only now
   }
 
   document.addEventListener('crq:page', event => { if (event.detail === 'reports') load(); });

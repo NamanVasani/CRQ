@@ -95,7 +95,7 @@ def test_browser_auth_login_shows_user_and_logout_locks_the_dashboard(server, pa
     page.fill("[name=email]", BROWSER_EMAIL)
     page.fill("[name=password]", "not the password")
     page.click("#login-button")
-    expect(page.locator("#login-message")).to_have_text("e-mail or password is wrong")
+    expect(page.locator("#login-message")).to_have_text("Email or password is wrong.")
 
 
 def test_browser_report_prints_to_a4_pdf(server, page, tmp_path):

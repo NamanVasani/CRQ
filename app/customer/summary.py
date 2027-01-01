@@ -22,6 +22,7 @@ from app.customer.profile import rupees
 from app.db.models import Assessment, AuditEntry
 from app.services.alerts import org_alerts
 from app.services.assessment import dashboard_payload
+from app.wording import plain_day
 
 CHANGE_WORDS = {
     "asset.add": "You added {target} to your business list",
@@ -113,7 +114,7 @@ def recent_changes(db, org_id):
         word = "went up" if change > 0 else "went down" if change < 0 else "did not change"
         tail = f" by about {rupees(abs(change))}" if change else ""
         items.append({"kind": "check", "date": rows[0].created_at[:10],
-                      "text": f"Since your check on {rows[1].created_at[:10]}, expected loss {word}{tail}."})
+                      "text": f"Since your check on {plain_day(rows[1].created_at)}, expected loss {word}{tail}."})
     entry = db.scalar(select(AuditEntry).where(AuditEntry.org_id == org_id, AuditEntry.action.in_(CHANGE_WORDS))
                       .order_by(AuditEntry.id.desc()).limit(1))
     if entry is not None:

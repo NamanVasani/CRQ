@@ -36,6 +36,7 @@ from functools import lru_cache
 from sqlalchemy import select
 
 from app.config import LOGGER_NAME
+from app.wording import plain_day
 
 log = logging.getLogger(LOGGER_NAME)
 
@@ -304,7 +305,7 @@ def status_line(info):
     if info["failed"]:
         return f"CERT-In check not updated since {info['last_success'] or 'never'}"
     if info["last_success"]:
-        return f"Also checked against the warnings of CERT-In, the Indian government's cyber security agency. Last updated {info['last_success']}."
+        return f"Also checked against the warnings of CERT-In, the Indian government's cyber security agency. Last updated {plain_day(info['last_success'])}."
     return "CERT-In (Govt. of India) vulnerability notes: not checked yet"
 
 
