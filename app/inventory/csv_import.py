@@ -11,6 +11,7 @@ one apostrophe on import, so a CRQ export re-imports exactly.
 """
 import csv
 import io
+import re
 
 from sqlalchemy import func, select
 
@@ -45,6 +46,14 @@ ALIASES = {
     "asset": "asset_name", "asset name": "asset_name", "system name": "asset_name",
     "criticality": "criticality", "priority": "criticality", "software name": "product", "program": "product",
     "software version": "version", "vendor": "vendor",
+    # M5 (user test): headers written by inventory tools and by hand
+    **{name: "asset_name" for name in ("computer", "computer name", "computername", "pc", "pc name", "device", "device name", "devicename",
+                                       "machine", "machine name", "host", "host name", "hostname", "endpoint", "asset tag", "systems")},
+    **{name: "product" for name in ("displayname", "display name", "programme", "program name", "programs", "application name", "app name",
+                                    "installed software", "software title", "product name", "package", "package name")},
+    **{name: "version" for name in ("ver", "ver.", "v", "displayversion", "display version", "version number", "app version", "product version",
+                                    "program version", "installed version", "release")},
+    **{name: "vendor" for name in ("publisher", "manufacturer", "developer", "company")},
 }
 
 
@@ -117,6 +126,21 @@ class ImportResult:
                 "errors": self.errors, "warnings": self.warnings}
 
 
+def read_lines(content):
+    """The cells of a CSV text. The separator is found from the file itself: Excel in many countries writes ";" and
+    inventory tools write tabs (M5). "sep=;" in the first line (Excel's own hint) wins."""
+    hint = re.match(r"\s*sep=(.)\r?\n", content, re.I)
+    if hint:
+        return list(csv.reader(io.StringIO(content[hint.end():], newline=""), delimiter=hint.group(1)))
+    first = content.lstrip("\r\n").split("\n", 1)[0]
+
+    def score(separator):
+        cells = next(csv.reader([first], delimiter=separator), [])
+        return (sum(header_key(cell) in ALIASES for cell in cells if cell.strip()), len(cells))
+    best = max((",", ";", "\t", "|"), key=score)
+    return list(csv.reader(io.StringIO(content, newline=""), delimiter=best))
+
+
 FORMULA_START = ("=", "+", "-", "@", "\t", "\r")
 
 
@@ -139,7 +163,7 @@ def read_rows(raw, result):
         result.error(None, "file is not a CSV text file")
         return None
     try:
-        lines = list(csv.reader(io.StringIO(content, newline="")))
+        lines = read_lines(content)
     except csv.Error as problem:
         result.error(None, f"file is not valid CSV ({problem})")
         return None

@@ -26,7 +26,7 @@ from app.db.models import Asset, CVEIntel, FeedStatus, Org, asset_cves, software
 from app.db.session import engine
 from app.config import LOGGER_NAME
 from app.intel.adapters import cache_dates
-from app.customer.business import is_default_loss
+from app.customer.business import is_default_loss, size_of
 from app.intel import impact
 from app.intel.feeds import collect_live_intel
 from app.intel.findings import build_findings
@@ -391,7 +391,8 @@ def dashboard_payload(org_id):
                 "owner": row.owner, "source": row.source, "loss_low_inr": row.loss_low_inr,
                 "loss_likely_inr": row.loss_likely_inr, "loss_high_inr": row.loss_high_inr,
                 "loss_cap": cap, "loss_note": profile.loss_note(row.loss_high_inr, band),
-                "loss_source": "default" if row.loss_likely_inr is None or is_default_loss(row, band) or is_default_loss(row) else "own",
+                "loss_source": "default" if row.loss_likely_inr is None or is_default_loss(row, band) or is_default_loss(row)
+                else "default" if size_of({"loss_likely_inr": row.loss_likely_inr, "loss_low_inr": row.loss_low_inr}, band) != "custom" else "own",
                 "software": [software_view(software) for software in row.software], "cves": cves,
                 "ale": view["ale"], "ale_error": round(mc_error(yearly[row.id]), 2), "p50": view["p50"], "p95": view["p95"], "tef": view["tef"],
                 "vulnerability": view["vulnerability"], "lef": view["lef"],

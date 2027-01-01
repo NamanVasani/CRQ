@@ -163,6 +163,10 @@ p.note,p.text,p.hint{margin:0}
 .hero-big{font-family:var(--head);font-size:64px;font-weight:700;line-height:1;overflow-wrap:anywhere}
 .hero-range{margin:0;color:var(--dmuted);font-size:15px;line-height:1.5}
 .hero-range strong{color:var(--bg)}
+.hero-note{display:grid;gap:6px;color:var(--bg);font-size:15px;line-height:1.5}
+.hero-note p{margin:0}
+.hero-note a{color:var(--bg);font-weight:600}
+.hero-big.is-words{font-size:clamp(24px,4vw,34px)}
 .hero-how{color:var(--bg);font-size:14px;font-weight:600;text-decoration:underline;align-self:flex-start;display:inline-flex;align-items:center;min-height:32px}
 .scale{margin-top:8px;height:14px;border-radius:999px;background:linear-gradient(90deg,#FFE7A3 0 30%,#FFD9C2 30% 60%,#FF9A66 60% 85%,#FF6A2B 85%);position:relative}
 .scale-mark{position:absolute;top:-6px;width:4px;height:26px;border-radius:2px;background:var(--bg);margin-left:-2px}

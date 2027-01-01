@@ -24,11 +24,18 @@
     const top = summary.top_fixes || [];
     // fix-8: the same honest words as the Dashboard (how often, how much, and the average)
     const words = summary.likely_range && summary.likely_range.words;
-    let text = words ? `“${words}` : `“You could lose about ${rupees(summary.expected_loss)} this year.`;
+    const figure = summary.figure || { state: 'ready', partial: false, notes: [] };
+    if (figure.state === 'working') {
+      box.textContent = figure.words;
+      window.CRQ.again(true, quote);
+      return;
+    }
+    let text = figure.partial ? `“You could lose at least ${rupees(summary.expected_loss)} this year. ${figure.left_out ? 'Phishing, ransomware and payment fraud are not counted yet.' : 'Some programs could not be checked yet.'}`
+      : words ? `“${words}` : `“You could lose about ${rupees(summary.expected_loss)} this year.`;
     if (top.length) {
       const cost = top.reduce((sum, t) => sum + (t.cost_inr || 0), 0);
       const things = top.length === 1 ? 'this 1 thing' : `these ${top.length} things`;
-      text += ` Do ${things}, which cost ${cost ? `about ${rupees(cost)}` : 'nothing'}, and your risk drops to about ${rupees(summary.top_after)}.`;
+      text += ` Do ${things}, which cost ${cost ? `about ${rupees(cost)}` : 'nothing'}, ${summary.top_saved > 0 ? `and your risk drops to about ${rupees(summary.top_after)}` : 'to block real attacks'}.`;
     }
     box.textContent = `${text}”`;
   }

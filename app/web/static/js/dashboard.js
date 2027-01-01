@@ -4,19 +4,20 @@
 'use strict';
 
 (() => {
-  const { q, make, getJson, fresh, memo, rupees, problem } = window.CRQ;
+  const { q, make, getJson, fresh, memo, rupees, problem, figureWords, again } = window.CRQ;
   const LEVEL_SPOT = { Low: 15, Medium: 45, High: 72, 'Very high': 92 };
 
   // the threat status of a system as a short wireframe pill: orange = act now, peach = do soon, yellow = fine, grey = can't tell
   const SHORT = {
     problems: ['Update needed', 'pill-peach'], out_of_support: ['Out of support', 'pill-orange'], checked_ok: ['No known problems', 'pill-yellow'],
     managed: ['Managed by provider', 'pill-grey'], cant_check: ["Can't check automatically", 'pill-grey'],
+    possible: ['Full version needed', 'pill-peach'], partly_checked: ['Partly checked', 'pill-grey'],
     version_needed: ['Version needed', 'pill-peach'], no_software: ['Add software', 'pill-peach'], checking: ['Checking…', 'pill-grey'],
   };
   function statusPill(check) {
     let [text, colour] = SHORT[check && check.status] || ['Not checked yet', 'pill-grey'];
     if (check && check.kev) [text, colour] = ['Attacked now', 'pill-orange'];
-    else if (check && (check.risky_unknown || []).length && ['version_needed', 'checked_ok', 'cant_check', 'managed'].includes(check.status)) {
+    else if (check && (check.risky_unknown || []).length && ['version_needed', 'checked_ok', 'partly_checked', 'cant_check', 'managed'].includes(check.status)) {
       [text, colour] = ['Version needed', 'pill-orange'];   // deep test: an often-attacked app with no version is risky
     }
     const pill = make('span', `pill ${colour}`, text);
@@ -52,7 +53,7 @@
     if (Number.isNaN(when.getTime())) return '';
     const today = new Date().toDateString() === when.toDateString();
     const time = when.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }).toLowerCase();
-    return ` · Updated ${today ? 'today' : when.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}, ${time}`;
+    return ` · Threat data checked ${today ? 'today' : when.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}, ${time}`;
   }
 
   function drawScenarios(payload) {
@@ -139,7 +140,12 @@
       return;
     }
     total.hidden = false;
-    total.replaceChildren(`Do ${top.length === 1 ? 'this' : `all ${top.length}`} → risk drops to about `, make('strong', '', rupees(summary.top_after)));
+    const these = top.length === 1 ? 'this' : `all ${top.length}`;
+    // M4: a drop is promised only when the figure really drops
+    if (summary.top_saved === null) total.textContent = 'CRQ is still working out how much these steps save.';
+    else if (summary.top_saved > 0 && rupees(summary.top_after) !== rupees(summary.expected_loss)) {
+      total.replaceChildren(`Do ${these} → risk drops to about `, make('strong', '', rupees(summary.top_after)));
+    } else total.textContent = `Do ${these}: your ₹ figure stays about the same, but these steps block real attacks.`;
   }
 
   let loading = 0;
@@ -162,7 +168,10 @@
     const [payload, inventory] = await Promise.all([getJson('/api/dashboard'), getJson('/api/inventory')]);
     if (mine !== loading) return;
     drawScenarios(payload);
-    drawSystems((inventory && inventory.assets) || [], summary);
+    const systems = (inventory && inventory.assets) || [];
+    drawSystems(systems, summary);
+    q('#dash-see-systems').hidden = !systems.some(asset => ['manual', 'imported'].includes(asset.source));   // the lists on My Business
+    again(summary.figure && summary.figure.state === 'working', load);
   }
 
   function drawSummary(summary, alerts) {
@@ -176,7 +185,8 @@
     q('#dash-profile').hidden = hasTurnover && Boolean(prof.employees) && Boolean(prof.sector);
     q('#dash-profile-why').textContent = hasTurnover
       ? 'Your business type or number of people is missing. It makes the ₹ figures fit you better.'
-      : 'These ₹ figures are for a typical small business. Add your yearly turnover to make them yours.';
+      : summary.figure && summary.figure.left_out ? 'Add your business type, number of people and yearly turnover, and CRQ adds the risks it leaves out today.'
+        : 'These ₹ figures are for a typical small business. Add your yearly turnover to make them yours.';
 
     const urgent = ((alerts && alerts.alerts) || []).find(a => a.urgency === 'Urgent' && !a.resolved);
     q('#dash-alert').hidden = !urgent;
@@ -190,10 +200,25 @@
     q('#dash-full').hidden = !hasSystems;
     if (!hasSystems) return false;
 
-    q('#dash-loss').textContent = `≈ ${rupees(summary.expected_loss)}`;
-    q('#dash-level').textContent = `${summary.level} risk`;
+    // H5 / C3: an incomplete figure is "at least ₹X" or "still working this out", with the reason, and no reassuring level
+    const figure = summary.figure || { state: 'ready', partial: false, notes: [] };
+    const known = summary.level in LEVEL_SPOT;
+    const loss = figureWords(summary);
+    q('#dash-loss').textContent = loss.charAt(0).toUpperCase() + loss.slice(1);
+    q('#dash-loss').classList.toggle('is-words', figure.state === 'working');
+    q('#dash-level').textContent = known ? `${summary.level} risk` : figure.state === 'working' ? 'Working' : 'Not complete';
+    const notes = q('#dash-figure');
+    notes.hidden = !figure.notes.length;
+    notes.replaceChildren(...figure.notes.map(note => make('p', '', note)));
+    if (figure.left_out) {
+      const link = make('a', '', 'Add your business details →');
+      link.href = '#settings-profile';
+      notes.append(link);
+    }
+    for (const box of document.querySelectorAll('#dash-full .scale, #dash-full .scale-words')) box.hidden = !known;
     const range = q('#dash-range');
     // fix-8: how often a costly year comes and what it costs, from the simulation; it ends with the same average
+    range.hidden = figure.state === 'working';
     range.replaceChildren(summary.likely_range.words || '', summary.likely_range.words ? ' ' : '',
                           'A bad year (1 in 20): ', make('strong', '', rupees(summary.bad_year.amount)), '.');
     q('#dash-mark').className = `scale-mark spot-${LEVEL_SPOT[summary.level] || 50}`;

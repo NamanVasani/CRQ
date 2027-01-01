@@ -22,6 +22,7 @@ from types import SimpleNamespace
 
 from sqlalchemy import select
 
+from app.clock import utcnow
 from app.db.models import COUNTED_LABELS, Asset, asset_software
 from app.risk.settings import read_settings, write_setting
 
@@ -86,7 +87,8 @@ def picker(software):
     found = match(software.vendor, software.product)
     entry = found.entry_id if found else None
     from app.inventory.successors import successors
-    return {"entry_id": entry, "current": software.version, "product": software.product, "replacements": successors(entry),
+    return {"entry_id": entry, "current": software.version, "product": software.product,
+            "replacements": [{**item, "where": WHERE_VERSION.get(item["entry_id"], WHERE_DEFAULT)} for item in successors(entry)],
             "where": WHERE_VERSION.get(entry or "", WHERE_DEFAULT)}
 
 
@@ -331,6 +333,12 @@ def confirm(db, org_id, key, raw_version, save_anyway=False, replace_with=None):
     marks = dict(actions.done_marks(db, org_id))
     marks.pop(key, None)
     write_setting(db, org_id, actions.PREFIX + "done", marks or None)
+    if not risky and (not unsure or supported) and not key.startswith("version:"):   # M9: progress counts what was fixed
+        fixed = dict(read_settings(db, org_id, actions.PREFIX).get("fixed", {}))
+        fixed[f"{asset.id}:{key.split(':')[0]}:{target.product}"] = {"asset_id": asset.id, "on": utcnow()[:10],
+                                                                    "task": f"{target.product} on {asset.name} is now {version}" if version != "cloud"
+                                                                    else f"{asset.name} now uses {target.product}"}
+        write_setting(db, org_id, actions.PREFIX + "fixed", dict(list(fixed.items())[-200:]))
     db.commit()
     recalculate_risk(db, org_id=org_id)
     safe = not risky and not unsure

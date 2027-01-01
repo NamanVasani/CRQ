@@ -88,6 +88,7 @@
                   <span class="hero-big" id="dash-loss">–</span>
                   <span class="pill pill-peach" id="dash-level"></span>
                 </div>
+                <div class="hero-note" id="dash-figure" hidden></div>
                 <p class="hero-range" id="dash-range"></p>
                 <a class="hero-how" href="#howcalc" id="dash-howcalc">How we calculate this →</a>
                 <div class="scale" aria-hidden="true"><span class="scale-mark" id="dash-mark"></span></div>
@@ -111,7 +112,7 @@
               <div class="card">
                 <div class="card-title-row">
                   <h2 class="card-title" id="dash-systems-title">Your systems</h2>
-                  <a class="link-strong" href="#business">See my systems</a>
+                  <a class="link-strong" href="#business?list" id="dash-see-systems">See my systems</a>
                 </div>
                 <div class="table-wrap">
                   <table class="tbl tbl-cards">
@@ -297,7 +298,10 @@
         <form id="ap-version-form" method="dialog" class="dialog-body stack-12" novalidate>
           <h2 class="card-title" id="ap-version-title">Which version did you update to?</h2>
           <p class="note" id="ap-version-help"></p>
-          <label class="field">New version
+          <label class="field" id="ap-version-product-wrap" hidden>What do you use now?
+            <select id="ap-version-product"></select>
+          </label>
+          <label class="field" id="ap-version-pick-wrap">New version
             <select id="ap-version-pick"></select>
           </label>
           <label class="field" id="ap-version-other-wrap" hidden>Type the version

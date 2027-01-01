@@ -31,7 +31,7 @@
       say(q('#ap-message'), 'error', errorText(result));
       return;
     }
-    say(q('#ap-message'), 'ok', done ? `Done: ${task.task} ✓ Your risk is updated.` : `${task.task} is back on your list.`);
+    say(q('#ap-message'), 'ok', done ? `Done: ${task.task} ✓${task.saved_inr > 0 ? ' Your risk is updated.' : ''}` : `${task.task} is back on your list.`);
     document.dispatchEvent(new Event('crq:risk-changed'));
     loadPlan();
   }
@@ -51,6 +51,7 @@
     const pick = task.pick || {};
     picking = { task, button };
     const isChore = task.key.startsWith('version:');
+    replacement = '';
     vq('title').textContent = isChore ? `Which version of ${pick.product || 'it'} do you have?` : 'Which version did you update to?';
     vq('help').textContent = isChore
       ? 'CRQ checks this version for known problems and updates your plan.'
@@ -64,10 +65,32 @@
     vq('other-wrap').hidden = true;
     vq('other').value = '';
     q('#ap-version').showModal();
+    // H1: an upgrade can end in another product (Windows 10 → Windows 11): the owner says which one first
+    const products = !isChore && task.key.startsWith('upgrade:') ? (pick.replacements || []) : [];
+    const product = vq('product');
+    vq('product-wrap').hidden = !products.length;
+    product.replaceChildren(...products.map(item => Object.assign(make('option', '', item.product), { value: item.entry_id })),
+                            Object.assign(make('option', '', `Still ${pick.product || 'the same product'}, a newer version`), { value: '' }));
+    await fillVersions(products.length ? products[0].entry_id : '');
+  }
+
+  let replacement = '';   // the catalogue id of the product that replaced the old one, '' = the same product
+  async function fillVersions(entry) {
+    replacement = entry;
+    const pick = (picking && picking.task.pick) || {};
+    const chosen = (pick.replacements || []).find(item => item.entry_id === entry);
+    vq('pick-wrap').hidden = Boolean(chosen && chosen.cloud);   // a cloud service has no version to give
+    vq('where').textContent = chosen ? (chosen.cloud ? `${chosen.product} is kept up to date by its provider, so there is no version to choose.`
+      : `Not sure? ${chosen.where || 'Open it and look under Help → About.'}`) : `Not sure? ${pick.where || ''}`;
+    vq('other-wrap').hidden = true;
+    vq('anyway').hidden = true;
+    const select = vq('pick');
     let versions = [];
-    if (pick.entry_id) {
-      const newer = pick.current ? `?newer_than=${encodeURIComponent(pick.current)}` : '';
-      const found = await window.CRQ.fresh(`/api/inventory/catalogue/${encodeURIComponent(pick.entry_id)}/versions${newer}`);
+    const id = entry || pick.entry_id;
+    if (id && !(chosen && chosen.cloud)) {
+      const newer = !entry && pick.current ? `?newer_than=${encodeURIComponent(pick.current)}` : '';
+      const found = await window.CRQ.fresh(`/api/inventory/catalogue/${encodeURIComponent(id)}/versions${newer}`);
+      if (!picking || replacement !== entry) return;   // changed again meanwhile
       const sort = (window.CRQ_versions || {}).newestFirst || (list => list);
       versions = sort(found.versions || []);
     }
@@ -88,11 +111,13 @@
 
   async function saveVersion(anyway) {
     if (!picking) return;
-    const version = pickedVersion();
+    const pick = picking.task.pick || {};
+    const cloud = (pick.replacements || []).some(item => item.entry_id === replacement && item.cloud);
+    const version = cloud ? 'cloud' : pickedVersion();
     if (!version) { say(vq('result'), 'error', 'Choose the new version, or type it.'); return; }
     const buttons = [vq('save'), vq('anyway'), vq('later')];
     buttons.forEach(b => { b.disabled = true; });
-    const result = await sendJson('/api/v2/actions/version', 'POST', { key: picking.task.key, version, save_anyway: anyway });
+    const result = await sendJson('/api/v2/actions/version', 'POST', { key: picking.task.key, version, save_anyway: anyway, replace_with: replacement || null });
     buttons.forEach(b => { b.disabled = false; });
     if (!result.ok) {
       say(vq('result'), 'error', errorText(result));
@@ -115,6 +140,7 @@
       vq('anyway').hidden = true;
       if (other) vq('other').focus();
     });
+    vq('product').addEventListener('change', () => fillVersions(vq('product').value));
     vq('other').addEventListener('input', () => { vq('anyway').hidden = true; });
     vq('save').addEventListener('click', () => saveVersion(false));
     vq('anyway').addEventListener('click', () => saveVersion(true));
@@ -255,6 +281,10 @@
     const main = make('div', 'task-main');
     main.append(make('span', 'task-name', task.task));
     if (task.done_on) main.append(make('span', 'note', `Done on ${window.CRQ.day(task.done_on)}`));
+    if (task.fixed) {   // M9: an update confirmed with its new version; it opens again by itself if a new problem comes up
+      card.append(make('span', 'num-dot num-dot-lg num-dot-done', String(number)), main, make('span', 'pill pill-yellow', 'Fixed ✓'));
+      return card;
+    }
     const button = make('button', 'btn btn-done', 'Done ✓');
     button.type = 'button';
     button.setAttribute('aria-label', `Undo done: ${task.task}`);
@@ -306,11 +336,13 @@
     }
     draw(plan, summary);
     target = '';
+    window.CRQ.again(summary.figure && summary.figure.state === 'working', () => { if (!q('dialog[open]')) loadPlan(); });
     const left = plan.tasks || [];
     const after = q('#ap-after');
     if (left.length && summary.has_assets) {
       const result = await sendJson('/api/v2/whatif', 'POST', { keys: left.map(t => t.key) });
-      if (mine === loading && result.ok) after.textContent = `→ ${rupees(result.after)} when all done`;
+      const ready = !summary.figure || summary.figure.state !== 'working';
+      if (mine === loading && result.ok && ready && result.saved > 0) after.textContent = `→ ${rupees(result.after)} when all done`;
     }
   }
 
@@ -319,7 +351,7 @@
     const left = plan.tasks || [];
     const done = plan.done || [];
     const total = left.length + done.length;
-    q('#ap-risk').textContent = summary.ok && summary.has_assets ? rupees(summary.expected_loss) : '₹0';
+    q('#ap-risk').textContent = summary.ok && summary.has_assets ? window.CRQ.figureWords(summary, '') : '₹0';
     const [words, percent] = progress(left, done);
     q('#ap-progress').textContent = words;
     q('#ap-bar').className = `track-fill w-${percent}`;

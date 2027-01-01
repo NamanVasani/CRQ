@@ -138,7 +138,7 @@ def test_when_crq_cannot_answer_the_page_says_so_and_can_try_again(server, page,
     problem.get_by_role("button", name="Try again").click()
     expect(page.locator(".load-error:visible")).to_have_count(0)
     if name == "dashboard":
-        expect(page.locator("#dash-loss")).to_contain_text("≈ ₹")
+        expect(page.locator("#dash-loss")).to_contain_text("At least ₹")
         expect(page.locator("#dash-plan")).to_be_visible()
 
 

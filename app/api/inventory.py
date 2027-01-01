@@ -71,6 +71,9 @@ def no_job():
 async def upload_start(request: Request, filename: str = ""):
     """Read the file into memory and start the job; answers at once with the job (state "running")."""
     scope = need(request, "analyst")
+    if filename.lower().endswith(".pdf"):   # L10: Excel advice does not help someone with a PDF
+        return JSONResponse({"ok": False, "error": "This is a PDF, and CRQ can only read a list saved as CSV. Open the list in the program it "
+                             "came from and export it as CSV, or add your systems with \"Pick from list\"."}, status_code=415)
     if not filename.lower().endswith(".csv"):
         return JSONResponse({"ok": False, "error": "Please choose a .csv file (in Excel: Save As → CSV UTF-8)."}, status_code=415)
     raw = bytearray()

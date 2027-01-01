@@ -625,6 +625,12 @@ def _action_plan(db, org_id, budget):
     done = [{**task, "done_on": marks[task["key"]]} for task in systems if task["key"] in marks and not needs_version(task["key"])]
     done += [{"key": habit_key(key), "kind": "habit", "task": (CONTROL_TASKS.get(key) or HABIT_TASKS[key])[0],
               "done_on": marks.get(habit_key(key), ""), "cves": []} for key in (*CONTROL_TASKS, *HABIT_TASKS) if answers.get(key)]
+    # M9: updates the owner confirmed (Mark done with the new version), while that system has no open fix left
+    still_open = {task["asset_id"] for task in systems if not is_chore(task) and task["key"] not in marks}
+    names_now = {asset.id for asset in assets}
+    done += [{"key": f"fixed:{key}", "kind": "update", "task": row["task"], "done_on": row["on"], "asset_id": row["asset_id"], "cves": [], "fixed": True}
+             for key, row in read_settings(db, org_id, PREFIX).get("fixed", {}).items()
+             if row["asset_id"] in names_now and row["asset_id"] not in still_open]
     for task in done:
         task.pop("fixes", None), task.pop("controls", None)
     open_tasks = _open_tasks(assets, systems, marks, answers)

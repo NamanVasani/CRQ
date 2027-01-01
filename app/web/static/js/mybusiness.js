@@ -38,7 +38,7 @@
       const response = await fetch(url, { ...options, signal: stop.signal });
       let data = {};
       try { data = await response.json(); } catch { data = {}; }
-      if (response.status === 403) return { ok: false, errors: ['Your role can only look, not change things. Ask an owner.'] };
+      if (response.status === 403) return { ok: false, errors: (data.errors && data.errors.length) ? data.errors : ['Your role can only look, not change things. Ask an owner.'] };
       if (!response.ok && data.ok === undefined) data = { ok: false, errors: ['CRQ could not do that. Please try again.'] };
       if (response.ok && data.ok === undefined) data.ok = true;
       return data;
@@ -87,8 +87,14 @@
     if (!asset.software.length) lines.push('No software listed for this system yet: add its program and version in your CSV and upload it again.');
     for (const row of (check && check.software) || []) {
       const name = `${row.software}${row.version ? ` ${row.version}` : ''}`;
+      if (row.status === 'possible') {   // H3: only the beginning of the version is known
+        lines.push(`${name}: you gave only the beginning of the version. Up to ${window.CRQ.plural(row.problems, 'known problem')} may apply${row.kev_possible ? `, ${row.kev_possible} of them used by attackers` : ''}, depending on the full number.`);
+        if (row.eol && row.eol.eol_date) lines.push(`Its maker ${row.eol.state === 'ended' ? 'stopped' : 'stops'} security updates on ${longDate(row.eol.eol_date)}.`);
+        continue;
+      }
       if (row.problems) lines.push(`${name} has ${window.CRQ.plural(row.problems, 'known security problem')}.`);
       else lines.push(`${name}: ${row.label.replace(' – ', ', ')}.`);
+      if (row.problems && row.unknown) lines.push(`${row.unknown} more could not be checked for this version.`);
       const chance = row.problems && row.epss_max ? Math.round(row.epss_max * 100) : 0;
       if (row.kev) lines.push(`Attackers worldwide are already using ${row.problems === 1 ? 'it' : row.kev === 1 ? 'one of them' : `${row.kev} of them`}.`);
       else if (row.problems) lines.push(`No known attacks use ${row.problems === 1 ? 'it' : 'them'} yet${chance ? `, but there is about a ${chance}% chance that attackers start in the next 30 days` : ''}.`);
@@ -241,7 +247,10 @@
     Object.keys(PATH_LISTS).forEach(drawPathList);
     drawNext();
     if (assets.length) loadPlan();
-    if (!picked) OPEN[data.default_tab in OPEN ? data.default_tab : 'questions']();
+    const wanted = location.hash.includes('?list') ? listTab() : '';
+    if (!picked) OPEN[wanted || (data.default_tab in OPEN ? data.default_tab : 'questions')]();
+    const checking = assets.some(asset => asset.check && asset.check.software.some(row => row.status === 'checking'));
+    window.CRQ.again(checking, () => { if (!document.querySelector('.mb-check[aria-expanded=true]')) loadList(); else window.CRQ.again(true, loadList); });
   }
 
   // ---------- Software -> Version picker (offline catalog; anything else can be typed) ----------
@@ -278,6 +287,29 @@
   let active = -1;
 
   // prefix search: product name first, then company name, then any word ("win" finds "Microsoft — Windows")
+  // M13: "7zip" finds 7-Zip and "server 2012" finds Windows Server 2012: every typed word must fit, in any order and
+  // without caring about spaces or dashes; one wrong, missing or extra letter is forgiven in words of 5 letters and more
+  const squash = text => text.toLowerCase().replace(/[^a-z0-9]+/g, '');
+  function near(a, b) {
+    if (Math.abs(a.length - b.length) > 1) return false;
+    let i = 0;
+    while (i < a.length && a[i] === b[i]) i += 1;
+    const [x, y] = [a.slice(i), b.slice(i)];
+    return x.slice(1) === y.slice(1) || x === y.slice(1) || x.slice(1) === y || (x[0] === y[1] && x[1] === y[0] && x.slice(2) === y.slice(2));
+  }
+  function loose(text) {
+    const typedWords = words(text);
+    const whole = squash(text);
+    return catalog.filter(item => {
+      const name = `${item.vendor} ${item.product}`;
+      if (whole.length >= 3 && (squash(name).includes(whole) || (item.aliases || []).some(alias => squash(alias).startsWith(whole)))) return true;
+      const have = [...words(name), ...(item.aliases || []).flatMap(words)];
+      const numbers = item.versions.flatMap(version => words(String(version)));
+      return typedWords.every(word => have.some(h => h.startsWith(word)) || (/^\d/.test(word) && numbers.includes(word))
+        || (word.length >= 5 && have.some(h => near(word, h))));
+    });
+  }
+
   function matches(typed) {
     const text = typed.trim().toLowerCase();
     const byName = (x, y) => label(x).localeCompare(label(y));
@@ -290,7 +322,8 @@
       else if (vendor.startsWith(text) || `${vendor} ${product}`.startsWith(text)) ranked[1].push(item);
       else if ([...words(vendor), ...words(product)].some(word => word.startsWith(text))) ranked[2].push(item);
     }
-    return ranked.flatMap(group => group.sort(byName));
+    const found = ranked.flatMap(group => group.sort(byName));
+    return found.length ? found : loose(text).sort(byName);
   }
   const swInput = () => q('#mb-sw-input');
   function setActive(index) {
@@ -321,7 +354,7 @@
       row.addEventListener('click', () => choose(item));
       return row;
     });
-    if (shown.length === 1) rows.unshift(Object.assign(make('li', 'combo-empty', 'Nothing starts with that. Pick "Other" to type it.'), { role: 'presentation' }));
+    if (shown.length === 1) rows.unshift(Object.assign(make('li', 'combo-empty', 'Not in the list. Pick "Other" below to add it with the name you typed.'), { role: 'presentation' }));
     list.replaceChildren(...rows);
     list.hidden = false;
     swInput().setAttribute('aria-expanded', 'true');
@@ -362,7 +395,9 @@
     if (value === VERSION_OTHER) q('#mb-manual').elements.other_version.focus();
   }
   function choose(item) {
+    const typed = swInput().value.trim();
     chosen = item;
+    if (item.other && typed && !same(typed, OTHER)) q('#mb-manual').elements.other_software.value = typed;   // M13: never thrown away
     swInput().value = label(item);
     closeList();
     q('#mb-sw-other').hidden = !item.other;
@@ -530,6 +565,12 @@
       + (known ? ` Already in your list, so not changed: ${result.skipped.join(', ')}.` : ''));
     if (!added) return;
     changed();
+  }
+
+  // M2: "See my systems" opens the tab that has the systems, not the questions
+  function listTab() {
+    const count = name => assets.filter(asset => asset.source === PATH_LISTS[name].source).length;
+    return count('csv') > count('pick') ? 'csv' : count('pick') ? 'pick' : '';
   }
 
   function openPicker() {
