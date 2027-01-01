@@ -41,6 +41,9 @@ ROW_PAUSE = 0.0         # seconds per row while checking; only tests set it
 STALL_SECONDS = 120     # a running job with no progress for this long is reported as failed (never a spinner forever)
 JOB_TTL = 3600
 MAX_JOBS = 200
+READ_LIMIT = 60         # seconds for reading and checking one file; then it really stops
+MAX_WORKING = 2         # uploads of one business that are being read or saved at the same time
+MAX_PROGRAM_COLUMNS = 20
 
 STEP_LABELS = {"upload": "Uploading file", "read": "Reading rows", "check": "Checking rows", "match": "Matching software",
                "save": "Saving systems", "problems": "Checking for known problems", "risk": "Updating your risk", "done": "Done"}
@@ -96,21 +99,36 @@ class Cancelled(Exception):
     pass
 
 
+class TooSlow(Exception):
+    pass
+
+
+class Busy(Exception):
+    """This business already has MAX_WORKING uploads at work."""
+
+
 def _now():
     return time.time()
+
+
+def _room(org_id):
+    """Called with _lock held: each upload at work needs memory and time."""
+    if sum(job["org_id"] == org_id and job["working"] for job in _jobs.values()) >= MAX_WORKING:
+        raise Busy
 
 
 def _new_job(org_id, user_id, filename):
     with _lock:
         for job_id in [j for j, job in _jobs.items() if _now() - job["created"] > JOB_TTL]:
             del _jobs[job_id]
+        _room(org_id)
         while len(_jobs) >= MAX_JOBS:
             del _jobs[min(_jobs, key=lambda j: _jobs[j]["created"])]
         job = {"id": secrets.token_urlsafe(12), "org_id": org_id, "user_id": user_id, "filename": filename[:200],
                "state": "running", "steps": [{"key": key, "label": STEP_LABELS[key], "state": "todo", "detail": ""}
                                              for key in READ_STEPS],
                "progress": {"done": 0, "total": 0}, "preview": None, "result": None, "error": None,
-               "cancel": False, "created": _now(), "updated": _now(), "systems": None, "existing": None}
+               "cancel": False, "working": True, "created": _now(), "updated": _now(), "systems": None, "existing": None}
         _jobs[job["id"]] = job
         return job
 
@@ -123,6 +141,8 @@ def get(job_id, org_id):
     if job["state"] == "saving" and job.get("saved") and _now() - job["updated"] > STALL_SECONDS:
         _saved_but(job)
     elif job["state"] in ("running", "saving") and _now() - job["updated"] > STALL_SECONDS:
+        if job["state"] == "running":
+            job["cancel"] = True   # and the work itself stops too
         _fail(job, "This took too long and was stopped. Nothing was lost; please try again.")
     return job
 
@@ -137,6 +157,8 @@ def _touch(job):
     job["updated"] = _now()
     if job["cancel"]:
         raise Cancelled()
+    if job["state"] == "running" and job["updated"] - job["created"] > READ_LIMIT:
+        raise TooSlow()
 
 
 def _step(job, key, state, detail=""):
@@ -182,7 +204,11 @@ def _run(job, work):
     def target():
         try:
             work()
+        except TooSlow:
+            _fail(job, "This file takes too long to read, so CRQ stopped. Nothing was saved. Split your list into smaller files and try again.")
         except Cancelled:
+            if job["state"] == "error":   # it was stopped because it did not move: that message stays
+                return
             job["state"] = "cancelled"
             for step in job["steps"]:
                 if step["state"] == "doing":
@@ -193,6 +219,9 @@ def _run(job, work):
                 _saved_but(job)
                 return
             _fail(job, "Something went wrong while reading your file. Nothing was saved; please try again.")
+        finally:
+            job["working"] = False
+    job["working"] = True
     threading.Thread(target=target, name=f"crq-upload-{job['id'][:6]}", daemon=True).start()
 
 
@@ -237,7 +266,7 @@ def plan_columns(header):
                              f"{csv_import.LABEL[column].lower()}.")
             else:
                 used[column] = index
-        elif key in PROGRAM_KINDS:
+        elif key in PROGRAM_KINDS and len(programs) < MAX_PROGRAM_COLUMNS:
             programs.append((index, PROGRAM_KINDS[key], label))
         else:
             notes.append(f"Column '{label}' was not used (CRQ does not need it).")
@@ -387,7 +416,7 @@ def read_system(number, cells, used, programs, sizes, doubts=None, releases_of=N
 
 def _merge(systems):
     """Rows with the same system name (the old one-row-per-program format) become one system."""
-    by_name, merged = {}, []
+    by_name, merged, known = {}, [], {}   # known: what each system already has (a set, so many rows stay fast)
     for system in systems:
         key = (system["name"].lower(), system["skip"]) if system["name"] else None   # a hidden row never joins a visible one
         first = by_name.get(key) if key else None
@@ -399,9 +428,10 @@ def _merge(systems):
             merged.append(system)
             continue
         first["rows"].extend(system["rows"])
+        have = known.setdefault(id(first), {(p["product"].lower(), p["version"]) for p in first["programs"]})
         for program in system["programs"]:
-            if not any((p["product"].lower(), p["version"]) == (program["product"].lower(), program["version"])
-                       for p in first["programs"]):
+            if (program["product"].lower(), program["version"]) not in have:
+                have.add((program["product"].lower(), program["version"]))
                 first["programs"].append(program)
         first["problems"].extend(system["problems"])
         first["warnings"].extend(w for w in system["warnings"] if w not in first["warnings"])
@@ -469,7 +499,7 @@ def start_read(engine, org_id, user_id, filename, raw):
         _step(job, "read", "doing")
         sheet, kind, problem = None, *kind_and_problem(raw)
         if kind == "excel":
-            sheet, problem = excel.read(raw)
+            sheet, problem = excel.read(raw, lambda: _touch(job))
         elif kind:
             lines, problem = decode(raw)
         if problem:
@@ -604,9 +634,11 @@ def update_asset(db, org_id, system):
 
 
 def start_save(engine, job, scope, edits, version_for, update_existing=False):
-    if job["state"] != "preview":
-        return False
-    job["state"], job["error"] = "saving", None
+    with _lock:
+        if job["state"] != "preview":
+            return False
+        _room(job["org_id"])
+        job["state"], job["error"], job["working"] = "saving", None, True
     job["steps"].extend({"key": key, "label": STEP_LABELS[key], "state": "todo", "detail": ""} for key in SAVE_STEPS)
 
     def work():

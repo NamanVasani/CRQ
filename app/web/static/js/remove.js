@@ -72,7 +72,7 @@
     if (!result.ok && result.code !== 'not_found') { say(q('#sys-remove-result'), 'error', errorText(result)); return; }
     q('#sys-remove').close();
     if (result.ok) {
-      bar(`Removed ${name}. Your ₹ figure, tasks and alerts are updated.`, result.undo);
+      bar(`Removed ${name}. CRQ is updating your ₹ figure, tasks and alerts.`, result.undo);
       q('#sys-undo-go').focus({ preventScroll: true });
     } else bar(`${name} was already removed.`);
     changed();

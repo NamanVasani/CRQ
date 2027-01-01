@@ -73,6 +73,11 @@ def no_job():
                                                "Please upload the file again."}, status_code=404)
 
 
+def still_busy():
+    return JSONResponse({"ok": False, "error": "CRQ is still working on your other upload. Wait until it is finished (or cancel it), then try again."},
+                        status_code=429)
+
+
 @router.post("/uploads")
 async def upload_start(request: Request, filename: str = ""):
     """Read the file into memory and start the job; answers at once with the job (state "running")."""
@@ -87,7 +92,10 @@ async def upload_start(request: Request, filename: str = ""):
         if len(raw) > csv_import.MAX_BYTES:
             return JSONResponse({"ok": False, "error": f"The file is bigger than {csv_import.MAX_BYTES // 1_000_000} MB."},
                                 status_code=413)
-    job = upload.start_read(engine, scope.org_id, scope.user_id, filename, bytes(raw))
+    try:
+        job = upload.start_read(engine, scope.org_id, scope.user_id, filename, bytes(raw))
+    except upload.Busy:
+        return still_busy()
     return JSONResponse({"ok": True, **upload.public(job)}, status_code=202)
 
 
@@ -107,7 +115,11 @@ def upload_save(request: Request, job_id: str, data: dict = Body(default={})):
     if not job:
         return no_job()
     edits = data.get("edits") if isinstance(data.get("edits"), dict) else {}
-    if not upload.start_save(engine, job, scope, edits, data.get("version_for"), data.get("update_existing") is True):
+    try:
+        started = upload.start_save(engine, job, scope, edits, data.get("version_for"), data.get("update_existing") is True)
+    except upload.Busy:
+        return still_busy()
+    if not started:
         return JSONResponse({"ok": False, "error": "This upload is not waiting to be saved.", **upload.public(job)}, status_code=409)
     return JSONResponse({"ok": True, **upload.public(job)}, status_code=202)
 

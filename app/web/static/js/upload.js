@@ -398,10 +398,12 @@
       if (skip) skipped += 1; else if (problems.length && system.existing && problems.every(p => p.includes('already in your list'))) already += 1; else if (problems.length) needFix += 1; else if (updateExisting && system.existing) updating += 1; else ready += 1;
     }
     const totals = job.preview.totals;
+    const unsure = job.preview.systems.filter(s => s.programs.some(p => p.unsure)).length;   // on a phone the last column is off screen
     q('#biz-preview-summary').textContent = `${totals.rows} rows read · ${ready} systems ready · `
       + (updating ? `${updating} to update · ` : '') + (already ? `${already} already in your list · ` : '') + `${needFix} need a fix · ${skipped} skipped · `
       + `${totals.recognised} of ${totals.programs} programs recognised (CRQ can check these for problems).`
-      + (needFix ? ' Rows that need a fix are not saved: change the name, importance or internet answer in the row. Other mistakes (for example an amount): correct them in your file and upload it again.' : '');
+      + (needFix ? ' Rows that need a fix are not saved: change the name, importance or internet answer in the row. Other mistakes (for example an amount): correct them in your file and upload it again.' : '')
+      + (unsure ? ` ${unsure} version${unsure === 1 ? ' was' : 's were'} left empty, because Excel may have changed ${unsure === 1 ? 'it' : 'them'}: see "Row check".` : '');
     const button = q('#biz-preview-save');
     button.textContent = updating && !ready ? `Update ${updating} system${updating === 1 ? '' : 's'}`
       : `Save ${ready} system${ready === 1 ? '' : 's'}${updating ? ` and update ${updating}` : ''}`;

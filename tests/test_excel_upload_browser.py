@@ -21,6 +21,7 @@ def test_upload_an_excel_file(server, page, tmp_path):  # noqa: F811
     expect(page.locator("#biz-preview-save")).to_have_text("Save 2 systems", timeout=30000)
     rows = page.locator("#biz-preview-rows tr")
     expect(rows.nth(1).locator(".preview-warning")).to_contain_text("number 10.1, but it may have been 10.10")
+    expect(page.locator("#biz-preview-summary")).to_contain_text("1 version was left empty, because Excel may have changed it")
     expect(rows.nth(1).locator(".preview-programs")).to_contain_text("version not known")
     expect(rows.nth(2).locator(".preview-keep")).not_to_be_checked()
     rows.nth(2).locator(".preview-keep").check()

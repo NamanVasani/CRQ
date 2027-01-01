@@ -2,9 +2,16 @@
 plain text cells. Nothing in the file is ever run: formulas are not calculated (only the result Excel saved is read), macros
 are refused, links to other files are not followed.
 
-Library: openpyxl (free, MIT), with defusedxml so a file cannot use XML entities (openpyxl uses it by itself when installed).
-Limits: the same file size and row limits as CSV, MAX_UNPACKED bytes when unpacked (a "zip bomb" is refused before anything
-is unpacked; Python never unpacks more than the size written in the file), MAX_PARTS parts, MAX_COLUMNS columns.
+Reading. The parts a list needs (sheet names, texts, number formats, one sheet) are read as a stream, without keeping the
+file's XML in memory. defusedxml reads the XML (no entities, no DTD); openpyxl (free, MIT) knows Excel's dates and number
+formats and writes the sample file. openpyxl's own loader is not used for uploads: it opens every sheet and the whole style
+table before any limit can be applied.
+
+Limits, so that a small crafted file cannot use up memory or time. One budget (_Work) is shared by everything that is read
+from one file: unpacked bytes, rows (empty and repeated ones too), cells and the characters that are kept. On top of it: the
+sheets, texts, formats and merged ranges are counted, two sheets may not be the same part, a cell keeps CELL_TEXT characters,
+only the two usual zip methods are allowed (Python unpacks those in bounded steps), and `tick` is called for every 64 KB, so
+Cancel and the time limit of the upload really stop the work.
 
 Versions. Excel turns "10.10" into the number 10.1 and can turn "7.4" into a date, and the file does not keep what was typed.
 So each version that was not saved as text is reported in Sheet.doubts, and version_doubt() decides:
@@ -15,20 +22,35 @@ Otherwise the version stays empty ("Version needed") with a warning on that row.
 """
 import io
 import logging
+import posixpath
 import re
 import zipfile
 from datetime import date, datetime
 from functools import lru_cache
+from types import SimpleNamespace
 
 from app.config import LOGGER_NAME
 from app.inventory import csv_import
+from app.inventory.validation import MAX_TEXT
 
 log = logging.getLogger(LOGGER_NAME)
 
-MAX_UNPACKED = 20_000_000
+MAX_UNPACKED = 20_000_000    # bytes, all parts of the file together
+MAX_READ = 30_000_000        # bytes read from one file (the top of the chosen sheet is read twice)
 MAX_PARTS = 1_000
-MAX_COLUMNS = 200
+MAX_SMALL_PART = 1_000_000   # the list of sheets and where they are
+MAX_SHEETS = 50
+MAX_ROW_TAGS = 200_000       # rows in the file, also empty ones that only have a colour
+MAX_CELLS = 500_000
+MAX_TEXTS = 500_000          # different texts in the file
+MAX_KEPT = 5_000_000         # characters kept from all cells together
+MAX_FORMATS = 70_000         # Excel itself allows 65,490
+MAX_MERGES = 20_000
 MAX_MERGE_CELLS = 100_000
+MAX_COLUMNS = 200
+EXCEL_TEXT = 32_767          # the most Excel keeps in one cell
+CELL_TEXT = 5 * MAX_TEXT     # more than any field may have, so "too long" is still noticed
+CHUNK = 65_536
 HEADER_ROWS = 30          # title rows and empty rows above the column names
 SAVE_AS = "In Excel choose File → Save As → \"Excel Workbook (.xlsx)\", then upload that file."
 
@@ -44,6 +66,7 @@ BROKEN = f"CRQ could not read this Excel file; it may be damaged. Open it in Exc
 TOO_BIG = "This Excel file is too big when it is opened. Copy only your list into a new Excel file, then upload that one."
 PDF = ("This is a PDF, and CRQ cannot read a list from a PDF. Open the list in the program it came from and save it as Excel (.xlsx) "
        "or CSV, or add your systems with \"Pick from list\".")
+MANY_SHEETS = f"This Excel file has more than {MAX_SHEETS} sheets. Copy only your list into a new Excel file, then upload that one."
 EMPTY = "The file is empty. Download the sample file and fill it in."
 
 
@@ -64,6 +87,8 @@ def kind_of(raw):
     except (zipfile.BadZipFile, ValueError, OverflowError, NotImplementedError):
         return None, BROKEN
     names = {part.filename.lower() for part in parts}
+    if len(names) != len(parts) or any(part.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED) for part in parts):
+        return None, BROKEN   # the same part twice, or a zip method Excel never uses
     if any(name.endswith("vbaproject.bin") for name in names):
         return None, MACROS
     if "xl/workbook.bin" in names:
@@ -84,29 +109,199 @@ class Sheet:
         self.header, self.rows, self.notes, self.doubts, self.hidden = header, rows, notes, doubts, hidden
 
 
-def _parser_class():
-    from openpyxl.worksheet._reader import MERGE_TAG, ROW_TAG, WorkSheetParser
-    from openpyxl.worksheet.merge import MergeCells
-    from openpyxl.xml.constants import SHEET_MAIN_NS
-    from openpyxl.xml.functions import iterparse
-    formula, value = f"{{{SHEET_MAIN_NS}}}f", f"{{{SHEET_MAIN_NS}}}v"
+class _Stop(Exception):
+    """The file is over a limit; the text says what to do."""
 
-    class Parser(WorkSheetParser):
-        """openpyxl's own cell reader, without the parts a list does not need (rules, links, drawings, printing)."""
-        def parse(self):
-            for _, element in iterparse(self.source):
-                if element.tag == ROW_TAG:
-                    row = self.parse_row(element)
-                    element.clear()
-                    yield row
-                elif element.tag == MERGE_TAG:
-                    self.merged_cells = MergeCells.from_tree(element)
 
-        def parse_cell(self, element):
-            cell = super().parse_cell(element)
-            cell["no_result"] = element.find(formula) is not None and not element.findtext(value)
-            return cell
-    return Parser
+class _Enough(Exception):
+    """The top of the sheet has been read."""
+
+
+class _Work:
+    """What may still be read from this file. tick: called often; it raises when the upload was cancelled or takes too long."""
+    def __init__(self, tick):
+        self.tick = tick
+        self.left = {"bytes": MAX_READ, "rows": MAX_ROW_TAGS, "cells": MAX_CELLS, "kept": MAX_KEPT, "texts": MAX_TEXTS,
+                     "formats": MAX_FORMATS, "merges": MAX_MERGES, "merged": MAX_MERGE_CELLS}
+
+    def spend(self, what, amount=1):
+        self.left[what] -= amount
+        if self.left[what] < 0:
+            raise _Stop(TOO_BIG)
+
+
+def _stream(book, part, handler):
+    """Read one XML part in small steps. handler: start(name, attributes), end(name), and the text it asks for with
+    handler.keep = True (at most EXCEL_TEXT characters, in handler.text)."""
+    from defusedxml import sax
+    from xml.sax.handler import ContentHandler
+
+    class Events(ContentHandler):
+        def startElement(self, name, attrs):
+            handler.start(name.rpartition(":")[2], attrs)
+
+        def endElement(self, name):
+            handler.end(name.rpartition(":")[2])
+
+        def characters(self, content):
+            if handler.keep and handler.size < EXCEL_TEXT:
+                content = content[:EXCEL_TEXT - handler.size]
+                handler.size += len(content)
+                handler.text.append(content)
+    parser = sax.make_parser()
+    parser.forbid_dtd = True
+    parser.setContentHandler(Events())
+    with book.archive.open(part) as source:
+        while chunk := source.read(CHUNK):
+            book.work.tick()
+            book.work.spend("bytes", len(chunk))
+            parser.feed(chunk)
+    parser.close()
+
+
+class _Handler:
+    def __init__(self):
+        self.keep, self.text, self.size = False, [], 0
+
+    def collect(self):
+        self.keep, self.text, self.size = True, [], 0
+
+    def start(self, name, attrs):
+        pass
+
+    def end(self, name):
+        pass
+
+
+def _clean(text):
+    """One line, without double spaces, at most CELL_TEXT characters. ("_x000D_" is how Excel writes a line break.)"""
+    return " ".join(re.sub(r"_x000[9AaDd]_", " ", text).replace("\xa0", " ").split())[:CELL_TEXT]
+
+
+class _Texts(_Handler):
+    """The table of texts that cells point to. Each is cleaned once; the cells share it."""
+    def __init__(self, work):
+        super().__init__()
+        self.work, self.found, self.sound = work, [], False
+
+    def start(self, name, attrs):
+        if name == "si":
+            self.collect()
+            self.keep = False
+        elif name == "rPh":   # how a Japanese name is read aloud: not part of the text
+            self.sound = True
+        elif name == "t":
+            self.keep = not self.sound
+
+    def end(self, name):
+        if name == "t":
+            self.keep = False
+        elif name == "rPh":
+            self.sound = False
+        elif name == "si":
+            self.work.spend("texts")
+            self.found.append(_clean("".join(self.text)))
+
+
+class _Formats(_Handler):
+    """The number format of each cell style: only what is needed to see a date or a made-up way to show a number."""
+    def __init__(self, work):
+        super().__init__()
+        self.work, self.own, self.styles, self.cells = work, {}, [], False
+
+    def start(self, name, attrs):
+        if name == "numFmt":
+            self.work.spend("formats")
+            self.own[int(attrs.get("numFmtId", 0))] = attrs.get("formatCode", "")[:255]
+        elif name == "cellXfs":
+            self.cells = True
+        elif name == "xf" and self.cells:
+            self.work.spend("formats")
+            self.styles.append(int(attrs.get("numFmtId", 0)))
+
+    def end(self, name):
+        if name == "cellXfs":
+            self.cells = False
+
+
+class _Names(_Handler):
+    """The sheets ("sheet"), or where each part is ("Relationship"), and if the file counts its dates from 1904."""
+    def __init__(self):
+        super().__init__()
+        self.sheets, self.parts, self.from_1904 = [], {}, False
+
+    def start(self, name, attrs):
+        if name == "sheet":
+            if len(self.sheets) >= MAX_SHEETS:
+                raise _Stop(MANY_SHEETS)
+            link = next((value for key, value in attrs.items() if key.rpartition(":")[2] == "id"), "")
+            self.sheets.append(SimpleNamespace(title=attrs.get("name", ""), visible=attrs.get("state", "visible") == "visible", link=link, part=None))
+        elif name == "Relationship":
+            self.parts[attrs.get("Id", "")] = (attrs.get("Type", "").rpartition("/")[2], attrs.get("Target", ""))
+        elif name == "workbookPr":
+            self.from_1904 = attrs.get("date1904", "") in ("1", "true")
+
+
+class _Cells(_Handler):
+    """The cells of one sheet, as {row: {column: text}}."""
+    def __init__(self, book, only_top):
+        super().__init__()
+        self.book, self.work, self.only_top = book, book.work, only_top
+        self.rows, self.doubts, self.hidden, self.merged, self.wide = {}, {}, set(), [], False
+        self.row, self.column, self.seen, self.cell = 0, 0, 0, None
+
+    def start(self, name, attrs):
+        if name == "c":
+            self.work.spend("cells")
+            letters = re.match(r"[A-Z]{1,3}(?=\d)", attrs.get("r", ""))
+            self.column = _column(letters[0]) if letters else self.column + 1
+            self.cell = {"kind": attrs.get("t", "n"), "style": int(attrs.get("s", 0)), "formula": False}
+            self.text, self.size = [], 0
+        elif name in ("v", "t") and self.cell:
+            self.keep = True
+        elif name == "f" and self.cell:
+            self.cell["formula"] = True
+        elif name == "rPh":
+            self.cell = None
+        elif name == "row":
+            self.seen += 1
+            self.work.spend("rows")
+            self.row, self.column = int(attrs.get("r", self.row + 1)), 0
+            if self.only_top and (self.seen > HEADER_ROWS or self.row > HEADER_ROWS):
+                raise _Enough
+            if attrs.get("hidden") in ("1", "true"):
+                self.hidden.add(self.row)
+        elif name == "mergeCell" and not self.only_top:
+            self.work.spend("merges")
+            area = re.fullmatch(r"([A-Z]{1,3})(\d{1,7}):[A-Z]{1,3}(\d{1,7})", attrs.get("ref", ""))
+            if area and int(area[3]) > int(area[2]):
+                self.merged.append((_column(area[1]) - 1, int(area[2]), int(area[3])))
+
+    def end(self, name):
+        if name in ("v", "t"):
+            self.keep = False
+        elif name == "c" and self.cell:
+            cell, self.cell = self.cell, None
+            text, doubt = _value(self.book, cell, "".join(self.text))
+            if not text and not doubt:
+                return
+            if self.column > MAX_COLUMNS:
+                self.wide = True
+                return
+            self.work.spend("kept", len(text))
+            at = self.column - 1
+            self.rows.setdefault(self.row, {})[at] = text
+            if doubt:
+                self.doubts[self.row, at] = doubt
+            if len(self.rows) > csv_import.MAX_ROWS + HEADER_ROWS:
+                raise _Stop(f"The file has more than {csv_import.MAX_ROWS:,} rows, which is the limit. Split it into smaller files.")
+
+
+def _column(letters):
+    number = 0
+    for letter in letters:
+        number = number * 26 + ord(letter) - 64
+    return number
 
 
 def _plain(number):
@@ -114,100 +309,117 @@ def _plain(number):
     return str(int(number)) if float(number).is_integer() else format(number, ".15g") if 1e-4 < abs(number) < 1e15 else repr(number)
 
 
-def _text(cell, odd_format):
-    """(text, doubt) of one cell; doubt: None for text."""
-    value, kind = cell["value"], cell["data_type"]
-    if cell["no_result"]:
-        return "", ("no_result", "")
-    if value is None:
-        return "", None
+@lru_cache(maxsize=1024)
+def _shown_as(code):
+    """What a number format does: "date", "odd" (a made-up way, like 0"."0: what is shown is not what is stored) or "number"."""
+    from openpyxl.styles.numbers import is_date_format
+    if is_date_format(code):
+        return "date"
+    return "odd" if re.search(r"[\"\\%/E]", code) or "." in code.split(".", 1)[-1] else "number"
+
+
+def _value(book, cell, written):
+    """(text, doubt) of one cell; doubt: None for text, else (kind, what it says)."""
+    from openpyxl.utils.datetime import CALENDAR_MAC_1904, CALENDAR_WINDOWS_1900, from_excel
+    kind = cell["kind"]
+    if not written:
+        return "", ("no_result", "") if cell["formula"] else None
+    if kind == "s":
+        return book.texts[int(written)], None
+    if kind in ("str", "inlineStr"):
+        return _clean(written), None
+    written = written.strip()[:40]
     if kind == "e":
-        return "", ("error", str(value))
-    if isinstance(value, bool):
-        return ("yes" if value else "no"), ("other", "yes" if value else "no")
-    if isinstance(value, (int, float)):
-        text = _plain(value)
-        return text, ("date" if odd_format(cell["style_id"]) else "number", text)
-    if isinstance(value, (datetime, date)):
-        text = f"{value.day} {value:%b %Y}"
-        return text, ("date", text)
-    if not isinstance(value, str):   # a time or a duration
-        return str(value), ("date", str(value))
-    return " ".join(value.replace("\xa0", " ").split()), None
-
-
-class _TooManyRows(Exception):
-    pass
-
-
-def _read_sheet(book, sheet, parser_class, only_top=False):
-    """Returns ({row: {column: text}}, {(row, column): doubt}, hidden rows, merged ranges, wide). only_top: just the first rows."""
-    def odd_format(style_id):   # a number shown in a made-up way ("0\.0"): what is shown is not what is stored
-        from openpyxl.styles.numbers import BUILTIN_FORMATS, BUILTIN_FORMATS_MAX_SIZE
+        return "", ("error", written)
+    if kind == "b":
+        text = "yes" if written == "1" else "no"
+        return text, ("other", text)
+    if kind == "d":
+        when = datetime.fromisoformat(written.replace("Z", "+00:00"))
+    else:
+        number = float(written) if re.search(r"[.eE]", written) else int(written)
+        shown = _shown_as(book.formats[cell["style"]]) if cell["style"] < len(book.formats) else "number"
+        if shown != "date":
+            text = _plain(number)
+            return text, ("number" if shown == "number" else "date", text)
         try:
-            number = book._cell_styles[style_id].numFmtId
-            shown = BUILTIN_FORMATS.get(number) if number < BUILTIN_FORMATS_MAX_SIZE else book._number_formats[number - BUILTIN_FORMATS_MAX_SIZE]
-        except IndexError:
-            return True
-        return bool(re.search(r"[\"\\%/E]", shown or "")) or "." in (shown or "").split(".", 1)[-1]
-    rows, doubts, wide = {}, {}, False
-    with sheet._get_source() as source:
-        parser = parser_class(source, sheet._shared_strings, data_only=True, epoch=book.epoch,
-                              date_formats=book._date_formats, timedelta_formats=book._timedelta_formats)
-        for number, cells in parser.parse():
-            if only_top and number > HEADER_ROWS:
-                break
-            found = {}
-            for cell in cells:
-                text, doubt = _text(cell, odd_format)
-                if not text and not doubt:
-                    continue
-                if cell["column"] > MAX_COLUMNS:
-                    wide = True
-                    continue
-                found[cell["column"] - 1] = text
-                if doubt:
-                    doubts[number, cell["column"] - 1] = doubt
-            if found:
-                rows[number] = found
-                if len(rows) > csv_import.MAX_ROWS + HEADER_ROWS:
-                    raise _TooManyRows
-        hidden = {int(number) for number, facts in parser.row_dimensions.items() if facts.get("hidden") in ("1", "true")}
-        merged = [] if only_top or parser.merged_cells is None else [r.bounds for r in parser.merged_cells.mergeCell]
-    return rows, doubts, hidden, merged, wide
+            when = from_excel(number, CALENDAR_MAC_1904 if book.from_1904 else CALENDAR_WINDOWS_1900)
+        except (OverflowError, ValueError):
+            return "", ("date", _plain(number))
+    text = f"{when.day} {when:%b %Y}" if isinstance(when, (datetime, date)) else str(when)   # else: a time
+    return text, ("date", text)
+
+
+def _read_sheet(book, sheet, only_top=False):
+    cells = _Cells(book, only_top)
+    try:
+        _stream(book, sheet.part, cells)
+    except _Enough:
+        pass
+    return cells
+
+
+def _open(archive, tick):
+    """The sheets and everything their cells point to, without reading a sheet."""
+    from openpyxl.styles.numbers import BUILTIN_FORMATS
+    book = SimpleNamespace(archive=archive, work=_Work(tick), texts=[], formats=[])
+    for part in ("xl/workbook.xml", "xl/_rels/workbook.xml.rels"):
+        if archive.getinfo(part).file_size > MAX_SMALL_PART:
+            raise _Stop(TOO_BIG)
+    names = _Names()
+    _stream(book, "xl/workbook.xml", names)
+    _stream(book, "xl/_rels/workbook.xml.rels", names)
+    place = {link: target[1:] if target.startswith("/") else posixpath.normpath(f"xl/{target}") for link, (_, target) in names.parts.items()}
+    book.from_1904 = names.from_1904
+    book.sheets = names.sheets
+    for sheet in book.sheets:
+        sheet.part = place[sheet.link]
+        sheet.is_list = names.parts[sheet.link][0] == "worksheet"   # not a page with only a chart
+    if not book.sheets or len({sheet.part for sheet in book.sheets}) != len(book.sheets):
+        raise _Stop(BROKEN)   # two sheets that are the same part: Excel never writes that
+    for link, (kind, _) in names.parts.items():
+        if kind == "sharedStrings" and not book.texts:
+            texts = _Texts(book.work)
+            _stream(book, place[link], texts)
+            book.texts = texts.found
+        elif kind == "styles" and not book.formats:
+            formats = _Formats(book.work)
+            _stream(book, place[link], formats)
+            book.formats = [formats.own.get(number) or BUILTIN_FORMATS.get(number, "General") for number in formats.styles]
+    return book
 
 
 def _cells(row):
     return [row.get(index, "") for index in range(max(row, default=-1) + 1)]
 
 
-def _header_in(rows, least):
-    """The first row that holds the column names: at least `least` known ones, with a system or a software name."""
+def _header_in(book, rows):
+    """{how many known column names: row}: 2 = the first row with two or more, 1 = the first row with one; both with a system
+    or a software name among them."""
     from app.inventory.upload import plan_columns
+    found = {}
     for number in sorted(n for n in rows if n <= HEADER_ROWS):
-        used, programs, _ = plan_columns(_cells(rows[number]))
-        if ("asset_name" in used or "product" in used) and len(used) + len(programs) >= least:
-            return number
-    return None
+        book.work.tick()
+        used, programs, _ = plan_columns([text if len(text) <= 100 else "" for text in _cells(rows[number])])
+        if "asset_name" in used or "product" in used:
+            found.setdefault(min(2, len(used) + len(programs)), number)
+    return found
 
 
 SAME_SYSTEM = ("asset_name", "asset_type", "criticality", "internet_facing", "owner", "loss_low_inr", "loss_likely_inr", "loss_high_inr")
 
 
-def _fill_merged(rows, doubts, merged, header_row, used):
+def _fill_merged(book, rows, doubts, merged, header_row, used):
     """A cell merged over several rows counts for each of them. When the system name is merged, its other answers (type,
     importance…) count for those rows too where they are empty: it is one system."""
-    left = MAX_MERGE_CELLS
-    name_at = used.get("asset_name")
-    for first_column, first_row, _, last_row in merged:
-        column, source = first_column - 1, rows.get(first_row)
-        if last_row == first_row or first_row <= header_row or not source or not source.get(column):
+    name_at, end = used.get("asset_name"), max(rows)
+    for column, first_row, last_row in merged:
+        source = rows.get(first_row)
+        if first_row <= header_row or not source or not source.get(column):
             continue
         columns = [used[c] for c in SAME_SYSTEM if c in used] if column == name_at else [column]
-        for number in range(first_row + 1, min(last_row, max(rows)) + 1):
-            left -= 1
-            if left < 0:
-                return
+        for number in range(first_row + 1, min(last_row, end) + 1):
+            book.work.spend("merged")
             row = rows.get(number)
             if not row or not any(row.values()):
                 continue
@@ -218,36 +430,39 @@ def _fill_merged(rows, doubts, merged, header_row, used):
                         doubts[number, index] = doubts[first_row, index]
 
 
-def read(raw):
-    """Returns (Sheet, None) or (None, what is wrong and what to do)."""
-    import warnings
-
-    from openpyxl import load_workbook
+def read(raw, tick=lambda: None):
+    """Returns (Sheet, None) or (None, what is wrong and what to do). What `tick` raises goes through to the caller."""
+    def safe_tick():
+        try:
+            tick()
+        except Exception as stop:
+            raise _Ticked(stop) from stop
     try:
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore")   # parts openpyxl does not know; they are not needed for a list
-            book = load_workbook(io.BytesIO(raw), read_only=True, data_only=True, keep_links=False)
-            try:
-                return _read_book(book)
-            finally:
-                book.close()
-    except _TooManyRows:
-        return None, f"The file has more than {csv_import.MAX_ROWS:,} rows, which is the limit. Split it into smaller files."
-    except RecursionError:
-        return None, BROKEN
-    except Exception as problem:   # a damaged or hostile file can fail anywhere inside the library; the content is not logged
+        with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+            return _read_book(_open(archive, safe_tick))
+    except _Ticked as stop:
+        raise stop.args[0]
+    except _Stop as stop:
+        return None, str(stop)
+    except Exception as problem:   # a damaged or hostile file can fail anywhere; the content is not logged
         log.info("Excel upload could not be read: %s", type(problem).__name__)
         return None, BROKEN
 
 
+class _Ticked(Exception):
+    """Cancelled or too slow: not a damaged file."""
+
+
 def _read_book(book):
     from app.inventory.upload import plan_columns
-    parser_class = _parser_class()
-    sheets = [s for s in book.worksheets if s.sheet_state == "visible" and hasattr(s, "_get_source")]
-    tops = [(sheet, _read_sheet(book, sheet, parser_class, only_top=True)[0]) for sheet in sheets]
-    chosen = next(((sheet, top, row) for least in (2, 1) for sheet, top in tops if (row := _header_in(top, least))), None)
+    sheets = [sheet for sheet in book.sheets if sheet.visible and sheet.is_list]
+    tops = []
+    for sheet in sheets:
+        rows = _read_sheet(book, sheet, only_top=True).rows
+        tops.append((sheet, rows, _header_in(book, rows)))
+    chosen = next(((sheet, found[least]) for least in (2, 1) for sheet, _, found in tops if least in found), None)
     if chosen is None:
-        written = [(sheet, top) for sheet, top in tops if top]
+        written = [(sheet, top) for sheet, top, _ in tops if top]
         if not written:
             return None, EMPTY
         sheet, top = written[0]
@@ -255,16 +470,17 @@ def _read_book(book):
         where = f"any of the {len(sheets)} sheets" if len(sheets) > 1 else f"the sheet '{sheet.title[:60]}'"
         return None, (f"CRQ could not find a system name column or a software name column in {where}. The first filled row says: {named}. "
                       "Call one column 'System name' and one 'Software name' (or start from the sample file), then upload it again.")
-    sheet, _, header_row = chosen
-    rows, doubts, hidden, merged, wide = _read_sheet(book, sheet, parser_class)
+    sheet, header_row = chosen
+    cells = _read_sheet(book, sheet)
+    rows, doubts, wide = cells.rows, cells.doubts, cells.wide
     header = _cells(rows[header_row])
     used, _, _ = plan_columns(header)
-    _fill_merged(rows, doubts, merged, header_row, used)
+    _fill_merged(book, rows, doubts, cells.merged, header_row, used)
     below = [(number, _cells(row)) for number, row in sorted(rows.items()) if number > header_row and any(row.values())]
-    hidden &= {number for number, _ in below}
+    hidden = cells.hidden & {number for number, _ in below}
 
     notes = []
-    others = [s.title[:60] for s in book.worksheets if s is not sheet]
+    others = [s.title[:60] for s in book.sheets if s is not sheet]
     if others:
         notes.append(f"Your file has {len(others) + 1} sheets. CRQ read only '{sheet.title[:60]}', not: "
                      + ", ".join(f"'{name}'" for name in others[:10]) + (f" and {len(others) - 10} more." if len(others) > 10 else "."))
