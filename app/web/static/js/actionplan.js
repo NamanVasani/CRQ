@@ -6,7 +6,10 @@
 'use strict';
 
 (() => {
-  const { q, make, fresh, memo, sendJson, rupees, errorText, say } = window.CRQ;
+  const { q, make, fresh, memo, sendJson, rupees, errorText, say, plural, problem } = window.CRQ;
+  const FIRST_SYSTEMS = 10;       // the rest waits behind "Show N more systems"
+  const open = new Set();         // what the owner unfolded stays unfolded when the list is drawn again
+  let target = '';                // #actions?system=ID (from Alerts and the Dashboard): open and show that system
 
   const chip = (text, extra = '') => make('span', `chip ${extra}`.trim(), text);
   function costText(task) { return task.cost_inr ? `Cost: about ${rupees(task.cost_inr)}` : 'Cost: Free'; }
@@ -146,46 +149,64 @@
     return task.saving_note || 'This does not change your ₹ figure right now, but it still blocks real attacks.';
   }
 
-  function openCard(task, number, first) {
+  // the same words and colours as the Dashboard: orange = act now
+  function urgency(task) {
+    if (task.kev) return make('span', 'pill pill-orange', 'Attacked now');
+    if (task.key.startsWith('upgrade:')) return make('span', 'pill pill-orange', 'Out of support');
+    return null;
+  }
+
+  // number: the big dot, or '' for a smaller fix inside a system. foldWhy: the reason opens together with the steps
+  function openCard(task, number, first, foldWhy = false) {
     const card = make('div', `card task${first ? ' is-open-first' : ''}`);
     card.dataset.key = task.key;
+    if (task.asset_id) card.dataset.assetId = task.asset_id;
     const main = make('div', 'task-main');
     const chips = make('div', 'chips');
-    chips.append(chip(costText(task)), chip(timeText(task)));
+    chips.append(...[urgency(task)].filter(Boolean), chip(costText(task)), chip(timeText(task)));
     main.append(make('span', 'task-name', task.task), make('span', 'task-saving', savingText(task)), chips);
-    const button = make('button', 'btn btn-dark', 'Mark done');
+    const words = task.key.startsWith('version:') ? 'Add version' : 'Mark done';
+    const button = make('button', 'btn btn-dark', words);
     button.type = 'button';
-    button.setAttribute('aria-label', `Mark done: ${task.task}`);
+    button.setAttribute('aria-label', `${words}: ${task.task}`);
     button.addEventListener('click', () => (task.needs_version ? openPicker(task, button) : mark(task, true, button)));
     if (task.confirm_note) main.append(make('span', 'note', task.confirm_note));
-    card.append(make('span', 'num-dot num-dot-lg', String(number)), main, button);
+    if (number) card.append(make('span', 'num-dot num-dot-lg', String(number)));
+    card.append(main, button);
     const steps = stepsList(task);
+    const why = task.why ? make('p', 'task-why', task.why) : null;
     if (!first) {
-      steps.hidden = true;
+      const show = on => { steps.hidden = !on; if (why && foldWhy) why.hidden = !on; };
+      show(open.has(task.key));
       const how = make('button', 'linkish', 'How to do it');
       how.type = 'button';
-      how.setAttribute('aria-expanded', 'false');
-      how.addEventListener('click', () => {
-        steps.hidden = !steps.hidden;
+      const label = () => {
         how.setAttribute('aria-expanded', String(!steps.hidden));
         how.textContent = steps.hidden ? 'How to do it' : 'Hide steps';
+      };
+      label();
+      how.addEventListener('click', () => {
+        show(steps.hidden);
+        if (steps.hidden) open.delete(task.key); else open.add(task.key);
+        label();
       });
       main.append(how);
     }
-    if (task.why) card.append(make('p', 'task-why', task.why));
+    if (why) card.append(why);
     card.append(steps);
     return card;
   }
 
-  function toggleList(label, items) {
+  function toggleList(label, items, id) {
     const list = make('div', 'stack-12 task-subs');
-    list.hidden = true;
+    list.hidden = !open.has(id);
     list.append(...items);
-    const toggle = make('button', 'linkish', label);
+    const toggle = make('button', 'linkish', list.hidden ? label : 'Hide');
     toggle.type = 'button';
-    toggle.setAttribute('aria-expanded', 'false');
+    toggle.setAttribute('aria-expanded', String(!list.hidden));
     toggle.addEventListener('click', () => {
       list.hidden = !list.hidden;
+      if (list.hidden) open.delete(id); else open.add(id);
       toggle.setAttribute('aria-expanded', String(!list.hidden));
       toggle.textContent = list.hidden ? label : 'Hide';
     });
@@ -195,7 +216,7 @@
   // fix-8: one row per system: its main fix (Mark done) and, when it has more, "Mark all done" and the sub-tasks
   function systemRow(tasks, number) {
     const [main, ...more] = tasks;
-    const card = openCard(main, number, false);
+    const card = openCard(main, number, false, true);
     card.classList.add('task-system');
     card.querySelector('.task-main').prepend(make('span', 'eyebrow', main.asset_name || 'System'));
     const simple = tasks.filter(task => !task.needs_version);
@@ -208,7 +229,7 @@
         card.querySelector('.btn-dark').after(all);
       }
       const [toggle, list] = toggleList(`${more.length} more fix${more.length === 1 ? '' : 'es'} for this system`,
-        more.map(task => openCard(task, '·', false)));
+        more.map(task => openCard(task, '', false)), `more:${main.asset_id}`);
       card.querySelector('.task-main').append(toggle);
       card.append(list);
     }
@@ -221,7 +242,7 @@
     main.append(make('span', 'task-name', `Good habits (${tasks.length})`),
                 make('span', 'task-saving', 'Simple rules for you and your staff. Each one says if it changes your ₹ figure.'));
     const [toggle, list] = toggleList(`Show the ${tasks.length} habit${tasks.length === 1 ? '' : 's'}`,
-      tasks.map(task => openCard(task, '·', false)));
+      tasks.map(task => openCard(task, '', false)), 'habits');
     main.append(toggle);
     card.append(make('span', 'num-dot num-dot-lg', String(number)), main, list);
     return card;
@@ -241,33 +262,67 @@
     return card;
   }
 
+  // counted the way the list is shown: systems (a system is done when none of its steps is left) and habits
+  function progressWords(left, done) {
+    if (!left.length && !done.length) return 'No tasks yet';
+    const busy = new Set(left.map(task => task.asset_id).filter(Boolean));
+    const all = new Set([...left, ...done].map(task => task.asset_id).filter(Boolean));
+    const habits = list => list.filter(task => !task.asset_id).length;
+    const words = [];
+    if (all.size) words.push(`${all.size - busy.size} of ${plural(all.size, 'system')} done`);
+    const total = habits(left) + habits(done);
+    if (total) words.push(`${habits(done)} of ${plural(total, 'good habit')} in place`);
+    return words.join(' · ');
+  }
+
+  function showTarget() {
+    if (!target) return;
+    const card = [...document.querySelectorAll('#ap-tasks .task')].find(node => node.dataset.assetId === target);
+    if (!card) { say(q('#ap-message'), 'ok', 'Nothing left to do for that system right now.'); return; }
+    if (card.hidden) q('#ap-show-all').click();
+    const how = [...card.querySelectorAll('.linkish')].find(node => node.textContent === 'How to do it');
+    if (how) how.click();
+    card.classList.add('is-target');
+    card.scrollIntoView({ block: 'center' });
+    const button = card.querySelector('button');
+    if (button) button.focus({ preventScroll: true });
+  }
+
   let loading = 0;
   async function loadPlan() {
     const mine = ++loading;
     const savedPlan = memo.read('/api/v2/actions');
     const savedSummary = memo.read('/api/v2/summary');
     if (savedPlan && savedSummary) draw(savedPlan, savedSummary);
-    else q('#ap-progress').textContent = 'Working out your plan…';
+    else q('#ap-progress').textContent = 'Working out your plan… this can take a few seconds.';
     const [plan, summary] = await Promise.all([fresh('/api/v2/actions'), fresh('/api/v2/summary')]);
-    if (mine !== loading || !plan.ok) return;
+    if (mine !== loading) return;
+    q('#ap-error').replaceChildren();
+    if (!plan.ok) {
+      q('#ap-risk-card').hidden = !savedPlan;
+      q('#ap-error').append(problem(plan, loadPlan));
+      return;
+    }
     draw(plan, summary);
-    const open = plan.tasks || [];
+    target = '';
+    const left = plan.tasks || [];
     const after = q('#ap-after');
-    if (open.length && summary.has_assets) {
-      const result = await sendJson('/api/v2/whatif', 'POST', { keys: open.map(t => t.key) });
+    if (left.length && summary.has_assets) {
+      const result = await sendJson('/api/v2/whatif', 'POST', { keys: left.map(t => t.key) });
       if (mine === loading && result.ok) after.textContent = `→ ${rupees(result.after)} when all done`;
     }
   }
 
   // deep test: "Today: 3 things" first (the same 3 as the Dashboard's Top 3 fixes), the rest behind "Show more"
   function draw(plan, summary) {
-    const open = plan.tasks || [];
+    const left = plan.tasks || [];
     const done = plan.done || [];
-    const total = open.length + done.length;
+    const total = left.length + done.length;
     q('#ap-risk').textContent = summary.ok && summary.has_assets ? rupees(summary.expected_loss) : '₹0';
-    q('#ap-progress').textContent = total ? `${done.length} of ${total} task${total === 1 ? '' : 's'} done` : 'No tasks yet';
+    q('#ap-progress').textContent = progressWords(left, done);
     q('#ap-bar').className = `track-fill w-${total ? Math.round((done.length / total) * 100) : 0}`;
     hasSystems = Boolean(plan.has_systems);
+    q('#ap-risk-card').hidden = !hasSystems;
     const empty = q('#ap-empty');
     empty.hidden = hasSystems;
     empty.replaceChildren();
@@ -277,11 +332,12 @@
       link.href = '#business';
       empty.append(link, ' and CRQ puts their fixes at the top of this list.');
     }
-    const today = open.slice(0, plan.today || 3);
-    const rest = open.slice(today.length);
+    const today = left.slice(0, plan.today || 3);
+    const rest = left.slice(today.length);
     let number = 0;
     const parts = [];
-    if (today.length) parts.push(make('h2', 'card-title', `Today: ${today.length} thing${today.length === 1 ? '' : 's'}`));
+    if (today.length) parts.push(make('h2', 'card-title', `Today: ${plural(today.length, 'thing')}`));
+    else if (total) parts.push(make('p', 'card empty', 'Everything on your list is done. CRQ checks again every night and adds a task here if something new comes up.'));
     parts.push(...today.map((task, index) => openCard(task, ++number, index === 0)));
     // fix-8: the rest grouped BY SYSTEM (one row each: its main fix, the others behind "more fixes"), in the same
     // shared priority order, then every habit in one "Good habits (N)" group
@@ -293,19 +349,49 @@
       if (!bySystem.has(task.asset_id)) { bySystem.set(task.asset_id, []); systems.push(task.asset_id); }
       bySystem.get(task.asset_id).push(task);
     }
-    if (rest.length) parts.push(make('h2', 'card-title', 'Then, system by system'));
-    for (const id of systems) parts.push(systemRow(bySystem.get(id), ++number));
-    if (habitsLeft.length) parts.push(habitRow(habitsLeft, ++number));
-    parts.push(...done.map(task => doneCard(task, ++number)));
+    if (systems.length) parts.push(make('h2', 'card-title', 'Then, system by system'));
+    const rows = systems.map(id => systemRow(bySystem.get(id), ++number));
+    parts.push(...rows);
+    const later = rows.slice(FIRST_SYSTEMS);
+    if (later.length && !open.has('systems')) {
+      later.forEach(row => { row.hidden = true; });
+      const all = make('button', 'btn', `Show ${plural(later.length, 'more system')}`);
+      all.type = 'button';
+      all.id = 'ap-show-all';
+      all.addEventListener('click', () => {
+        open.add('systems');
+        later.forEach(row => { row.hidden = false; });
+        all.remove();
+        later[0].querySelector('button').focus();
+      });
+      parts.push(all);
+    }
+    if (habitsLeft.length) {
+      parts.push(make('h2', 'card-title', 'For you and your staff'));
+      parts.push(habitRow(habitsLeft, ++number));
+    }
+    if (done.length) parts.push(make('h2', 'card-title', 'Done'));
+    parts.push(...done.map(task => doneCard(task, '✓')));
     q('#ap-tasks').replaceChildren(...parts);
+    showTarget();
     q('#ap-after').textContent = '';
   }
 
   document.addEventListener('DOMContentLoaded', () => {
     q('#ap-print').addEventListener('click', () => window.print());
+    // a printed checklist shows every step, also the folded ones; the screen goes back to how it was
+    let folded = [];
+    window.addEventListener('beforeprint', () => {
+      folded = [...document.querySelectorAll('#ap-tasks [hidden]')];
+      folded.forEach(node => { node.hidden = false; });
+    });
+    window.addEventListener('afterprint', () => { folded.forEach(node => { node.hidden = true; }); folded = []; });
   });
   document.addEventListener('crq:page', event => {
-    if (event.detail === 'actions') loadPlan();
+    if (event.detail !== 'actions') return;
+    target = new URLSearchParams(location.hash.split('?')[1] || '').get('system') || '';
+    say(q('#ap-message'), '', '');
+    loadPlan();
   });
   document.addEventListener('crq:inventory-changed', () => { if (window.CRQ.page() === 'actions') loadPlan(); });
 })();

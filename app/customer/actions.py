@@ -45,6 +45,7 @@ from app.risk import controls as control_model
 from app.risk import planner
 from app.risk.settings import read_settings, write_setting
 from app.risk.snapshot import collect_inputs
+from app.wording import count_of
 
 PREFIX = "actions:"
 UPDATE_COST, UPDATE_HOURS = calibration.value("task.update_cost"), 2   # costs: app/calibration_sources.json (RISK-T5)
@@ -192,24 +193,25 @@ def _steps_eol(row, asset):
                 "If it can: Settings → Windows Update → \"Upgrade to Windows 11\" (free), then restart.",
                 "If it cannot: buy Extended Security Updates (ESU) for it for one year, or plan to replace it.",
                 "Until then, do not use that computer for net banking or payments.",
-                "When done, change the version to 11 in My Business so CRQ re-checks it."]
+                "When done, press Mark done here and choose the Windows 11 version you have now. CRQ checks it again."]
     if "windows" in name:
         return ["Open Settings → Windows Update and click \"Check for updates\".",
                 "Install the newest Windows 11 version offered (\"Download and install\"), then restart.",
                 "Press Windows+R, type winver, and check the new version number.",
-                "Type the new version in My Business so CRQ re-checks it."]
+                CONFIRM_STEP]
     if "fortios" in name or "fortinet" in name:
         return ["Ask your IT person or Fortinet partner to upgrade the firewall to a supported FortiOS branch (7.4 or newer).",
                 "Before the upgrade they should save a backup of the firewall settings.",
                 "They follow Fortinet's upgrade path tool (some versions must be installed in steps).",
                 "Ask them to switch off the SSL-VPN web page and admin login from the internet if you do not need them.",
-                "Type the new version in My Business so CRQ re-checks it."]
+                CONFIRM_STEP]
     return [f"Ask the maker or your IT person for a version of {product} that still gets security fixes.",
             "Plan the upgrade or a replacement (keep a backup before you start).",
             "Until then, keep it off the internet and limit who can use it.",
-            "Type the new version in My Business so CRQ re-checks it."]
+            CONFIRM_STEP]
 
 
+CONFIRM_STEP = "Press Mark done here and choose the version you have now. CRQ checks it again."
 FIXED_IN = re.compile(r"up to (\S+) \((excluding|including)\)")
 
 
@@ -245,18 +247,18 @@ def _steps_update(row, asset, target=None, software_name=None):
                 "Make a backup first (most hosting control panels have a \"Backup\" button).",
                 f"Open Dashboard → Updates and click \"Update to version …\" for WordPress{target_words}.",
                 "On the same page, update all plugins and themes; delete plugins you do not use.",
-                "Type the new WordPress version in My Business so CRQ re-checks it."]
+                CONFIRM_STEP]
     if "anydesk" in name or "teamviewer" in name:
         product = "AnyDesk" if "anydesk" in name else "TeamViewer"
         return [f"Download the latest {product}{target_words} only from its official website.",
                 "Install it over the old version on every computer that has it.",
                 f"Open {product} → About to check the new version number.",
-                "Type the new version in My Business so CRQ re-checks it."]
+                CONFIRM_STEP]
     return [f"Ask your IT person or the vendor to install the latest version of {software_name or row['software']} on {asset.name}"
-            + (f": {target} has none of the known weaknesses CRQ knows for it." if target else "."),
+            + (f": version {target} has none of the problems CRQ knows about." if target else "."),
             "Take a backup before updating.",
             "Switch on automatic updates for it if it offers them.",
-            "Type the new version in My Business so CRQ re-checks it."]
+            CONFIRM_STEP]
 
 
 REMOTE_WORDS = ("anydesk", "teamviewer", "remote desktop")
@@ -293,12 +295,12 @@ def system_tasks(db, org_id, statuses=None, assets=None):
             lower = f"{software.vendor or ''} {software.product}".lower()
             kev = row.get("kev", 0)
             extra = {"kev": kev, "epss_max": row.get("epss_max") or 0.0}
-            used_now = f" Attackers are using {kev} of these problems right now." if kev else ""
+            used_now = f" Attackers worldwide are already using {'it' if len(cves) == 1 else 'one of them' if kev == 1 else f'{kev} of them'}." if kev else ""
             if row["status"] == "out_of_support":
                 eol = row.get("eol") or {}
                 tasks.append(_task(f"upgrade:{asset.id}:{software.id}", f"Upgrade {label} on {asset.name}",
-                                   f"Its maker stopped security fixes on {eol.get('eol_date', 'an earlier date')}, so new holes stay open."
-                                   + (f" CRQ also found {len(cves)} known problem(s)." if cves else "") + used_now,
+                                   f"Its maker stopped security fixes on {eol.get('eol_date', 'an earlier date')}, so new problems in it stay open."
+                                   + (f" CRQ also found {count_of(len(cves), 'known problem')} in it." if cves else "") + used_now,
                                    0 if "windows" in lower and str(eol.get("name", "")).startswith("Windows 10") else UPGRADE_COST,
                                    8, "about 1 day", _steps_eol(row, asset), asset, cves, urgent=True, kind="update") | extra)
             elif cves:
@@ -308,7 +310,7 @@ def system_tasks(db, org_id, statuses=None, assets=None):
                 target = target_words(version)
                 to = f" to {target}" if target else f" to {LATEST_WORDS}"
                 tasks.append(_task(f"update:{asset.id}:{software.id}", f"Update {label} on {asset.name}{to}",
-                                   f"CRQ found {len(cves)} known weakness(es) in this version that attackers can use.{used_now}"
+                                   f"This version has {count_of(len(cves), 'known security problem')}.{used_now}"
                                    + (f" Safe version: {target}." if target else ""),
                                    UPDATE_COST, UPDATE_HOURS, "about 2 hours",
                                    _steps_update(row, asset, target, product_words(software)), asset, cves,
@@ -317,14 +319,14 @@ def system_tasks(db, org_id, statuses=None, assets=None):
                 found = match(software.vendor, software.product)
                 where = WHERE_VERSION.get(found.entry_id if found else "", "Open the program and look under Help → About.")
                 tasks.append(_task(f"version:{asset.id}:{software.id}", f"Find which version of {software.product} you have",
-                                   "Without the version CRQ cannot tell you whether it has known problems.",
+                                   "Without the version, CRQ cannot tell you whether it has known problems.",
                                    0, 0.25, "about 10 minutes",
-                                   [where, f"Open My Business, click Edit on \"{asset.name}\" and type the version.",
-                                    "CRQ then checks it and adds a task here if it needs an update."], asset))
+                                   [where, "Press Add version here and choose it from the list (or type it).",
+                                    "CRQ checks it at once and adds a task here if it needs an update."], asset))
             elif row["status"] == "cant_check" and (match(software.vendor, software.product) is None
                                                     or any(w in lower for w in CUSTOM_WORDS)):
                 tasks.append(_task(f"vendor:{asset.id}:{software.id}", f"Ask the maker of {software.product} about security updates",
-                                   "Nobody publishes the problems of this software, so only its maker can tell you if it is safe.",
+                                   "CRQ has no public list of problems for this software, so only its maker can tell you if it is safe.",
                                    0, 1, "about 1 hour",
                                    ["Call or email the company that made or supports it.",
                                     "Ask: when was it last updated, and how do you send security fixes?",

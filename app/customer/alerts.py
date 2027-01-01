@@ -75,23 +75,23 @@ def _certin_group(group):
 
 
 def _kev_group(group):
-    """Attacked now (CISA KEV) for one system: "Update macOS 10.14 on Apple macOS today — attackers are using 7 of its
-    weaknesses". The CVE IDs are in "cve_ids" (Details). The title never cuts a version ("10.14" stays "10.14")."""
+    """Attacked now (CISA KEV) for one system: "Update macOS 10.14 on Apple macOS: attackers are using 7 of its
+    known problems". The CVE IDs are in "cve_ids" (Details). The title never cuts a version ("10.14" stays "10.14")."""
     asset = group["asset"]
     rows = sorted((r for r, _ in group["rows"]), key=lambda r: r["created_at"], reverse=True)
     programs = sorted({s for _, a in group["rows"] for s in a.get("software") or []})
     what = ", ".join(programs) or "a program you use"
     count = len({r["cve_id"] for r in rows})
     unsure = all(a.get("label") == "unknown" for _, a in group["rows"])
-    using = _plural(count, "a weakness in it", "{} of its weaknesses")
+    using = _plural(count, "a known problem in it", "{} of its known problems")
     if unsure:
-        title = f"Check which version of {what} is on {asset['name']} today — attackers are using {_plural(count, 'a weakness', '{} weaknesses')} in some versions"
-        todo = f"Check which version of {what} you have and update it today; then tell CRQ the version in My Business."
+        title = f"Check which version of {what} is on {asset['name']}: attackers are using {_plural(count, 'a known problem', '{} known problems')} in some versions"
+        todo = f"Check which version of {what} you have and update it today; then press Add version in your Action Plan."
     else:
-        title = f"Update {what} on {asset['name']} today — attackers are using {using}"
+        title = f"Update {what} on {asset['name']}: attackers are using {using}"
         todo = f"Update {what} today. It is at the top of your Action Plan."
-    text = (f"Attackers have started using a known weakness in {what} (on {asset['name']})." if count == 1 else
-            f"Attackers have started using {count} known weaknesses in {what} (on {asset['name']}).")
+    text = (f"Attackers have started using a known problem in {what} (on {asset['name']})." if count == 1 else
+            f"Attackers have started using {count} known problems in {what} (on {asset['name']}).")
     return {"id": group["key"], "kind": "kev", "asset_ids": [asset["id"]] if asset.get("id") else [], "date": rows[0]["created_at"][:10],
             "title": title, "text": text, "what_to_do": todo, "programs": programs, "things": [asset["name"]],
             "cve_id": rows[0]["cve_id"], "cve_ids": sorted({r["cve_id"] for r in rows}),

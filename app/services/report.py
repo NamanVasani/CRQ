@@ -204,8 +204,7 @@ def render_html(report):
   </div>
   <p>{e(s['assets'])} assets assessed. Expected loss = the average yearly loss over {e(f"{s['iterations']:,}")} simulated years. A "bad year" is the loss
   that only 1 year in 20 is worse than (P95); "rare" means a loss happens in fewer than 1 year in 20, so the average is above ₹0
-  while a bad year shows ₹0. Every figure can be explained step by step in the Advanced view (Settings → "Show advanced details",
-  then "Explain this number").</p>
+  while a bad year shows ₹0. Where each figure comes from: Dashboard → "How we calculate this".</p>
 </section>
 
 <section>
@@ -237,11 +236,11 @@ def render_html(report):
   <h2>4. Not assessed (what this report does NOT cover)</h2>
   <p>Honest limits. Nothing below is counted as safe.</p>
   <ul>
-    <li><strong>{e(len(unknown))}</strong> finding(s) with label "unknown": CRQ can't tell if the software is affected (usually a missing version).</li>
-    <li><strong>{e(len(not_checked))}</strong> software item(s) CRQ can't check automatically (not recognised, cloud service, or no range data).</li>
-    <li><strong>{e(na['assets_without_loss_estimate'])}</strong> asset(s) without a loss estimate (they count ₹0 until you add one).</li>
-    <li><strong>{e(na['software_without_version'])}</strong> software item(s) without a version · <strong>{e(na['assets_without_software'])}</strong> asset(s) with no software listed ·
-        <strong>{e(na['self_reported_assets'])}</strong> self-reported asset(s) (the owner's best guess).</li>
+    <li><strong>{e(len(unknown))}</strong> possible problems CRQ can't confirm (label "unknown"), usually because a version is missing.</li>
+    <li><strong>{e(len(not_checked))}</strong> programs CRQ can't check automatically (not recognised, cloud service, or no range data).</li>
+    <li><strong>{e(na['assets_without_loss_estimate'])}</strong> systems without a loss estimate (they count ₹0 until you add one).</li>
+    <li><strong>{e(na['software_without_version'])}</strong> programs without a version · <strong>{e(na['assets_without_software'])}</strong> systems with no software listed ·
+        <strong>{e(na['self_reported_assets'])}</strong> systems entered with the simple questions (the owner's best guess).</li>
     <li>Threat data not fresh: {e(', '.join(na['stale_feeds']) or 'none (all sources up to date)')}.</li>
     <li>Protections answered "no" or not answered (their effect is not counted): {e('; '.join(na['controls_answered_no']) or 'none')}</li>
   </ul>

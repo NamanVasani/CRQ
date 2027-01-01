@@ -13,6 +13,7 @@ from app.clock import utcnow
 from app.customer import actions, compliance, habits, summary
 from app.customer.profile import rupees
 from app.db.models import Assessment
+from app.wording import count_of
 
 TOP_TASKS = 5
 
@@ -72,7 +73,7 @@ def render(data, audience="owner"):
                                    f"<td class=\"num\">{e('–' if p['change'] is None else ('+' if p['change'] > 0 else '−' if p['change'] < 0 else '±') + rupees(abs(p['change'])))}</td></tr>"
                                    for p in points) + "</tbody></table>")
     else:
-        progress_html = "<p>No saved checks yet: click \"Save today's check\" in Alerts &amp; Reports once a month.</p>"
+        progress_html = ""   # nothing saved yet: the section is left out (never a pointer to a button that is not there)
     recent = "".join(f"<li>{e(item['text'])}</li>" for item in s["recent"])
     demo = "<p class=\"warning\">DEMO DATA: simulated, not a real company.</p>" if data["data_mode"] == "demo" else ""
     biggest = s["biggest_risk"]["text"] if s["biggest_risk"] else "No risks found yet: add your business in My Business."
@@ -106,13 +107,10 @@ def render(data, audience="owner"):
   <p><strong>What changed recently:</strong></p><ul class="small">{recent}</ul>
 </section>
 <section>
-  <h2>Do these first ({int(data['open_tasks'])} task(s) in total)</h2>
+  <h2>Do these first ({count_of(int(data['open_tasks']), 'step')} in your Action Plan)</h2>
   <table><thead><tr><th>Task</th><th class="num">Cost</th><th>Time</th><th class="num">Saves a year</th></tr></thead><tbody>{tasks}</tbody></table>
 </section>
-<section>
-  <h2>Progress over time</h2>
-  {progress_html}
-</section>
+{f"<section><h2>Progress over time</h2>{progress_html}</section>" if progress_html else ""}
 <section>
   <h2>Compliance readiness</h2>
   <table><thead><tr><th>Framework</th><th>Readiness</th><th></th></tr></thead><tbody>{bars}</tbody></table>

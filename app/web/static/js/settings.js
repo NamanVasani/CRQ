@@ -124,8 +124,8 @@
     box.checked = Boolean(data.channels && data.channels.email);
     box.disabled = !ready && !box.checked;
     q('#st-email-label').textContent = ready || box.checked
-      ? `Email me when attackers use a hole in my software${data.email ? ` (${data.email})` : ''}`
-      : 'Email me when attackers use a hole in my software (email sending is not set up on this CRQ server yet)';
+      ? `Email me when attackers start using a problem in my software${data.email ? ` (${data.email})` : ''}`
+      : 'Email me when attackers start using a problem in my software (email sending is not set up on this CRQ server yet)';
   }
   async function toggleEmail(event) {
     const on = event.target.checked;
@@ -150,7 +150,7 @@
       const row = make('div', 'person');
       const who = make('span');
       who.append(make('strong', '', member.email), ` · ${ROLE_WORDS[member.role] || member.role}${member.two_factor ? ' · 2-step login on' : ''}`);
-      row.append(who, make('span', 'pill pill-grey', ROLE_WORDS[member.role] || member.role));
+      row.append(who);
       return row;
     }));
   }

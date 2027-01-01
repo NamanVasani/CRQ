@@ -393,7 +393,7 @@
     const totals = job.preview.totals;
     q('#biz-preview-summary').textContent = `${totals.rows} rows read · ${ready} systems ready · `
       + (updating ? `${updating} to update · ` : '') + `${needFix} need a fix · ${skipped} skipped · `
-      + `${totals.recognised} of ${totals.programs} programs recognised.`
+      + `${totals.recognised} of ${totals.programs} programs recognised (CRQ can check these for problems).`
       + (needFix ? ' Rows that need a fix are not saved; fix the value in the row or leave them out.' : '');
     const button = q('#biz-preview-save');
     button.textContent = updating && !ready ? `Update ${updating} system${updating === 1 ? '' : 's'}`
@@ -463,7 +463,7 @@
     });
     q('#biz-upload').addEventListener('submit', event => {
       event.preventDefault();
-      if (!input.files[0]) { message('error', 'Choose a CSV file first (or drag it onto the box).'); return; }
+      if (!input.files[0]) { message('error', 'Choose a .csv file first (or drag it onto the box).'); return; }
       begin(input.files[0]);
     });
     q('#biz-upload-cancel').addEventListener('click', cancel);

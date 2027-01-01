@@ -80,44 +80,50 @@
     return `${app} · runs on ${server}`;
   }
 
-  // ---------- threat status in a few words (from the Threat check data: NVD, EPSS, CISA KEV, end-of-life) ----------
-  function threatOf(check) {
-    if (!check) return ['is-muted', 'Not checked yet'];
-    if (check.kev) return ['is-bad', 'Actively attacked'];
-    switch (check.status) {
-      case 'problems': return ['is-bad', 'Update available'];
-      case 'out_of_support': return ['is-bad', 'Out of support'];
-      case 'checked_ok': case 'managed': return ['is-good', 'OK'];
-      case 'version_needed': return [(check.risky_unknown || []).length ? 'is-bad' : 'is-warn', 'Version needed'];
-      case 'no_software': return ['is-warn', 'Add software'];
-      case 'cant_check': return ['is-muted', "Can't check"];
-      case 'checking': return ['is-muted', 'Checking…'];
-      default: return ['is-muted', 'Not checked yet'];
-    }
-  }
-
-  // the Threat check, folded into the list: what NVD, EPSS, CISA KEV and end-of-life data say, and what to do
+  // the Threat check, folded into the list: what the public threat data says about each program, in plain words
   function threatLines(asset) {
     const check = asset.check;
     const lines = [];
     if (!asset.software.length) lines.push('No software listed for this system yet: add its program and version in your CSV and upload it again.');
     for (const row of (check && check.software) || []) {
       const name = `${row.software}${row.version ? ` ${row.version}` : ''}`;
-      if (row.problems) lines.push(`NVD: ${row.problems} known hole${row.problems === 1 ? '' : 's'} in ${name}`);
-      else lines.push(`${name}: ${row.label}`);
-      if (row.kev) lines.push(`CISA KEV: attackers are using ${row.kev} of these holes right now`);
-      else if (row.problems) lines.push('CISA KEV: none of these holes is on the list of holes in active use');
-      if (row.epss_max !== undefined && row.epss_max !== null) lines.push(`EPSS: ${Math.round(row.epss_max * 100)}% chance the worst hole is used in the next 30 days`);
-      if (row.eol && row.eol.eol_date) lines.push(`End of life: security updates ${row.eol.state === 'ended' ? 'stopped' : 'stop'} on ${row.eol.eol_date}`);
+      if (row.problems) lines.push(`${name} has ${window.CRQ.plural(row.problems, 'known security problem')}.`);
+      else lines.push(`${name}: ${row.label.replace(' – ', ', ')}.`);
+      const chance = row.problems && row.epss_max ? Math.round(row.epss_max * 100) : 0;
+      if (row.kev) lines.push(`Attackers worldwide are already using ${row.problems === 1 ? 'it' : row.kev === 1 ? 'one of them' : `${row.kev} of them`}.`);
+      else if (row.problems) lines.push(`No known attacks use ${row.problems === 1 ? 'it' : 'them'} yet${chance ? `, but there is about a ${chance}% chance that attackers start in the next 30 days` : ''}.`);
+      if (row.eol && row.eol.eol_date) lines.push(`Its maker ${row.eol.state === 'ended' ? 'stopped' : 'stops'} security updates on ${longDate(row.eol.eol_date)}.`);
     }
     return lines;
+  }
+
+  function longDate(iso) {
+    const day = new Date(`${iso}T00:00:00`);
+    return Number.isNaN(day.getTime()) ? iso : day.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+  }
+
+  // the Action Plan's own first task for a system ("Update … to 2.4.62 or newer"), so both screens say the same thing
+  let plan = new Map();
+  async function loadPlan() {
+    const summary = await window.CRQ.fresh('/api/v2/summary');
+    if (!summary.ok) return;
+    plan = new Map((summary.systems || []).filter(row => row.has_task).map(row => [row.id, row.main_fix]));
+    for (const box of document.querySelectorAll('.todo-box')) fillTodo(box);
+  }
+  function fillTodo(box) {
+    const task = plan.get(box.dataset.assetId);
+    box.replaceChildren(make('span', 'eyebrow', 'What to do'), make('span', '', task || box.dataset.advice));
+    if (!task) return;
+    const link = make('a', 'link-strong', 'Show me how');
+    link.href = `#actions?system=${encodeURIComponent(box.dataset.assetId)}`;
+    box.append(link);
   }
 
   function detailsRow(asset) {
     const row = make('tr', 'row-details');
     row.hidden = true;
     const cell = make('td');
-    cell.colSpan = 7;
+    cell.colSpan = 4;
     const box = make('div', 'threat');
     const list = make('ul');
     for (const line of threatLines(asset)) list.append(make('li', '', line));
@@ -126,7 +132,7 @@
     for (const note of asset.certin || []) {
       const line = make('p', 'certin-line');
       line.append(make('span', 'pill pill-peach', `CERT-In ${note.severity}`), ' ',
-        `${note.title} (${note.date})${note.label === 'possible' ? ' — possible match: check your version' : ''}. ${note.fix} `);
+        `${note.title} (${longDate(note.date)})${note.label === 'possible' ? '. This may be about your version: please check it' : ''}. ${note.fix} `);
       const link = make('a', '', `Official note ${note.civn_id}`);
       link.href = note.url;
       link.target = '_blank';
@@ -136,7 +142,9 @@
     }
     if (asset.check && asset.check.advice) {
       const todo = make('div', 'todo-box');
-      todo.append(make('span', 'eyebrow', 'What to do'), make('span', '', asset.check.advice));
+      todo.dataset.assetId = asset.id;
+      todo.dataset.advice = asset.check.advice;
+      fillTodo(todo);
       box.append(todo);
     }
     cell.append(box);
@@ -152,9 +160,12 @@
     const name = make('td', 'strong mb-name', asset.name);
     if (first && softwareName(first) !== asset.name) name.title = softwareName(first);
     const version = make('td', 'mb-version', versionWords(asset.software));
+    version.dataset.label = 'Version';
     const tier = make('td', 'mb-tier');
+    tier.dataset.label = 'How important';
     tier.append(window.CRQ.tierPill(asset.criticality_tier));
     const status = make('td');
+    status.dataset.label = 'Threat status';
     status.append(window.CRQ.statusPill(asset.check));
     status.querySelector('.pill').classList.add('mb-status');
     const details = detailsRow(asset);
@@ -179,7 +190,7 @@
   // Pick from list / Upload CSV: under each box, every system that came that way (asset "source": "manual" from the
   // picker, "imported" from a CSV), in the same server-side priority order as the full list
   const PATH_LISTS = {
-    pick: { source: 'manual', title: 'Systems you added from the list', empty: 'Nothing added from the list yet. Pick your software above and press Add.' },
+    pick: { source: 'manual', title: 'Systems you added from the list', empty: 'Nothing added from the list yet. Choose your software above and press Add.' },
     csv: { source: 'imported', title: 'Systems from your CSV files', empty: 'No systems from a CSV file yet. Choose your file above and press Import.' },
   };
   function drawPathList(name) {
@@ -207,6 +218,12 @@
   }
   const OPEN = { questions: () => openQuestions(), pick: () => openPicker(), csv: () => openCsv() };
 
+  // the next step, always in view once there is at least one system (however it was added)
+  function drawNext() {
+    q('#mb-next').hidden = !assets.length;
+    q('#mb-next-text').textContent = `You have ${window.CRQ.plural(assets.length, 'system')} in CRQ. They are checked every night.`;
+  }
+
   let run = 0;
   async function loadList() {
     const mine = ++run;
@@ -222,6 +239,8 @@
     }
     assets = data.assets;
     Object.keys(PATH_LISTS).forEach(drawPathList);
+    drawNext();
+    if (assets.length) loadPlan();
     if (!picked) OPEN[data.default_tab in OPEN ? data.default_tab : 'questions']();
   }
 
@@ -458,7 +477,7 @@
     q('#mb-more').close();
     pending = null;
     resetManual();
-    setMessage(q('#mb-manual-result'), 'is-ok', `Added ${body.name} ✓ It is now in your list.`);
+    setMessage(q('#mb-manual-result'), 'is-ok', `Added ${body.name} ✓ It is in your list below. Add the next one, or press "See what to fix first" at the top.`);
     changed();
   }
 
@@ -505,7 +524,11 @@
     button.textContent = 'Add these systems';
     if (!result.ok) { setMessage(out, 'is-error', errorText(result)); return; }
     picked = true;
-    setMessage(q('#mb-questions-result'), 'is-ok', 'Your answers were added ✓ CRQ is checking them now.');
+    const added = (result.created || []).length;
+    const known = (result.skipped || []).length;   // a system with that name is already in the list: it is not changed
+    setMessage(out, added ? 'is-ok' : 'is-error', `${added ? `${window.CRQ.plural(added, 'system')} added ✓ (${result.created.join(', ')}).` : 'Nothing was added.'}`
+      + (known ? ` Already in your list, so not changed: ${result.skipped.join(', ')}.` : ''));
+    if (!added) return;
     changed();
   }
 
@@ -531,7 +554,7 @@
     q('#mb-more-skip').addEventListener('click', () => saveMore(false));
     q('#mb-more').addEventListener('cancel', () => { pending = null; });
     for (const tab of document.querySelectorAll('#mb-tabs .tab')) {
-      tab.addEventListener('click', () => { picked = true; OPEN[tab.dataset.path](); if (tab.dataset.path === 'pick') swInput().focus(); });
+      tab.addEventListener('click', () => { picked = true; OPEN[tab.dataset.path](); });
     }
     q('#mb-questions-form').addEventListener('submit', saveQuestions);
     document.addEventListener('crq:upload-saved', () => { picked = true; showPath('csv'); loadList(); });

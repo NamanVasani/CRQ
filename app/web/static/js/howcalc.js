@@ -5,8 +5,8 @@
 
 (() => {
   const { q, make, getJson, fresh, memo, rupees } = window.CRQ;
-  const LABELS = { sourced: ['Sourced', 'pill-yellow'], adjusted: ['Adjusted', 'pill-peach'], estimate: ['Estimate', 'pill-grey'],
-                   own: ['Your estimate', 'pill-grey'], default: ['Default (not entered)', 'pill-grey'] };
+  const LABELS = { sourced: ['Published', 'pill-yellow'], adjusted: ['Adjusted', 'pill-peach'], estimate: ['Typical', 'pill-grey'],
+                   own: ['Yours', 'pill-outline'], part: ['Partly yours', 'pill-outline'], default: ['Typical', 'pill-grey'] };
   function labelPill(kind) {
     const [text, colour] = LABELS[kind] || LABELS.estimate;
     return make('span', `pill ${colour}`, text);
@@ -30,17 +30,25 @@
     const [payload, book, summary, reports] = await Promise.all([getJson('/api/dashboard'), getJson('/api/v2/calibration'),
       fresh('/api/v2/summary'), getJson('/api/v2/reports')]);
     drawResult(summary);
-    if (!payload.ok || !book.ok) return;
+    if (!payload.ok || !book.ok) {
+      const cell = make('td');
+      cell.colSpan = 4;
+      cell.append(window.CRQ.problem(payload.ok ? book : payload, loadHowCalc));
+      const row = make('tr');
+      row.append(cell);
+      q('#hc-rows').replaceChildren(row);
+      return;
+    }
     const constants = Object.fromEntries((book.constants || []).map(c => [c.key, c]));
     const shortName = Object.fromEntries((book.sources || []).map(s => [s.id, s.short]));
-    const sourceOf = key => ((constants[key] || {}).sources || []).map(id => shortName[id] || id).join(', ') || 'CRQ rule of thumb';
+    const sourceOf = key => ((constants[key] || {}).sources || []).map(id => shortName[id] || id).join(', ') || 'A careful guess by CRQ';
     const rows = [];
     for (const item of (payload.scenarios && payload.scenarios.items) || []) {
       const lambda = item.inputs.lambda;
       const chance = Math.round((1 - Math.exp(-lambda.value)) * 1000) / 10;
       const ownLambda = !lambda.is_default;
       const lambdaKind = ownLambda ? 'own' : (item.adjusted_for && item.adjusted_for.length ? 'adjusted' : (constants[`scenario.${item.key}.lambda`] || {}).basis);
-      rows.push(inputRow(`${item.name} likelihood`, `${chance}% a year`, lambdaKind,
+      rows.push(inputRow(`${item.name}: chance in a year`, `${chance}%`, lambdaKind,
                          ownLambda ? 'You entered this' : sourceOf(`scenario.${item.key}.lambda`) + (item.adjusted_for && item.adjusted_for.length ? ` · ${item.adjusted_for.join(', ')}` : '')));
       const likely = item.inputs.loss_likely;
       rows.push(inputRow(`${item.name}: cost of one attack`, rupees(likely.value), likely.is_default ? (constants[`scenario.${item.key}.loss`] || {}).basis : 'own',
@@ -50,28 +58,28 @@
     if (systems.length) {
       // deep test: say "Default (not entered)" when the owner typed no amount (the CSV / quick-add defaults)
       const typed = systems.filter(a => a.loss_source === 'own').length;
-      rows.push(inputRow('Cost if a system is hit', `${systems.length} system${systems.length === 1 ? '' : 's'}`, typed ? 'own' : 'default',
-                         typed ? `You entered ${typed} of ${systems.length}; the rest use a default from importance`
-                               : 'A default from each system\'s importance (add your own figure in My Business)'));
+      rows.push(inputRow('Cost if a system is hit', `${systems.length} system${systems.length === 1 ? '' : 's'}`, !typed ? 'default' : typed < systems.length ? 'part' : 'own',
+                         typed === systems.length ? 'You entered these'
+                           : `${typed ? `You entered ${typed} of ${systems.length}. The rest use` : 'CRQ uses'} a typical cost that follows how important each system is`));
     }
-    const turnover = summary.turnover_inr;
-    rows.push(inputRow('Turnover cap', turnover ? rupees(turnover) : 'Not given', turnover ? 'own' : 'default',
-                       turnover ? 'Your business profile in Settings' : 'A typical small business (₹3 crore) until you add yours in Settings'));
+    const cap = summary.ok ? summary.company_cap : null;   // one year's turnover, when the owner gave it
+    rows.push(inputRow('The most a bad year can cost', cap ? rupees(cap) : 'Turnover not given', cap ? 'own' : 'default',
+                       cap ? 'One year of your turnover, from Settings' : 'CRQ uses a typical small business (₹3 crore turnover) until you add yours in Settings'));
     // fix-8: the U.S. vulnerability database's scores: say honestly when some are not loaded yet
     const nvd = (payload.feeds || {}).nvd;
     if (nvd) {
       const day = nvd.last_success_at ? nvd.last_success_at.slice(0, 10) : '';
-      const words = nvd.status === 'partial' ? 'partial — some weaknesses not loaded yet'
+      const words = nvd.status === 'partial' ? 'Partly loaded, the rest follows tonight'
         : nvd.status === 'ok' ? `Last updated ${day}` : nvd.status === 'failed' ? `Not updated since ${day || 'never'}` : 'Not checked yet';
-      rows.push(inputRow('How bad each weakness is', words, 'sourced',
-        'U.S. National Vulnerability Database; missing ones are loaded at the next nightly refresh'));
+      rows.push(inputRow('Known problems in each program', words, 'sourced',
+        'The US National Vulnerability Database (NVD), a public list. How likely each problem is to be attacked: EPSS scores and the CISA list of problems in real use'));
     }
     // CERT-In (Govt. of India): a source for warnings, alerts and priority only; it never changes a ₹ figure
     const certin = reports && reports.ok ? reports.certin : null;
     if (certin) {
-      rows.push(inputRow('CERT-In warnings (Govt. of India)', certin.failed ? `CERT-In check not updated since ${certin.last_success || "never"}`
+      rows.push(inputRow('CERT-In warnings (Govt. of India)', certin.failed ? `Not updated since ${certin.last_success || 'the start'}`
         : (certin.last_success ? `Last updated ${certin.last_success}` : 'Not checked yet'), 'sourced',
-      'CERT-In vulnerability notes (cert-in.org.in): used for alerts and priority, not for ₹ figures'));
+      'Warnings of the Indian government\'s cyber security agency (cert-in.org.in). Used for alerts and order, not for ₹ figures'));
     }
     q('#hc-rows').replaceChildren(...rows);
   }

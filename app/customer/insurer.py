@@ -3,7 +3,7 @@
 Built from what Indian cyber insurers' proposal forms ask most (Zurich Kotak, Raheja QBE, Tata AIG, Bajaj, IFFCO Tokio;
 see CRQ-research/insurer_questions.md): the business profile, a yes/no table of security controls, the software status,
 past incidents and a dated "prepared by" line. Every answer comes from what the owner told CRQ (Settings, the Action Plan habits,
-the three questions in Alerts & Reports). Nothing is guessed: a question nobody answered says "Not answered" with a link.
+the questions on the Reports page). Nothing is guessed: a question nobody answered says "Not answered" with a link.
 
 Three questions the habits do not cover are stored as "insurer:<key>" in risk_settings (no new table):
 remote_access (outside IT people and remote access), payment_checks (bank-detail changes confirmed by phone) and
@@ -19,6 +19,7 @@ from app.customer import habits, profile
 from app.db.models import Asset, Org
 from app.risk import controls as control_model
 from app.risk.settings import read_settings, write_setting
+from app.wording import count_of
 
 PREFIX = "insurer:"
 QUESTIONS = {   # key: (question, what a "yes" means for the insurer)
@@ -30,6 +31,7 @@ QUESTIONS = {   # key: (question, what a "yes" means for the insurer)
                  "fraud, or a data leak)?",
 }
 MAX_NOTE = 500
+QUESTIONS_LINK, PROFILE_LINK = "/#reports-insurer", "/#settings-profile"   # where "Answer now" opens
 
 # The controls table: (row label, where the answer lives: ("habit", key) or ("insurer", key))
 CONTROLS = (
@@ -117,7 +119,7 @@ def software_summary(db, org_id):
             if group == "out":
                 out.append(f"{name} (on {asset.name})")
             elif group == "problems":
-                problems.append(f"{name} (on {asset.name}): {row['problems']} known problem(s)")
+                problems.append(f"{name} (on {asset.name}): {count_of(row['problems'], 'known problem')}")
     return {"systems": len(assets), "programs": sum(counts.values()), "checked": counts["checked"], "out": counts["out"],
             "problems": counts["problems"], "not_checked": counts["not_checked"], "out_list": out, "problem_list": problems}
 
@@ -133,7 +135,7 @@ def insurer_data(db, org_id, prepared_by=""):
             state = states.get(key)
         else:
             state = None if extra[key] is None else ("yes" if extra[key] else "no")
-        rows.append({"label": label, "answer": state, "link": "/#actions" if where == "habit" else "/#insurer-questions"})
+        rows.append({"label": label, "answer": state, "link": "/#actions" if where == "habit" else QUESTIONS_LINK})
     return {"company": org.name if org else "", "generated_at": utcnow(), "prepared_by": prepared_by,
             "profile": {"sector": profile.SECTORS.get(prof["sector"]) if prof["sector"] else None,
                         "employees": prof["employees"],
@@ -156,16 +158,17 @@ ANSWER_WORDS = {"yes": "Yes", "no": "No", "unsure": "Not sure"}
 
 def render(data):
     prof = data["profile"]
-    profile_rows = (("Kind of business", prof["sector"]), ("Number of people", prof["employees"]),
-                    ("Yearly turnover", prof["turnover"]), ("Customer / patient records kept", prof["records"]))
-    profile_html = "".join(f"<tr><th scope=\"row\">{e(label)}</th><td>{e(value) if value else not_answered('/#profile-card')}</td></tr>"
-                           for label, value in profile_rows)
+    profile_rows = (("Kind of business", prof["sector"], PROFILE_LINK), ("Number of people", prof["employees"], PROFILE_LINK),
+                    ("Yearly turnover", prof["turnover"], PROFILE_LINK),
+                    ("Customer / patient records kept", prof["records"], QUESTIONS_LINK))
+    profile_html = "".join(f"<tr><th scope=\"row\">{e(label)}</th><td>{e(value) if value else not_answered(link)}</td></tr>"
+                           for label, value, link in profile_rows)
     control_html = "".join(
         f"<tr><td>{e(row['label'])}</td><td class=\"answer is-{e(row['answer'] or 'missing')}\">"
         f"{e(ANSWER_WORDS[row['answer']]) if row['answer'] else not_answered(row['link'])}</td></tr>" for row in data["controls"])
     sw = data["software"]
     if sw["programs"]:
-        software_html = (f"<p>{int(sw['programs'])} program(s) on {int(sw['systems'])} system(s): "
+        software_html = (f"<p>{count_of(int(sw['programs']), 'program')} on {count_of(int(sw['systems']), 'system')}: "
                          f"<strong>{int(sw['checked'])}</strong> checked with no known problems, "
                          f"<strong>{int(sw['out'])}</strong> out of support, <strong>{int(sw['problems'])}</strong> with known problems, "
                          f"<strong>{int(sw['not_checked'])}</strong> CRQ could not check automatically.</p>")
@@ -177,15 +180,15 @@ def render(data):
         software_html = ('<p><span class="missing">No software listed yet.</span> '
                          '<a class="no-print" href="/#business">Add it in My Business</a></p>')
     if data["incidents"] is None:
-        incident_html = f"<p>{not_answered('/#insurer-questions')}</p>"
+        incident_html = f"<p>{not_answered(QUESTIONS_LINK)}</p>"
     elif data["incidents"]:
         incident_html = "<p><strong>Yes</strong>, declared by the business." + (
             f" Details: {e(data['incidents_note'])}" if data["incidents_note"] else "") + "</p>"
     else:
         incident_html = "<p><strong>No</strong> cyber incident in the last 3 years, as declared by the business.</p>"
-    missing = sum(1 for row in data["controls"] if not row["answer"]) + sum(1 for _, v in profile_rows if not v) + (
+    missing = sum(1 for row in data["controls"] if not row["answer"]) + sum(1 for _, v, _ in profile_rows if not v) + (
         data["incidents"] is None)
-    missing_html = (f"<p class=\"warning no-print\">{missing} answer(s) missing. Use the \"Answer now\" links, then open this "
+    missing_html = (f"<p class=\"warning no-print\">{count_of(missing, 'answer')} missing. Use the \"Answer now\" links, then open this "
                     "page again.</p>") if missing else ""
     return f"""<!doctype html>
 <html lang="en">

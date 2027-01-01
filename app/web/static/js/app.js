@@ -74,11 +74,39 @@
   }
   const plural = (n, word, many) => `${n} ${n === 1 ? word : (many || `${word}s`)}`;
 
+  // what a screen shows when CRQ could not answer: the reason and a button, never a blank page
+  function problem(result, retry) {
+    const box = make('div', 'card load-error');
+    const again = make('button', 'btn btn-dark', 'Try again');
+    again.type = 'button';
+    again.addEventListener('click', retry);
+    box.append(make('p', 'msg is-error', errorText(result || {})), again);
+    return box;
+  }
+
+  // arrow keys, Home and End move between tabs (the usual keyboard way); only the open tab is a Tab-key stop
+  function tabKeys(list) {
+    const tabs = [...list.querySelectorAll('[role=tab]')];
+    const stops = () => tabs.forEach(tab => { tab.tabIndex = tab.getAttribute('aria-selected') === 'true' ? 0 : -1; });
+    new MutationObserver(stops).observe(list, { subtree: true, attributes: true, attributeFilter: ['aria-selected'] });
+    stops();
+    list.addEventListener('keydown', event => {
+      const at = tabs.indexOf(document.activeElement);
+      const to = { ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: tabs.length - 1 }[event.key];
+      if (at < 0 || to === undefined) return;
+      event.preventDefault();
+      const next = tabs[(to + tabs.length) % tabs.length];
+      next.click();
+      next.focus();
+    });
+  }
+
   // ---------- pages ----------
+  const TITLES = { dashboard: 'Dashboard', business: 'My Business', actions: 'Action Plan', alerts: 'Alerts', reports: 'Reports',
+                   settings: 'Settings', howcalc: 'How we calculate' };
   let current = null;
   function pageFromHash() {
     const name = (location.hash || '').slice(1).split(/[?-]/)[0];
-    if (name === 'settings' && location.hash.startsWith('#settings-')) return 'settings';
     return PAGES.includes(name) ? name : 'dashboard';
   }
   function show() {
@@ -97,9 +125,10 @@
       const button = q('#menu-btn');
       if (button) button.setAttribute('aria-expanded', 'false');
     }
+    document.title = `${TITLES[name]} · CRQ`;
     const changed = current !== name;
     current = name;
-    const target = location.hash.startsWith('#settings-') ? document.getElementById(location.hash.slice(1)) : null;
+    const target = /^#(settings|reports)-/.test(location.hash) ? document.getElementById(location.hash.slice(1)) : null;
     if (target) target.scrollIntoView({ block: 'start' });
     else if (changed) window.scrollTo(0, 0);
     document.dispatchEvent(new CustomEvent('crq:page', { detail: name }));
@@ -114,7 +143,12 @@
     if (prof && prof.employees) facts.push(plural(prof.employees, 'person', 'people'));
     if (prof && prof.turnover_inr) facts.push(`${rupees(prof.turnover_inr)} turnover`);
     const sector = prof && prof.sector && (prof.sectors || []).find(s => s.key === prof.sector);
-    q('#org-facts').textContent = facts.length ? facts.join(' · ') : (sector ? sector.label : 'Add your details in Settings');
+    if (facts.length || sector) q('#org-facts').textContent = facts.length ? facts.join(' · ') : sector.label;
+    else {
+      const link = make('a', '', 'Add your details');
+      link.href = '#settings-profile';
+      q('#org-facts').replaceChildren(link);
+    }
     window.CRQ.profile = prof;
     document.dispatchEvent(new CustomEvent('crq:profile', { detail: prof }));
   }
@@ -134,8 +168,7 @@
     if (!newest) return;
     const hours = (Date.now() - new Date(newest).getTime()) / 36e5;
     const when = hours < 24 ? 'in the last day' : hours < 48 ? 'yesterday' : `on ${new Date(newest).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}`;
-    const partial = data.feeds.nvd && data.feeds.nvd.status === 'partial' ? ' (partial — some weaknesses not loaded yet)' : '';
-    q('#feed-note').textContent = `Threat data refreshed ${when} · NVD, EPSS, CISA KEV, CERT-In${partial}`;
+    q('#feed-note').textContent = `Your software was last checked against new threats ${when}.`;
   }
 
   function busy(text) {
@@ -146,7 +179,7 @@
     return () => { box.hidden = true; };
   }
 
-  window.CRQ = { q, make, call, getJson, fresh, memo, sendJson, errorText, say, rupees, indian, plural, busy, profile: null,
+  window.CRQ = { q, make, call, getJson, fresh, memo, sendJson, errorText, say, rupees, indian, plural, busy, problem, profile: null,
                  refreshSidebar: sidebar, refreshBadge: badge, page: () => current };
 
   // deep test: the ☰ menu on phones (folds the sidebar away; closes after picking a screen)
@@ -164,6 +197,7 @@
     window.addEventListener('hashchange', () => menu(false));
     for (const link of document.querySelectorAll('#side-menu a')) link.addEventListener('click', () => menu(false));
     window.addEventListener('hashchange', show);
+    document.querySelectorAll('[role=tablist]').forEach(tabKeys);
     show();
     sidebar();
     badge();
