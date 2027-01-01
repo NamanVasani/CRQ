@@ -26,7 +26,7 @@ from sqlalchemy.orm import Session
 
 from app.clock import utcnow
 from app.config import LOGGER_NAME
-from app.db.models import Alert, AlertDelivery, Asset, KevEntry, asset_cve_labels
+from app.db.models import Alert, AlertDelivery, Asset, KevEntry, asset_cve_labels, asset_software
 from app.intel.adapters import read_cache
 from app.intel.versions import UNKNOWN
 
@@ -35,7 +35,8 @@ log = logging.getLogger(LOGGER_NAME)
 KIND_KEV = "kev"
 SYSTEM = SimpleNamespace(user_id=None, email="CRQ (automatic daily check)", org_id=None)
 LABEL_WORDS = {"affected": "affected", "possibly_affected": "possibly affected",
-               "hand-typed": "listed by you", "unknown": "version unknown: please check"}
+               "hand-typed": "listed by you", "unknown": "version unknown: please check",
+               "full_version_needed": "only the beginning of the version is known: please check"}
 
 
 def _engine():
@@ -64,20 +65,27 @@ def kev_diff(db, catalogue, now=None):
     return [] if not known else new
 
 
-def matches(db, cve_ids):
+def matches(db, cve_ids, org_id=None):
     """{org_id: {cve: [{"id", "name", "software", "label"}]}} for the given CVEs, from each asset's
-    findings and hand-typed CVEs. not_affected never matches; unknown does."""
+    findings and hand-typed CVEs. not_affected never matches; unknown does. H3: a problem that only possibly applies because
+    the owner gave the beginning of a version ("6.8") is labelled "full_version_needed", never stated as a fact."""
     wanted = set(cve_ids)
     found = {}
     if not wanted:
         return found
-    for asset in db.scalars(select(Asset).order_by(Asset.org_id, Asset.id)):
+    vague = set(db.execute(select(asset_software.c.asset_id, asset_software.c.software_id)
+                           .where(asset_software.c.exactness == "branch")).all())
+    query = select(Asset).order_by(Asset.org_id, Asset.id)
+    for asset in db.scalars(query if org_id is None else query.where(Asset.org_id == org_id)):
         labels = {cve: label for cve, label in asset_cve_labels(asset).items() if cve in wanted}
         for finding in asset.findings:
             if finding.cve_id in wanted and finding.label == UNKNOWN:
                 labels.setdefault(finding.cve_id, "unknown")
         names = {software.id: " ".join(p for p in (software.product, software.version) if p) for software in asset.software}
         for cve, label in sorted(labels.items()):
+            hits = [f.software_id for f in asset.findings if f.cve_id == cve and f.label == label]
+            if label == "possibly_affected" and hits and all((asset.id, number) in vague for number in hits):
+                label = "full_version_needed"
             software = sorted({names.get(f.software_id, "") for f in asset.findings if f.cve_id == cve}
                               | {names[s.id] for s in asset.software if cve in s.cve_list})
             found.setdefault(asset.org_id, {}).setdefault(cve, []).append(
@@ -91,14 +99,31 @@ def title_for(cve, assets):
         f"{cve} is now on CISA's exploited list (KEV) and matches one of your assets"
 
 
+def add_systems(alert, assets, now):
+    """Bring the systems of a stored alert up to date: new ones are added (with the day they joined), known ones get their
+    current program and label. Systems that no longer match stay (they are resolved elsewhere)."""
+    detail = json.loads(alert.detail)
+    listed = {a["id"]: a for a in detail.get("assets", [])}
+    merged = dict(listed)
+    for asset in assets:
+        old = listed.get(asset["id"])
+        merged[asset["id"]] = {**asset, **({"since": old["since"]} if old and "since" in old else {} if old else {"since": now})}
+    if merged != listed:
+        detail["assets"] = list(merged.values())
+        alert.detail, alert.title = json.dumps(detail, ensure_ascii=False), title_for(alert.cve_id, detail["assets"])
+
+
 def create_alerts(db, found, catalogue, now=None):
-    """One alert per org per CVE; an alert that already exists is left alone. Returns the new Alerts."""
+    """One alert per org per CVE. H7: a system that matches later is added to the existing alert (it used to be left out, so a
+    second firewall with the same problem never appeared); what was dismissed for another system stays dismissed.
+    Returns the new Alerts."""
     now = now or utcnow()
     created = []
     for org_id, by_cve in sorted(found.items()):
         for cve, assets in sorted(by_cve.items()):
-            exists = db.scalars(select(Alert.id).where(Alert.org_id == org_id, Alert.kind == KIND_KEV, Alert.cve_id == cve)).first()
-            if exists:
+            existing = db.scalars(select(Alert).where(Alert.org_id == org_id, Alert.kind == KIND_KEV, Alert.cve_id == cve)).first()
+            if existing:
+                add_systems(existing, assets, now)
                 continue
             alert = Alert(org_id=org_id, kind=KIND_KEV, cve_id=cve, title=title_for(cve, assets), created_at=now,
                           detail=json.dumps({"assets": assets, "date_added": catalogue.get(cve, "")}, ensure_ascii=False))
@@ -111,7 +136,7 @@ def create_alerts(db, found, catalogue, now=None):
     return created
 
 
-def attacked_now_alerts(db, now=None):
+def attacked_now_alerts(db, now=None, org_id=None):
     """Deep test: an "Act today" alert for EVERY system with an actively attacked weakness (CISA KEV) that can lead to a
     break-in, not only for KEV entries that are new since yesterday. Runs after every import, add, edit and refresh
     (app.services.assessment.recalculate_risk). Denial-of-service-only CVEs and "version unknown" findings are left
@@ -126,7 +151,7 @@ def attacked_now_alerts(db, now=None):
     dos = set(db.scalars(select(CVEIntel.cve_id).where(CVEIntel.dos_only.is_(True)))) | impact.KNOWN_DOS_ONLY
     wanted = (set(catalogue) | set(kev_ids())) - dos
     found = {org: {cve: [a for a in assets if a["label"] != "unknown"] for cve, assets in by_cve.items()}
-             for org, by_cve in matches(db, wanted).items()}
+             for org, by_cve in matches(db, wanted, org_id).items()}
     found = {org: {cve: assets for cve, assets in by_cve.items() if assets} for org, by_cve in found.items()}
     created = create_alerts(db, {org: by_cve for org, by_cve in found.items() if by_cve}, catalogue, now)
     return created

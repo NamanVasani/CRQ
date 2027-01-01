@@ -1,6 +1,7 @@
 """Builds the FastAPI app: logging, startup/shutdown (lifespan) and routes."""
 import asyncio
 import logging
+import threading
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -13,6 +14,7 @@ from app.config import WEB_DIR
 from app.db.seed import seed_assets
 from app.db.session import engine
 from app.demo import public as public_demo
+from app.intel import lookup, scores
 from app.services.assessment import recalculate_if_engine_changed
 from app.services.refresh import start_scheduler, stop_waiting
 
@@ -29,6 +31,8 @@ async def lifespan(app):
         logging.getLogger(__name__).exception("start-up recalculation failed")
     if public_demo.enabled():   # S9-T3: the shared demo log-in exists (demo database only, checked in app.config)
         public_demo.ensure_accounts(engine)
+    if lookup.queue_enabled():   # downloads cut short by a restart carry on in the background
+        threading.Thread(target=scores.resume, name="crq-resume", daemon=True).start()
     task = asyncio.create_task(live.live_feed_loop())
     scheduler = start_scheduler()   # daily threat-data refresh (S3-T2)
     yield

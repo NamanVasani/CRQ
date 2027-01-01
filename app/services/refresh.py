@@ -57,22 +57,16 @@ def catch_up_delay():
 
 
 def inventory_cpes(db):
-    """NVD product names (CPE prefixes) of the software in the inventory, via the name matcher (S3-T5)."""
-    from app.db.models import Software
-    from app.intel.names import match
-    cpes = set()
-    for software in db.scalars(select(Software)):
-        found = match(software.vendor, software.product)
-        if found and found.cpe and not found.cloud:
-            cpes.add(found.cpe)
-    return sorted(cpes)
+    """NVD product names (CPE prefixes) of the software in the inventory, every name of each product (S3-T5, C5)."""
+    from app.intel.lookup import wanted_cpes
+    return sorted(wanted_cpes(db))
 
 
 def step_ranges():
     """Download (or reuse the cached copy of) every CVE NVD lists for each product in the
     inventory, and load the affected version ranges (S3-T3). Returns error messages."""
     from app.intel import adapters
-    from app.intel.ranges import load_nvd
+    from app.intel.ranges import load_product
     errors = []
     with Session(_engine()) as db:
         for cpe in inventory_cpes(db):
@@ -83,7 +77,7 @@ def step_ranges():
                 continue
             if result.from_cache:
                 errors.append(f"NVD {cpe}: {result.error} (used the copy saved at {result.fetched_at})")
-            load_nvd(db, result.data)
+            load_product(db, cpe, result.data)
             db.commit()
     return errors
 
@@ -285,6 +279,8 @@ def start_scheduler():
     from apscheduler.schedulers.background import BackgroundScheduler
     from apscheduler.triggers.cron import CronTrigger
 
+    from app.intel import lookup, scores
+
     scheduler = BackgroundScheduler(timezone=TIMEZONE)
     scheduler.add_job(run_refresh_job, CronTrigger(hour=REFRESH_HOUR, minute=REFRESH_MINUTE, timezone=TIMEZONE),
                       id=JOB_NAME, kwargs={"trigger": "schedule"}, coalesce=True, max_instances=1,
@@ -292,6 +288,9 @@ def start_scheduler():
     # fix-8: the Mac may sleep through 03:15 (and past the grace time): check every hour and catch up when stale
     scheduler.add_job(catch_up, "interval", minutes=CATCH_UP_CHECK_MINUTES, id=f"{JOB_NAME}-catch-up",
                       kwargs={"trigger": "catch-up"}, coalesce=True, max_instances=1, replace_existing=True)
+    if lookup.queue_enabled():   # C2, C3: lists and scores that could not be downloaded are tried again every hour
+        scheduler.add_job(scores.resume, "interval", minutes=CATCH_UP_CHECK_MINUTES, id=f"{JOB_NAME}-missing",
+                          coalesce=True, max_instances=1, replace_existing=True)
     scheduler.start()
     log.info("Daily threat-data refresh scheduled at %02d:%02d %s", REFRESH_HOUR, REFRESH_MINUTE, TIMEZONE)
     return scheduler

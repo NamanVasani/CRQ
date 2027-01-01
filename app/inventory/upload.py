@@ -596,12 +596,12 @@ def start_save(engine, job, scope, edits, version_for, update_existing=False):
                                                                       "skipped": len(skipped), "version_for": choice})
             job["saved"], job["cancel"] = True, False   # saved: from here on it finishes
             _step(job, "problems", "doing")
-            queued = lookup.prepare(db) if ready or updates else []   # saved copies now; NVD itself later, in the background
+            queued = lookup.prepare(db, job["org_id"]) if ready or updates else []   # saved copies now; NVD itself later, in the background
             db.commit()
             _step(job, "problems", "done", f"{len(queued)} programs will be checked online in the background" if queued else "")
             _step(job, "risk", "doing")
             if ready or updates:
-                recalculate_risk(db)   # once, at the end
+                recalculate_risk(db, org_id=job["org_id"])   # once, at the end
             _step(job, "risk", "done")
         _step(job, "done", "done", f"{len(ready)} systems saved" + (f", {len(skipped)} skipped" if skipped else ""))
         job["state"] = "done"

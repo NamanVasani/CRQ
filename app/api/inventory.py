@@ -51,7 +51,7 @@ async def import_inventory(request: Request, filename: str = ""):
         with Session(engine) as db:
             done = csv_import.import_csv(db, scope.org_id, bytes(raw))
             if done["ok"]:
-                recalculate_risk(db)
+                recalculate_risk(db, org_id=scope.org_id)
         return done
     result = await run_in_threadpool(work)
     if result["ok"]:
@@ -133,7 +133,7 @@ def saved(db, scope, data, asset_id=None):
     if errors:
         status = 404 if errors == ["asset not found"] else 422
         return JSONResponse({"ok": False, "errors": errors, "warnings": warnings}, status_code=status)
-    recalculate_risk(db)
+    recalculate_risk(db, org_id=scope.org_id)
     if asset_id:
         audit.record(scope, "asset.edit", f"{asset['name']} ({asset['id']})", {"changed": audit.changes(before, asset)})
     else:
@@ -163,7 +163,7 @@ def remove_asset(request: Request, asset_id: str):
         before = editing.asset_details(old) if old else None
         if not editing.delete_asset(db, scope.org_id, asset_id):
             return JSONResponse({"ok": False, "errors": ["asset not found"]}, status_code=404)
-        recalculate_risk(db)
+        recalculate_risk(db, org_id=scope.org_id)
     audit.record(scope, "asset.delete", f"{before['name']} ({asset_id})", {"asset": before})
     return {"ok": True}
 
@@ -179,7 +179,7 @@ def questionnaire_answers(request: Request, answers: dict = Body(...)):
     with Session(engine) as db:
         result = questionnaire.answer_question(db, scope.org_id, answers)
         if result["created"]:
-            recalculate_risk(db)
+            recalculate_risk(db, org_id=scope.org_id)
     if result["created"]:
         audit.record(scope, "inventory.questionnaire", ", ".join(result["created"]), {"answers": answers})
     return JSONResponse(result, status_code=200 if result["ok"] else 422)
@@ -206,7 +206,7 @@ def software_add(request: Request, rows: list = Body(...)):
     with Session(engine) as db:
         ok, errors, warnings, added = software_rows.add_rows(db, scope.org_id, rows)
         if ok:
-            recalculate_risk(db)
+            recalculate_risk(db, org_id=scope.org_id)
     if ok:
         audit.record(scope, "software.add", f"{added} row(s)", {"rows": rows})
     return JSONResponse({"ok": ok, "added": added, "errors": errors, "warnings": warnings}, status_code=201 if ok else 422)
@@ -221,7 +221,7 @@ def software_edit(request: Request, asset_id: str, software_id: int, data: dict 
         if errors:
             status = 404 if errors == ["software row not found"] else 422
             return JSONResponse({"ok": False, "errors": errors, "warnings": warnings}, status_code=status)
-        recalculate_risk(db)
+        recalculate_risk(db, org_id=scope.org_id)
     audit.record(scope, "software.edit", f"{row['product']} on {row['asset_name']}", {"changed": audit.changes(before, row)})
     return JSONResponse({"ok": True, "row": row, "warnings": warnings})
 
@@ -233,7 +233,7 @@ def software_delete(request: Request, asset_id: str, software_id: int):
         before = next((r for r in software_rows.list_rows(db, scope.org_id, asset_id=asset_id) if r["software_id"] == software_id), None)
         if not software_rows.delete_row(db, scope.org_id, asset_id, software_id):
             return JSONResponse({"ok": False, "errors": ["software row not found"]}, status_code=404)
-        recalculate_risk(db)
+        recalculate_risk(db, org_id=scope.org_id)
     audit.record(scope, "software.delete", f"{before['product']} on {before['asset_name']}", {"row": before})
     return {"ok": True}
 
