@@ -202,7 +202,10 @@ def nvd_product(cpe_prefix):
             page = _nvd_get({"virtualMatchString": cpe_prefix, "startIndex": start, "resultsPerPage": NVD_PAGE_SIZE})
             pages.extend(page.get("vulnerabilities") or [])
             start += page.get("resultsPerPage") or NVD_PAGE_SIZE
-            if start >= (page.get("totalResults") or 0) or not page.get("vulnerabilities"):
+            total = page.get("totalResults") or 0
+            if start < total and not page.get("vulnerabilities"):   # C2: half a list must never pass for the full list
+                raise FeedError(f"NVD sent only {len(pages)} of {total} known problems for {cpe_prefix}")
+            if start >= total:
                 return {"vulnerabilities": pages, "totalResults": len(pages), "timestamp": page.get("timestamp")}
             sleep(pause)
 

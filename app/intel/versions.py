@@ -6,11 +6,13 @@ Each version is split into parts. Numbers compare as numbers. Pre-release words 
 release (2.0-beta9 < 2.0-rc1 < 2.0). Other letters come AFTER it, as in OpenSSL (1.1.1 < 1.1.1n
 < 1.1.2). Trailing zeros don't matter (2.4 = 2.4.0).
 
-The four labels:
+The labels:
 - affected:          the version is clearly inside a bad range,
 - not_affected:      the version is clearly outside every bad range,
 - possibly_affected: it may be inside (a rough version such as "5" or "2019 CU8", or a rule that
                      only applies together with another product),
+- unconfirmed:       a very old entry NVD lists for every version ever made, and this version is much newer
+                     (app.intel.unbounded): shown separately, never counted and never hidden;
 - unknown:           not enough information: no version, a cloud service, a version we can't
                      read, or no range data. Unknown is NEVER reported as safe.
 """
@@ -19,7 +21,8 @@ from dataclasses import dataclass
 from functools import lru_cache
 
 AFFECTED, NOT_AFFECTED, POSSIBLY, UNKNOWN = "affected", "not_affected", "possibly_affected", "unknown"
-LABELS = (AFFECTED, NOT_AFFECTED, POSSIBLY, UNKNOWN)
+UNCONFIRMED = "unconfirmed"
+LABELS = (AFFECTED, NOT_AFFECTED, POSSIBLY, UNKNOWN, UNCONFIRMED)
 
 # Pre-release words and their order (all before the final release).
 PRE_RELEASE = {"dev": 0, "snapshot": 0, "alpha": 1, "a": 1, "beta": 2, "b": 2, "m": 2, "milestone": 2,
@@ -98,7 +101,7 @@ def _get(rule, name):
 
 
 def describe(rule):
-    if _get(rule, "all_versions"):
+    if _get(rule, "all_versions") or _get(rule, "never_bounded"):
         return "every version"
     if _get(rule, "version_exact"):
         return f"exactly {_get(rule, 'version_exact')}"
@@ -162,8 +165,26 @@ def _overlaps(low, high, rule):
     return True
 
 
-def match_range(version, rule, rough=False):
-    """The label for one version against one range rule."""
+def _covers(low, high, rule):
+    """Is EVERY version in [low, high) inside the rule?"""
+    if _get(rule, "all_versions"):
+        return True
+    start, end = _get(rule, "version_start"), _get(rule, "version_end")
+    if _get(rule, "version_exact") or not (start or end):
+        return False
+    start_key, end_key = parse(start) if start else None, parse(end) if end else None
+    if (start and start_key is None) or (end and end_key is None):
+        return False
+    if start_key is not None:
+        c = compare(start_key, low)
+        if c > 0 or (c == 0 and _get(rule, "start_including") is False):
+            return False
+    return end_key is None or compare(end_key, high) >= 0
+
+
+def match_range(version, rule, rough=False, branch=False):
+    """The label for one version against one range rule. rough: self-reported, so never more than "possibly".
+    branch (H3): only the beginning of a longer version ("6.8" for 6.8.13, see app.intel.exactness)."""
     text = (version or "").strip()
     if not text:
         return Match(UNKNOWN, "no version given, so CRQ can't tell", rule)
@@ -172,8 +193,10 @@ def match_range(version, rule, rough=False):
     key = parse(text)
     if key is None:
         return Match(UNKNOWN, f"the version \"{text}\" can't be compared", rule)
-    rough = rough or is_rough(text)
     where = describe(rule)
+    if branch and not rough and not _get(rule, "condition") and (interval := rough_interval(text)) and _covers(*interval, rule):
+        return Match(AFFECTED, f"every {text} release is inside {where}", rule)
+    rough = rough or branch or is_rough(text)
     if rough:
         interval = rough_interval(text)
         overlap = None if interval is None else _overlaps(*interval, rule)
@@ -193,7 +216,7 @@ def match_range(version, rule, rough=False):
     return Match(AFFECTED, f"{text} is inside {where}", rule)
 
 
-def match_cve(version, rules, rough=False):
+def match_cve(version, rules, rough=False, branch=False):
     """The label for one version against every range rule of one CVE (for one product).
 
     Any affected -> affected; else any possibly -> possibly; else any unknown -> unknown;
@@ -202,11 +225,14 @@ def match_cve(version, rules, rough=False):
     rules = list(rules)
     if not rules:
         return Match(UNKNOWN, "no affected-version data for this product")
-    results = [match_range(version, rule, rough) for rule in rules]
+    results = [match_range(version, rule, rough, branch) for rule in rules]
     for label in (AFFECTED, POSSIBLY, UNKNOWN):
         found = [r for r in results if r.label == label]
         if found:
             return found[0]
+    never = next((rule for rule in rules if _get(rule, "never_bounded")), None)
+    if never is not None:
+        return Match(UNCONFIRMED, _get(never, "never_bounded"), never)
     return Match(NOT_AFFECTED, f"{(version or '').strip()} is outside every affected range ("
                  + "; ".join(describe(rule) for rule in rules) + ")")
 
