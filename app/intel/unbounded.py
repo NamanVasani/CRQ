@@ -13,7 +13,7 @@ An entry is marked only when ALL of this is known for certain; anything missing,
    number can describe an old release. CVE-2025-25226 was fixed in Joomla 3.4.0, which is from 2015.)
 """
 import re
-from functools import cmp_to_key
+from functools import cmp_to_key, lru_cache
 from types import SimpleNamespace
 
 from app.clock import utcnow
@@ -36,9 +36,14 @@ def _fields(rule):
 
 def cve_year(cve_id):
     """The year in the number; None for anything that is not a real year, so it never proves an age."""
+    return _year(cve_id, utcnow()[:4])
+
+
+@lru_cache(maxsize=100_000)   # the same numbers again for every version asked about
+def _year(cve_id, this_year):
     found = re.fullmatch(r"CVE-(\d{4})-\d+", (cve_id or "").upper())
     year = int(found.group(1)) if found else 0
-    return year if 1999 <= year <= int(utcnow()[:4]) else None
+    return year if 1999 <= year <= int(this_year) else None
 
 
 def fixed_in(rules):
@@ -70,16 +75,16 @@ def _candidate(rules):
     return all(_without_end(rule) for rule in rules) if any(every) else any(_without_end(rule) for rule in rules)
 
 
-def _bar(grouped, year):
+def _bar(grouped, year, this_year):
     """The text of the version described in 3 above, or None when nothing proves it."""
-    fixes, early = [], []
+    fixes, early = [], set()
     for cve, rules in grouped.items():
-        when = cve_year(cve)
+        when = _year(cve, this_year)
         if when is not None and when >= year + YEARS:
             fixes += [found] if (found := fixed_in(rules)) else []
             continue
-        early += [key for rule in rules for name in BOUNDS if (key := parser(rule)(_get(rule, name) or "")) is not None]
-    top = max(early, key=ORDER, default=None)
+        early.update((parser(rule), text) for rule in rules for name in BOUNDS if (text := _get(rule, name)))
+    top = max((key for read, text in early if (key := read(text)) is not None), key=ORDER, default=None)
     above = [fix for fix in fixes if top is None or compare(fix[0], top) > 0]
     return min(above, key=lambda fix: (ORDER(fix[0]), fix[1]))[1] if above else None
 
@@ -91,13 +96,12 @@ def soften(grouped, attacked):
     if attacked is None:
         return grouped
     attacked = {cve.upper() for cve in attacked}
-    result, bars = dict(grouped), {}
+    result, bars, this_year = dict(grouped), {}, utcnow()[:4]
     for cve, rules in grouped.items():
-        year = cve_year(cve)
-        if year is None or cve.upper() in attacked or not rules or not _candidate(rules):
+        if not rules or not _candidate(rules) or cve.upper() in attacked or (year := _year(cve, this_year)) is None:
             continue
         if year not in bars:
-            bars[year] = _bar(grouped, year)
+            bars[year] = _bar(grouped, year, this_year)
         if bars[year] is not None:
             result[cve] = [SimpleNamespace(**{**_fields(rule), "unconfirmed_from": bars[year], "unconfirmed_why": _why(rule, year)})
                            if _without_end(rule) else rule for rule in rules]
