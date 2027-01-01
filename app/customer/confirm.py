@@ -123,10 +123,10 @@ def safe_target(db, asset, software, source=None, cache=None):
     from functools import cmp_to_key
 
     from app.intel import eol
-    from app.intel.distro import upstream
+    from app.intel.distro import distro_of, upstream
     from app.intel.findings import asset_systems, ranges_by_cve
     from app.intel.names import match
-    from app.intel.versions import compare, parse
+    from app.intel.versions import ClearCheck, compare, parse
     found = match(software.vendor, software.product)
     if not (found and found.cpe and not found.cloud):
         return None
@@ -136,7 +136,12 @@ def safe_target(db, asset, software, source=None, cache=None):
         grouped = cache[("ranges", found.cpe)] = ranges_by_cve(db, found.cpe)
     if not grouped:
         return None
-    system = asset_systems(db).get(asset.id) if ("systems",) not in cache else cache[("systems",)].get(asset.id)
+    if ("systems",) not in cache:
+        cache[("systems",)] = asset_systems(db)
+    system = cache[("systems",)].get(asset.id)
+    check = cache.get(("check", found.cpe))
+    if check is None:
+        check = cache[("check", found.cpe)] = ClearCheck(grouped)
     current = parse(upstream(software.version)) if software.version else None
     names = cache.get(("candidates", found.cpe, software.vendor, software.product))
     if names is None:
@@ -154,7 +159,12 @@ def safe_target(db, asset, software, source=None, cache=None):
         if verdict is None:
             info = eol.lookup(found.entry_id, software.product, version)
             ended = bool(info and info["state"] == "ended")
-            verdict = not ended and not any(_judge_all(db, asset, found, grouped, version, source, system, True)[::2])
+            if ended:
+                verdict = False
+            elif distro_of(version):   # a Linux package version: also read the distribution's own advisories
+                verdict = not any(_judge_all(db, asset, found, grouped, version, source, system, True)[::2])
+            else:
+                verdict = check.clear(version, rough=source == "self-reported")
             cache[("ok", found.cpe, version, source, system)] = verdict
         if verdict:
             return version

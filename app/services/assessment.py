@@ -12,6 +12,7 @@ import json
 import logging
 from datetime import datetime, timedelta, timezone
 
+import numpy as np
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -28,7 +29,7 @@ from app.intel import impact
 from app.intel.feeds import collect_live_intel
 from app.intel.findings import build_findings
 from app.risk import shared as shared_model
-from app.risk.engine import company_summary, mc_error, portfolio_summary, quantify_risk, simulate_asset_parts, summarize_losses
+from app.risk.engine import company_ale, company_summary, mc_error, portfolio_summary, quantify_risk, simulate_asset_parts
 from app.risk.controls import PREFIX as CONTROLS_PREFIX, control_factors
 from app.risk.scenarios import PREFIX as SCENARIO_PREFIX, counted, org_scale, scenario_results
 from app.risk.settings import read_settings
@@ -205,7 +206,8 @@ def asset_view(row):
 def asset_parts(row, intel, controls=None, loss_cap=None):
     """(yearly chance, cost per hit, own rolls) of an asset, demo drift and events included (RISK-T4 shared incidents)."""
     simulated = demo_overlay["assets"].get(row.id) or {}
-    factors, cost, rolls = simulate_asset_parts(row, intel, simulated.get("risk_multiplier", 1.0), controls, loss_cap=loss_cap)
+    factors, cost, rolls = simulate_asset_parts(row, intel, simulated.get("risk_multiplier", 1.0), controls, loss_cap=loss_cap,
+                                                explain=False)
     return factors["probability"], cost * simulated.get("scale", 1.0), rolls
 
 
@@ -238,48 +240,81 @@ def expected_loss_with(db, org_id, answers=None, fixed=None):
 def expected_losses(db, org_id, variants):
     """expected_loss_with for many variants ({"answers": {...}, "fixed": {asset id: CVEs}}) at once: the systems that
     a variant does not touch are simulated only once (an Action Plan has one variant per task)."""
-    rows = db.scalars(select(Asset).where(Asset.org_id == org_id)).all()
-    if not rows:   # an empty account shows ₹0 (as the Dashboard)
-        return [0.0 for _ in variants]
-    stored = read_settings(db, org_id, CONTROLS_PREFIX)
-    intel = {row.cve_id: row for row in db.scalars(select(CVEIntel)).all()}
-    intel.update(demo_overlay["intel"])
-    band = profile.org_profile(db, org_id)
-    cap = profile.loss_cap(band)
-    company_cap = profile.company_cap(band)
-    lambda_intel = mlscore.for_lambda(intel)
-    groups = shared_groups(db, org_id, rows)[0] if company_cap is not None else None
-    scenario_inputs = (read_settings(db, org_id, SCENARIO_PREFIX), org_scale(db, org_id), counted(db, org_id))
-    by_controls = {}
+    return LossModel(db, org_id).losses(variants)
 
-    def base(answers):   # every system and scenario with these protection answers
+
+class LossModel:
+    """The Dashboard's "Expected loss this year" for one organisation under many "what if" variants. One object can be
+    asked several times while building one answer: what it has already simulated is not simulated again. It is never
+    kept between requests."""
+
+    def __init__(self, db, org_id, assets=None):
+        self.rows = db.scalars(select(Asset).where(Asset.org_id == org_id)).all() if assets is None else assets
+        if not self.rows:
+            return
+        self.stored = read_settings(db, org_id, CONTROLS_PREFIX)
+        intel = {row.cve_id: row for row in db.scalars(select(CVEIntel)).all()}
+        intel.update(demo_overlay["intel"])
+        band = profile.org_profile(db, org_id)
+        self.cap = profile.loss_cap(band)
+        self.company_cap = profile.company_cap(band)
+        self.intel = mlscore.for_lambda(intel)
+        self.groups = shared_groups(db, org_id, self.rows)[0] if self.company_cap is not None else None
+        self.scenario_inputs = (read_settings(db, org_id, SCENARIO_PREFIX), org_scale(db, org_id, self.rows), counted(db, org_id))
+        self._by_controls = {}
+        self._shared = None
+
+    def _parts(self, row, controls):
+        return asset_parts(row, self.intel, controls.get("cve"), self.cap)
+
+    def _base(self, answers):
+        """Every system and scenario with these protection answers."""
         key = json.dumps(answers, sort_keys=True)
-        if key not in by_controls:
-            controls = control_factors({**stored, "answers": {**stored.get("answers", {}), **answers}})
-            parts = {row.id: asset_parts(row, lambda_intel, controls.get("cve"), cap) for row in rows}
-            scenarios = scenario_results(scenario_inputs[0], controls, keep_losses=True, loss_cap=cap,
-                                         scale=scenario_inputs[1], include=scenario_inputs[2])
+        if key not in self._by_controls:
+            controls = control_factors({**self.stored, "answers": {**self.stored.get("answers", {}), **answers}})
+            parts = {row.id: self._parts(row, controls) for row in self.rows}
+            scenarios = scenario_results(self.scenario_inputs[0], controls, keep_losses=True, loss_cap=self.cap,
+                                         scale=self.scenario_inputs[1], include=self.scenario_inputs[2])
             extra = {}
             for item in scenarios["items"]:
                 item.pop("losses")
                 extra[shared_model.scenario_member(item["key"])] = item.pop("parts")
-            by_controls[key] = (controls, parts, extra, scenarios["total"]["ale"])
-        return by_controls[key]
+            if self.company_cap is None:
+                own = {key: self._ale(part) for key, part in parts.items()}
+            else:
+                if self._shared is None:   # the years a shared incident decides, and its roll: the same for every variant
+                    nobody = {key: np.full(len(part[2]), -1.0) for key, part in {**parts, **extra}.items()}
+                    self._shared = shared_model.shared_uniforms(nobody, self.groups)
+                own = {key: self._years(key, part) for key, part in {**parts, **extra}.items()}
+            self._by_controls[key] = (controls, scenarios["total"]["ale"], own)
+        return self._by_controls[key]
 
-    results = []
-    for variant in variants:
-        controls, parts, extra, scenario_ale = base(variant.get("answers") or {})
-        parts = dict(parts)
-        for row in rows:
-            if variant.get("fixed", {}).get(row.id):
-                parts[row.id] = asset_parts(_WithFixed(row, variant["fixed"][row.id]), lambda_intel, controls.get("cve"), cap)
-        if company_cap is None:   # as app.customer.summary: no cap = the sum of the two parts
-            own = sum(summarize_losses((rolls < chance) * cost)["ale"] for chance, cost, rolls in parts.values())
-            results.append(round(round(own, 2) + scenario_ale, 2))
-            continue
-        together = shared_model.combine({**parts, **extra}, groups)
-        results.append(company_summary(list(together.values()), company_cap)["ale"])
-    return results
+    @staticmethod
+    def _ale(part):
+        """One system's own average yearly loss (the "ale" of summarize_losses, without the percentiles)."""
+        chance, cost, rolls = part
+        return round(float(((rolls < chance) * cost).mean()), 2)
+
+    def _years(self, key, part):
+        """One system's (or scenario's) yearly losses with the shared incidents, as shared_model.combine gives them."""
+        chance, cost, rolls = part
+        shared = self._shared[key]
+        return (np.where(shared < 0, rolls, shared) < chance) * cost
+
+    def losses(self, variants):
+        if not self.rows:   # an empty account shows ₹0 (as the Dashboard)
+            return [0.0 for _ in variants]
+        return [self._loss(variant) for variant in variants]
+
+    def _loss(self, variant):
+        controls, scenario_ale, own = self._base(variant.get("answers") or {})
+        fixed = variant.get("fixed") or {}
+        changed = {row.id: self._parts(_WithFixed(row, fixed[row.id]), controls) for row in self.rows if fixed.get(row.id)}
+        if self.company_cap is None:   # as app.customer.summary: no cap = the sum of the two parts
+            total = sum({**own, **{key: self._ale(part) for key, part in changed.items()}}.values())
+            return round(round(total, 2) + scenario_ale, 2)
+        years = {**own, **{key: self._years(key, part) for key, part in changed.items()}}
+        return company_ale(list(years.values()), self.company_cap)
 
 
 def dashboard_payload(org_id):
@@ -299,7 +334,7 @@ def dashboard_payload(org_id):
         yearly = {key: (rolls < chance) * cost for key, (chance, cost, rolls) in parts.items()}   # each asset on its own
         feeds = feed_freshness(db)
         scenarios = scenario_results(read_settings(db, org_id, SCENARIO_PREFIX), controls, keep_losses=True,
-                                     loss_cap=cap, scale=org_scale(db, org_id),
+                                     loss_cap=cap, scale=org_scale(db, org_id, [row for row, _ in rows]),
                                      include=counted(db, org_id))   # S4-T2; S4-T3 controls; RISK-T3 cap; R1-B scale
         for item in scenarios["items"]:
             item.pop("losses")

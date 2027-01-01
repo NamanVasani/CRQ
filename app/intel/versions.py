@@ -16,6 +16,7 @@ The four labels:
 """
 import re
 from dataclasses import dataclass
+from functools import lru_cache
 
 AFFECTED, NOT_AFFECTED, POSSIBLY, UNKNOWN = "affected", "not_affected", "possibly_affected", "unknown"
 LABELS = (AFFECTED, NOT_AFFECTED, POSSIBLY, UNKNOWN)
@@ -39,7 +40,11 @@ class Match:
 
 def parse(text):
     """Comparable key for a version string, or None when it can't be read (no digit at the start)."""
-    text = (text or "").strip().lower()
+    return _parse((text or "").strip().lower())
+
+
+@lru_cache(maxsize=100_000)   # the same few thousand range bounds are read again and again; a key never changes
+def _parse(text):
     if not text or not text[0].isdigit():
         return None
     key = []
@@ -204,3 +209,72 @@ def match_cve(version, rules, rough=False):
             return found[0]
     return Match(NOT_AFFECTED, f"{(version or '').strip()} is outside every affected range ("
                  + "; ".join(describe(rule) for rule in rules) + ")")
+
+
+class ClearCheck:
+    """Is a version clearly outside EVERY affected range of a product? The same answer as asking match_cve about each
+    CVE and getting "not_affected" every time, but much faster, because the Action Plan asks it for hundreds of
+    versions: the range bounds are read once, no explanation text is built, and the CVE that ruled out the last version
+    is tried first (it usually rules out the next one too)."""
+
+    def __init__(self, rules_by_cve):
+        self._cves = [[self._bounds(rule) for rule in rules] for rules in rules_by_cve.values()]
+
+    @staticmethod
+    def _bounds(rule):
+        exact, start, end = _get(rule, "version_exact"), _get(rule, "version_start"), _get(rule, "version_end")
+        return (bool(_get(rule, "all_versions")), bool(exact), parse(exact) if exact else None,
+                bool(start), parse(start) if start else None, _get(rule, "start_including") is False,
+                bool(end), parse(end) if end else None, bool(_get(rule, "end_including")))
+
+    def clear(self, version, rough=False):
+        text = (version or "").strip()
+        if not text or text.lower() in CLOUD_VERSIONS or (key := parse(text)) is None:
+            return not self._cves
+        outside, value = self._outside, key
+        if rough or is_rough(text):
+            outside, value = self._interval_outside, rough_interval(text)
+            if value is None:
+                return not self._cves
+        for number, rules in enumerate(self._cves):
+            if not rules or not all(outside(value, bounds) for bounds in rules):
+                if number:
+                    self._cves.insert(0, self._cves.pop(number))
+                return False
+        return True
+
+    @staticmethod
+    def _outside(key, bounds):
+        """Exactly `_inside(...) is False`."""
+        every, has_exact, exact, has_start, start, start_open, has_end, end, end_closed = bounds
+        if every:
+            return False
+        if has_exact:
+            return exact is not None and compare(key, exact) != 0
+        if has_start:
+            if start is None:
+                return False
+            c = compare(key, start)
+            if c < 0 or (c == 0 and start_open):
+                return True
+        if has_end and end is not None:
+            c = compare(key, end)
+            return c > 0 or (c == 0 and not end_closed)
+        return False
+
+    @staticmethod
+    def _interval_outside(interval, bounds):
+        """Exactly `_overlaps(...) is False`."""
+        low, high = interval
+        every, has_exact, exact, has_start, start, _, has_end, end, end_closed = bounds
+        if every:
+            return False
+        if has_exact:
+            return exact is not None and not (compare(exact, low) >= 0 and compare(exact, high) < 0)
+        if (has_start and start is None) or (has_end and end is None):
+            return False
+        if has_end:
+            c = compare(low, end)
+            if c > 0 or (c == 0 and not end_closed):
+                return True
+        return has_start and compare(high, start) <= 0

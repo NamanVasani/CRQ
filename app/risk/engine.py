@@ -89,7 +89,8 @@ def simulate_annual_losses(asset, intel, risk_multiplier=1.0, controls=None, see
     return factors, (rolls < factors["probability"]) * incident
 
 
-def simulate_asset_parts(asset, intel, risk_multiplier=1.0, controls=None, seed=0, iterations=ITERATIONS, loss_cap=None):
+def simulate_asset_parts(asset, intel, risk_multiplier=1.0, controls=None, seed=0, iterations=ITERATIONS, loss_cap=None,
+                         explain=True):
     """Simulate ITERATIONS years for one asset, in parts: (factors, cost of a hit per year, own 0-1 roll per year).
 
     The asset is hit in a year when its roll is below factors["probability"]. RISK-T4 (app.risk.shared) may
@@ -105,7 +106,7 @@ def simulate_asset_parts(asset, intel, risk_multiplier=1.0, controls=None, seed=
     low, likely, high = loss_range(asset)
     cves = asset_cves(asset)
     labels = asset_cve_labels(asset)
-    rate = asset_lambda(asset, labels, intel, risk_multiplier, controls)   # S4-T1 λ rule; S4-T3 controls
+    rate = asset_lambda(asset, labels, intel, risk_multiplier, controls, explain)   # S4-T1 λ rule; S4-T3 controls
     tef, vulnerability, lef = rate["tef"], rate["vulnerability"], rate["lef"]
 
     # Unknown CVSS (None) is left out; with no known score the neutral 5.0 is used. A real 0.0 counts.
@@ -201,6 +202,12 @@ def company_summary(year_losses, cap):
             "loss_when_hit": round(float(np.mean(capped[hit])), 2) if hit.any() else 0.0,
             "p25": round(float(np.percentile(capped, 25)), 2), "p75": round(float(np.percentile(capped, 75)), 2),
             "company_cap": check_cap(cap), "capped_share": round(share, 4)}
+
+
+def company_ale(year_losses, cap):
+    """Only the average of company_summary (its "ale", to the paisa), for callers that compare many variants."""
+    total = np.sum(year_losses, axis=0) if len(year_losses) else np.zeros(ITERATIONS)
+    return round(float(cap_years(total, cap)[0].mean()), 2)
 
 
 def portfolio_summary(annual_losses):

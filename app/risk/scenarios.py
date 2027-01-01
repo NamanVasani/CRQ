@@ -186,13 +186,14 @@ def counted_keys(inputs):
     return list(SCENARIOS) if inputs.get("scenarios_counted", True) else []
 
 
-def org_scale(db, org_id):
-    """business_scale for one organisation: its profile and the systems it entered."""
+def org_scale(db, org_id, assets=None):
+    """business_scale for one organisation: its profile and the systems it entered (assets: when already read)."""
     from sqlalchemy import select
 
     from app.customer.profile import org_profile
     from app.db.models import Asset
-    assets = db.scalars(select(Asset).where(Asset.org_id == org_id)).all()
+    if assets is None:
+        assets = db.scalars(select(Asset).where(Asset.org_id == org_id)).all()
     return business_scale(org_profile(db, org_id), exposures_of(assets))
 
 

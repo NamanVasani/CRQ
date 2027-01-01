@@ -35,12 +35,12 @@ import json
 import re
 from collections import OrderedDict
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 
-from app import calibration
+from app import calibration, mlscore
 from app.clock import utcnow
 from app.customer import habits
-from app.db.models import COUNTED_LABELS, Asset, asset_cve_labels, asset_software
+from app.db.models import COUNTED_LABELS, Asset, CVEIntel, asset_cve_labels, asset_software
 from app.risk import controls as control_model
 from app.risk import planner
 from app.risk.settings import read_settings, write_setting
@@ -263,16 +263,21 @@ REMOTE_WORDS = ("anydesk", "teamviewer", "remote desktop")
 NAS_WORDS = ("synology", "diskstation", "qnap", " qts", "my cloud", "nas (")
 
 
-def system_tasks(db, org_id):
-    """FIX-M2: the tasks from the business list, one or more per program on a system (see the module docstring)."""
+def system_tasks(db, org_id, statuses=None, assets=None):
+    """FIX-M2: the tasks from the business list, one or more per program on a system (see the module docstring).
+    statuses: {asset id: asset_status()} when the caller already worked them out;
+    assets: this business's systems when already read."""
     from app.intel.software_status import CUSTOM_WORDS, WHERE_VERSION, asset_status
     from app.intel.names import match
     from app.customer.confirm import LATEST_WORDS, safe_target, target_words
     tasks, cache = [], {}
     sources = {(a, s): src for a, s, src in db.execute(select(asset_software.c.asset_id, asset_software.c.software_id,
                                                               asset_software.c.source))}
-    for asset in db.scalars(select(Asset).where(Asset.org_id == org_id).order_by(Asset.name)):
-        status = asset_status(db, asset)
+    if assets is None:
+        assets = db.scalars(select(Asset).where(Asset.org_id == org_id)).all()
+    assets = sorted(assets, key=lambda a: a.name.encode())   # as the database sorts names
+    for asset in assets:
+        status = (statuses or {}).get(asset.id) or asset_status(db, asset)
         counted = asset_cve_labels(asset, include_fixed=True)   # fix-8: a task marked done keeps its CVEs
         checked = {finding.software_id for finding in asset.findings}
         by_id = {software.id: software for software in asset.software}
@@ -369,7 +374,7 @@ def system_tasks(db, org_id):
     # mark-done-confirm-version: an update, upgrade or "find the version" task is done only when the owner tells CRQ the
     # new version; the picker needs the catalogue entry (newest-first list), the current version and where to look
     from app.customer.confirm import needs_version, picker
-    software_of = {(a.id, s.id): s for a in db.scalars(select(Asset).where(Asset.org_id == org_id)) for s in a.software}
+    software_of = {(a.id, s.id): s for a in assets for s in a.software}
     for task in tasks:
         if needs_version(task["key"]):
             _, asset_id, software_id = task["key"].split(":", 2)
@@ -384,9 +389,8 @@ def update_tasks(db, org_id):
     return [task for task in system_tasks(db, org_id) if task["cves"]]
 
 
-def _mfa_steps(db, org_id):
-    names = " ".join(f"{s.vendor or ''} {s.product}".lower()
-                     for a in db.scalars(select(Asset).where(Asset.org_id == org_id)) for s in a.software)
+def _mfa_steps(assets):
+    names = " ".join(f"{s.vendor or ''} {s.product}".lower() for a in assets for s in a.software)
     if "google" in names or "workspace" in names or "gmail" in names:
         return MFA_STEPS["google"]
     if "365" in names or "outlook" in names:
@@ -406,7 +410,7 @@ def control_tasks(answers, mfa_steps=None):
     return tasks
 
 
-def payment_tasks(answers, payment_fraud_ale=0.0):
+def payment_tasks(answers):
     """The habit tasks (habit questions that are not ₹-model protections), one per habit not yet "yes".
     merge-habits: they carry no ₹ saving, because the Dashboard's ₹ does not change when they are ticked
     (a saving the Dashboard would never show is a number that contradicts it)."""
@@ -432,15 +436,13 @@ def _planned(inputs, options, budget):
     return result
 
 
-def _risk_figures(org_id):
-    """{asset id: expected loss}, payment-fraud expected loss: the same figures the Dashboard shows."""
-    from app.services.assessment import dashboard_payload
-    payload = dashboard_payload(org_id)
-    fraud = sum(s["ale"] for s in payload["scenarios"]["items"] if s.get("key") == "payment_fraud")
-    return {a["id"]: a["ale"] for a in payload["assets"]}, fraud
+def _asset_figures(assets):
+    """{asset id: expected loss}: the same figures the Dashboard shows."""
+    from app.services.assessment import asset_view
+    return {asset.id: asset_view(asset)["ale"] for asset in assets}
 
 
-def _open_tasks(db, org_id, systems, marks, answers, fraud_ale):
+def _open_tasks(assets, systems, marks, answers):
     """The open tasks, still with their "fixes" / "controls" (what the planner changes) and "fixed_saving".
     mark-done-confirm-version: an update ticked off before without a new version is open again, with a note."""
     from app.customer.confirm import CONFIRM_NOTE, needs_version
@@ -451,7 +453,7 @@ def _open_tasks(db, org_id, systems, marks, answers, fraud_ale):
         elif task["key"] in marks:
             continue
         opened.append(task)
-    return opened + control_tasks(answers, _mfa_steps(db, org_id)) + payment_tasks(answers, fraud_ale)
+    return opened + control_tasks(answers, _mfa_steps(assets)) + payment_tasks(answers)
 
 
 def what_if(db, org_id, keys):
@@ -459,19 +461,20 @@ def what_if(db, org_id, keys):
     Returns {"ok", "before", "after", "saved", "keys"} or {"ok": False, "errors"}. "before" is the Dashboard figure,
     so the two screens agree; the saving comes from the planner's before/after runs on the same random years."""
     from app.customer.summary import summary as dashboard_summary
+    from app.services.assessment import LossModel
     keys = [key for key in dict.fromkeys(keys) if isinstance(key, str)]
-    systems = system_tasks(db, org_id)
+    assets = db.scalars(select(Asset).where(Asset.org_id == org_id)).all()   # kept here, so nothing is read twice
+    systems = system_tasks(db, org_id, assets=assets)
     marks = done_marks(db, org_id)
     answers = habits.answers_of(db, org_id)
-    asset_ale, fraud_ale = _risk_figures(org_id)
-    tasks = _open_tasks(db, org_id, systems, marks, answers, fraud_ale)
+    tasks = _open_tasks(assets, systems, marks, answers)
     known = {task["key"]: task for task in tasks}
     unknown = [key for key in keys if key not in known]
     if unknown:
         return {"ok": False, "errors": [f"not an open task: {unknown[0]}"]}
     before_total = float(dashboard_summary(db, org_id).get("expected_loss") or 0.0)
     picked = [known[key] for key in keys]
-    reduction = combined_saving(db, org_id, picked) if asset_ale else 0.0
+    reduction = combined_saving(db, org_id, picked, LossModel(db, org_id, assets)) if assets else 0.0
     reduction = min(round(reduction, 2), round(before_total, 2))
     return {"ok": True, "keys": keys, "before": round(before_total, 2), "saved": reduction,
             "after": round(before_total - reduction, 2)}
@@ -489,13 +492,13 @@ def variant_of(tasks):
     return {"answers": answers, "fixed": fixed}
 
 
-def combined_saving(db, org_id, tasks):
+def combined_saving(db, org_id, tasks, model=None):
     """₹ a year the Dashboard drops when ALL these tasks are marked done (the same engine and random years)."""
-    from app.services.assessment import expected_losses
+    from app.services.assessment import LossModel
     variant = variant_of(tasks)
     if not variant["answers"] and not variant["fixed"]:
         return 0.0
-    now, after = expected_losses(db, org_id, [{}, variant])
+    now, after = (model or LossModel(db, org_id)).losses([{}, variant])
     return round(max(0.0, now - after), 2)
 
 
@@ -530,41 +533,57 @@ def rank(task, cvss=0.0):
 _plans = OrderedDict()
 
 
-def plan_fingerprint(db, org_id, inputs, budget):
-    """Everything the Action Plan depends on, hashed: same fingerprint → the cached plan is still right."""
+def plan_fingerprint(db, org_id, budget):
+    """Everything the Action Plan depends on, hashed: same fingerprint → the cached plan is still right. Read as plain
+    rows (no objects), because this runs on every request: this business's systems, software, versions, weaknesses,
+    settings (habits, tasks ticked off, profile, controls), the threat data for everybody (scores, CISA's list, CERT-In
+    notes) and today's date (support end dates). org_id is part of it, so two businesses never share a plan."""
+    from app.db.models import CertInNote, Finding, RiskSetting, Software, VulnRange
+    from app.intel import eol
     from app.intel.software_status import kev_ids
-    rows = db.execute(select(Asset.id, Asset.name, Asset.asset_type, Asset.ale, Asset.updated_at)
-                      .where(Asset.org_id == org_id).order_by(Asset.id)).all()
-    software = sorted((a.id, s.id, s.vendor, s.product, s.version) for a in db.scalars(select(Asset).where(Asset.org_id == org_id))
-                      for s in a.software)
-    findings = sorted((f.asset_id, f.software_id, f.cve_id, f.label, f.reason)
-                      for a in db.scalars(select(Asset).where(Asset.org_id == org_id)) for f in a.findings)
-    data = [org_id, budget, inputs, [list(r) for r in rows], software, findings, done_marks(db, org_id),
-            habits.answers_of(db, org_id), len(kev_ids()), read_settings(db, org_id, "actions:")]
-    return hashlib.sha256(json.dumps(data, sort_keys=True, default=str).encode()).hexdigest()
+    mine = select(Asset.id).where(Asset.org_id == org_id)
+    links = asset_software
+    queries = (
+        select(Asset.__table__).where(Asset.org_id == org_id).order_by(Asset.id),
+        select(links).where(links.c.asset_id.in_(mine)).order_by(links.c.asset_id, links.c.software_id),
+        select(Software.__table__).where(Software.id.in_(select(links.c.software_id).where(links.c.asset_id.in_(mine)))).order_by(Software.id),
+        select(Finding.asset_id, Finding.software_id, Finding.cve_id, Finding.label, Finding.reason)
+        .where(Finding.asset_id.in_(mine)).order_by(Finding.id),
+        select(CVEIntel.cve_id, CVEIntel.epss, CVEIntel.cvss, CVEIntel.kev, CVEIntel.dos_only).order_by(CVEIntel.cve_id),
+        select(RiskSetting.key, RiskSetting.value).where(RiskSetting.org_id == org_id).order_by(RiskSetting.key),
+        select(func.count(), func.max(CertInNote.fetched_at)).select_from(CertInNote),
+        select(func.count(), func.max(VulnRange.id), func.max(VulnRange.loaded_at)).select_from(VulnRange),
+    )
+    digest = hashlib.sha256(repr((org_id, budget, str(eol.today()), sorted(kev_ids()), mlscore.mode())).encode())
+    for query in queries:
+        digest.update(repr([tuple(row) for row in db.execute(query)]).encode())
+    return digest.hexdigest()
 
 
 def action_plan(db, org_id, budget=None):
     """{"tasks": open tasks (one priority order, see rank), "done": ticked-off tasks, "today": how many are "Today",
     "top": the first TODAY tasks' saving done together, "budget", "within_budget", "spent_inr", "saved_inr"}.
     Cached per organisation until anything it depends on changes (deep test: it took 30 s on a phone)."""
-    inputs = collect_inputs(db, org_id)
-    key = plan_fingerprint(db, org_id, inputs, budget)
+    key = plan_fingerprint(db, org_id, budget)
     if key in _plans:
         _plans.move_to_end(key)
         return json.loads(_plans[key])
-    result = _action_plan(db, org_id, budget, inputs)
+    result = _action_plan(db, org_id, budget)
     _plans[key] = json.dumps(result)
     while len(_plans) > CACHE_SIZE:
         _plans.popitem(last=False)
     return result
 
 
-def _action_plan(db, org_id, budget, inputs):
+def _action_plan(db, org_id, budget):
+    from app.intel.software_status import asset_status
+    from app.services.assessment import LossModel
     marks = done_marks(db, org_id)
     answers = habits.answers_of(db, org_id)
-    systems = system_tasks(db, org_id)
-    asset_ale, fraud_ale = _risk_figures(org_id)
+    assets = db.scalars(select(Asset).where(Asset.org_id == org_id)).all()   # kept here, so nothing is read twice
+    statuses = {asset.id: asset_status(db, asset) for asset in assets}
+    systems = system_tasks(db, org_id, statuses, assets)
+    asset_ale = _asset_figures(assets)
     # R1-C: a habit task is done exactly when its habit answer is "yes" (one source of truth);
     # the mark only remembers the date it was ticked.
     from app.customer.confirm import needs_version
@@ -573,7 +592,7 @@ def _action_plan(db, org_id, budget, inputs):
               "done_on": marks.get(habit_key(key), ""), "cves": []} for key in (*CONTROL_TASKS, *HABIT_TASKS) if answers.get(key)]
     for task in done:
         task.pop("fixes", None), task.pop("controls", None)
-    open_tasks = _open_tasks(db, org_id, systems, marks, answers, fraud_ale)
+    open_tasks = _open_tasks(assets, systems, marks, answers)
     names = set()
     for task in open_tasks:   # the planner needs unique names
         name, number = task["task"], 2
@@ -590,7 +609,7 @@ def _action_plan(db, org_id, budget, inputs):
     saving, chosen, planned = {}, set(), None
     if options and budget is not None:   # the budget planner only picks; the ₹ lines below are the Dashboard's own
         total_cost = sum(t["cost_inr"] for t in priced)
-        planned = _planned(inputs, options, total_cost if budget is None else budget)
+        planned = _planned(collect_inputs(db, org_id), options, total_cost if budget is None else budget)
         saving = {option["name"]: option["reduction_alone"] for option in planned["options"]}
         chosen = {option["name"] for option in planned["chosen"]}
     # fix-8: a task shows a ₹ saving only when marking it done moves the Dashboard, and then exactly by that amount:
@@ -598,9 +617,9 @@ def _action_plan(db, org_id, budget, inputs):
     # Tasks that do not change the ₹ model by themselves ("find the version", "ask the maker", lock down remote
     # access, habits) show a plain line instead (saving_note).
     exact = {}
+    model = LossModel(db, org_id, assets)
     if asset_ale and priced:
-        from app.services.assessment import expected_losses
-        figures = expected_losses(db, org_id, [{}] + [variant_of([t]) for t in priced])
+        figures = model.losses([{}] + [variant_of([t]) for t in priced])
         exact = {t["key"]: max(0.0, round(figures[0] - after, 2)) for t, after in zip(priced, figures[1:])}
     for task in open_tasks:
         task.pop("fixed_saving", None)
@@ -617,16 +636,17 @@ def _action_plan(db, org_id, budget, inputs):
                 task["in_budget"], left = True, left - task["cost_inr"]
             else:
                 task["in_budget"] = False
-    intel = inputs["intel"]
+    counted = set().union(*(asset_cve_labels(asset) for asset in assets))
+    cvss = {cve: score for cve, score in db.execute(select(CVEIntel.cve_id, CVEIntel.cvss)) if cve in counted}
     # the ONE system order (app.customer.priority): a system's tasks follow its place; habits and other tasks after
     from app.customer.priority import ordered_ids
-    place = {asset_id: number for number, asset_id in enumerate(ordered_ids(db, org_id))}
+    place = {asset_id: number for number, asset_id in enumerate(ordered_ids(db, org_id, statuses, assets))}
     open_tasks.sort(key=lambda t: (place.get(t.get("asset_id"), len(place)),
-                                   rank(t, max((intel[c]["cvss"] or 0 for c in t["cves"] if c in intel), default=0.0))))
+                                   rank(t, max((cvss.get(c) or 0 for c in t["cves"]), default=0.0))))
     open_tasks = chores_after_fixes(open_tasks)
     top = open_tasks[:TODAY]
     result["today"] = len(top)
-    result["top"] = {"keys": [t["key"] for t in top], "saved": combined_saving(db, org_id, top) if asset_ale else 0.0}
+    result["top"] = {"keys": [t["key"] for t in top], "saved": combined_saving(db, org_id, top, model) if asset_ale else 0.0}
     for task in open_tasks:
         del task["fixes"], task["controls"]
     result["tasks"] = open_tasks

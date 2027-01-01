@@ -31,6 +31,7 @@ import time
 import urllib.error
 import urllib.request
 from datetime import date, datetime, timedelta, timezone
+from functools import lru_cache
 
 from sqlalchemy import select
 
@@ -315,12 +316,18 @@ GENERIC = {"server", "office", "windows", "client", "app", "agent", "portal", "g
            "firewall", "browser", "mail", "email", "web", "cloud", "mobile", "desktop", "suite", "studio", "manager"}
 
 
+@lru_cache(maxsize=50_000)   # the same note titles and program names are compared on every screen
 def norm(text):
     return " " + " ".join(re.findall(r"[a-z0-9]+", (text or "").lower())) + " "
 
 
 def is_indian(note):
-    text = norm(note["title"] + " " + " ".join(note["affected"]))
+    return _has_indian_word(note["title"] + " " + " ".join(note["affected"]))
+
+
+@lru_cache(maxsize=10_000)   # the answer depends on the text only
+def _has_indian_word(text):
+    text = norm(text)
     return any(norm(word) in text for word in INDIAN_WORDS)
 
 
@@ -465,23 +472,23 @@ def bumps_priority(match):
     return match["label"] == "affected" and match["severity"] in URGENT_SEVERITIES
 
 
-def org_matches(db, org_id):
-    """{asset_id: [matches]} for one organisation's systems only."""
+def org_matches(db, org_id, assets=None):
+    """{asset_id: [matches]} for one organisation's systems only (assets: that org's, when already read)."""
     from app.db.models import Asset
     notes = stored_notes(db)
     if not notes:
         return {}
     result = {}
-    for asset in db.scalars(select(Asset).where(Asset.org_id == org_id)):
+    for asset in db.scalars(select(Asset).where(Asset.org_id == org_id)).all() if assets is None else assets:
         found = asset_matches(asset, notes)
         if found:
             result[asset.id] = found
     return result
 
 
-def priority_ids(db, org_id):
+def priority_ids(db, org_id, assets=None):
     """The org's systems with a sure CRITICAL / HIGH CERT-In match."""
-    return {asset_id for asset_id, found in org_matches(db, org_id).items() if any(bumps_priority(m) for m in found)}
+    return {asset_id for asset_id, found in org_matches(db, org_id, assets).items() if any(bumps_priority(m) for m in found)}
 
 
 def tags(db, org_id):
