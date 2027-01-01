@@ -342,8 +342,16 @@ progress{width:100%;height:10px;accent-color:var(--orange)}
 }
 @media print{
   .side,.head-actions,.btn,.linkish,.skip-link,.nudge,.busy{display:none !important}
-  .task .num-dot{background:#fff;color:#fff;border:1.5px solid #000;border-radius:4px}
-  .task{break-inside:avoid}
+  .task .num-dot{background:#fff;font-size:0;width:18px;height:18px;border:1.5px solid #000;border-radius:3px}
+  .task,.task.is-open-first{break-inside:avoid;padding:8px 0;border:0;border-top:1px solid #bbb;border-radius:0;gap:4px 10px}
+  .task .task-system,.task .task{padding:5px 0}
+  .task-subs{gap:0;border:0;padding-left:28px}
+  .task-subs .task-name::before{content:"";display:inline-block;width:12px;height:12px;margin-right:8px;border:1.5px solid #000;border-radius:3px;vertical-align:-1px}
+  .task .task-name{font-size:14px}
+  .task .task-saving,.task .task-why,.task .note,.task .chips{font-size:12px}
+  .task .pill,.task .chip{padding:0 10px 0 0;font-size:12px;background:none}
+  .task .task-steps{font-size:12px;line-height:1.5}
+  .card.load-error{display:none}
   .card-dark{background:#fff;color:#000;border:1px solid #000}
   .card-dark .eyebrow,.card-dark .note,.risk-now-after{color:#000}
   .main{padding:0}

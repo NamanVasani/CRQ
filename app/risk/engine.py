@@ -1,6 +1,6 @@
 """The FAIR-style Monte Carlo risk calculation.
 
-Duplicate or reordered CVEs (R01) cannot change results since S1-T6 (asset_cves). Company totals
+Duplicate or reordered CVEs (R01) cannot change results since S1-T6 (asset_cve_labels). Company totals
 use portfolio_summary over the same simulated years (R08, S1-T7). Zero amounts (R02) and negative or
 non-finite amounts (R03) are handled since S1-T5: zero gives zero loss; invalid amounts are
 rejected with a ValueError instead of producing impossible losses.
@@ -22,7 +22,7 @@ import math
 import numpy as np
 
 from app.config import ITERATIONS
-from app.db.models import asset_cve_labels, asset_cves
+from app.db.models import asset_cve_labels
 from app.risk.lambda_rule import LABEL_WEIGHT, annual_probability, asset_lambda
 
 
@@ -104,8 +104,8 @@ def simulate_asset_parts(asset, intel, risk_multiplier=1.0, controls=None, seed=
     """
     loss_cap = check_cap(loss_cap)
     low, likely, high = loss_range(asset)
-    cves = asset_cves(asset)
     labels = asset_cve_labels(asset)
+    cves = list(labels)   # the same CVEs as asset_cves(asset), already sorted
     rate = asset_lambda(asset, labels, intel, risk_multiplier, controls, explain)   # S4-T1 λ rule; S4-T3 controls
     tef, vulnerability, lef = rate["tef"], rate["vulnerability"], rate["lef"]
 

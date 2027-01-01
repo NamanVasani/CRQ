@@ -106,16 +106,22 @@ def test_action_plan_counts_what_it_lists_and_folds_the_rest(server, page):  # n
     assert page.locator("#ap-tasks > .task:visible").count() == shown + hidden
 
 
-def test_printing_the_plan_shows_every_step_and_the_screen_goes_back(server, page):  # noqa: F811
+def test_printing_the_plan_lists_every_task_and_the_screen_goes_back(server, page):  # noqa: F811
     open_page(page, server, "actions")
     expect(page.locator("#ap-tasks .task").first).to_be_visible()
     page.wait_for_load_state("networkidle")
-    before = page.locator("#ap-tasks [hidden]").count()
+    folded = page.locator("#ap-tasks .task[hidden], #ap-tasks .task-subs[hidden]")
+    before = folded.count()
     assert before > 0
+    page.emulate_media(media="print")
     page.evaluate("window.dispatchEvent(new Event('beforeprint'))")
-    assert page.locator("#ap-tasks [hidden]").count() == 0
+    assert folded.count() == 0
+    left = len(api(page, "/api/v2/actions")["tasks"])
+    names = page.locator("#ap-tasks .task[data-key] .task-main > .task-name:visible")
+    assert names.count() == left   # every task is on the paper
+    assert page.locator("#ap-tasks .task-steps:visible").count() == 1   # steps: the first task, and any the owner opened
     page.evaluate("window.dispatchEvent(new Event('afterprint'))")
-    assert page.locator("#ap-tasks [hidden]").count() == before
+    assert folded.count() == before
 
 
 @pytest.mark.parametrize("name, url, box", [("dashboard", "**/api/v2/summary", "#dash-error"), ("actions", "**/api/v2/actions", "#ap-error"),

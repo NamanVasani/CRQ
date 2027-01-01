@@ -138,7 +138,7 @@ def range_words(chance, when_hit, expected):
         return (f"Most years bring some loss: about {share} years in 10, around {rupees(when_hit)} in such a year. {average}"
                 if share < 10 else f"Almost every year brings some loss, around {rupees(when_hit)}. {average}")
     every = max(2, round(1 / chance))
-    return f"In most years nothing happens, but about 1 year in {every} an attack costs around {rupees(when_hit)}. {average}"
+    return f"In most years nothing happens, but about 1 year in {every:,} an attack costs around {rupees(when_hit)}. {average}"
 
 
 def summary(db, org_id):

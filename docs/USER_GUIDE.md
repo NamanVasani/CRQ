@@ -7,37 +7,34 @@ Install first: [INSTALL.md](INSTALL.md). Then open **http://127.0.0.1:8002** and
 
 ## How the screen is organised
 
-The menu on the left (on a phone: the row at the top) has one entry per **module**. Each module opens with a blue
-box: **What is this?** and **What should I do here?** The address remembers the module (e.g. `#actions`), so
-refreshing the page keeps you where you were. Since Customer UI v2 the menu shows **7 plain modules**: answers,
-not maths. The detailed expert modules are hidden in the **Advanced view** (Settings → Advanced view; off by
-default, remembered in your browser).
+The menu on the left (on a phone: the ☰ button) has six screens. The address remembers the screen (e.g. `#actions`), so
+refreshing the page or pressing Back keeps you where you were.
 
-| Module | What you do there |
+| Screen | What you do there |
 |---|---|
-| 1 Dashboard | "Am I safe?": risk level Low / Medium / High, expected loss this year in ₹, biggest risk, quickest fix, what changed |
-| 2 My Business | answer simple questions (website, accounts software, email, …) or upload a list; say what each thing would cost you if it stopped or leaked |
-| 3 Action Plan | your to-do list, best first: cost, time and ₹ saved a year; optional budget; Mark done; Details shows the weakness IDs |
-| 4 Security Habits | 14 yes/no questions, a score out of 100 and the ₹ each good habit saves |
-| 5 Alerts | alerts in plain words when attackers start using a weakness in YOUR software, with what to do |
-| 6 Reports & Compliance | 1-page summary (print / Save as PDF), progress over time, readiness for DPDP Act 2023, CERT-In and ISO 27001 basics |
-| 7 Settings | password, two-factor log-in, where alerts reach you, your team, downloads, the Advanced view switch |
+| Dashboard | see your expected loss this year in ₹ and its level, the one thing to do first, all your systems and the top 3 fixes |
+| My Business | tell CRQ what you use: **Answer simple questions**, **Pick from list** or **Upload CSV** (start from the sample file) |
+| Action Plan | what to fix, best first, with cost, time and ₹ saved; **Mark done** asks for the new version; good habits for staff are at the end; **Print as checklist** lists every task, with the steps of the ones you opened |
+| Alerts | programs you use with a problem that attackers are using worldwide. It does not mean your business was attacked |
+| Reports | a 1-page owner summary, an IT detail report and an insurer / bank report (answer **Questions insurers ask** first), and your readiness for Indian and global rules |
+| Settings | business details (turnover makes the ₹ figures fit you), password, 2-step login, e-mail alerts, your team, your data |
 
-How the risk level, the Small / Medium / Large costs and the task costs are worked out:
-[v2_customer_rules.md](v2_customer_rules.md). The compliance bars are a **readiness indicator from your own
-answers, not a certification**.
+**How we calculate** (link on the Dashboard) lists every input and where it came from.
 
-## 1. Dashboard
+The level and the task costs are explained in [v2_customer_rules.md](v2_customer_rules.md). The readiness bars are a
+**readiness indicator from your own answers, not a certification**.
 
-The level (Low / Medium / High), one line "Expected loss this year ≈ ₹X" and the rule used (compared with your
-turnover if you gave it in My Business). Three cards: **Biggest risk**, **Quickest fix** (least work that still
-saves money) and **What changed recently**. The **Getting started** list ticks itself when CRQ sees each step done:
-tell CRQ about your business, answer the security habits, save today's check, turn on two-factor log-in, set up alerts.
+## The first 10 minutes
 
-## Advanced view (for experts and IT people)
+1. Create an account. The Dashboard shows three steps and one button.
+2. **My Business**: add your software. The yellow bar at the top then says how many systems CRQ has.
+3. Press **See what to fix first**. Do the first task and press **Mark done**.
+4. Add your yearly turnover in Settings, so the ₹ figures fit your size.
 
-Switch it on in Settings. It adds these expert modules (the same as before v2) and the technical cards on the Alerts
-page; every ₹ figure there can be clicked to see how it is calculated.
+## More background (for IT people)
+
+The sections below explain the terms and calculations behind the reports. Some describe expert screens that are no
+longer in the menu.
 
 ## My assets
 

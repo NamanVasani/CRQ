@@ -381,10 +381,11 @@
 
   document.addEventListener('DOMContentLoaded', () => {
     q('#ap-print').addEventListener('click', () => window.print());
-    // a printed checklist shows every step, also the folded ones; the screen goes back to how it was
+    // a printed checklist has every task, also the folded ones, to tick off. Its steps are printed for the first task
+    // and for each one the owner opened (all steps of 50 systems would be 48 pages). The screen goes back to how it was
     let folded = [];
     window.addEventListener('beforeprint', () => {
-      folded = [...document.querySelectorAll('#ap-tasks [hidden]')];
+      folded = [...document.querySelectorAll('#ap-tasks .task[hidden], #ap-tasks .task-subs[hidden]')];
       folded.forEach(node => { node.hidden = false; });
     });
     window.addEventListener('afterprint', () => { folded.forEach(node => { node.hidden = true; }); folded = []; });

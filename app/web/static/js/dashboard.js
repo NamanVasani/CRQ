@@ -153,6 +153,7 @@
     q('#dash-working').hidden = true;
     q('#dash-error').replaceChildren();
     if (!summary.ok) {
+      if (!saved) q('#dash-title').textContent = greeting();
       if (!saved) for (const id of ['#dash-sub', '#dash-summary', '#dash-plan']) q(id).hidden = true;   // nothing to open yet
       q('#dash-error').append(problem(summary, load));
       return;

@@ -354,6 +354,7 @@
     name.value = system.name;
     name.maxLength = 200;
     name.className = 'preview-name';
+    name.title = system.name;   // a long name is cut by the box
     name.setAttribute('aria-label', `Name of the system on row ${system.rows[0]}`);
     name.addEventListener('input', () => { edit().name = name.value; refreshRows(); });
     const nameCell = make('td');
