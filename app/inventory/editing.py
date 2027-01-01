@@ -1,4 +1,4 @@
-"""Adding, editing and deleting assets from the inventory screens (S2-T3).
+"""Adding and editing assets from the inventory screens (S2-T3). Removing one: app.inventory.removal.
 
 Uses the same checks as the CSV import (app.inventory.validation), so both always agree.
 """
@@ -128,12 +128,3 @@ def save_asset(db, org_id, data, asset_id=None, source="manual", owner_unknown=(
     tag_links(db, asset.id, asset.source, owner_unknown)
     db.commit()
     return asset_details(asset), [], warnings
-
-
-def delete_asset(db, org_id, asset_id):
-    asset = org_asset(db, org_id, asset_id)
-    if asset is None:
-        return False
-    db.delete(asset)
-    db.commit()
-    return True

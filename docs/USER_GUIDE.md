@@ -13,7 +13,7 @@ refreshing the page or pressing Back keeps you where you were.
 | Screen | What you do there |
 |---|---|
 | Dashboard | see your expected loss this year in ₹ and its level, the one thing to do first, all your systems and the top 3 fixes |
-| My Business | tell CRQ what you use: **Answer simple questions**, **Pick from list** or **Upload CSV** (start from the sample file) |
+| My Business | tell CRQ what you use: **Answer simple questions**, **Pick from list** or **Upload Excel or CSV** (start from the sample file) |
 | Action Plan | what to fix, best first, with cost, time and ₹ saved; **Mark done** asks for the new version; good habits for staff are at the end; **Print as checklist** lists every task, with the steps of the ones you opened |
 | Alerts | programs you use with a problem that attackers are using worldwide. It does not mean your business was attacked |
 | Reports | a 1-page owner summary, an IT detail report and an insurer / bank report (answer **Questions insurers ask** first), and your readiness for Indian and global rules |
@@ -45,8 +45,12 @@ The list CRQ works from. For each **asset** (a system: website, mail server, lap
 - **Loss if hacked**: a rough low / likely / high ₹ amount (downtime, data loss, fines, reputation).
 - Internet-facing or not, and how important it is.
 
-Many assets at once: download the template CSV, fill it in a spreadsheet, then upload it. Each row is checked and
-problems are listed by row. **How complete is your list? (data quality)** at the top shows the gaps under
+Many assets at once: download the sample Excel (or CSV) file, fill it in, then upload it. Each row is checked and
+problems are listed by row. Excel can change a version like 10.10 into 10.1: CRQ then leaves it empty and says so (the
+sample file's Version column is set to Text, which avoids this). Old .xls files, files with a password and PDFs cannot be read.
+
+Stopped using something? Press **I don't use this** next to it in My Business (or in the Dashboard's full list). Its tasks and
+alerts go away and the ₹ figure is worked out again. **Undo** is offered for a minute. **How complete is your list? (data quality)** at the top shows the gaps under
 *What to fill in next*.
 
 ## Weaknesses found

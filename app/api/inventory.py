@@ -18,12 +18,18 @@ from app.auth.scope import need
 from app.db.models import Asset
 from app.db.session import engine
 from app.intel.software_status import asset_status
-from app.inventory import catalogue, csv_import, editing, questionnaire, software_rows, upload
+from app.inventory import catalogue, csv_import, editing, excel, questionnaire, removal, software_rows, upload
 from app.inventory.quality import inventory_quality
 from app.services import audit
 from app.services.assessment import recalculate_risk
 
 router = APIRouter(prefix="/api/inventory")
+
+
+@router.get("/template.xlsx")
+def excel_template():
+    return Response(excel.template_xlsx(), media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    headers={"Content-Disposition": 'attachment; filename="crq-inventory-template.xlsx"'})
 
 
 @router.get("/template.csv")
@@ -67,22 +73,29 @@ def no_job():
                                                "Please upload the file again."}, status_code=404)
 
 
+def still_busy():
+    return JSONResponse({"ok": False, "error": "CRQ is still working on your other upload. Wait until it is finished (or cancel it), then try again."},
+                        status_code=429)
+
+
 @router.post("/uploads")
 async def upload_start(request: Request, filename: str = ""):
     """Read the file into memory and start the job; answers at once with the job (state "running")."""
     scope = need(request, "analyst")
     if filename.lower().endswith(".pdf"):   # L10: Excel advice does not help someone with a PDF
-        return JSONResponse({"ok": False, "error": "This is a PDF, and CRQ can only read a list saved as CSV. Open the list in the program it "
-                             "came from and export it as CSV, or add your systems with \"Pick from list\"."}, status_code=415)
-    if not filename.lower().endswith(".csv"):
-        return JSONResponse({"ok": False, "error": "Please choose a .csv file (in Excel: Save As → CSV UTF-8)."}, status_code=415)
+        return JSONResponse({"ok": False, "error": excel.PDF}, status_code=415)
+    if not filename.lower().endswith((".csv", ".xlsx", ".xls", ".xlsm", ".xlsb")):   # the content decides the rest (a renamed file)
+        return JSONResponse({"ok": False, "error": "CRQ reads Excel (.xlsx) and CSV files. Save your list as one of these, then upload it."}, status_code=415)
     raw = bytearray()
     async for chunk in request.stream():
         raw.extend(chunk)
         if len(raw) > csv_import.MAX_BYTES:
             return JSONResponse({"ok": False, "error": f"The file is bigger than {csv_import.MAX_BYTES // 1_000_000} MB."},
                                 status_code=413)
-    job = upload.start_read(engine, scope.org_id, scope.user_id, filename, bytes(raw))
+    try:
+        job = upload.start_read(engine, scope.org_id, scope.user_id, filename, bytes(raw))
+    except upload.Busy:
+        return still_busy()
     return JSONResponse({"ok": True, **upload.public(job)}, status_code=202)
 
 
@@ -102,7 +115,11 @@ def upload_save(request: Request, job_id: str, data: dict = Body(default={})):
     if not job:
         return no_job()
     edits = data.get("edits") if isinstance(data.get("edits"), dict) else {}
-    if not upload.start_save(engine, job, scope, edits, data.get("version_for"), data.get("update_existing") is True):
+    try:
+        started = upload.start_save(engine, job, scope, edits, data.get("version_for"), data.get("update_existing") is True)
+    except upload.Busy:
+        return still_busy()
+    if not started:
         return JSONResponse({"ok": False, "error": "This upload is not waiting to be saved.", **upload.public(job)}, status_code=409)
     return JSONResponse({"ok": True, **upload.public(job)}, status_code=202)
 
@@ -160,15 +177,29 @@ def edit_asset(request: Request, asset_id: str, data: dict = Body(...)):
 
 @router.delete("/assets/{asset_id}")
 def remove_asset(request: Request, asset_id: str):
+    """My Business "I don't use this". {"name", "programs", "undo": token for POST /assets/undo, "left": systems left}."""
     scope = need(request, "analyst")
     with Session(engine) as db:
         old = editing.org_asset(db, scope.org_id, asset_id)
         before = editing.asset_details(old) if old else None
-        if not editing.delete_asset(db, scope.org_id, asset_id):
-            return JSONResponse({"ok": False, "errors": ["asset not found"]}, status_code=404)
+        gone = removal.remove(db, scope.org_id, asset_id)
+        if gone is None:
+            return JSONResponse({"ok": False, "errors": [removal.NOT_FOUND], "code": "not_found"}, status_code=404)
+        audit.record(scope, "asset.delete", f"{gone['name']} ({asset_id})", {"asset": before})   # it is gone: logged even if the next step fails
         recalculate_risk(db, org_id=scope.org_id)
-    audit.record(scope, "asset.delete", f"{before['name']} ({asset_id})", {"asset": before})
-    return {"ok": True}
+    return {"ok": True, **gone}
+
+
+@router.post("/assets/undo")
+def undo_remove(request: Request, data: dict = Body(...)):
+    """{"undo": token}: put the system that was just removed back as it was (also its ticks and alerts)."""
+    scope = need(request, "analyst")
+    with Session(engine) as db:
+        status, answer = removal.undo(db, scope.org_id, data.get("undo"))
+        if status == 200 and not answer["again"]:
+            audit.record(scope, "asset.restore", f"{answer['name']} ({answer['asset_id']})")
+            recalculate_risk(db, org_id=scope.org_id)
+    return JSONResponse(answer, status_code=status)
 
 
 @router.get("/questionnaire")

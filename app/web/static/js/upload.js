@@ -1,4 +1,4 @@
-// CSV-1: My Business → Upload a list. The upload is a background job on the server: this file sends the file, asks
+// CSV-1: My Business → Upload Excel or CSV. The upload is a background job on the server: this file sends the file, asks
 // for the job's state about twice a second and shows each step with a tick, then a preview the owner can fix before
 // "Save N systems". It can never spin forever: a lost connection or a job that stops moving shows an error + Try again.
 // Plain JavaScript; every text from the server goes in with textContent (never as HTML).
@@ -123,7 +123,7 @@
     let answer;
     try {
       answer = await call(`/api/inventory/uploads?filename=${encodeURIComponent(chosen.name)}`,
-        { method: 'POST', headers: { 'Content-Type': 'text/csv' }, body: chosen });
+        { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: chosen });
     } catch {
       return fail('The file could not be sent. Check your connection and try again.');
     }
@@ -383,23 +383,27 @@
     for (const system of job.preview.systems) {
       const row = q(`#biz-preview-rows tr[data-key="${CSS.escape(system.key)}"]`);
       const problems = blocking(system, counts);
-      const skip = !!(edits[system.key] || {}).skip;
+      const chosen = (edits[system.key] || {}).skip;
+      const skip = chosen === undefined ? !!system.skip : chosen;   // a row hidden in Excel starts unticked
       row.querySelector('.preview-programs').textContent = programsText(system);
       row.querySelector('.preview-keep').checked = !skip && !problems.length;
       row.querySelector('.preview-keep').disabled = !!problems.length && !skip;
       const out = row.querySelector('.preview-problems');
       out.replaceChildren();
       for (const text of problems) out.append(make('p', '', text));
+      for (const text of system.warnings || []) out.append(make('p', 'preview-warning', text));   // does not stop saving
       if (!problems.length) out.append(make('span', 'hint', skip ? 'skipped' : 'ready to save'));
       row.classList.toggle('has-problem', !!problems.length && !skip);
       row.classList.toggle('is-skipped', skip);
       if (skip) skipped += 1; else if (problems.length && system.existing && problems.every(p => p.includes('already in your list'))) already += 1; else if (problems.length) needFix += 1; else if (updateExisting && system.existing) updating += 1; else ready += 1;
     }
     const totals = job.preview.totals;
+    const unsure = job.preview.systems.filter(s => s.programs.some(p => p.unsure)).length;   // on a phone the last column is off screen
     q('#biz-preview-summary').textContent = `${totals.rows} rows read · ${ready} systems ready · `
       + (updating ? `${updating} to update · ` : '') + (already ? `${already} already in your list · ` : '') + `${needFix} need a fix · ${skipped} skipped · `
       + `${totals.recognised} of ${totals.programs} programs recognised (CRQ can check these for problems).`
-      + (needFix ? ' Rows that need a fix are not saved: change the name, importance or internet answer in the row. Other mistakes (for example an amount): correct them in your file and upload it again.' : '');
+      + (needFix ? ' Rows that need a fix are not saved: change the name, importance or internet answer in the row. Other mistakes (for example an amount): correct them in your file and upload it again.' : '')
+      + (unsure ? ` ${unsure} version${unsure === 1 ? ' was' : 's were'} left empty, because Excel may have changed ${unsure === 1 ? 'it' : 'them'}: see "Row check".` : '');
     const button = q('#biz-preview-save');
     button.textContent = updating && !ready ? `Update ${updating} system${updating === 1 ? '' : 's'}`
       : `Save ${ready} system${ready === 1 ? '' : 's'}${updating ? ` and update ${updating}` : ''}`;
@@ -466,7 +470,7 @@
     });
     q('#biz-upload').addEventListener('submit', event => {
       event.preventDefault();
-      if (!input.files[0]) { message('error', 'Choose a .csv file first (or drag it onto the box).'); return; }
+      if (!input.files[0]) { message('error', 'Choose an Excel (.xlsx) or CSV file first (or drag it onto the box).'); return; }
       begin(input.files[0]);
     });
     q('#biz-upload-cancel').addEventListener('click', cancel);

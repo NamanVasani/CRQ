@@ -32,7 +32,8 @@ def test_inventory_api_add_edit_delete(stored_db):
     assert status == 200 and result["asset"]["name"] == "Tally server (main)"
     assert [(s["product"], s["version"]) for s in result["asset"]["software"]] == [("TallyPrime", "5.0")]
 
-    assert inventory_api.remove_asset(OWNER, asset["id"]) == {"ok": True}
+    gone = inventory_api.remove_asset(OWNER, asset["id"])
+    assert gone["ok"] and gone["name"] == "Tally server (main)" and gone["programs"] == 1 and gone["left"] == 11 and gone["undo"]
     assert len(inventory_api.inventory_list(OWNER)["assets"]) == 11
     assert body(inventory_api.remove_asset(OWNER, asset["id"]))[0] == 404
 

@@ -1,4 +1,4 @@
-"""Naman: chores ("find the version", "ask the maker") go after real fixes in Today and inside each system row."""
+"""Naman: chores ("find the version", "ask the maker") go after every real fix, so "Attacked now" always comes first."""
 from app.customer.actions import chores_after_fixes
 
 
@@ -10,12 +10,12 @@ def keys(tasks):
     return [x["key"] for x in tasks]
 
 
-def test_real_account_shape_chore_moves_into_its_system_row():
+def test_real_account_shape_chores_wait_for_every_fix():
     tasks = [t("update:chamilo", 1), t("vendor:chamilo", 1), t("update:b", 2), t("update:c", 3), t("update:c2", 3),
              t("version:d", 4), t("habit:mfa", None)]
     out = keys(chores_after_fixes(tasks))
     assert out[:3] == ["update:chamilo", "update:b", "update:c"]
-    assert out[3:] == ["vendor:chamilo", "update:c2", "version:d", "habit:mfa"]
+    assert out[3:] == ["update:c2", "vendor:chamilo", "version:d", "habit:mfa"]
 
 
 def test_only_chores():
@@ -39,3 +39,12 @@ def test_chore_only_system_after_systems_with_fixes():
 
 def test_empty():
     assert chores_after_fixes([]) == []
+
+
+def test_every_attacked_fix_comes_before_any_chore():
+    """The real account: the first three systems had a chore each, and they stood before the next systems' attacked fixes."""
+    tasks = [x for n in range(1, 9) for x in (t(f"update:{n}", n), t(f"version:{n}", n))] + [t("vendor:only", 9), t("habit:x", None)]
+    out = chores_after_fixes(tasks)
+    assert keys(out)[:8] == [f"update:{n}" for n in range(1, 9)]
+    assert keys(out)[8:] == [f"version:{n}" for n in range(1, 9)] + ["vendor:only", "habit:x"]
+    assert sorted(keys(out)) == sorted(keys(tasks))   # nothing lost, nothing twice

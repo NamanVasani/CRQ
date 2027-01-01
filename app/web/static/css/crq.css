@@ -194,7 +194,14 @@ p.note,p.text,p.hint{margin:0}
 
 /* ---------- My Business ---------- */
 .mb-name small{display:block;font-weight:400;color:var(--muted);font-size:13px}
-.mb-check{display:block;margin-top:4px;font-size:13px}
+.mb-actions{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:4px}
+.mb-check,.sys-remove-open{font-size:13px}
+.dash-sys .sys-remove-open{display:block;margin-top:4px}
+.sys-remove-open{color:var(--ink2);font-weight:400}
+/* after removing a system: what happened, and Undo */
+.undo-bar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:35;display:flex;gap:14px;align-items:center;width:max-content;max-width:calc(100vw - 24px);background:var(--ink);color:var(--bg);border-radius:12px;padding:12px 16px;font-size:15px}
+.undo-bar .linkish{color:var(--yellow);min-height:32px}
+.undo-close{background:none;border:0;color:inherit;font-size:22px;line-height:1;min-width:32px;min-height:32px;cursor:pointer}
 .row-details td{border-top:0;padding:0 8px 14px}
 .threat{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;background:var(--bg);border-radius:12px;padding:14px}
 .threat ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:14px;flex:2 1 300px;min-width:0}
@@ -226,6 +233,7 @@ progress{width:100%;height:10px;accent-color:var(--orange)}
 .preview-table tr.has-problem td{background:#FFF4EE}
 .preview-table tr.is-skipped td{opacity:.6}
 .preview-problems p{margin:0 0 4px;color:#B3261E}
+.preview-problems .preview-warning{color:var(--ink)}
 .preview-row{display:block}
 .version-question{border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:6px}
 .upload-notes summary{cursor:pointer;font-weight:600}
@@ -345,7 +353,7 @@ progress{width:100%;height:10px;accent-color:var(--orange)}
   .nudge .btn{flex:1 1 auto}
 }
 @media print{
-  .side,.head-actions,.btn,.linkish,.skip-link,.nudge,.busy{display:none !important}
+  .side,.head-actions,.btn,.linkish,.skip-link,.nudge,.busy,.undo-bar{display:none !important}
   .task .num-dot{background:#fff;font-size:0;width:18px;height:18px;border:1.5px solid #000;border-radius:3px}
   .task,.task.is-open-first{break-inside:avoid;padding:8px 0;border:0;border-top:1px solid #bbb;border-radius:0;gap:4px 10px}
   .task .task-system,.task .task{padding:5px 0}

@@ -140,7 +140,7 @@ def test_unreadable_files_fail_clearly_and_never_hang(stored_db):
         status, job = start(body)
         job = wait(job["id"])
         assert job["state"] == "error" and words in job["error"], (body, job["error"])
-    status, job = start(b"a,b", "list.xlsx")
+    status, job = start(b"a,b", "list.docx")
     assert status == 415 and "csv" in job["error"].lower()
 
 

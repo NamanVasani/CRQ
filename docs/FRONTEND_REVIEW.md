@@ -151,6 +151,6 @@ or the threat data change, and on a new day (`tests/test_plan_speed.py`).
 | Dashboard, new account | A program marked "Attacked now" can show a very small ₹ figure. In the test copy its problems had no attack-likelihood score, because the copy had no internet | It comes from the risk calculation and threat data, which were not to be changed. To be checked on a server with internet |
 | Action Plan | Leftover chores of the first 3 systems ("Ask the maker of Chamilo…") come before another system's "Attacked now" fix | It follows the agreed order (by system) |
 | My Business | Systems added through the questions are listed only on the Dashboard ("See all N systems") | The Questions tab shows questions only, as decided |
-| My Business | A wrong system cannot be corrected or removed | No Edit / Delete, as decided |
+| My Business | A wrong system cannot be corrected or removed | Changed later: "I don't use this" removes a system, with Undo. Still no Edit: upload the file again |
 | CSV preview | Long names are cut in the edit box (the full name shows on hover) | The table would not fit otherwise |
 | Settings | Layout unchanged | No redesign, as decided |
