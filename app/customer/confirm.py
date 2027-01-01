@@ -331,11 +331,14 @@ def confirm(db, org_id, key, raw_version, save_anyway=False, replace_with=None):
                      "count": len(result["cves"]), "out_of_support": result["out_of_support"],
                      "target": result["target"], "errors": [still_at_risk_text(version, result, target.product)]}
     before = _expected(db, org_id)
+    software_was = (software.vendor, software.product)
     row, errors, _ = software_rows.edit_row(db, org_id, asset.id, software.id,
                                             {"vendor": target.vendor, "product": target.product, "version": version})
     if errors:
         return 422, {"ok": False, "errors": errors}
     asset = db.get(Asset, asset.id)
+    if new:
+        asset.name = _renamed(db, org_id, asset, software_was, target)
     old_cves = set(task["cves"])
     asset.fixed_cves = json.dumps(sorted(asset.fixed_list - old_cves))   # real data counts from now on
     marks = dict(actions.done_marks(db, org_id))
@@ -358,6 +361,22 @@ def confirm(db, org_id, key, raw_version, save_anyway=False, replace_with=None):
                  "still_at_risk": risky, "count": len(result["cves"]), "target": result["target"],
                  "product": target.product,
                  "message": _done_words(target.product, asset.name, version, result, safe, risky, supported, bool(new))}
+
+
+def _renamed(db, org_id, asset, old, new):
+    """H1: a system CRQ itself named after its program ("Microsoft Windows 10", "… (2)") gets the new program's name. A name the
+    owner typed is never changed."""
+    def automatic(vendor, product):   # as My Business names it
+        return f"{vendor} {product}" if vendor and not product.lower().startswith(vendor.lower()) else product
+    if not re.fullmatch(re.escape(automatic(*old)) + r"( \(\d+\))?", asset.name):
+        return asset.name
+    taken = {name.lower() for name in db.scalars(select(Asset.name).where(Asset.org_id == org_id, Asset.id != asset.id))}
+    base, number = automatic(new.vendor, new.product), 1
+    name = base
+    while name.lower() in taken:
+        number += 1
+        name = f"{base} ({number})"
+    return name
 
 
 def _done_words(product, system, version, result, safe, risky, supported, replaced):

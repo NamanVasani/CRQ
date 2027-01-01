@@ -312,7 +312,7 @@
     const wrap = make('div', 'table-wrap');
     const table = make('table', 'biz-table preview-table');
     const head = make('tr');
-    for (const title of ['Save', 'System', 'Programs + versions', 'How important', 'Internet', 'Problems']) head.append(make('th', '', title));
+    for (const title of ['Save', 'System', 'Programs + versions', 'How important', 'Internet', 'Row check']) head.append(make('th', '', title));
     const thead = make('thead');
     thead.append(head);
     const body = make('tbody');
@@ -390,7 +390,7 @@
       const out = row.querySelector('.preview-problems');
       out.replaceChildren();
       for (const text of problems) out.append(make('p', '', text));
-      if (!problems.length) out.append(make('span', 'hint', skip ? 'skipped' : 'OK'));
+      if (!problems.length) out.append(make('span', 'hint', skip ? 'skipped' : 'ready to save'));
       row.classList.toggle('has-problem', !!problems.length && !skip);
       row.classList.toggle('is-skipped', skip);
       if (skip) skipped += 1; else if (problems.length && system.existing && problems.every(p => p.includes('already in your list'))) already += 1; else if (problems.length) needFix += 1; else if (updateExisting && system.existing) updating += 1; else ready += 1;

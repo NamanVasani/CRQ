@@ -323,7 +323,8 @@
       else if ([...words(vendor), ...words(product)].some(word => word.startsWith(text))) ranked[2].push(item);
     }
     const found = ranked.flatMap(group => group.sort(byName));
-    return found.length ? found : loose(text).sort(byName);
+    const exact = item => squash(`${item.vendor} ${item.product}`).includes(squash(text)) ? 0 : 1;   // "server 2012": Windows Server 2012 before SQL Server
+    return found.length ? found : loose(text).sort((x, y) => exact(x) - exact(y) || byName(x, y));
   }
   const swInput = () => q('#mb-sw-input');
   function setActive(index) {

@@ -434,6 +434,18 @@ def test_h1_windows_10_can_become_windows_11(empty_db):
         assert asset_status(db, db.get(Asset, asset_id))["status"] != "out_of_support"
 
 
+@pytest.mark.parametrize("name, later", [("Microsoft Windows 10", "Microsoft Windows 11 (2)"), ("Microsoft Windows 10 (3)", "Microsoft Windows 11 (2)"),
+                                         ("Windows 10 at reception", "Windows 10 at reception")])
+def test_h1_only_a_name_crq_made_follows_the_new_product(empty_db, name, later):
+    with Session(empty_db) as db:
+        add(db, "Microsoft Windows 11", "Tally", "7")
+        asset_id = add(db, name, "Windows 10", "22H2", "Microsoft")
+    task = next(t for t in body(customer_api.action_plan(OWNER))["tasks"] if t.get("asset_id") == asset_id and "Windows" in t["task"])
+    assert body(customer_api.action_version(OWNER, {"key": task["key"], "version": "25H2", "replace_with": "microsoft-windows-11"}))["ok"]
+    with Session(empty_db) as db:
+        assert db.get(Asset, asset_id).name == later
+
+
 # ---------- H2: very old entries without an end ----------
 def rule(**values):
     return {"product": WORDPRESS, "version_exact": None, "version_start": None, "version_end": None, "end_including": False,
