@@ -168,7 +168,7 @@
       <div class="tabs" role="tablist" aria-label="How to add your systems" id="mb-tabs">
         <button type="button" class="tab" role="tab" id="mb-questions-open" data-path="questions" aria-controls="mb-path-questions" aria-selected="true">Answer simple questions</button>
         <button type="button" class="tab" role="tab" id="mb-picker-open" data-path="pick" aria-controls="mb-path-pick" aria-selected="false">Pick from list</button>
-        <button type="button" class="tab" role="tab" id="mb-csv-open" data-path="csv" aria-controls="mb-path-csv" aria-selected="false">Upload CSV</button>
+        <button type="button" class="tab" role="tab" id="mb-csv-open" data-path="csv" aria-controls="mb-path-csv" aria-selected="false">Upload Excel or CSV</button>
       </div>
 
       <div class="card" id="mb-path-questions" role="tabpanel" aria-labelledby="mb-questions-open">
@@ -217,13 +217,13 @@
       <div class="stack-14" id="mb-path-csv" role="tabpanel" aria-labelledby="mb-csv-open" hidden>
        <div class="card">
         <div class="stack-12" id="mb-csv-box">
-          <h2 class="card-title" id="mb-csv-title">Upload CSV</h2>
-          <p class="text">Best for a long list. Start from our <a href="/api/inventory/template.csv" download id="mb-csv-sample">sample file</a>: open it in Excel, replace the rows with yours, then choose File → Save As → CSV.</p>
+          <h2 class="card-title" id="mb-csv-title">Upload Excel or CSV</h2>
+          <p class="text">Best for a long list. Start from our <a href="/api/inventory/template.xlsx" download id="mb-csv-sample">sample Excel file</a> (or the <a href="/api/inventory/template.csv" download id="mb-csv-sample-csv">CSV one</a>), replace the rows with yours, save it and choose it here. Your own list works too, when its columns have names like "System name" and "Version".</p>
           <form id="biz-upload" class="stack-12">
             <div id="biz-drop" class="drop-zone">
-              <p>Drop your .csv file here or</p>
+              <p>Drop your Excel (.xlsx) or CSV file here or</p>
               <label class="btn" for="biz-upload-file">Choose file</label>
-              <input id="biz-upload-file" class="visually-hidden" type="file" accept=".csv,text/csv">
+              <input id="biz-upload-file" class="visually-hidden" type="file" accept=".xlsx,.csv,.xls,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
               <p id="biz-upload-name" class="hint" aria-live="polite">No file chosen</p>
             </div>
             <span><button type="submit" class="btn btn-orange" id="biz-upload-go">Import</button></span>
@@ -238,7 +238,7 @@
         </div>
        </div>
         <div class="card" id="mb-csv-list">
-          <h2 class="card-title" id="mb-csv-count" aria-live="polite">Systems from your CSV files</h2>
+          <h2 class="card-title" id="mb-csv-count" aria-live="polite">Systems from your files</h2>
           <p class="empty" id="mb-csv-empty" hidden></p>
           <div class="table-wrap" id="mb-csv-table">
             <table class="tbl tbl-cards">

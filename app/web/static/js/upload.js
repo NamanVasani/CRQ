@@ -1,4 +1,4 @@
-// CSV-1: My Business → Upload a list. The upload is a background job on the server: this file sends the file, asks
+// CSV-1: My Business → Upload Excel or CSV. The upload is a background job on the server: this file sends the file, asks
 // for the job's state about twice a second and shows each step with a tick, then a preview the owner can fix before
 // "Save N systems". It can never spin forever: a lost connection or a job that stops moving shows an error + Try again.
 // Plain JavaScript; every text from the server goes in with textContent (never as HTML).
@@ -123,7 +123,7 @@
     let answer;
     try {
       answer = await call(`/api/inventory/uploads?filename=${encodeURIComponent(chosen.name)}`,
-        { method: 'POST', headers: { 'Content-Type': 'text/csv' }, body: chosen });
+        { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: chosen });
     } catch {
       return fail('The file could not be sent. Check your connection and try again.');
     }
@@ -383,13 +383,15 @@
     for (const system of job.preview.systems) {
       const row = q(`#biz-preview-rows tr[data-key="${CSS.escape(system.key)}"]`);
       const problems = blocking(system, counts);
-      const skip = !!(edits[system.key] || {}).skip;
+      const chosen = (edits[system.key] || {}).skip;
+      const skip = chosen === undefined ? !!system.skip : chosen;   // a row hidden in Excel starts unticked
       row.querySelector('.preview-programs').textContent = programsText(system);
       row.querySelector('.preview-keep').checked = !skip && !problems.length;
       row.querySelector('.preview-keep').disabled = !!problems.length && !skip;
       const out = row.querySelector('.preview-problems');
       out.replaceChildren();
       for (const text of problems) out.append(make('p', '', text));
+      for (const text of system.warnings || []) out.append(make('p', 'preview-warning', text));   // does not stop saving
       if (!problems.length) out.append(make('span', 'hint', skip ? 'skipped' : 'ready to save'));
       row.classList.toggle('has-problem', !!problems.length && !skip);
       row.classList.toggle('is-skipped', skip);
@@ -466,7 +468,7 @@
     });
     q('#biz-upload').addEventListener('submit', event => {
       event.preventDefault();
-      if (!input.files[0]) { message('error', 'Choose a .csv file first (or drag it onto the box).'); return; }
+      if (!input.files[0]) { message('error', 'Choose an Excel (.xlsx) or CSV file first (or drag it onto the box).'); return; }
       begin(input.files[0]);
     });
     q('#biz-upload-cancel').addEventListener('click', cancel);

@@ -18,12 +18,18 @@ from app.auth.scope import need
 from app.db.models import Asset
 from app.db.session import engine
 from app.intel.software_status import asset_status
-from app.inventory import catalogue, csv_import, editing, questionnaire, removal, software_rows, upload
+from app.inventory import catalogue, csv_import, editing, excel, questionnaire, removal, software_rows, upload
 from app.inventory.quality import inventory_quality
 from app.services import audit
 from app.services.assessment import recalculate_risk
 
 router = APIRouter(prefix="/api/inventory")
+
+
+@router.get("/template.xlsx")
+def excel_template():
+    return Response(excel.template_xlsx(), media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    headers={"Content-Disposition": 'attachment; filename="crq-inventory-template.xlsx"'})
 
 
 @router.get("/template.csv")
@@ -72,10 +78,9 @@ async def upload_start(request: Request, filename: str = ""):
     """Read the file into memory and start the job; answers at once with the job (state "running")."""
     scope = need(request, "analyst")
     if filename.lower().endswith(".pdf"):   # L10: Excel advice does not help someone with a PDF
-        return JSONResponse({"ok": False, "error": "This is a PDF, and CRQ can only read a list saved as CSV. Open the list in the program it "
-                             "came from and export it as CSV, or add your systems with \"Pick from list\"."}, status_code=415)
-    if not filename.lower().endswith(".csv"):
-        return JSONResponse({"ok": False, "error": "Please choose a .csv file (in Excel: Save As → CSV UTF-8)."}, status_code=415)
+        return JSONResponse({"ok": False, "error": excel.PDF}, status_code=415)
+    if not filename.lower().endswith((".csv", ".xlsx", ".xls", ".xlsm", ".xlsb")):   # the content decides the rest (a renamed file)
+        return JSONResponse({"ok": False, "error": "CRQ reads Excel (.xlsx) and CSV files. Save your list as one of these, then upload it."}, status_code=415)
     raw = bytearray()
     async for chunk in request.stream():
         raw.extend(chunk)

@@ -128,7 +128,7 @@ def test_dashboard_shows_real_figures_systems_and_top_fixes(server, page):  # no
 def test_my_business_view_only_pick_and_questions(server, page):  # noqa: F811
     errors = watch_errors(page)
     open_page(page, server, "business")
-    expect(page.locator("#mb-csv-count")).to_have_text("Systems from your CSV files (11)")   # opens on the CSV tab
+    expect(page.locator("#mb-csv-count")).to_have_text("Systems from your files (11)")   # opens on the CSV tab
     rows = page.locator("#mb-csv-rows tr.mb-row")
     expect(rows).to_have_count(11)
     first = rows.first
@@ -175,7 +175,7 @@ def test_csv_import_of_the_owner_file_saves_all_50_rows(server, page, tmp_path):
     copy = tmp_path / "owner_upload_50.csv"
     shutil.copy(FIXTURES / "owner_upload_50.csv", copy)
     open_page(page, server, "business")
-    expect(page.locator("#mb-csv-count")).to_have_text("Systems from your CSV files (11)")
+    expect(page.locator("#mb-csv-count")).to_have_text("Systems from your files (11)")
     page.click("#mb-csv-open")
     expect(page.locator("#mb-path-csv")).to_be_visible()
     page.set_input_files("#biz-upload-file", str(copy))
@@ -195,7 +195,7 @@ def test_csv_import_of_the_owner_file_saves_all_50_rows(server, page, tmp_path):
     expect(result).not_to_contain_text("not saved")
     assert len(api(page, "/api/inventory")["assets"]) == 61
     expect(page.locator("#mb-csv-rows tr.mb-row")).to_have_count(61)
-    expect(page.locator("#mb-csv-count")).to_have_text("Systems from your CSV files (61)")
+    expect(page.locator("#mb-csv-count")).to_have_text("Systems from your files (61)")
     assert errors == [], errors
 
 

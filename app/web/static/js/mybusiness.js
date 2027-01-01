@@ -1,5 +1,5 @@
 // MB-1 / WF-1: the My Business screen. Three tabs, always visible, exactly one open: "Answer simple questions" (only
-// the questions), "Pick from list" (Software -> Version -> Add, then an optional "Tell us more" pop-up) and "Upload CSV"
+// the questions), "Pick from list" (Software -> Version -> Add, then an optional "Tell us more" pop-up) and "Upload Excel or CSV"
 // (upload.js runs the import). Under the picker and the upload box: every system that came that way, in the ONE
 // server-side priority order. No Edit here (upload the file again to change systems); "I don't use this" removes one (remove.js).
 // Plain JavaScript; every text from the server goes in with textContent (never as HTML).
@@ -84,7 +84,7 @@
   function threatLines(asset) {
     const check = asset.check;
     const lines = [];
-    if (!asset.software.length) lines.push('No software listed for this system yet: add its program and version in your CSV and upload it again.');
+    if (!asset.software.length) lines.push('No software listed for this system yet: add its program and version in your Excel or CSV file and upload it again.');
     for (const row of (check && check.software) || []) {
       const name = `${row.software}${row.version ? ` ${row.version}` : ''}`;
       if (row.status === 'possible') {   // H3: only the beginning of the version is known
@@ -196,11 +196,11 @@
     return [row, details];
   }
 
-  // Pick from list / Upload CSV: under each box, every system that came that way (asset "source": "manual" from the
+  // Pick from list / Upload Excel or CSV: under each box, every system that came that way (asset "source": "manual" from the
   // picker, "imported" from a CSV), in the same server-side priority order as the full list
   const PATH_LISTS = {
     pick: { source: 'manual', title: 'Systems you added from the list', empty: 'Nothing added from the list yet. Choose your software above and press Add.' },
-    csv: { source: 'imported', title: 'Systems from your CSV files', empty: 'No systems from a CSV file yet. Choose your file above and press Import.' },
+    csv: { source: 'imported', title: 'Systems from your files', empty: 'No systems from a file yet. Choose your file above and press Import.' },
   };
   function drawPathList(name) {
     const spec = PATH_LISTS[name];

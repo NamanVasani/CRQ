@@ -233,6 +233,7 @@ progress{width:100%;height:10px;accent-color:var(--orange)}
 .preview-table tr.has-problem td{background:#FFF4EE}
 .preview-table tr.is-skipped td{opacity:.6}
 .preview-problems p{margin:0 0 4px;color:#B3261E}
+.preview-problems .preview-warning{color:var(--ink)}
 .preview-row{display:block}
 .version-question{border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:6px}
 .upload-notes summary{cursor:pointer;font-weight:600}

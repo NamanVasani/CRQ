@@ -43,7 +43,7 @@ def test_three_tabs_always_visible_exactly_one_open(server, page, path):  # noqa
     errors = watch_errors(page)
     open_business(page, server)
     page.click(OPENERS[path])
-    expect(page.locator("#mb-tabs .tab")).to_have_text(["Answer simple questions", "Pick from list", "Upload CSV"])
+    expect(page.locator("#mb-tabs .tab")).to_have_text(["Answer simple questions", "Pick from list", "Upload Excel or CSV"])
     for name, section in SECTIONS.items():
         (expect(page.locator(section)).to_be_visible if name == path else expect(page.locator(section)).to_be_hidden)()
     assert opened(page) == path
@@ -77,7 +77,7 @@ def test_default_tab_follows_the_last_way_systems_were_added(server, page, tmp_p
     page.click("#biz-upload-go")
     expect(page.locator("#biz-preview-save")).to_have_text("Save 50 systems", timeout=30000)
     page.click("#biz-preview-save")
-    expect(page.locator("#mb-csv-count")).to_have_text("Systems from your CSV files (61)", timeout=60000)
+    expect(page.locator("#mb-csv-count")).to_have_text("Systems from your files (61)", timeout=60000)
     assert opened(page) == "csv"                           # right after an import: stay on Upload CSV
     reopen(page, server)
     expect(page.locator("#mb-path-csv")).to_be_visible()   # an import after manual adds → Upload CSV
@@ -128,7 +128,7 @@ def test_csv_box_then_every_csv_system_under_it_sorted(server, page, tmp_path, w
     expect(page.locator("#biz-upload")).to_be_visible()
     expect(page.locator("#mb-pick-list")).to_be_hidden()
     expect(page.locator("#mb-csv-list")).to_be_visible()
-    expect(page.locator("#mb-csv-count")).to_have_text("Systems from your CSV files (11)")   # the demo CSV
+    expect(page.locator("#mb-csv-count")).to_have_text("Systems from your files (11)")   # the demo CSV
     box = page.locator("#mb-csv-box").bounding_box()
     listing = page.locator("#mb-csv-list").bounding_box()
     assert listing["y"] > box["y"] + box["height"] - 1   # directly under the upload box
@@ -136,7 +136,7 @@ def test_csv_box_then_every_csv_system_under_it_sorted(server, page, tmp_path, w
     page.click("#biz-upload-go")
     expect(page.locator("#biz-preview-save")).to_have_text("Save 50 systems", timeout=30000)
     page.click("#biz-preview-save")
-    expect(page.locator("#mb-csv-count")).to_have_text("Systems from your CSV files (61)", timeout=60000)
+    expect(page.locator("#mb-csv-count")).to_have_text("Systems from your files (61)", timeout=60000)
     expect(page.locator("#mb-csv-box")).to_be_visible()
     expect(page.locator("#mb-csv-rows tr.mb-row")).to_have_count(61)
     assert ids_in(page, "#mb-csv-rows") == in_priority_order(page, "imported")
