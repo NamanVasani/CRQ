@@ -86,19 +86,22 @@ def _kev_group(group):
     rows = sorted((r for r, _ in group["rows"]), key=lambda r: r["created_at"], reverse=True)
     programs = sorted({s for _, a in group["rows"] for s in a.get("software") or []})
     what = ", ".join(programs) or "a program you use"
-    count = len({r["cve_id"] for r in rows})
-    unsure = all(a.get("label") in ("unknown", "full_version_needed") for _, a in group["rows"])
+    sure = {r["cve_id"] for r, a in group["rows"] if a.get("label") not in ("unknown", "full_version_needed")}
+    unsure = not sure
+    count = len(sure or {r["cve_id"] for r in rows})
+    perhaps = len({r["cve_id"] for r in rows} - sure) if sure else 0   # H3: never counted as a fact
+    also = f", and perhaps {perhaps} more: CRQ needs your full version to tell" if perhaps else ""
     using = _plural(count, "a known problem in it", "{} of its known problems")
     if unsure:
         title = f"Check which version of {what} is on {asset['name']}: attackers are using {_plural(count, 'a known problem', '{} known problems')} in some versions"
         todo = f"Check the full version of {what} (About screen) and give it to CRQ in your Action Plan. Update it today if it is not the newest."
     else:
-        title = f"Update {what} on {asset['name']}: attackers are using {using}"
+        title = f"Update {what} on {asset['name']}: attackers are using {using}{also}"
         todo = f"Update {what} today. It is at the top of your Action Plan."
     text = (f"Attackers are using {_plural(count, 'a known problem', '{} known problems')} in some versions of {what} (on {asset['name']}). "
             "CRQ can't tell yet whether yours is one of them." if unsure else
-            f"Attackers have started using a known problem in {what} (on {asset['name']})." if count == 1 else
-            f"Attackers have started using {count} known problems in {what} (on {asset['name']}).")
+            f"Attackers have started using a known problem in {what} (on {asset['name']}){also}." if count == 1 else
+            f"Attackers have started using {count} known problems in {what} (on {asset['name']}){also}.")
     return {"id": group["key"], "kind": "kev", "asset_ids": [asset["id"]] if asset.get("id") else [], "date": max(_since(r, a) for r, a in group["rows"])[:10],
             "title": title, "text": text, "what_to_do": todo, "programs": programs, "things": [asset["name"]],
             "cve_id": rows[0]["cve_id"], "cve_ids": sorted({r["cve_id"] for r in rows}),

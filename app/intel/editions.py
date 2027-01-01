@@ -110,6 +110,24 @@ def targets(found, product, version):
     return tuple((cpe, plain_version(found.entry_id, version)) for cpe in found.cpes)
 
 
+NGINX = "cpe:2.3:a:f5:nginx"
+RELEASE_NUMBER = re.compile(r"r\d+(\s*p\d+)?$", re.I)
+
+
+def own_numbers(cpe, version, grouped):
+    """NVD lists two editions under "nginx": the free one (1.28.0) and the paid NGINX Plus (R27), in the same entry with a
+    range for each. A free nginx is compared with the free edition's ranges only. An entry that has nothing but the other
+    edition's numbers keeps them, and stays "can't be compared"."""
+    if cpe != NGINX:
+        return grouped
+    plus = bool(RELEASE_NUMBER.match((version or "").strip()))
+
+    def mine(rule):
+        named = [value for value in (rule.version_exact, rule.version_start, rule.version_end) if value]
+        return not named or all(bool(RELEASE_NUMBER.match(value)) == plus for value in named)
+    return {cve: [rule for rule in rules if mine(rule)] or rules for cve, rules in grouped.items()}
+
+
 # NVD copies Oracle's tables for Java, which name only the newest release of each line that is affected ("17.0.20"). Oracle
 # means that one and everything older in the same line, so an older 17.0.9 is affected too.
 NAMES_ONLY_THE_NEWEST = ("cpe:2.3:a:oracle:jre", "cpe:2.3:a:oracle:jdk")

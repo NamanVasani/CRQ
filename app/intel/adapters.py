@@ -146,14 +146,26 @@ def cached_fetch(source, key, download, source_date):
 _dates_memo = {}   # file path -> (its change time and size, when it was downloaded, the date of its data)
 
 
+_HEAD = re.compile(r'^\{"source": "[^"\\]*", "key": "(?:[^"\\]|\\.)*", "fetched_at": ("[^"\\]*"|null), "source_date": ("[^"\\]*"|null), ')
+
+
+def _read_dates(path):
+    """write_cache() puts both dates at the start: thousands of saved copies, some over 50 MB, need not be read whole (M16)."""
+    with path.open(encoding="utf-8") as file:
+        found = _HEAD.match(file.read(1000))
+    if found:
+        return json.loads(found.group(1)), json.loads(found.group(2))
+    meta = json.loads(path.read_text())
+    return meta["fetched_at"], meta["source_date"]
+
+
 def _saved_dates(path):
     """(fetched_at, source_date) of one saved copy; a file that did not change is not read again."""
     info = path.stat()
     stamp = (info.st_mtime_ns, info.st_size)
     known = _dates_memo.get(str(path))
     if known is None or known[0] != stamp:
-        meta = json.loads(path.read_text())
-        known = _dates_memo[str(path)] = (stamp, meta["fetched_at"], meta["source_date"])
+        known = _dates_memo[str(path)] = (stamp, *_read_dates(path))
     return known[1], known[2]
 
 

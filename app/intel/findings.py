@@ -77,7 +77,10 @@ class ProductData:
         self.found = match_name(vendor, product)
         self.cache = {} if cache is None else cache
         self.targets = editions.targets(self.found, product, version)
-        self.parts = [(cpe, text, *self._rules(db, cpe)) for cpe, text in self.targets]
+        self.parts = []
+        for cpe, text in self.targets:
+            grouped, known = self._rules(db, cpe)
+            self.parts.append((cpe, text, editions.own_numbers(cpe, text, grouped), known))
 
     def _rules(self, db, cpe):
         key = ("rules", cpe, self.found.entry_id)
@@ -156,7 +159,7 @@ def judge(version, version_status, source, rules, advisory=None, branch=False, o
     return match_cve(version, rules, rough=rough, branch=branch)
 
 
-RULES_VERSION = "trust-1"   # raise it when the matching rules change: every system is then checked again once
+RULES_VERSION = "trust-2"   # raise it when the matching rules change: every system is then checked again once
 INSERT_ROWS = 2000
 
 

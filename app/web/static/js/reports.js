@@ -1,6 +1,6 @@
 // WF-1 Reports (wireframe "Web app · Reports", with the wireframe's Readiness screen as a section).
 // The one-line owner summary is built from GET /api/v2/summary, /api/v2/actions and POST /api/v2/whatif; the three
-// reports open as print-ready pages (Download PDF opens the browser's Save as PDF); Readiness comes from
+// reports open as print-ready pages ("Save as PDF" opens the browser's print window); Readiness comes from
 // GET /api/v2/reports; "Reports you opened" from GET /api/v2/reports/sent.
 'use strict';
 
