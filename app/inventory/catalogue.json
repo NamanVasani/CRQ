@@ -469,7 +469,7 @@
    "aliases": [
     "Zoom"
    ],
-   "cpe": null
+   "cpe": "cpe:2.3:a:zoom:workplace_desktop"
   },
   {
    "id": "mozilla-thunderbird",
@@ -516,7 +516,7 @@
    "product": "Notepad++",
    "versions": [],
    "aliases": [],
-   "cpe": null
+   "cpe": "cpe:2.3:a:notepad-plus-plus:notepad\\+\\+"
   },
   {
    "id": "filezilla-filezilla-client",
@@ -688,7 +688,7 @@
    "product": "PuTTY",
    "versions": [],
    "aliases": [],
-   "cpe": null
+   "cpe": "cpe:2.3:a:putty:putty"
   },
   {
    "id": "quick-heal-quick-heal-total-security",
@@ -1206,7 +1206,7 @@
    "aliases": [
     "VMware ESXi"
    ],
-   "cpe": "cpe:2.3:a:vmware:esxi"
+   "cpe": "cpe:2.3:o:vmware:esxi"
   },
   {
    "id": "synology-diskstation-manager",
@@ -1285,7 +1285,7 @@
    "aliases": [
     "Joomla"
    ],
-   "cpe": null
+   "cpe": "cpe:2.3:a:joomla:joomla\\!"
   },
   {
    "id": "adobe-magento-open-source",

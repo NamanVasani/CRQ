@@ -20,7 +20,7 @@ import os
 import threading
 import time
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.config import LOGGER_NAME
@@ -71,6 +71,20 @@ def listed(db, cpes):
     rows = [row for row in (db.get(ProductDownload, cpe) for cpe in _names(cpes)) if row]
     unversioned = sum(row.unversioned or 0 for row in rows)
     return sum(row.cves for row in rows) - unversioned, unversioned
+
+
+QUIET_YEARS = 5
+
+
+def quiet_since(db, cpes):
+    """The year of the product's newest entry when the public list stopped following it (nothing new for QUIET_YEARS years
+    while it went on for other products), else None. NVD files new IIS problems under Windows and new Opera problems under
+    Chrome: "nothing found" under the old name proves nothing."""
+    year = func.max(func.substr(VulnRange.cve_id, 5, 4))
+    newest = db.scalar(select(year).where(VulnRange.product.in_(_names(cpes))))
+    if "newest_cve_year" not in db.info:
+        db.info["newest_cve_year"] = db.scalar(select(year))
+    return int(newest) if newest and int(newest) + QUIET_YEARS <= int(db.info["newest_cve_year"]) else None
 
 
 def wanted_cpes(db, org_id=None):

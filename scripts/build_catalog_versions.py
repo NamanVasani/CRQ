@@ -19,6 +19,7 @@ CATALOG = ROOT / "app" / "web" / "static" / "catalog" / "software-catalog.json"
 # newer real releases fetched from official sources by scripts/fetch_catalog_releases.py (endoflife.date, Apache, Tally, JetBrains)
 FETCHED = ROOT / "scripts" / "catalog_releases.json"
 MAX_FETCHED = 10
+MAX_PATCHES = 15
 
 
 def fetched_releases():
@@ -27,6 +28,13 @@ def fetched_releases():
     # at most the newest MAX_FETCHED per product, so a browser with a new number every month keeps a short list
     return {tuple(key.split("|", 1)): sort_newest_first(versions)[:MAX_FETCHED]
             for key, versions in json.loads(FETCHED.read_text())["versions"].items()}
+
+
+def patch_releases():
+    """H3: the newest patch release of each release line (at most MAX_PATCHES per product, newest first)."""
+    data = json.loads(FETCHED.read_text()) if FETCHED.is_file() else {}
+    return {tuple(key.split("|", 1)): sort_newest_first(versions)[:MAX_PATCHES] for key, versions in data.get("patches", {}).items()}
+
 
 # version names without numbers, and how new they are (same table as NAMED in mybusiness.js)
 NAMED = {"xp": [5, 1], "vista": [6, 0], "rtm": [0], "x": [10], "xi": [11], "dc": [2015], "se": [2025]}
@@ -48,7 +56,7 @@ def sort_newest_first(versions):
 
 # real releases, from the makers' release / lifecycle pages (and app/intel/eol_rules.json)
 EXTRA = {
-    ("Microsoft", "Windows 11"): ["25H2", "24H2", "23H2", "22H2", "21H2"],
+    ("Microsoft", "Windows 11"): ["26H2", "26H1", "25H2", "24H2", "23H2", "22H2", "21H2"],
     ("Microsoft", "Windows 10"): ["22H2", "21H2", "21H1", "20H2", "2004", "1909", "1903", "1809", "1803", "1709", "1703", "1607", "1511", "1507"],
     ("Microsoft", "Windows 7"): ["SP1", "RTM"],
     ("Microsoft", "Office"): ["2024", "2021", "2019", "2016", "2013", "2010", "2007", "2003"],
@@ -56,7 +64,7 @@ EXTRA = {
     ("Microsoft", "Excel"): ["2024", "2021", "2019", "2016", "2013", "2010"],
     ("Microsoft", "Exchange Server"): ["SE", "2019", "2016", "2013", "2010", "2007"],
     ("Microsoft", "SharePoint Server"): ["SE", "2019", "2016", "2013", "2010"],
-    ("Microsoft", "SQL Server"): ["2022", "2019", "2017", "2016", "2014", "2012", "2008 R2", "2008"],
+    ("Microsoft", "SQL Server"): ["2025", "2022", "2019", "2017", "2016", "2014", "2012", "2008 R2", "2008"],
     ("Microsoft", "Internet Explorer"): ["11", "10", "9", "8", "7", "6"],
     ("Microsoft", "Edge"): ["138", "131", "120", "109"],
     ("Microsoft", ".NET"): ["10.0", "9.0", "8.0", "7.0", "6.0", "5.0", "3.1"],
@@ -70,7 +78,9 @@ EXTRA = {
     ("Debian", "Debian"): ["13", "12", "11", "10", "9", "8"],
     ("Mozilla", "Firefox"): ["140", "133", "128", "115", "102", "91", "78"],
     ("Mozilla", "Thunderbird"): ["140", "128", "115", "102", "91"],
-    ("Adobe", "Acrobat Reader"): ["2024", "2020", "2017", "DC", "XI", "X"],
+    ("Adobe", "Acrobat Reader"): ["2026.002.21901", "2026.001.21662", "2026.001.21651", "2026.001.21431", "2026.001.21411",   # fix releases in Adobe's bulletins (NVD)
+                                  "2025.001.21288", "2025.001.20997", "2025.001.20693", "2024.005.20320", "2024.003.20112",
+                                  "2020.005.30838", "2020.005.30791", "2024", "2020", "2017", "DC", "XI", "X"],
     ("Oracle", "Java (JRE)"): ["25", "21", "17", "11", "8", "7", "6"],
     ("Oracle", "MySQL"): ["9.0", "8.4", "8.0", "5.7", "5.6", "5.5", "5.1"],
     ("PostgreSQL", "PostgreSQL"): ["18", "17", "16", "15", "14", "13", "12", "11", "10", "9.6"],
@@ -107,17 +117,21 @@ NEW_PRODUCTS = [   # (insert before this product, new entry)
 def build(data):
     from app.intel import eol, names
     products = data["products"]
-    fetched = fetched_releases()
+    fetched, patches = fetched_releases(), patch_releases()
     for before, entry in NEW_PRODUCTS:
         if not any(p["vendor"] == entry["vendor"] and p["product"] == entry["product"] for p in products):
             at = next(i for i, p in enumerate(products) if p["product"] == before)
             products.insert(at, dict(entry))
     for item in products:
-        extra = [*EXTRA.get((item["vendor"], item["product"]), []), *fetched.get((item["vendor"], item["product"]), [])]
-        merged = list(dict.fromkeys([*item["versions"], *extra]))
+        exact = set(patches.get((item["vendor"], item["product"]), []))
+        extra = [*EXTRA.get((item["vendor"], item["product"]), []), *fetched.get((item["vendor"], item["product"]), []),
+                 *patches.get((item["vendor"], item["product"]), [])]
+        oldest = min((version_key(v) for v in item["versions"]), default=[])   # no patch of a line older than all the others
+        merged = list(dict.fromkeys([*item["versions"], *(v for v in extra if v not in exact or version_key(v) >= oldest)]))
         item["versions"] = sort_newest_first(merged)
         item.pop("eol", None)
         found = names.match(item["vendor"], item["product"])
+        item["cpe"] = found.cpe if found else None   # the NVD name CRQ uses, from the same matcher as the weakness check
         if found and not found.cloud:
             ends = {}
             for version in item["versions"]:
@@ -127,7 +141,7 @@ def build(data):
             if ends:
                 item["eol"] = ends
     data["note"] = ("FIX-M1 / MB-2: the Software -> Version picker on My Business > Add manually. Works offline. vendor/product "
-                    "resolve with app/intel/names.py; cpe: the NVD name CRQ uses (null = no public vulnerability list); managed: a "
+                    "resolve with app/intel/names.py; cpe: the NVD name CRQ uses (null = CRQ does not check this product yet); managed: a "
                     "service the provider patches. versions: real releases, newest first (scripts/build_catalog_versions.py). "
                     "eol: the date security fixes stop for that version (from app/intel/eol_rules.json).")
     return data

@@ -11,7 +11,7 @@ import re
 
 CPE_MS = "cpe:2.3:o:microsoft:"
 # release -> Windows build (Microsoft's release information pages)
-WINDOWS_11 = {"21H2": 22000, "22H2": 22621, "23H2": 22631, "24H2": 26100, "25H2": 26200, "26H1": 28000}
+WINDOWS_11 = {"21H2": 22000, "22H2": 22621, "23H2": 22631, "24H2": 26100, "25H2": 26200, "26H1": 28000, "26H2": 26300}
 SERVERS = {"2016": 14393, "2019": 17763, "2022": 20348, "2025": 26100}
 READER = "adobe-acrobat-reader"
 CLIENTS = ("microsoft-windows", "microsoft-windows-11")
@@ -104,6 +104,9 @@ def targets(found, product, version):
         return reader_targets(version)
     if found.entry_id == "microsoft-sql-server":
         return sql_targets(version)
+    if found.entry_id == "netgate-pfsense":   # pfSense Plus counts in years (23.09.1), the free edition does not (2.7.2)
+        plus = bool(re.match(r"\s*2\d\.\d\d", version or ""))
+        return tuple((cpe, version) for cpe in found.cpes if cpe.endswith("_plus") == plus or cpe == found.cpe)
     return tuple((cpe, plain_version(found.entry_id, version)) for cpe in found.cpes)
 
 

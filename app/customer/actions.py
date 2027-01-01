@@ -52,8 +52,8 @@ UPDATE_COST, UPDATE_HOURS = calibration.value("task.update_cost"), 2   # costs: 
 UPGRADE_COST = calibration.value("task.upgrade_cost")
 # M8 (user test): programs that update themselves or with one click, free of charge: no ₹5,000 and no IT visit
 FREE_UPDATES = {"google-chrome", "mozilla-firefox", "microsoft-edge", "rarlab-winrar", "7-zip-7-zip", "adobe-acrobat-reader",
-                "notepad-plus-plus-notepad-plus-plus", "videolan-vlc-media-player", "zoom-zoom-workplace", "anydesk-anydesk",
-                "filezilla-filezilla-client", "putty-putty", "the-document-foundation-libreoffice", "apache-openoffice",
+                "notepad-notepad", "videolan-vlc-media-player", "zoom-zoom-workplace", "anydesk-anydesk",
+                "filezilla-filezilla-client", "simon-tatham-putty", "the-document-foundation-libreoffice", "apache-openoffice",
                 "mozilla-thunderbird"}
 FREE_TIME = (0.25, "about 15 minutes")
 # control -> (task in plain words, typical one-time cost ₹, hours of work, time in words)

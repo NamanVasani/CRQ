@@ -38,7 +38,7 @@ def test_catalog_is_big_well_formed_and_offline():
     for item in items:
         assert set(item) - {"eol"} == {"vendor", "product", "category", "versions", "cpe", "managed"}, item
         assert item["vendor"].strip() and item["product"].strip()
-        assert len(item["versions"]) == len(set(item["versions"])) <= 24
+        assert len(item["versions"]) == len(set(item["versions"])) <= 40   # H3: the newest patch release of every line is listed too
         assert item["cpe"] is None or re.fullmatch(r"cpe:2\.3:[aho]:[^:\s]+:[^:\s]+", item["cpe"]), item
         assert not (item["managed"] and item["versions"]), item   # a provider-run service needs no version
     found = {i["product"] for i in items}

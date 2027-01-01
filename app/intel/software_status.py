@@ -2,7 +2,8 @@
 
 The one rule (user test, Jan 2027): CRQ NEVER says a program is safe unless it was fully checked. "checked_ok" needs ALL of:
 a recognised product with an NVD name; the product's own FULL list loaded for every name NVD uses (app.intel.lookup);
-a version CRQ can read and compare; and not one listed problem left undecided ("unknown").
+a version CRQ can read and compare; a list that is still kept up (lookup.quiet_since); and not one listed problem left
+undecided ("unknown").
 
 Statuses (code -> words on My Business):
 - checked_ok      "Checked – no known problems": all of the above, and no problem matched;
@@ -166,6 +167,11 @@ def link_status(db, asset_id, software, version_status, kev=None, on=None, exact
                        "whether yours has one. Keep automatic updates on." if unversioned else
                        "The public list has no entry at all for this product. That is not proof that it is safe: keep automatic updates on.",
                        [], kev, db)
+    quiet = lookup.quiet_since(db, targets)
+    if quiet:
+        return _finish(result, "cant_check", f"CRQ found nothing for your version, but the public list has no new entry under this "
+                       f"product's name since {quiet}. Newer problems may be listed under another name, so CRQ can't say that it is "
+                       "safe. Keep automatic updates on and look at the maker's security page.", [], kev, db)
     if not result["unknown"] and unversioned * 10 > versioned:   # e.g. Windows: thousands of entries without any build number
         result["unknown"] = unversioned
     if result["unknown"]:

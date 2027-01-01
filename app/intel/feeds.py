@@ -72,12 +72,14 @@ def nvd_wanted(cve_ids, known=()):
     from datetime import datetime, timedelta, timezone
     known = set(known)
     recent = (datetime.now(timezone.utc) - timedelta(days=NVD_FRESH_DAYS)).isoformat()
+    today = (datetime.now(timezone.utc) - timedelta(hours=20)).isoformat()
     missing, stale = [], []
     for cve in cve_ids:
-        if cve not in known:
-            missing.append(cve)
-            continue
         saved = adapters.read_cache("nvd", f"cve-{cve}")
+        if cve not in known:
+            if not saved or (saved.get("fetched_at") or "") < today:   # asked a moment ago and NVD had no score yet: not again
+                missing.append(cve)
+            continue
         if not saved or (saved.get("fetched_at") or "") < recent:
             stale.append(cve)
     return missing + stale

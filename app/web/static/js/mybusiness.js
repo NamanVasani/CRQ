@@ -378,7 +378,11 @@
       const entry = chosen.other ? null : chosen;
       const versions = entry ? newestFirst(entry.versions) : [];
       add('', versions.length ? 'Choose the version…' : 'Choose…');
-      for (const version of versions) add(version, endedOn(entry, version) ? `${version} — out of support` : version);
+      // H3: "6.8" next to "6.8.13" is only the beginning of a version: say so before it is chosen
+      const rough = version => versions.some(other => other.startsWith(`${version}.`) || other.startsWith(`${version}-`));
+      for (const version of versions) {
+        add(version, `${version}${rough(version) ? ' (full number not known)' : ''}${endedOn(entry, version) ? ' — out of support' : ''}`);
+      }
       add(VERSION_UNKNOWN, UNKNOWN_VERSION);
       add(VERSION_OTHER, 'Other version (type it)');
     }

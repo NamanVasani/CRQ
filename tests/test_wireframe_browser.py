@@ -265,6 +265,7 @@ def test_alerts_tabs_and_dismiss(server, stored_db, page):  # noqa: F811
             {"assets": [{"id": "EIS-WEB-01", "name": "Logistics Customer Portal", "software": ["Apache Log4j"], "label": "affected"}]})))
         db.commit()
     errors = watch_errors(page)
+    page.reload()   # the badge is counted when the page loads; the alert above was added after the log-in
     open_page(page, server, "alerts")
     expect(page.locator("#page-alerts .tab")).to_have_count(4)
     alert = page.locator("#al-list .alert-card", has_text="CVE-2021-44228")
