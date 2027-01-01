@@ -547,6 +547,25 @@ def no_saving_note(task):
     return "Makes this system harder to break into. CRQ's ₹ figure does not count this step."
 
 
+LEFT_OUT_NOTE = "Your ₹ figure leaves this risk out until you add your business details, so CRQ cannot show a saving yet. Do it anyway: it stops real attacks."
+BEST_HABITS = 3
+BEST_WITHOUT_DETAILS = ("control:mfa", "control:offline_backups", "control:training")   # the biggest ones once the whole business is counted
+
+
+def best_habits(tasks, today, left_out):
+    """The few habits shown right after "Today", because they take the most off the ₹ figure. Returns their task keys.
+    tasks: the plan's open tasks with their exact saved_inr; today: how many of them are "Today" (a habit that is there
+    counts as shown). left_out: no business details yet, so the ₹ of 2-step login, backups and training is not counted:
+    the best counted habit, then those, without a ₹ figure and with the reason."""
+    room = BEST_HABITS - sum(1 for t in tasks[:today] if not t.get("asset_id"))
+    habits_left = {t["key"]: t for t in tasks[today:] if t["key"].startswith("control:")}
+    best = sorted((t for t in habits_left.values() if t["saved_inr"] > 0), key=lambda t: -t["saved_inr"])
+    keys = [t["key"] for t in best]
+    if left_out:
+        keys = keys[:1] + [k for k in BEST_WITHOUT_DETAILS if k in habits_left and k not in keys[:1]]
+    return keys[:max(0, room)]
+
+
 TODAY = 3   # deep test: "Today: 3 things" on the Action Plan = the Dashboard's top 3 fixes
 CHORES = ("version:", "vendor:")
 
@@ -642,7 +661,7 @@ def _action_plan(db, org_id, budget):
         names.add(name.lower())
         task["name"] = name
     result = {"tasks": [], "done": done, "has_systems": bool(asset_ale), "budget": budget, "within_budget": None, "spent_inr": 0,
-              "saved_inr": 0, "today": 0, "top": {"keys": [], "saved": 0.0, "pending": False}}
+              "saved_inr": 0, "today": 0, "best_habits": [], "top": {"keys": [], "saved": 0.0, "pending": False}}
     if not open_tasks:
         return result
     priced = [t for t in open_tasks if t["fixes"] or t["controls"]]
@@ -663,6 +682,8 @@ def _action_plan(db, org_id, budget):
         figures = model.losses([{}] + [variant_of([t]) for t in priced])
         exact = {t["key"]: max(0.0, round(figures[0] - after, 2)) for t, after in zip(priced, figures[1:])}
     from app.intel import scores
+    from app.risk.scenarios import counted as scenarios_counted
+    left_out = not scenarios_counted(db, org_id)
     unscored = set(scores.missing(db, org_id))   # C3: no attack score yet: a ₹ saving would be far too low
     for task in open_tasks:
         task.pop("fixed_saving", None)
@@ -673,6 +694,8 @@ def _action_plan(db, org_id, budget):
             task["saving_pending"], task["saving_note"] = True, "CRQ is still working out how much this saves."
         elif task["saved_inr"] <= 0:
             task["saving_note"] = no_saving_note(task) if asset_ale else ""
+            if asset_ale and left_out and task["controls"]:   # "already counted" would be wrong: that risk is not in the figure
+                task["saving_note"], task["needs_details"] = LEFT_OUT_NOTE, True
     if budget is not None:   # the planner's pick, then free tasks and the cheapest of the rest while money is left
         left = budget - (planned["spent_inr"] if planned else 0)
         for task in sorted(open_tasks, key=lambda t: (t["cost_inr"], -t["saved_inr"])):
@@ -692,6 +715,7 @@ def _action_plan(db, org_id, budget):
     open_tasks = chores_after_fixes(open_tasks)
     top = open_tasks[:TODAY]
     result["today"] = len(top)
+    result["best_habits"] = best_habits(open_tasks, len(top), left_out) if asset_ale else []
     result["top"] = {"keys": [t["key"] for t in top], "saved": combined_saving(db, org_id, top, model) if asset_ale else 0.0,
                      "pending": any(t.get("saving_pending") for t in top)}
     for task in open_tasks:
@@ -711,8 +735,9 @@ def is_chore(task):
 def chores_after_fixes(tasks):
     """Naman: chores go after real fixes. tasks: already in the shared priority order (system place, then rank).
     "Today" = the top TODAY real fixes (a system's task that is not a chore), filled with chores, then anything else,
-    when there are fewer. The rest stays grouped by system in the same order, real fixes before that system's chores;
-    systems with ONLY chores after every system with a real fix; tasks without a system (habits) last."""
+    when there are fewer. Then every other real fix, system by system in the same order; only then the chores (those of
+    systems that have a real fix first), so no chore stands before another system's "Attacked now" fix; habits last.
+    The Action Plan draws one row per system, so a chore sits inside its system's row when that row has a fix."""
     real = [t for t in tasks if t.get("asset_id") and not is_chore(t)]
     chores = [t for t in tasks if t.get("asset_id") and is_chore(t)]
     others = [t for t in tasks if not t.get("asset_id")]
@@ -724,8 +749,8 @@ def chores_after_fixes(tasks):
     first = {}
     for number, t in enumerate(tasks):
         first.setdefault(t.get("asset_id"), number)
-    rest.sort(key=lambda t: (2 if not t.get("asset_id") else 0 if t["asset_id"] in fixed_systems else 1,
-                             first[t.get("asset_id")], is_chore(t), position[id(t)]))
+    rest.sort(key=lambda t: (3 if not t.get("asset_id") else 0 if not is_chore(t) else 1 if t["asset_id"] in fixed_systems else 2,
+                             first[t.get("asset_id")], position[id(t)]))
     return today + rest
 
 

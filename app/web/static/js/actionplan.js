@@ -192,6 +192,11 @@
     chips.append(...[urgency(task)].filter(Boolean), chip(costText(task)), chip(timeText(task)));
     const saving = savingText(task);
     main.append(make('span', 'task-name', task.task), ...(saving ? [make('span', 'task-saving', saving)] : []), chips);
+    if (task.needs_details) {   // its ₹ is not counted yet: the way to get it
+      const link = make('a', 'link-strong', 'Add your business details →');
+      link.href = '#settings-profile';
+      main.append(link);
+    }
     const words = task.key.startsWith('version:') ? 'Add version' : 'Mark done';
     const button = make('button', 'btn btn-dark', words);
     button.type = 'button';
@@ -374,11 +379,17 @@
     else if (total) parts.push(make('p', 'card empty', 'Everything on your list is done. CRQ checks again every night and adds a task here if something new comes up.'));
     parts.push(...today.map((task, index) => openCard(task, ++number, index === 0)));
     // fix-8: the rest grouped BY SYSTEM (one row each: its main fix, the others behind "more fixes"), in the same
-    // shared priority order, then every habit in one "Good habits (N)" group
+    // shared priority order, then every other habit in one "Good habits (N)" group
+    const best = (plan.best_habits || []).map(key => rest.find(task => task.key === key)).filter(Boolean);
+    if (best.length) {   // the habits that take the most off the ₹ figure (the server picks them); the others stay in their group
+      parts.push(make('h2', 'card-title', `Best-value ${best.length === 1 ? 'habit' : 'habits'} for your whole business`));
+      parts.push(...best.map(task => openCard(task, ++number, false)));
+    }
     const systems = [];
     const bySystem = new Map();
     const habitsLeft = [];
     for (const task of rest) {
+      if (best.includes(task)) continue;
       if (!task.asset_id) { habitsLeft.push(task); continue; }
       if (!bySystem.has(task.asset_id)) { bySystem.set(task.asset_id, []); systems.push(task.asset_id); }
       bySystem.get(task.asset_id).push(task);
