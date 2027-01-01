@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from app.auth import ratelimit
 from app.customer import actions
 from app.db.models import Asset, CVEIntel, VulnRange, asset_software
+from app.intel.ranges import mark_complete
 from app.intel.software_status import asset_status
 from app.main import app
 from app.services.assessment import recalculate_risk
@@ -49,6 +50,7 @@ def load_ranges(engine, ranges=RANGES, cpe=CPE):
                              loaded_at="2026-12-31"))
             db.merge(CVEIntel(cve_id=cve, epss=0.6 - number * 0.1, cvss=9.8, cvss_version="3.1", kev=kev,
                               kev_date_added="2026-12-30" if kev else "", dos_only=False))
+        mark_complete(db, cpe)   # C2: these rows are the product's own full list
         db.commit()
         recalculate_risk(db)
     actions._plans.clear()

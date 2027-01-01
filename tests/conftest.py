@@ -117,6 +117,28 @@ def empty_db(tmp_path, monkeypatch):
     engine.dispose()
 
 
+def register_downloads(engine, scores=True):
+    """As after the first downloads: every product in use has its own full list loaded (possibly an empty one), and every
+    stored problem has its attack score. Without this CRQ rightly says "could not be checked yet" everywhere."""
+    from sqlalchemy import update
+    from sqlalchemy.orm import Session
+    from app.db.models import CVEIntel
+    from app.intel import lookup, ranges
+    with Session(engine) as db:
+        for cpe in lookup.wanted_cpes(db):
+            ranges.mark_complete(db, cpe)
+        if scores:
+            db.execute(update(CVEIntel).values(epss_at="2026-12-31T00:00:00+00:00"))
+        db.commit()
+
+
+@pytest.fixture
+def checked_db(stored_db):
+    """stored_db after every download has finished."""
+    register_downloads(stored_db)
+    return stored_db
+
+
 @pytest.fixture
 def scenarios_counted(monkeypatch):
     """Tests of the generic scenarios themselves: count them as if the owner had answered the business questions."""

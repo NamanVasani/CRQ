@@ -40,7 +40,7 @@ def test_short_rupees_reads_like_an_owner_would_say_it():
 
 
 # ---------- V2-P1: dashboard summary ----------
-def test_summary_has_level_one_rupee_line_and_three_cards(stored_db):
+def test_summary_has_level_one_rupee_line_and_three_cards(checked_db):
     data = body(customer_api.dashboard_summary(VIEWER))
     assert data["level"] in ("Low", "Medium", "High") and data["rule"]
     assert data["expected_loss_words"].startswith("Expected loss this year ≈ ₹")
@@ -51,7 +51,7 @@ def test_summary_has_level_one_rupee_line_and_three_cards(stored_db):
         assert hidden not in json.dumps(data)   # the customer view hides the maths
 
 
-def test_summary_level_follows_the_turnover_band(stored_db):
+def test_summary_level_follows_the_turnover_band(stored_db, checked_db):
     with pytest.raises(HTTPException):
         customer_api.set_profile(VIEWER, {"turnover_band": "5cr_50cr"})
     assert body(customer_api.set_profile(ANALYST, {"turnover_band": "nonsense"}))["ok"] is False
@@ -124,6 +124,14 @@ def test_wizard_not_sure_leaves_the_loss_empty(stored_db):
 
 
 # ---------- V2-P1: actions behind "quickest fix" ----------
+def split(tasks):
+    """(rank groups of the real fixes, of the chores on systems, of the habits)."""
+    chores = [t for t in tasks if actions.is_chore(t)]
+    habits_ = [t for t in tasks if not t.get("asset_id")]
+    return ([actions.rank(t)[0] for t in tasks if t not in chores and t not in habits_],
+            [actions.rank(t)[0] for t in chores], [actions.rank(t)[0] for t in habits_])
+
+
 def test_action_tasks_come_from_findings_and_protections(stored_db):
     with Session(stored_db) as db:
         plan = actions.action_plan(db, 1)
@@ -132,7 +140,8 @@ def test_action_tasks_come_from_findings_and_protections(stored_db):
     update = next(t for t in plan["tasks"] if t["key"].startswith("update:"))
     assert update["task"].startswith("Update ") and update["cves"] and update["time"]
     groups = [actions.rank(t)[0] for t in plan["tasks"]]   # deep test: KEV, out of support, EPSS ≥ 10%, the rest, chores
-    assert groups == sorted(groups)
+    fixes, chores, habits_ = split(plan["tasks"])   # chores ("find the version") come after the real fixes, habits last
+    assert fixes == sorted(fixes) and chores == [4] * len(chores) and groups == fixes + chores + habits_
     start = time.perf_counter()
     with Session(stored_db) as db:
         assert actions.action_plan(db, 1) == plan   # same inputs, same answer (and cached)
@@ -146,7 +155,8 @@ def test_action_plan_api_ranks_tasks_with_cost_time_and_saving(stored_db):
     for task in data["tasks"]:
         assert {"key", "task", "cost_inr", "time", "saved_inr", "cves", "why"} <= set(task)
     groups = [actions.rank(t)[0] for t in data["tasks"]]   # deep test: one priority order (actions.rank)
-    assert groups == sorted(groups) and data["today"] == min(3, len(data["tasks"]))
+    fixes, chores, habits_ = split(data["tasks"])
+    assert fixes == sorted(fixes) and groups == fixes + chores + habits_ and data["today"] == min(3, len(data["tasks"]))
     assert data["top"]["keys"] == [t["key"] for t in data["tasks"][:3]]
     assert body(customer_api.action_plan(VIEWER, "lots"))["ok"] is False
 
@@ -269,7 +279,7 @@ def test_progress_over_time_from_saved_checks(stored_db):
     assert len(points) >= 2 and points[0]["change"] is None and points[-1]["change"] < 0   # MFA lowered the loss
 
 
-def test_owner_summary_page_is_one_printable_page_in_plain_words(stored_db):
+def test_owner_summary_page_is_one_printable_page_in_plain_words(stored_db, checked_db):
     customer_api.habits_save(ANALYST, {"answers": {"mfa": True}})
     response = customer_api.owner_summary(OWNER)
     html = response.body.decode()
