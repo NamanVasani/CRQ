@@ -47,9 +47,16 @@ CONTROLS = (
     ("Access removed the same day someone leaves", ("habit", "leavers")),
     ("Computer and firewall logs kept for 180 days", ("habit", "logs")),
 )
-STATUS_WORDS = {   # app.intel.software_status codes → the insurer's three groups
-    "out_of_support": "out", "problems": "problems", "checked_ok": "checked", "managed": "checked",
+# H8: app.intel.software_status codes → the insurer's groups. Only a completely checked program counts as "no known
+# problems" (the owner signs this page); every other state is listed on its own line, never added to it.
+STATUS_WORDS = {
+    "out_of_support": "out", "problems": "problems", "checked_ok": "checked", "managed": "managed",
+    "partly_checked": "partly", "possible": "version", "version_needed": "version",
 }
+NOT_CLEAR = (("managed", "Cloud services kept up to date by their provider; CRQ does not check them"),
+             ("partly", "No known problems found, but not everything could be checked"),
+             ("version", "Exact version not known yet, so not checked completely"),
+             ("not_checked", "CRQ could not check these"))
 
 
 def answers_of(db, org_id):
@@ -109,7 +116,7 @@ def habit_states(db, org_id):
 def software_summary(db, org_id):
     """How many programs CRQ checked, how many are out of support, how many have known problems, and the rest."""
     from app.intel.software_status import asset_status
-    counts, problems, out = Counter(), [], []
+    counts, problems, out, others = Counter(), [], [], {key: [] for key, _ in NOT_CLEAR}
     assets = db.scalars(select(Asset).where(Asset.org_id == org_id).order_by(Asset.name)).all()
     for asset in assets:
         for row in asset_status(db, asset)["software"]:
@@ -120,8 +127,11 @@ def software_summary(db, org_id):
                 out.append(f"{name} (on {asset.name})")
             elif group == "problems":
                 problems.append(f"{name} (on {asset.name}): {count_of(row['problems'], 'known problem')}")
+            elif group != "checked":
+                others[group].append(f"{name} (on {asset.name})")
     return {"systems": len(assets), "programs": sum(counts.values()), "checked": counts["checked"], "out": counts["out"],
-            "problems": counts["problems"], "not_checked": counts["not_checked"], "out_list": out, "problem_list": problems}
+            "problems": counts["problems"], "not_checked": counts["not_checked"], "managed": counts["managed"],
+            "partly": counts["partly"], "version": counts["version"], "other_lists": others, "out_list": out, "problem_list": problems}
 
 
 def insurer_data(db, org_id, prepared_by=""):
@@ -149,6 +159,10 @@ def e(value):
     return escape(str(value if value is not None else ""))
 
 
+def _short(names, limit=10):
+    return "; ".join(names[:limit]) + (f"; and {len(names) - limit} more" if len(names) > limit else "")
+
+
 def not_answered(link):
     return f'<span class="missing">Not answered</span> <a class="no-print" href="{e(link)}">Answer now</a>'
 
@@ -169,13 +183,16 @@ def render(data):
     sw = data["software"]
     if sw["programs"]:
         software_html = (f"<p>{count_of(int(sw['programs']), 'program')} on {count_of(int(sw['systems']), 'system')}: "
-                         f"<strong>{int(sw['checked'])}</strong> checked with no known problems, "
-                         f"<strong>{int(sw['out'])}</strong> out of support, <strong>{int(sw['problems'])}</strong> with known problems, "
-                         f"<strong>{int(sw['not_checked'])}</strong> CRQ could not check automatically.</p>")
+                         f"<strong>{int(sw['checked'])}</strong> fully checked with no known problems, "
+                         f"<strong>{int(sw['out'])}</strong> out of support, <strong>{int(sw['problems'])}</strong> with known problems.</p>")
+        rest = [(words, int(sw[key]), sw["other_lists"][key]) for key, words in NOT_CLEAR if sw[key]]
+        if rest:
+            software_html += ("<p><strong>Not counted as clear:</strong></p><ul class=\"small\">" + "".join(
+                f"<li><strong>{number}</strong> · {e(words)}: {e(_short(names))}</li>" for words, number, names in rest) + "</ul>")
         if sw["out_list"]:
-            software_html += "<p class=\"small\"><strong>Out of support:</strong> " + e("; ".join(sw["out_list"][:10])) + "</p>"
+            software_html += "<p class=\"small\"><strong>Out of support:</strong> " + e(_short(sw["out_list"])) + "</p>"
         if sw["problem_list"]:
-            software_html += "<p class=\"small\"><strong>Known problems:</strong> " + e("; ".join(sw["problem_list"][:10])) + "</p>"
+            software_html += "<p class=\"small\"><strong>Known problems:</strong> " + e(_short(sw["problem_list"])) + "</p>"
     else:
         software_html = ('<p><span class="missing">No software listed yet.</span> '
                          '<a class="no-print" href="/#business">Add it in My Business</a></p>')

@@ -33,7 +33,7 @@ Stored in risk_settings as "actions:done" = {task key: date} (no new table).
 import hashlib
 import json
 import re
-from collections import OrderedDict
+from collections import Counter, OrderedDict
 
 from sqlalchemy import func, select
 
@@ -50,6 +50,12 @@ from app.wording import count_of, plain_day
 PREFIX = "actions:"
 UPDATE_COST, UPDATE_HOURS = calibration.value("task.update_cost"), 2   # costs: app/calibration_sources.json (RISK-T5)
 UPGRADE_COST = calibration.value("task.upgrade_cost")
+# M8 (user test): programs that update themselves or with one click, free of charge: no ₹5,000 and no IT visit
+FREE_UPDATES = {"google-chrome", "mozilla-firefox", "microsoft-edge", "rarlab-winrar", "7-zip-7-zip", "adobe-acrobat-reader",
+                "notepad-plus-plus-notepad-plus-plus", "videolan-vlc-media-player", "zoom-zoom-workplace", "anydesk-anydesk",
+                "filezilla-filezilla-client", "putty-putty", "the-document-foundation-libreoffice", "apache-openoffice",
+                "mozilla-thunderbird"}
+FREE_TIME = (0.25, "about 15 minutes")
 # control -> (task in plain words, typical one-time cost ₹, hours of work, time in words)
 CONTROL_TASKS = {
     "mfa": ("Turn on 2-step login for email and remote access", calibration.value("task.mfa_cost"), 8, "about 1 day"),
@@ -194,6 +200,11 @@ def _steps_eol(row, asset):
                 "If it cannot: buy Extended Security Updates (ESU) for it for one year, or plan to replace it.",
                 "Until then, do not use that computer for net banking or payments.",
                 "When done, press Mark done here and choose the Windows 11 version you have now. CRQ checks it again."]
+    if "windows server" in name:
+        return ["Ask your IT person to move this server to a Windows Server version that still gets security fixes (2022 or 2025).",
+                "Take a full backup first and check that it can be restored.",
+                "Until then, close Remote Desktop from the internet and limit who can log in.",
+                CONFIRM_REPLACED]
     if "windows" in name:
         return ["Open Settings → Windows Update and click \"Check for updates\".",
                 "Install the newest Windows 11 version offered (\"Download and install\"), then restart.",
@@ -208,10 +219,11 @@ def _steps_eol(row, asset):
     return [f"Ask the maker or your IT person for a version of {product} that still gets security fixes.",
             "Plan the upgrade or a replacement (keep a backup before you start).",
             "Until then, keep it off the internet and limit who can use it.",
-            CONFIRM_STEP]
+            CONFIRM_REPLACED]
 
 
 CONFIRM_STEP = "Press Mark done here and choose the version you have now. CRQ checks it again."
+CONFIRM_REPLACED = "Press Mark done here and choose what you have now (also when it is a new product). CRQ checks it again."
 FIXED_IN = re.compile(r"up to (\S+) \((excluding|including)\)")
 
 
@@ -239,7 +251,7 @@ def product_words(software):
     return product if not vendor or vendor.lower() in product.lower() else f"{vendor} {product}"
 
 
-def _steps_update(row, asset, target=None, software_name=None):
+def _steps_update(row, asset, target=None, software_name=None, free=False):
     name = (row["software"] or "").lower()
     target_words = f" (version {target})" if target else ""
     if "wordpress" in name:
@@ -253,6 +265,12 @@ def _steps_update(row, asset, target=None, software_name=None):
         return [f"Download the latest {product}{target_words} only from its official website.",
                 "Install it over the old version on every computer that has it.",
                 f"Open {product} → About to check the new version number.",
+                CONFIRM_STEP]
+    if free:
+        return [f"Open {software_name or row['software']} on {asset.name} → Help → About (or \"Check for updates\") and install the update"
+                + (f" (version {target})." if target else "."),
+                "If it offers no update, download it again, only from the maker's own website, and install it over the old one.",
+                "Switch on automatic updates for it if it offers them.",
                 CONFIRM_STEP]
     return [f"Ask your IT person or the vendor to install the latest version of {software_name or row['software']} on {asset.name}"
             + (f": version {target} has none of the problems CRQ knows about." if target else "."),
@@ -278,6 +296,7 @@ def system_tasks(db, org_id, statuses=None, assets=None):
     if assets is None:
         assets = db.scalars(select(Asset).where(Asset.org_id == org_id)).all()
     assets = sorted(assets, key=lambda a: a.name.encode())   # as the database sorts names
+    kinds = Counter(a.name for a in assets)
     for asset in assets:
         status = (statuses or {}).get(asset.id) or asset_status(db, asset)
         counted = asset_cve_labels(asset, include_fixed=True)   # fix-8: a task marked done keeps its CVEs
@@ -309,19 +328,32 @@ def system_tasks(db, org_id, statuses=None, assets=None):
                 version = safe_target(db, asset, software, sources.get((asset.id, software.id)), cache)
                 target = target_words(version)
                 to = f" to {target}" if target else f" to {LATEST_WORDS}"
-                tasks.append(_task(f"update:{asset.id}:{software.id}", f"Update {label} on {asset.name}{to}",
-                                   f"This version has {count_of(len(cves), 'known security problem')}.{used_now}"
-                                   + (f" Safe version: {target}." if target else ""),
-                                   UPDATE_COST, UPDATE_HOURS, "about 2 hours",
-                                   _steps_update(row, asset, target, product_words(software)), asset, cves,
+                product = match(software.vendor, software.product)
+                free = product is not None and product.entry_id in FREE_UPDATES
+                steps = _steps_update(row, asset, target, product_words(software), free)
+                same = software.product.strip().lower() in asset.name.lower()   # L5: never "Update Chrome 120 on Google Chrome"
+                where = "" if same and kinds[asset.name] == 1 and len(asset.software) == 1 else f" on {asset.name}"
+                title, why = f"Update {label}{where}{to}", f"This version has {count_of(len(cves), 'known security problem')}.{used_now}"
+                if row["status"] == "possible":   # H3: "6.8" may be a release that is already fixed
+                    maybe = row.get("kev_possible", 0)
+                    title = f"Check the full version of {label}{where}, and update{to if target else f' it{to}'} if it is older"
+                    why = (f"You gave only the beginning of the version (\"{software.version}\"). Depending on the full number, "
+                           f"up to {count_of(len(cves), 'known problem')} can still be in it"
+                           + (f"; attackers use {maybe} of them" if maybe else "") + ". If yours is already fixed, just tell CRQ the full version.")
+                    steps = [WHERE_VERSION.get(product.entry_id if product else "", "Open the program and look under Help → About for the full version."),
+                             *steps]
+                hours, time = FREE_TIME if free else (UPDATE_HOURS, "about 2 hours")
+                tasks.append(_task(f"update:{asset.id}:{software.id}", title, why + (f" Safe version: {target}." if target else ""),
+                                   0 if free else UPDATE_COST, hours, time, steps, asset, cves,
                                    urgent=bool(kev), kind="update") | extra | {"target_version": target})
             elif row["status"] == "version_needed":
                 found = match(software.vendor, software.product)
-                where = WHERE_VERSION.get(found.entry_id if found else "", "Open the program and look under Help → About.")
+                place = WHERE_VERSION.get(found.entry_id if found else "", "Open the program and look under Help → About.")
                 tasks.append(_task(f"version:{asset.id}:{software.id}", f"Find which version of {software.product} you have",
-                                   "Without the version, CRQ cannot tell you whether it has known problems.",
+                                   "Without the version, CRQ cannot tell you whether it has known problems." if not software.version else
+                                   f"\"{software.version}\" is not enough to check it for known problems.",
                                    0, 0.25, "about 10 minutes",
-                                   [where, "Press Add version here and choose it from the list (or type it).",
+                                   [place, "Press Add version here and choose it from the list (or type it).",
                                     "CRQ checks it at once and adds a task here if it needs an update."], asset))
             elif row["status"] == "cant_check" and (match(software.vendor, software.product) is None
                                                     or any(w in lower for w in CUSTOM_WORDS)):
@@ -540,7 +572,7 @@ def plan_fingerprint(db, org_id, budget):
     rows (no objects), because this runs on every request: this business's systems, software, versions, weaknesses,
     settings (habits, tasks ticked off, profile, controls), the threat data for everybody (scores, CISA's list, CERT-In
     notes) and today's date (support end dates). org_id is part of it, so two businesses never share a plan."""
-    from app.db.models import CertInNote, Finding, RiskSetting, Software, VulnRange
+    from app.db.models import CertInNote, Finding, ProductDownload, RiskSetting, Software, VulnRange
     from app.intel import eol
     from app.intel.software_status import kev_ids
     mine = select(Asset.id).where(Asset.org_id == org_id)
@@ -551,7 +583,8 @@ def plan_fingerprint(db, org_id, budget):
         select(Software.__table__).where(Software.id.in_(select(links.c.software_id).where(links.c.asset_id.in_(mine)))).order_by(Software.id),
         select(Finding.asset_id, Finding.software_id, Finding.cve_id, Finding.label, Finding.reason)
         .where(Finding.asset_id.in_(mine)).order_by(Finding.id),
-        select(CVEIntel.cve_id, CVEIntel.epss, CVEIntel.cvss, CVEIntel.kev, CVEIntel.dos_only).order_by(CVEIntel.cve_id),
+        select(CVEIntel.cve_id, CVEIntel.epss, CVEIntel.cvss, CVEIntel.kev, CVEIntel.dos_only, CVEIntel.epss_at.is_(None)).order_by(CVEIntel.cve_id),
+        select(ProductDownload.product, ProductDownload.loaded_at).order_by(ProductDownload.product),
         select(RiskSetting.key, RiskSetting.value).where(RiskSetting.org_id == org_id).order_by(RiskSetting.key),
         select(func.count(), func.max(CertInNote.fetched_at)).select_from(CertInNote),
         select(func.count(), func.max(VulnRange.id), func.max(VulnRange.loaded_at)).select_from(VulnRange),
@@ -603,7 +636,7 @@ def _action_plan(db, org_id, budget):
         names.add(name.lower())
         task["name"] = name
     result = {"tasks": [], "done": done, "has_systems": bool(asset_ale), "budget": budget, "within_budget": None, "spent_inr": 0,
-              "saved_inr": 0, "today": 0, "top": {"keys": [], "saved": 0.0}}
+              "saved_inr": 0, "today": 0, "top": {"keys": [], "saved": 0.0, "pending": False}}
     if not open_tasks:
         return result
     priced = [t for t in open_tasks if t["fixes"] or t["controls"]]
@@ -623,11 +656,16 @@ def _action_plan(db, org_id, budget):
     if asset_ale and priced:
         figures = model.losses([{}] + [variant_of([t]) for t in priced])
         exact = {t["key"]: max(0.0, round(figures[0] - after, 2)) for t, after in zip(priced, figures[1:])}
+    from app.intel import scores
+    unscored = set(scores.missing(db, org_id))   # C3: no attack score yet: a ₹ saving would be far too low
     for task in open_tasks:
         task.pop("fixed_saving", None)
-        task["saved_inr"] = exact.get(task["key"], 0.0)
+        pending = bool(unscored.intersection(task["cves"]))
+        task["saved_inr"] = 0.0 if pending else exact.get(task["key"], 0.0)
         task["in_budget"] = None
-        if task["saved_inr"] <= 0:
+        if pending:
+            task["saving_pending"], task["saving_note"] = True, "CRQ is still working out how much this saves."
+        elif task["saved_inr"] <= 0:
             task["saving_note"] = no_saving_note(task) if asset_ale else ""
     if budget is not None:   # the planner's pick, then free tasks and the cheapest of the rest while money is left
         left = budget - (planned["spent_inr"] if planned else 0)
@@ -648,7 +686,8 @@ def _action_plan(db, org_id, budget):
     open_tasks = chores_after_fixes(open_tasks)
     top = open_tasks[:TODAY]
     result["today"] = len(top)
-    result["top"] = {"keys": [t["key"] for t in top], "saved": combined_saving(db, org_id, top, model) if asset_ale else 0.0}
+    result["top"] = {"keys": [t["key"] for t in top], "saved": combined_saving(db, org_id, top, model) if asset_ale else 0.0,
+                     "pending": any(t.get("saving_pending") for t in top)}
     for task in open_tasks:
         del task["fixes"], task["controls"]
     result["tasks"] = open_tasks

@@ -36,6 +36,11 @@ def member_key(alert_id, asset):
     return f"{alert_id}:{asset.get('id') or asset.get('name')}"
 
 
+def _since(row, asset):
+    """When this system joined the alert (H7: it may have been added later than the alert itself)."""
+    return asset.get("since") or row["created_at"]
+
+
 def grouped(rows):
     """fix-8: the stored alerts (one per CVE / CERT-In note, each listing its systems) turned into ONE alert per system
     and kind. A new weakness on a system that already has an alert joins that alert (same id), so it updates rather
@@ -47,7 +52,7 @@ def grouped(rows):
             key = group_key(kind, asset)
             entry = groups.setdefault(key, {"key": key, "kind": kind, "asset": asset, "rows": []})
             entry["rows"].append((row, asset))
-    return sorted(groups.values(), key=lambda g: max(r["created_at"] for r, _ in g["rows"]), reverse=True)
+    return sorted(groups.values(), key=lambda g: max(_since(r, a) for r, a in g["rows"]), reverse=True)
 
 
 def _certin_group(group):
@@ -82,21 +87,23 @@ def _kev_group(group):
     programs = sorted({s for _, a in group["rows"] for s in a.get("software") or []})
     what = ", ".join(programs) or "a program you use"
     count = len({r["cve_id"] for r in rows})
-    unsure = all(a.get("label") == "unknown" for _, a in group["rows"])
+    unsure = all(a.get("label") in ("unknown", "full_version_needed") for _, a in group["rows"])
     using = _plural(count, "a known problem in it", "{} of its known problems")
     if unsure:
         title = f"Check which version of {what} is on {asset['name']}: attackers are using {_plural(count, 'a known problem', '{} known problems')} in some versions"
-        todo = f"Check which version of {what} you have and update it today; then press Add version in your Action Plan."
+        todo = f"Check the full version of {what} (About screen) and give it to CRQ in your Action Plan. Update it today if it is not the newest."
     else:
         title = f"Update {what} on {asset['name']}: attackers are using {using}"
         todo = f"Update {what} today. It is at the top of your Action Plan."
-    text = (f"Attackers have started using a known problem in {what} (on {asset['name']})." if count == 1 else
+    text = (f"Attackers are using {_plural(count, 'a known problem', '{} known problems')} in some versions of {what} (on {asset['name']}). "
+            "CRQ can't tell yet whether yours is one of them." if unsure else
+            f"Attackers have started using a known problem in {what} (on {asset['name']})." if count == 1 else
             f"Attackers have started using {count} known problems in {what} (on {asset['name']}).")
-    return {"id": group["key"], "kind": "kev", "asset_ids": [asset["id"]] if asset.get("id") else [], "date": rows[0]["created_at"][:10],
+    return {"id": group["key"], "kind": "kev", "asset_ids": [asset["id"]] if asset.get("id") else [], "date": max(_since(r, a) for r, a in group["rows"])[:10],
             "title": title, "text": text, "what_to_do": todo, "programs": programs, "things": [asset["name"]],
             "cve_id": rows[0]["cve_id"], "cve_ids": sorted({r["cve_id"] for r in rows}),
             "messages_sent": sum(r["messages_sent"] for r in rows), "source": rows[0]["source"],
-            "urgency": "Urgent" if any(urgency(r["created_at"]) == "Urgent" for r in rows) else "Soon",
+            "urgency": "Urgent" if any(urgency(_since(r, a)) == "Urgent" for r, a in group["rows"]) else "Soon",
             "members": [member_key(r["id"], a) for r, a in group["rows"]]}
 
 
@@ -128,6 +135,7 @@ def watching(db, org_id):
         for row in asset_status(db, asset)["software"]:
             words = (row["product"] or row["software"]).split()
             name = " ".join(w for i, w in enumerate(words) if i == 0 or w.lower() != words[i - 1].lower())
-            (watched if row["status"] in ("checked_ok", "problems", "out_of_support") else not_watched).append(name)
+            (watched if row["status"] in ("checked_ok", "partly_checked", "problems", "possible") or
+             (row["status"] == "out_of_support" and row["problems"]) else not_watched).append(name)
     return {"programs": len(watched) + len(not_watched), "watched": len(watched),
             "names": sorted(set(watched))[:5], "not_watched": sorted(set(not_watched))[:5]}
