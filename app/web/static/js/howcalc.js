@@ -4,7 +4,7 @@
 'use strict';
 
 (() => {
-  const { q, make, getJson, fresh, memo, rupees } = window.CRQ;
+  const { q, make, getJson, fresh, memo, rupees, figureWords } = window.CRQ;
   const LABELS = { sourced: ['Published', 'pill-yellow'], adjusted: ['Adjusted', 'pill-peach'], estimate: ['Typical', 'pill-grey'],
                    own: ['Yours', 'pill-outline'], part: ['Partly yours', 'pill-outline'], default: ['Typical', 'pill-grey'] };
   function labelPill(kind) {
@@ -20,7 +20,7 @@
   }
 
   function drawResult(summary) {
-    if (summary && summary.ok) q('#hc-result').textContent = summary.has_assets ? `≈ ${rupees(summary.expected_loss)} expected` : 'your expected loss';
+    if (summary && summary.ok) q('#hc-result').textContent = summary.has_assets ? `${figureWords(summary)} expected` : 'your expected loss';
   }
 
   async function loadHowCalc() {

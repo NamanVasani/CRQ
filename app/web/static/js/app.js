@@ -23,7 +23,8 @@
       const response = await fetch(url, { ...options, signal: stop.signal });
       let data = {};
       try { data = await response.json(); } catch { data = {}; }
-      if (response.status === 403) return { ok: false, errors: ['Your role can only look, not change things. Ask an owner.'] };
+      // M3: a refusal with its own reason (a wrong password) says that reason; only a role refusal has none
+      if (response.status === 403) return { ok: false, errors: (data.errors && data.errors.length) ? data.errors : ['Your role can only look, not change things. Ask an owner.'] };
       if (!response.ok && data.ok === undefined) data = { ...data, ok: false, errors: data.errors || [data.detail || 'CRQ could not do that. Please try again.'] };
       if (response.ok && data.ok === undefined) data.ok = true;
       return data;
@@ -180,6 +181,21 @@
     q('#feed-note').textContent = `CRQ last checked for new threats ${when}.`;
   }
 
+  // C3: while CRQ is still downloading or calculating, the screen asks again by itself until the figure is complete
+  let waiting = null;
+  function again(working, redraw) {
+    clearTimeout(waiting);
+    if (!working) return;
+    const page = current;
+    waiting = setTimeout(() => { if (current === page && !document.hidden) redraw(); else again(working, redraw); }, 15000);
+  }
+  // the one way every screen words the yearly ₹ figure: complete, "at least", or not known yet
+  function figureWords(summary, prefix = '≈ ') {
+    const figure = summary.figure || { state: 'ready', partial: false };
+    if (figure.state === 'working') return 'Still working this out…';
+    return `${figure.partial ? 'at least ' : prefix}${rupees(summary.expected_loss)}`;
+  }
+
   function busy(text) {
     const box = q('#busy');
     if (!box) return () => {};
@@ -188,7 +204,7 @@
     return () => { box.hidden = true; };
   }
 
-  window.CRQ = { q, make, call, getJson, fresh, memo, sendJson, errorText, say, rupees, indian, plural, day, busy, problem, profile: null,
+  window.CRQ = { q, make, call, getJson, fresh, memo, sendJson, errorText, say, rupees, indian, plural, day, busy, problem, again, figureWords, profile: null,
                  refreshSidebar: sidebar, refreshBadge: badge, toAnchor, page: () => current };
 
   // deep test: the ☰ menu on phones (folds the sidebar away; closes after picking a screen)

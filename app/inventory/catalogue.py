@@ -114,22 +114,22 @@ def release_versions(entry_id, vendor=None, product=None):
 
 def known_entry(entry_id):
     """This catalogue's entry, else the matcher's extra product (app/intel/aliases.json, e.g. Jetty), else None."""
-    entry = by_id(entry_id)
-    if entry is not None:
-        return entry
     from app.intel.names import entries
-    found = next((e for e in entries() if e["id"] == entry_id and not e.get("cloud")), None)
-    return None if found is None else {"aliases": [], "versions": [], **found}
+    found = next((e for e in entries() if e["id"] == entry_id), None)
+    if found is None or (found.get("cloud") and by_id(entry_id) is None):
+        return None
+    return {"aliases": [], "versions": [], **found}
 
 
 def fix_versions(db, entry_id):
     """Versions named as the fix (first safe version) in the weakness data for the product, without pre-releases."""
     from app.db.models import VulnRange
     entry = known_entry(entry_id) if entry_id else None
-    cpe = (entry or {}).get("cpe")
-    if not cpe:
+    from app.intel.names import cpes_of
+    cpes = cpes_of(entry) if entry else ()
+    if not cpes:
         return []
-    rows = db.scalars(select(VulnRange.version_end).where(VulnRange.product == cpe, VulnRange.source == "nvd",
+    rows = db.scalars(select(VulnRange.version_end).where(VulnRange.product.in_(cpes), VulnRange.source == "nvd",
                                                           VulnRange.end_including.is_(False),
                                                           VulnRange.version_end.is_not(None))).all()
     import re

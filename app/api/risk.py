@@ -77,7 +77,7 @@ def set_lambda_override(request: Request, asset_id: str, data: dict = Body(...))
         old = asset.lambda_override
         asset.lambda_override, asset.lambda_override_reason = value, reason if value is not None else None
         db.commit()
-        recalculate_risk(db)
+        recalculate_risk(db, org_id=scope.org_id)
         audit.record(scope, "lambda.override", f"{asset.name} ({asset_id})", {"lambda": [old, value], "reason": reason})
         return {"ok": True, **lambda_view(db, org_asset(db, scope.org_id, asset_id))}
 
@@ -184,7 +184,7 @@ def set_controls(request: Request, data: dict = Body(...)):
         write_setting(db, scope.org_id, control_model.PREFIX + "answers", merged_answers or None)
         write_setting(db, scope.org_id, control_model.PREFIX + "factors", merged_factors or None)
         db.commit()
-        recalculate_risk(db)   # the CVE risk of every asset uses the "cve" factors of its org
+        recalculate_risk(db, org_id=scope.org_id)   # the CVE risk of every asset uses the "cve" factors of its org
     audit.record(scope, "controls.change", "controls", {"answers": answers, "factors": factors})
     return {"ok": True, **controls_view(scope.org_id)}
 

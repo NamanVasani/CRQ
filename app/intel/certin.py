@@ -228,9 +228,9 @@ def fetch_new(db, now=None, max_notes=MAX_NOTES_PER_RUN, delay=DELAY_SECONDS):
             if note["date"] and note["date"] < cutoff:
                 break
             store_note(db, note, now)
+            db.commit()   # C4: saved note by note; nothing stays locked while the next page is downloaded (this takes minutes)
             stored[civn] = note["date"]
             new.append(civn)
-        db.flush()
     if fetched and not new and failed_parses == fetched:
         raise CertInError(f"none of the {fetched} CERT-In notes could be read (the page layout may have changed)")
     return new

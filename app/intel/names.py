@@ -38,6 +38,14 @@ class NameMatch:
     cpe: str | None
     cloud: bool
     method: str
+    # C5: every NVD name of the product ("cpe" first). NVD splits some products over several names (Adobe Reader is
+    # acrobat_reader AND acrobat_reader_dc); CRQ reads all of them, and the product is checked only when all are loaded.
+    cpes: tuple = ()
+
+
+def cpes_of(entry):
+    """Every NVD name of a catalogue entry, the main one first; () when CRQ has none."""
+    return tuple(dict.fromkeys([entry["cpe"], *entry.get("more_cpes", [])])) if entry.get("cpe") else ()
 
 
 def clean(text):
@@ -67,12 +75,13 @@ def entries():
     """Every known product: the catalogue (with extra aliases) plus the extra products."""
     extra = json.loads(ALIASES_FILE.read_text())
     more_aliases, cloud_ids = extra.get("catalogue_aliases", {}), set(extra.get("cloud_catalogue_ids", []))
+    more_cpes = extra.get("more_cpes", {})
     result = []
     for entry in catalogue_products():
         result.append({**entry, "aliases": [*entry["aliases"], *more_aliases.get(entry["id"], [])],
                        "cloud": entry["id"] in cloud_ids})
     result += [{"cloud": False, **entry} for entry in extra["products"]]
-    return tuple(result)
+    return tuple({**entry, "more_cpes": more_cpes.get(entry["id"], [])} for entry in result)
 
 
 @lru_cache(maxsize=1)
@@ -134,7 +143,8 @@ def _match(vendor, product):
         fitting = sorted(i for i in ids if _vendor_fits(_by_id(i), vendor_key))
         if len(fitting) == 1:
             entry = _by_id(fitting[0])
-            return NameMatch(entry["id"], entry["vendor"], entry["product"], entry.get("cpe"), bool(entry.get("cloud")), method)
+            return NameMatch(entry["id"], entry["vendor"], entry["product"], entry.get("cpe"), bool(entry.get("cloud")), method,
+                             cpes_of(entry))
         if len(fitting) > 1:
             return None   # fits two products: no match rather than a wrong one
     return None

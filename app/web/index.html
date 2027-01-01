@@ -56,7 +56,7 @@
           <p class="sub" id="dash-sub">Your cyber risk in rupees</p>
         </div>
         <div class="head-actions">
-          <a class="btn" href="/summary#pdf" target="_blank" rel="noopener" id="dash-summary">Download owner summary</a>
+          <a class="btn" href="/summary#pdf" target="_blank" rel="noopener" id="dash-summary">Save owner summary as PDF</a>
           <a class="btn btn-orange" href="#actions" id="dash-plan">See action plan</a>
         </div>
       </header>
@@ -88,6 +88,7 @@
                   <span class="hero-big" id="dash-loss">–</span>
                   <span class="pill pill-peach" id="dash-level"></span>
                 </div>
+                <div class="hero-note" id="dash-figure" hidden></div>
                 <p class="hero-range" id="dash-range"></p>
                 <a class="hero-how" href="#howcalc" id="dash-howcalc">How we calculate this →</a>
                 <div class="scale" aria-hidden="true"><span class="scale-mark" id="dash-mark"></span></div>
@@ -111,7 +112,7 @@
               <div class="card">
                 <div class="card-title-row">
                   <h2 class="card-title" id="dash-systems-title">Your systems</h2>
-                  <a class="link-strong" href="#business">See my systems</a>
+                  <a class="link-strong" href="#business?list" id="dash-see-systems">See my systems</a>
                 </div>
                 <div class="table-wrap">
                   <table class="tbl tbl-cards">
@@ -297,7 +298,10 @@
         <form id="ap-version-form" method="dialog" class="dialog-body stack-12" novalidate>
           <h2 class="card-title" id="ap-version-title">Which version did you update to?</h2>
           <p class="note" id="ap-version-help"></p>
-          <label class="field">New version
+          <label class="field" id="ap-version-product-wrap" hidden>What do you use now?
+            <select id="ap-version-product"></select>
+          </label>
+          <label class="field" id="ap-version-pick-wrap">New version
             <select id="ap-version-pick"></select>
           </label>
           <label class="field" id="ap-version-other-wrap" hidden>Type the version
@@ -356,7 +360,7 @@
             <span class="eyebrow">For you</span>
             <span class="card-name">1-page owner summary</span>
             <span class="text">Your ₹ risk, biggest danger and top 3 fixes in plain words.</span>
-            <div class="btn-row"><a class="btn btn-orange" href="/summary#pdf" target="_blank" rel="noopener" data-report="summary">Download PDF</a><a class="btn" href="/summary" target="_blank" rel="noopener">Preview</a></div>
+            <div class="btn-row"><a class="btn btn-orange" href="/summary#pdf" target="_blank" rel="noopener" data-report="summary">Save as PDF</a><a class="btn" href="/summary" target="_blank" rel="noopener">Preview</a></div>
           </div>
         </div>
         <div class="col c-240">
@@ -364,7 +368,7 @@
             <span class="eyebrow">For your IT person</span>
             <span class="card-name">IT detail report</span>
             <span class="text">Your biggest risks with exact versions and problem numbers, and what CRQ could not check.</span>
-            <div class="btn-row"><a class="btn btn-dark" href="/report#pdf" target="_blank" rel="noopener" data-report="report">Download PDF</a><a class="btn" href="/report" target="_blank" rel="noopener">Preview</a></div>
+            <div class="btn-row"><a class="btn btn-dark" href="/report#pdf" target="_blank" rel="noopener" data-report="report">Save as PDF</a><a class="btn" href="/report" target="_blank" rel="noopener">Preview</a></div>
           </div>
         </div>
         <div class="col c-240">
@@ -372,7 +376,7 @@
             <span class="eyebrow">For insurers and banks</span>
             <span class="card-name">Insurer / bank report</span>
             <span class="text">Answers the questions Indian cyber insurers actually ask. Fill in the card below first.</span>
-            <div class="btn-row"><a class="btn btn-dark" href="/summary?for=insurer#pdf" target="_blank" rel="noopener" data-report="insurer">Download PDF</a><a class="btn" href="/summary?for=insurer" target="_blank" rel="noopener">Preview</a></div>
+            <div class="btn-row"><a class="btn btn-dark" href="/summary?for=insurer#pdf" target="_blank" rel="noopener" data-report="insurer">Save as PDF</a><a class="btn" href="/summary?for=insurer" target="_blank" rel="noopener">Preview</a></div>
           </div>
         </div>
       </div>

@@ -13,41 +13,103 @@ Per software link, the version status decides honesty:
 Software that can't be checked gets no findings and a plain status instead ("not recognised",
 "cloud service", "no NVD name", "no range data yet"); its hand-typed CVEs keep driving the risk.
 """
+import hashlib
 import json
+import re
+from functools import lru_cache
+from types import SimpleNamespace
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import bindparam, delete, func, insert, select, update
 
 from app.clock import utcnow
 from app import mlscore
 from app.db.models import Asset, CVEIntel, Finding, Software, VulnRange, asset_software
-from app.intel import distro
+from app.intel import distro, editions, unbounded
+from app.intel.exactness import KnownReleases, named_versions
 from app.intel.names import match as match_name
 from app.risk.lambda_rule import finding_lambda
-from app.intel.versions import AFFECTED, NOT_AFFECTED, POSSIBLY, UNKNOWN, Match, describe, match_cve
+from app.intel.versions import AFFECTED, NOT_AFFECTED, POSSIBLY, UNCONFIRMED as OLD_ENTRY, UNKNOWN, Match, describe, match_cve
 
-LABEL_ORDER = {AFFECTED: 0, POSSIBLY: 1, UNKNOWN: 2, NOT_AFFECTED: 3}
+LABEL_ORDER = {AFFECTED: 0, POSSIBLY: 1, UNKNOWN: 2, OLD_ENTRY: 3, NOT_AFFECTED: 4}
 UNCONFIRMED = (POSSIBLY, UNKNOWN)
 
 
-def check_status(found, has_ranges):
-    """Why a software row can or can't be checked automatically."""
+def check_status(found, loaded):
+    """Why a software row can or can't be checked automatically. loaded: the product's own full NVD list is there."""
     if found is None:
         return "not recognised: CRQ doesn't know this product name, so it can't look up its CVEs"
     if found.cloud:
         return "cloud service: the provider patches it, so it isn't matched by version (unknown)"
-    if not found.cpe:
+    if loaded is None:
         return "no NVD name for this product, so its CVEs can't be looked up"
-    if not has_ranges:
+    if not loaded:
         return "no affected-version data downloaded yet for this product"
     return "checked"
 
 
 def ranges_by_cve(db, product):
+    """{CVE: its rules for this NVD name}; very old "every version" entries are softened (app.intel.unbounded)."""
+    from app.intel.software_status import attacked_cves
     grouped = {}   # plain rows, not database objects: a popular product has thousands of ranges
     for row in db.execute(select(VulnRange.__table__).where(VulnRange.product == product, VulnRange.source == "nvd")
                           .order_by(VulnRange.cve_id, VulnRange.id)):
         grouped.setdefault(row.cve_id, []).append(row)
-    return grouped
+    if product in editions.NAMES_ONLY_THE_NEWEST:
+        grouped = {cve: [_and_older(rule) for rule in rules] for cve, rules in grouped.items()}
+    return unbounded.soften(grouped, attacked_cves(db))
+
+
+def _and_older(rule):
+    """"Exactly 17.0.20" read as "from 17 up to and including 17.0.20" (see editions.NAMES_ONLY_THE_NEWEST)."""
+    exact = rule.version_exact
+    if not exact:
+        return rule
+    line = re.match(r"1\.\d+|\d+", exact).group() if exact[:1].isdigit() else None
+    return rule if line is None else SimpleNamespace(**{**rule._mapping, "version_exact": None, "version_start": line,
+                                                         "start_including": True, "version_end": exact, "end_including": True})
+
+
+class ProductData:
+    """One program and version with its stored rules: every NVD name it is checked under (app.intel.editions).
+    cache: a dict kept for one request or one recalculation, so the rules of a product are read once."""
+
+    def __init__(self, db, vendor, product, version, cache=None):
+        self.found = match_name(vendor, product)
+        self.cache = {} if cache is None else cache
+        self.targets = editions.targets(self.found, product, version)
+        self.parts = []
+        for cpe, text in self.targets:
+            grouped, known = self._rules(db, cpe)
+            self.parts.append((cpe, text, editions.own_numbers(cpe, text, grouped), known))
+
+    def _rules(self, db, cpe):
+        key = ("rules", cpe, self.found.entry_id)
+        if key not in self.cache:
+            grouped = ranges_by_cve(db, cpe)
+            from app.inventory.catalogue import release_versions
+            self.cache[key] = (grouped, KnownReleases([*named_versions(grouped), *release_versions(self.found.entry_id)]))
+        return self.cache[key]
+
+    @property
+    def rules(self):
+        return any(grouped for _, _, grouped, _ in self.parts)
+
+    def exactness(self):
+        """"branch" / "other" / "exact" for the version on every NVD name it is checked under (the vaguest counts)."""
+        found = {"other" if known.other_numbering(text) else "branch" if known.is_branch(text) else "exact"
+                 for _, text, _, known in self.parts}
+        return next((word for word in ("branch", "other") if word in found), "exact")
+
+    def judge_all(self, version_status, source, advisory=None):
+        """{CVE: (Match, NVD name, its rules)}: for a CVE listed under several names the strongest answer counts."""
+        out = {}
+        for cpe, text, grouped, known in self.parts:
+            branch, other = known.is_branch(text), known.other_numbering(text)
+            for cve_id, rules in grouped.items():
+                result = judge(text, version_status, source, rules, (lambda c=cve_id: advisory(c)) if advisory else None, branch, other)
+                if cve_id not in out or LABEL_ORDER[result.label] < LABEL_ORDER[out[cve_id][0].label]:
+                    out[cve_id] = (result, cpe, rules)
+        return out
 
 
 OS_ENTRIES = ("canonical-ubuntu", "debian-debian", "red-hat-red-hat-enterprise-linux")
@@ -77,53 +139,113 @@ def advisory_rules(db, system, found, cve_id):
     return rules, name
 
 
-def judge(version, version_status, source, rules, advisory=None):
+def judge(version, version_status, source, rules, advisory=None, branch=False, other_numbering=False):
     """The label for one software link and one CVE (rules = that CVE's ranges for the product).
+    branch: the version is only the beginning of a longer one (app.intel.exactness); other_numbering: it is counted in
+    another way than the product's data ("2019" against 15.0.4430), so it can't be compared.
 
     advisory: a function giving (distro advisory rules, name), used for distro packages (S3-T7)."""
     if version is None or version_status in ("owner_unknown", "missing"):
         why = "the owner chose \"I don't know my version\"" if version_status == "owner_unknown" else "no version was given"
         return Match(UNKNOWN, f"{why}, so CRQ can't tell; this is not the same as safe")
+    if other_numbering:
+        return Match(UNKNOWN, f"the public list counts this product's versions in another way than \"{version}\", so CRQ can't compare them")
     rough = source == "self-reported"
     which = distro.distro_of(version)
     if which:
         upstream_result = match_cve(distro.upstream(version), rules, rough=rough)
         found_rules, name = advisory() if advisory and which in ("ubuntu", "debian") else ([], None)
         return distro.judge_package(version, upstream_result, which, found_rules, name)
-    return match_cve(version, rules, rough=rough)
+    return match_cve(version, rules, rough=rough, branch=branch)
 
 
-def build_findings(db):
-    """Rebuild every finding from stored data. Returns {software_id: check status}. Commits."""
-    db.execute(delete(Finding))
-    now = utcnow()
-    statuses, cache = {}, {}
+RULES_VERSION = "trust-7"   # raise it when the matching rules change: every system is then checked again once
+INSERT_ROWS = 2000
+
+
+@lru_cache(maxsize=1)
+def _catalogue_stamp():
+    from app.inventory import catalogue
+    return hashlib.sha256(catalogue.RELEASES_FILE.read_bytes() + catalogue.CATALOGUE_FILE.read_bytes()).hexdigest()[:12]
+
+
+def _stamp(db, product, cache):
+    """Changes whenever the stored rules of this NVD name (or "osv:…" package) change."""
+    key = ("stamp", product)
+    if key not in cache:
+        cache[key] = tuple(db.execute(select(func.count(), func.max(VulnRange.id), func.max(VulnRange.loaded_at))
+                                      .where(VulnRange.product == product)).one())
+    return cache[key]
+
+
+def build_findings(db, org_id=None):
+    """Bring the findings up to date from stored data (one business, or all). Returns {software_id: check status}.
+
+    C4: only links whose version, threat data or rules changed since they were last checked are judged again
+    (asset_software.checked_key). All the work is done before anything is written; then one short transaction. Commits."""
+    from app.intel.lookup import has_all
+    from app.intel.software_status import attacked_cves
+    now, cache, statuses = utcnow(), {}, {}
     systems = asset_systems(db)
+    mine = select(Asset.id) if org_id is None else select(Asset.id).where(Asset.org_id == org_id)
     links = db.execute(select(asset_software.c.asset_id, asset_software.c.software_id, asset_software.c.source,
-                              asset_software.c.version_status, Software.vendor, Software.product, Software.version)
-                       .join(Software, Software.id == asset_software.c.software_id)).all()
-    for asset_id, software_id, source, version_status, vendor, product, version in links:
-        if software_id not in cache:
-            found = match_name(vendor, product)
-            grouped = ranges_by_cve(db, found.cpe) if found and found.cpe and not found.cloud else {}
-            cache[software_id] = (found, grouped)
-            statuses[software_id] = check_status(found, bool(grouped))
-        found, grouped = cache[software_id]
-        if statuses[software_id] != "checked":
-            continue
+                              asset_software.c.version_status, asset_software.c.checked_key,
+                              Software.vendor, Software.product, Software.version)
+                       .join(Software, Software.id == asset_software.c.software_id)
+                       .where(asset_software.c.asset_id.in_(mine))
+                       .order_by(asset_software.c.asset_id, asset_software.c.software_id)).all()
+    attacked = attacked_cves(db)   # which ones, not how many: CISA may take one off its list on the day it adds another
+    common = f"{RULES_VERSION}|{_catalogue_stamp()}|" + hashlib.sha256(repr(attacked and sorted(attacked)).encode()).hexdigest()
+    changed, keys, judged, exactness = [], [], {}, {}
+    for asset_id, software_id, source, version_status, checked_key, vendor, product, version in links:
+        found = match_name(vendor, product)
+        cpes = editions.cpes(found, product, version)
+        statuses[software_id] = check_status(found, has_all(db, cpes) if cpes else None)
+        system = systems.get(asset_id) if distro.distro_of(version) else None
+        ecosystem = distro.osv_ecosystem(*system) if system else None
+        package = f"osv:{ecosystem}:{distro.deb_package(found.entry_id, found.product)}" if ecosystem and found else None
         status = version_status or ("known" if version is not None else "missing")
-        for cve_id, rules in grouped.items():
-            result = judge(version, status, source, rules,
-                           lambda: advisory_rules(db, systems.get(asset_id), found, cve_id))
-            db.add(Finding(asset_id=asset_id, software_id=software_id, cve_id=cve_id, label=result.label,
-                           reason=result.reason, version=version, product=found.cpe,
-                           name_match=f"\"{product}\" recognised as {found.vendor} {found.product} ({found.method})",
-                           ranges=json.dumps([describe(rule) + (f"; {rule.condition}" if rule.condition else "")
-                                              for rule in rules]),
-                           source="NVD" + (" + " + result.range.record_id + " (OSV)" if getattr(result.range, "source", None) == "osv" else ""),
-                           data_date=max((rule.data_date or "" for rule in rules), default="") or None,
-                           created_at=now))
+        basis = (common, vendor, product, version, source, status, system, [_stamp(db, name, cache) for name in (*cpes, *([package] if package else []))])
+        key = hashlib.sha256(repr(basis).encode()).hexdigest()[:32]
+        if key == checked_key:
+            continue
+        if key not in judged:
+            data = ProductData(db, vendor, product, version, cache)
+            exactness[key] = data.exactness()
+            judged[key] = [{"cve_id": cve_id, "label": result.label, "reason": result.reason, "version": version, "product": cpe,
+                            "name_match": f"\"{product}\" recognised as {found.vendor} {found.product} ({found.method})",
+                            "ranges": json.dumps([describe(rule) + (f"; {rule.condition}" if rule.condition else "") for rule in rules]),
+                            "source": "NVD" + (" + " + result.range.record_id + " (OSV)"
+                                               if getattr(result.range, "source", None) == "osv" else ""),
+                            "data_date": max((rule.data_date or "" for rule in rules), default="") or None, "created_at": now}
+                           for cve_id, (result, cpe, rules) in data.judge_all(
+                               status, source, lambda c, s=system, f=found: advisory_rules(db, s, f, c)).items()]
+        changed.append((asset_id, software_id, key))
+    linked = {(asset_id, software_id) for asset_id, software_id, *_ in links}
+    stored = set(db.execute(select(Finding.asset_id, Finding.software_id).where(Finding.asset_id.in_(mine)).distinct()).all())
+    orphans = [tuple(pair) for pair in stored if tuple(pair) not in linked]
+    lost = db.scalar(select(Finding.id).where(Finding.asset_id.not_in(select(Asset.id))).limit(1)) is not None
+    # from here on only writing
+    for asset_id, software_id in [*orphans, *((a, s) for a, s, _ in changed if (a, s) in stored)]:
+        db.execute(delete(Finding).where(Finding.asset_id == asset_id, Finding.software_id == software_id)
+                   .execution_options(synchronize_session=False))
+    if lost:
+        db.execute(delete(Finding).where(Finding.asset_id.not_in(select(Asset.id))).execution_options(synchronize_session=False))
+    rows = []
+    for asset_id, software_id, key in changed:
+        rows += [{"asset_id": asset_id, "software_id": software_id, **row} for row in judged[key]]
+        keys.append({"a": asset_id, "s": software_id, "k": key, "e": exactness[key]})
+        if len(rows) >= INSERT_ROWS:
+            db.execute(insert(Finding), rows)
+            rows = []
+    if rows:
+        db.execute(insert(Finding), rows)
+    if keys:
+        db.connection().execute(update(asset_software).where(
+            asset_software.c.asset_id == bindparam("a"), asset_software.c.software_id == bindparam("s"))
+            .values(checked_key=bindparam("k"), exactness=bindparam("e")), keys)
     db.commit()
+    db.expire_all()
     return statuses
 
 
@@ -195,11 +317,12 @@ def org_software(db, org_id):
 
 def software_statuses(db, org_id):
     """Per software row of this org: its check status (for the findings screen and the quality panel)."""
+    from app.intel import lookup
     rows = []
     for software in org_software(db, org_id):
         found = match_name(software.vendor, software.product)
-        has = bool(found and found.cpe and not found.cloud and db.scalar(
-            select(VulnRange.id).where(VulnRange.product == found.cpe).limit(1)))
+        cpes = editions.cpes(found, software.product, software.version)
+        has = lookup.has_all(db, cpes) if cpes else None
         row = {"software_id": software.id, "software": " ".join(p for p in (software.vendor, software.product) if p),
                "version": software.version, "status": check_status(found, has), "suggestion": None}
         if found is None:   # S8-T6: "did you mean …?" (character n-grams); never an automatic match

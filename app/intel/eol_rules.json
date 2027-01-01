@@ -423,6 +423,15 @@
   },
   {
    "entry": "fortinet-fortios",
+   "cycle": "5.6",
+   "name": "FortiOS 5.6",
+   "eol": "2021-09-30",
+   "source": "https://support.fortinet.com/Information/ProductLifeCycle.aspx",
+   "estimate": true,
+   "note": "Every FortiOS release gets 54 months of support; 5.6 came out on 30 March 2017. Upgrade the firewall to a supported FortiOS branch (7.4 or newer)."
+  },
+  {
+   "entry": "fortinet-fortios",
    "cycle": "6.0",
    "name": "FortiOS 6.0",
    "eol": "2022-09-29",
@@ -546,6 +555,94 @@
    "source": "https://endoflife.date/ios",
    "estimate": true,
    "note": "Apple does not publish end dates; old iOS versions just stop getting fixes."
+  },
+  {
+   "entry": "oracle-mysql",
+   "cycle": "5.5",
+   "name": "MySQL 5.5",
+   "eol": "2018-12-31",
+   "source": "https://endoflife.date/mysql",
+   "estimate": false
+  },
+  {
+   "entry": "oracle-mysql",
+   "cycle": "8.1",
+   "name": "MySQL 8.1",
+   "eol": "2023-10-25",
+   "source": "https://endoflife.date/mysql",
+   "estimate": false
+  },
+  {
+   "entry": "oracle-mysql",
+   "cycle": "8.2",
+   "name": "MySQL 8.2",
+   "eol": "2024-01-16",
+   "source": "https://endoflife.date/mysql",
+   "estimate": false
+  },
+  {
+   "entry": "oracle-mysql",
+   "cycle": "8.3",
+   "name": "MySQL 8.3",
+   "eol": "2024-04-30",
+   "source": "https://endoflife.date/mysql",
+   "estimate": false
+  },
+  {
+   "entry": "oracle-mysql",
+   "cycle": "9.0",
+   "name": "MySQL 9.0",
+   "eol": "2024-10-15",
+   "source": "https://endoflife.date/mysql",
+   "estimate": false
+  },
+  {
+   "entry": "oracle-mysql",
+   "cycle": "9.1",
+   "name": "MySQL 9.1",
+   "eol": "2025-01-21",
+   "source": "https://endoflife.date/mysql",
+   "estimate": false
+  },
+  {
+   "entry": "oracle-mysql",
+   "cycle": "9.2",
+   "name": "MySQL 9.2",
+   "eol": "2025-04-15",
+   "source": "https://endoflife.date/mysql",
+   "estimate": false
+  },
+  {
+   "entry": "oracle-mysql",
+   "cycle": "9.3",
+   "name": "MySQL 9.3",
+   "eol": "2025-07-22",
+   "source": "https://endoflife.date/mysql",
+   "estimate": false
+  },
+  {
+   "entry": "oracle-mysql",
+   "cycle": "9.4",
+   "name": "MySQL 9.4",
+   "eol": "2025-10-21",
+   "source": "https://endoflife.date/mysql",
+   "estimate": false
+  },
+  {
+   "entry": "oracle-mysql",
+   "cycle": "9.5",
+   "name": "MySQL 9.5",
+   "eol": "2026-01-20",
+   "source": "https://endoflife.date/mysql",
+   "estimate": false
+  },
+  {
+   "entry": "oracle-mysql",
+   "cycle": "9.6",
+   "name": "MySQL 9.6",
+   "eol": "2026-04-21",
+   "source": "https://endoflife.date/mysql",
+   "estimate": false
   },
   {
    "entry": "oracle-mysql",

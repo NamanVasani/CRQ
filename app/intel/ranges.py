@@ -17,10 +17,10 @@ Rules:
 OSV gives events per package: introduced (start, including; "0" = from the very first) and fixed
 (end, excluding) or last_affected (end, including), plus sometimes an explicit version list.
 """
-from sqlalchemy import delete
+from sqlalchemy import delete, func, insert, select
 
 from app.clock import utcnow
-from app.db.models import VulnRange
+from app.db.models import ProductDownload, VulnRange
 
 RANGE_FIELDS = ("version_exact", "version_start", "start_including", "version_end", "end_including", "all_versions", "condition")
 
@@ -135,17 +135,63 @@ def store(db, cve_id, source, record_id, rows, data_date, products=None):
                              loaded_at=now, **row))
 
 
+CHUNK = 400   # CVEs deleted / rows inserted per statement: short, and below SQLite's limit of variables
+
+
 def load_nvd(db, answer):
     """Load every CVE in an NVD API 2.0 answer. Returns the number of CVEs loaded."""
-    count = 0
+    now, dated = utcnow(), {}
     for item in answer.get("vulnerabilities") or []:
         cve = item.get("cve") or {}
-        if not cve.get("id"):
-            continue
-        store(db, cve["id"], "nvd", cve["id"], parse_nvd(cve), cve.get("lastModified"))
-        count += 1
+        if cve.get("id"):
+            dated[cve["id"]] = [{"cve_id": cve["id"], "source": "nvd", "record_id": cve["id"],
+                                 "data_date": cve.get("lastModified"), "loaded_at": now, **row} for row in parse_nvd(cve)]
+    ids = sorted(dated)
+    for start in range(0, len(ids), CHUNK):
+        db.execute(delete(VulnRange).where(VulnRange.source == "nvd", VulnRange.cve_id.in_(ids[start:start + CHUNK]))
+                   .execution_options(synchronize_session=False))
+    rows = [row for cve_id in ids for row in dated[cve_id]]
+    if rows:
+        db.execute(insert(VulnRange), rows)
     db.flush()
-    return count
+    return len(dated)
+
+
+def load_product(db, cpe, answer):
+    """C2: replace ONE product's rows with its own full NVD list and note that it is complete; only this makes the product
+    "checked". The other products named in the same CVEs are left alone: a few rows are not their full list, and
+    they made an unchecked product look checked."""
+    now, rows = utcnow(), []
+    items = [item.get("cve") or {} for item in answer.get("vulnerabilities") or []]
+    for cve in items:
+        if cve.get("id"):
+            rows += [{"cve_id": cve["id"], "source": "nvd", "record_id": cve["id"], "data_date": cve.get("lastModified"),
+                      "loaded_at": now, **row} for row in parse_nvd(cve) if row["product"] == cpe]
+    db.execute(delete(VulnRange).where(VulnRange.product == cpe, VulnRange.source == "nvd").execution_options(synchronize_session=False))
+    if rows:
+        db.execute(insert(VulnRange), rows)
+    mark_complete(db, cpe, answer)
+    return len(items)
+
+
+def _without_version(cve, cpe):
+    """True when NVD lists this CVE for the product but names no version at all ("-"), as for Microsoft 365 Apps."""
+    named = any(match.get("vulnerable") and cpe_prefix(match["criteria"]) == cpe for config in cve.get("configurations") or []
+                for node in config.get("nodes") or [] if not node.get("negate") for match in node.get("cpeMatch") or [])
+    return named and not any(row["product"] == cpe for row in parse_nvd(cve))
+
+
+def mark_complete(db, cpe, answer=None):
+    """Note that `cpe`'s own full list is in vuln_ranges (answer: that list; without it, what is stored is counted)."""
+    items = [v.get("cve") or {} for v in (answer or {}).get("vulnerabilities") or []]
+    row = db.get(ProductDownload, cpe) or ProductDownload(product=cpe)
+    row.loaded_at = utcnow()
+    row.cves = len(items) if answer is not None else db.scalar(
+        select(func.count(VulnRange.cve_id.distinct())).where(VulnRange.product == cpe, VulnRange.source == "nvd"))
+    row.unversioned = sum(1 for cve in items if _without_version(cve, cpe))
+    row.data_date = max((c.get("lastModified") or "" for c in items), default="") or (answer or {}).get("timestamp")
+    db.add(row)
+    db.flush()
 
 
 def load_osv(db, record):

@@ -141,6 +141,31 @@ def range_words(chance, when_hit, expected):
     return f"In most years nothing happens, but about 1 year in {every:,} an attack costs around {rupees(when_hit)}. {average}"
 
 
+LEFT_OUT = "Phishing, ransomware and payment fraud are NOT in this figure, because CRQ knows nothing about your business yet."
+
+
+def figure_state(db, org_id, payload):
+    """How complete the ₹ figure is: {"state": "ready" / "working" / "partial" (app.intel.scores.figure), "partial": True when
+    something is left out, "left_out": the business questions are missing (H5), "notes": [sentences for beside the figure]}."""
+    from app.intel import scores
+    figure = scores.figure(db, org_id)
+    left_out = bool(payload["assets"]) and not payload["scenarios"].get("counted", True)
+    figure["left_out"] = left_out
+    figure["notes"] = ([LEFT_OUT] if left_out else []) + ([figure["words"]] if figure["words"] else [])
+    figure["partial"] = left_out or figure["state"] != "ready"
+    figure["link"] = "/#settings-profile"
+    return figure
+
+
+def no_biggest(figure, has_assets):
+    """What the Dashboard and the PDF say when there is no largest share: never a reassuring "nothing found" before the check is done."""
+    if not has_assets:
+        return "no systems yet: add your business in My Business"
+    if figure["state"] == "working":
+        return "still working this out"
+    return "not known, because not everything could be checked yet" if figure["state"] != "ready" else "nothing found in the programs CRQ could check"
+
+
 def summary(db, org_id):
     payload = dashboard_payload(org_id)
     software_risk = payload["aggregate_ale"]
@@ -152,6 +177,9 @@ def summary(db, org_id):
     if not payload["assets"]:   # deep test: an empty account shows ₹0 everywhere (no systems, nothing to price)
         expected = software_risk = other_risk = 0.0
     level = profile.risk_level(expected, band)
+    figure = figure_state(db, org_id, payload)
+    if figure["partial"] and level["level"] != "High":   # H5/C3: never a reassuring level for half a figure
+        level |= {"level": "Not complete", "rule": " ".join(figure["notes"])}
     plan = actions.action_plan(db, org_id)
     order = priority.ordered_ids(db, org_id)   # the ONE system order (My Business, Dashboard, Action Plan)
     quick = actions.first_step(plan)   # FIX-M2: "Do this first" = the Action Plan's first task
@@ -159,7 +187,10 @@ def summary(db, org_id):
     return {
         "company": payload["company"], "data_mode": payload["data_mode"],
         **level,
-        "expected_loss": expected, "expected_loss_words": f"Expected loss this year ≈ {rupees(expected)}",
+        "expected_loss": expected, "expected_loss_words": ("Expected loss this year: still working this out" if figure["state"] == "working" else
+                                                           f"Expected loss this year: at least {rupees(expected)}" if figure["partial"] else
+                                                           f"Expected loss this year ≈ {rupees(expected)}"),
+        "figure": figure,
         "parts": {"software_weaknesses": software_risk, "other_risks": other_risk},
         "likely_range": {"low": company["p25"], "high": company["p75"],
                          "contains_expected": company["p25"] <= expected <= company["p75"],
@@ -172,7 +203,8 @@ def summary(db, org_id):
         "set_turnover": profile.turnover_of(band) is None,
         "profile": band,
         "has_assets": bool(payload["assets"]),
-        "biggest_risk": biggest_risk(payload),
+        "biggest_risk": None if figure["state"] == "working" else biggest_risk(payload),
+        "no_biggest": no_biggest(figure, bool(payload["assets"])),
         "quickest_fix": None if quick is None else {
             "key": quick["key"], "task": quick["task"], "time": quick["time"], "cost_inr": quick["cost_inr"],
             "saved_inr": quick["saved_inr"], "urgent": quick["urgent"], "asset_id": quick.get("asset_id"),
@@ -183,6 +215,7 @@ def summary(db, org_id):
         "top_fixes": [{key: task.get(key) for key in ("key", "task", "time", "cost_inr", "saved_inr", "urgent", "saving_note", "asset_id")}
                       for task in top],
         "top_after": round(max(0.0, expected - plan["top"]["saved"]), 2),
+        "top_saved": None if plan["top"]["pending"] else plan["top"]["saved"],   # M4: nothing drops → nothing is promised
         "recent": recent_changes(db, org_id),
         # UI-W1: "Where the risk is" bars, the habits score and when the threat data was last checked
         "where": where_rows(payload),

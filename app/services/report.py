@@ -18,8 +18,9 @@ from sqlalchemy.orm import Session
 from app import mlscore
 from app.clock import utcnow
 from app.config import ITERATIONS
-from app.db.models import Assessment
-from app.intel.findings import list_findings, software_statuses
+from app.db.models import Assessment, Asset
+from app.customer.summary import figure_state
+from app.intel.findings import list_findings
 from app.inventory.quality import inventory_quality
 from app.risk import controls as control_model
 from app.risk import planner
@@ -47,10 +48,11 @@ def report_data(org_id, budget=None, prepared_by=None, language="en"):
     with Session(engine) as db:
         quality = inventory_quality(db, org_id)
         findings = list_findings(db, org_id, include_not_affected=False)
-        statuses = software_statuses(db, org_id)
         stored_controls = read_settings(db, org_id, control_model.PREFIX)
         options = read_settings(db, org_id, "planner:").get("options", [])
         inputs = collect_inputs(db, org_id)
+        figure = figure_state(db, org_id, data)
+        not_checked = _not_checked(db, org_id)
         latest = db.scalars(select(Assessment).where(Assessment.org_id == org_id).order_by(Assessment.id.desc()).limit(1)).first()
         latest = {"id": latest.id, "created_at": latest.created_at, "input_hash": latest.input_hash} if latest else None
 
@@ -62,7 +64,7 @@ def report_data(org_id, budget=None, prepared_by=None, language="en"):
                "cves_counted": len({c["cve_id"] for a in data["assets"] for c in a["cves"]})}
 
     top_assets = [{"name": a["name"], "ale": a["ale"], "ale_error": a.get("ale_error"), "p95": a["p95"],
-                   "cves": [c["cve_id"] for c in a["cves"]], "kev": any(c["kev"] for c in a["cves"])}
+                   "cves": [c["cve_id"] for c in sorted(a["cves"], key=lambda c: (not c["kev"], -(c["epss"] or 0), c["cve_id"]))], "kev": any(c["kev"] for c in a["cves"])}
                   for a in sorted(data["assets"], key=lambda a: a["ale"], reverse=True)[:TOP] if a["ale"] > 0]
     counted = [f for f in findings if f["label"] in ("affected", "possibly_affected")]
     top_findings = [{"asset": f["asset_name"], "software": f["software"], "cve_id": f["cve_id"], "label": f["label"],
@@ -78,12 +80,11 @@ def report_data(org_id, budget=None, prepared_by=None, language="en"):
             plan = planner.plan(inputs, clean, budget)
 
     unknown = [f for f in findings if f["label"] == "unknown"]
-    not_checked = [s for s in statuses if s["status"] != "checked"]
     answers = stored_controls.get("answers", {})
     not_assessed = {
         "unknown_findings": [{"asset": f["asset_name"], "software": f["software"], "cve_id": f["cve_id"],
                               "reason": f["evidence"]["reason"]} for f in unknown],
-        "software_not_checked": [{"software": s["software"], "version": s["version"], "why": s["status"]} for s in not_checked],
+        "software_not_checked": not_checked,
         "assets_without_loss_estimate": quality["assets_without_loss_estimate"],
         "assets_without_software": quality["assets_without_software"],
         "software_without_version": quality["software_without_version"],
@@ -116,10 +117,26 @@ def report_data(org_id, budget=None, prepared_by=None, language="en"):
     dates = {"generated_at": utcnow(), "feeds": {s: (f["last_success_at"] or "never downloaded") for s, f in data["feeds"].items()},
              "last_refresh": (data["last_refresh"] or {}).get("finished_at"), "latest_snapshot": latest,
              "certin": _certin_line()}
-    return {"org": data["company"], "prepared_by": prepared_by, "data_mode": data["data_mode"], "summary": summary,
+    return {"org": data["company"], "figure": figure, "prepared_by": prepared_by, "data_mode": data["data_mode"], "summary": summary,
             "top_assets": top_assets, "top_findings": top_findings, "plain_words": plain, "top_scenarios": top_scenarios,
             "fix_options": len(options), "budget": budget, "plan": plan, "not_assessed": not_assessed,
             "assumptions": assumptions, "data_dates": dates}
+
+
+CLEAR = ("checked_ok", "problems", "out_of_support")
+
+
+def _not_checked(db, org_id):
+    """Every program that was not completely checked, with the same words as My Business."""
+    from app.intel.software_status import asset_status
+    return [{"software": row["software"], "version": row["version"], "why": f"{row['label']} (on {asset.name}). {row['advice']}"}
+            for asset in db.scalars(select(Asset).where(Asset.org_id == org_id).order_by(Asset.name))
+            for row in asset_status(db, asset)["software"] if row["status"] not in CLEAR]
+
+
+def short_list(cves, limit=5):
+    """M12: a few numbers and how many more, never a wall of a thousand (the full list is in My Business)."""
+    return ", ".join(cves[:limit]) + (f" and {len(cves) - limit:,} more" if len(cves) > limit else "")
 
 
 def _certin_line():
@@ -157,7 +174,7 @@ def rows(items, cells):
 
 def render_html(report):
     s, na = report["summary"], report["not_assessed"]
-    plan = report["plan"]
+    plan, working = report["plan"], report["figure"]["state"] == "working"
     if plan:
         plan_html = (f"<p class=\"headline\">{e(plan['headline'])}</p>"
                      f"<p>Expected loss per year: {e(rupees(plan['before']['ale']))} now → {e(rupees(plan['after']['ale']))} after the plan "
@@ -198,10 +215,11 @@ def render_html(report):
 <section>
   <h2>1. Summary</h2>
   <div class="kpis">
-    <div><span>Expected loss per year (all risks)</span><strong>{e(rupees(s['total_ale']))}</strong></div>
+    <div><span>{e('Expected loss per year (incomplete)' if report['figure']['partial'] else 'Expected loss per year (all risks)')}</span><strong>{e('still working this out' if working else ('at least ' if report['figure']['partial'] else '') + rupees(s['total_ale']))}</strong></div>
     <div><span>{e(software_label(s))}</span><strong>{e(money(s['cve_ale'], s['cve_ale_error']))}</strong><em>bad year (1 in 20, P95) {e(bad_year(s['cve_p95'], s['cve_ale']))}</em></div>
     <div><span>Other risks (phishing, ransomware…)</span><strong>{e(rupees(s['other_ale']))}</strong><em>bad year (1 in 20, P95) {e(bad_year(s['other_p95'], s['other_ale']))}</em></div>
   </div>
+  {''.join(f'<p class="warning">{e(note)}</p>' for note in report['figure']['notes'])}
   <p>{e(s['assets'])} assets assessed. Expected loss = the average yearly loss over {e(f"{s['iterations']:,}")} simulated years. A "bad year" is the loss
   that only 1 year in 20 is worse than (P95); "rare" means a loss happens in fewer than 1 year in 20, so the average is above ₹0
   while a bad year shows ₹0. Where each figure comes from: Dashboard → "How we calculate this".</p>
@@ -210,7 +228,7 @@ def render_html(report):
 <section>
   <h2>2. Top risks</h2>
   <table><thead><tr><th>Asset</th><th>CVEs counted</th><th class="num">Expected / year</th><th class="num">Bad year (1 in 20, P95)</th></tr></thead><tbody>
-  {rows(report['top_assets'], [(lambda a: a['name'] + (' (known exploited, KEV)' if a['kev'] else ''), False), (lambda a: ', '.join(a['cves']) or 'none found', False),
+  {rows(report['top_assets'], [(lambda a: a['name'] + (' (known exploited, KEV)' if a['kev'] else ''), False), (lambda a: short_list(a['cves']) or 'none found', False),
                                (lambda a: money(a['ale'], a['ale_error']), True), (lambda a: bad_year(a['p95'], a['ale']), True)])}
   </tbody></table>
   <table><thead><tr><th>Risk that is not a software bug</th><th class="num">Expected / year</th><th>Values</th></tr></thead><tbody>
@@ -237,7 +255,7 @@ def render_html(report):
   <p>Honest limits. Nothing below is counted as safe.</p>
   <ul>
     <li><strong>{e(len(unknown))}</strong> possible problems CRQ can't confirm (label "unknown"), usually because a version is missing.</li>
-    <li><strong>{e(len(not_checked))}</strong> programs CRQ can't check automatically (not recognised, cloud service, or no range data).</li>
+    <li><strong>{e(len(not_checked))}</strong> programs not completely checked (version needed, cloud service, not recognised, or the list is not complete).</li>
     <li><strong>{e(na['assets_without_loss_estimate'])}</strong> systems without a loss estimate (they count ₹0 until you add one).</li>
     <li><strong>{e(na['software_without_version'])}</strong> programs without a version · <strong>{e(na['assets_without_software'])}</strong> systems with no software listed ·
         <strong>{e(na['self_reported_assets'])}</strong> systems entered with the simple questions (the owner's best guess).</li>

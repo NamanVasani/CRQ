@@ -89,14 +89,30 @@ def test_login_page_is_welcome_back(server, page, width):  # noqa: F811
     assert [e for e in errors if "Failed to load resource" not in e] == [], errors   # the wrong password answers 401
 
 
+def test_dashboard_says_nothing_reassuring_while_crq_is_still_checking(server, page):  # noqa: F811
+    """User test: the card said "Biggest part of your expected loss: nothing big found" before the first list was there."""
+    real = api(page, "/api/v2/summary")
+    waiting = real | {"level": "Not complete", "biggest_risk": None, "no_biggest": "still working this out",
+                      "figure": real["figure"] | {"state": "working", "partial": True, "notes": ["Still working this out"]}}
+    page.route("**/api/v2/summary", lambda route: route.fulfill(json=waiting))
+    open_page(page, server, "dashboard")
+    expect(page.locator("#dash-biggest")).to_have_text("still working this out")
+    expect(page.locator("#dash-loss")).to_contain_text("Still working this out")
+    expect(page.locator("#dash-full")).not_to_contain_text("nothing big found")
+
+
 def test_dashboard_shows_real_figures_systems_and_top_fixes(server, page):  # noqa: F811
     errors = watch_errors(page)
     section = open_page(page, server, "dashboard")
     summary = api(page, "/api/v2/summary")
     expect(page.locator("#dash-title")).to_contain_text(summary["company"])
     expect(page.locator("#dash-full")).to_be_visible()
-    expect(page.locator("#dash-loss")).to_contain_text("≈ ₹")
-    expect(page.locator("#dash-level")).to_have_text(f"{summary['level']} risk")
+    # H5 (user test): without business answers the figure is incomplete, and the page says so instead of "Low risk"
+    expect(page.locator("#dash-loss")).to_contain_text("At least ₹")
+    expect(page.locator("#dash-level")).to_have_text("Not complete")
+    expect(page.locator("#dash-figure")).to_contain_text("Phishing, ransomware and payment fraud are NOT in this figure")
+    assert page.locator("#dash-figure a").get_attribute("href") == "#settings-profile"
+    expect(page.locator("#dash-full .scale")).to_be_hidden()
     expect(page.locator("#dash-range")).to_contain_text("A bad year (1 in 20)")
     expect(page.locator("#dash-scenarios")).to_be_hidden()   # real data only: no business answers yet
     expect(page.locator("#dash-systems tr")).to_have_count(6)   # 5 systems + "See all 11 systems"
@@ -261,6 +277,7 @@ def test_alerts_tabs_and_dismiss(server, stored_db, page):  # noqa: F811
             {"assets": [{"id": "EIS-WEB-01", "name": "Logistics Customer Portal", "software": ["Apache Log4j"], "label": "affected"}]})))
         db.commit()
     errors = watch_errors(page)
+    page.reload()   # the badge is counted when the page loads; the alert above was added after the log-in
     open_page(page, server, "alerts")
     expect(page.locator("#page-alerts .tab")).to_have_count(4)
     alert = page.locator("#al-list .alert-card", has_text="CVE-2021-44228")
@@ -279,7 +296,7 @@ def test_alerts_tabs_and_dismiss(server, stored_db, page):  # noqa: F811
     assert errors == [], errors
 
 
-def test_reports_summary_readiness_and_sent_before(server, page):  # noqa: F811
+def test_reports_summary_readiness_and_sent_before(checked_db, scenarios_counted, server, page):  # noqa: F811
     errors = watch_errors(page)
     open_page(page, server, "reports")
     expect(page.locator("#rp-quote")).to_contain_text("Averaged over the years, that is ≈ ₹")   # fix-8

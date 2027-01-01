@@ -113,7 +113,7 @@ def match_with_nlp(vendor, product, **thresholds):
     if verdict == "ask":
         return None, Suggestion(entry_id, entry["product"], confidence)
     return names.NameMatch(entry_id, entry["vendor"], entry["product"], entry.get("cpe"), bool(entry.get("cloud")),
-                           f"similar spelling (NLP), confidence {confidence:.2f}"), None
+                           f"similar spelling (NLP), confidence {confidence:.2f}", names.cpes_of(entry)), None
 
 
 def suggest(vendor, product):

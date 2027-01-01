@@ -36,7 +36,7 @@
       const response = await fetch(url, { ...options, signal: controller.signal });
       let body = {};
       try { body = await response.json(); } catch { body = {}; }
-      if (response.status === 403) body = { ok: false, error: 'Your role can only look, not change things. Ask an owner.' };
+      if (response.status === 403) body = { ok: false, error: (body.errors && body.errors[0]) || 'Your role can only look, not change things. Ask an owner.' };
       if (response.status === 401) body = { ok: false, error: 'You were logged out. Log in again, then upload the file again.' };
       if (!body.error && !response.ok) body.error = (body.errors && body.errors[0] && (body.errors[0].message || body.errors[0])) || 'CRQ could not do that.';
       return { status: response.status, body };
@@ -146,7 +146,10 @@
     drawSteps(job.steps);
     if (job.state === 'running' || job.state === 'saving') {
       q('#biz-upload-cancel').hidden = job.steps.some(s => s.key === 'save' && s.state === 'done');   // saved: too late to cancel
-      if (Date.now() - lastChange > STALL_MS) return fail('This is taking much longer than it should, so we stopped waiting. Nothing new was saved unless it says so above.');
+      if (Date.now() - lastChange > STALL_MS) {   // C4: say exactly what is saved and what is not
+        if (job.steps.some(s => s.key === 'save' && s.state === 'done')) return finished();
+        return fail('This is taking much longer than it should, so we stopped waiting. Nothing was saved.');
+      }
       timer = setTimeout(poll, POLL_MS);
       return;
     }
@@ -223,7 +226,6 @@
     }).concat(edit.name !== undefined && !name ? ['Type a name or skip this row.'] : []);
   }
 
-  const included = (system, counts) => !(edits[system.key] || {}).skip && !blocking(system, counts).length;
 
   function programsText(system) {
     return system.programs.map((p, index) => {
@@ -234,7 +236,8 @@
         version = index === target ? choice.value : null;
       }
       const role = ROLE[p.role] ? ` (${ROLE[p.role]})` : '';
-      return `${p.product}${role} ${version || '– version not known'}`;
+      const odd = version && !/\d/.test(version) ? ' (not a version number: CRQ will ask for it)' : '';   // M7
+      return `${p.product}${role} ${version || '– version not known'}${odd}`;
     }).join(' + ') || 'no software';
   }
 
@@ -309,7 +312,7 @@
     const wrap = make('div', 'table-wrap');
     const table = make('table', 'biz-table preview-table');
     const head = make('tr');
-    for (const title of ['Save', 'System', 'Programs + versions', 'How important', 'Internet', 'Problems']) head.append(make('th', '', title));
+    for (const title of ['Save', 'System', 'Programs + versions', 'How important', 'Internet', 'Row check']) head.append(make('th', '', title));
     const thead = make('thead');
     thead.append(head);
     const body = make('tbody');
@@ -375,6 +378,7 @@
     let needFix = 0;
     let skipped = 0;
     let updating = 0;
+    let already = 0;   // M6: in the list already is not a mistake
     const counts = nameCounts();
     for (const system of job.preview.systems) {
       const row = q(`#biz-preview-rows tr[data-key="${CSS.escape(system.key)}"]`);
@@ -386,16 +390,16 @@
       const out = row.querySelector('.preview-problems');
       out.replaceChildren();
       for (const text of problems) out.append(make('p', '', text));
-      if (!problems.length) out.append(make('span', 'hint', skip ? 'skipped' : 'OK'));
+      if (!problems.length) out.append(make('span', 'hint', skip ? 'skipped' : 'ready to save'));
       row.classList.toggle('has-problem', !!problems.length && !skip);
       row.classList.toggle('is-skipped', skip);
-      if (skip) skipped += 1; else if (problems.length) needFix += 1; else if (updateExisting && system.existing) updating += 1; else ready += 1;
+      if (skip) skipped += 1; else if (problems.length && system.existing && problems.every(p => p.includes('already in your list'))) already += 1; else if (problems.length) needFix += 1; else if (updateExisting && system.existing) updating += 1; else ready += 1;
     }
     const totals = job.preview.totals;
     q('#biz-preview-summary').textContent = `${totals.rows} rows read · ${ready} systems ready · `
-      + (updating ? `${updating} to update · ` : '') + `${needFix} need a fix · ${skipped} skipped · `
+      + (updating ? `${updating} to update · ` : '') + (already ? `${already} already in your list · ` : '') + `${needFix} need a fix · ${skipped} skipped · `
       + `${totals.recognised} of ${totals.programs} programs recognised (CRQ can check these for problems).`
-      + (needFix ? ' Rows that need a fix are not saved; fix the value in the row or leave them out.' : '');
+      + (needFix ? ' Rows that need a fix are not saved: change the name, importance or internet answer in the row. Other mistakes (for example an amount): correct them in your file and upload it again.' : '');
     const button = q('#biz-preview-save');
     button.textContent = updating && !ready ? `Update ${updating} system${updating === 1 ? '' : 's'}`
       : `Save ${ready} system${ready === 1 ? '' : 's'}${updating ? ` and update ${updating}` : ''}`;
@@ -405,10 +409,8 @@
   // ---------- 4. save ----------
   async function save() {
     const sent = {};
-    const counts = nameCounts();
-    for (const system of job.preview.systems) {
+    for (const system of job.preview.systems) {   // the server says why a row was not saved (L6)
       const edit = { ...(edits[system.key] || {}) };
-      if (!included(system, counts)) edit.skip = true;
       if (Object.keys(edit).length) sent[system.key] = edit;
     }
     const preview = job.preview;
@@ -433,7 +435,7 @@
     q('#biz-upload-cancel').hidden = true;
     const result = job.result;
     const updatedWords = result.updated_systems ? `, ${result.updated_systems} updated` : '';
-    const out = message('ok', `Done: ${result.saved_systems} system${result.saved_systems === 1 ? '' : 's'} saved${updatedWords} with ${result.saved_programs} program${result.saved_programs === 1 ? '' : 's'}. Your risk is up to date.`);
+    const out = message('ok', `Done: ${result.saved_systems} system${result.saved_systems === 1 ? '' : 's'} saved${updatedWords} with ${result.saved_programs} program${result.saved_programs === 1 ? '' : 's'}. ${result.note || (job.state === 'done' ? 'Your risk is up to date.' : 'CRQ is still updating your risk; you can carry on.')}`);
     if (result.skipped.length) {
       out.append(make('p', '', `${result.skipped.length} not saved:`));
       const list = make('ul', 'import-messages');

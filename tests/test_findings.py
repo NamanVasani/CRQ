@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 import app.api.findings as findings_api
 import app.services.assessment as assessment
 from app.db.models import Asset, Finding, asset_cves
-from app.intel.ranges import load_nvd
+from app.intel.ranges import load_nvd, mark_complete
 from app.inventory.quality import inventory_quality
 from app.inventory.software_rows import add_rows, edit_row
 from tests.fake_request import OWNER
@@ -23,6 +23,7 @@ LOG4SHELL = "CVE-2021-44228"
 def load_log4shell(engine):
     with Session(engine) as db:
         load_nvd(db, json.loads((FIXTURES / "nvd_log4shell.json").read_text()))
+        mark_complete(db, "cpe:2.3:a:apache:log4j")   # Log4j's own list is there; the other products named in it stay unchecked
         db.commit()
         assessment.recalculate_risk(db)
 
@@ -106,7 +107,7 @@ def test_findings_without_ranges_keep_the_hand_typed_cves(stored_db):
     with Session(stored_db) as db:
         assert asset_cves(db.get(Asset, "EIS-MFT-01")) == ["CVE-2023-34362"]
         assert db.scalar(select(Finding.id).limit(1)) is None
-    assert findings_api.findings(OWNER)["counts"] == {"affected": 0, "possibly_affected": 0, "unknown": 0, "not_affected": 0}
+    assert findings_api.findings(OWNER)["counts"] == {"affected": 0, "possibly_affected": 0, "unknown": 0, "unconfirmed": 0, "not_affected": 0}
 
 
 def test_findings_quality_panel_counts_software_not_checked(stored_db):

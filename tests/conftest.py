@@ -51,6 +51,8 @@ def no_internet_and_temp_feed_cache(tmp_path, monkeypatch):
     monkeypatch.setattr(adapters, "urlopen", offline)
     monkeypatch.setattr(adapters, "sleep", lambda seconds: None)
     monkeypatch.setattr(adapters, "CACHE_DIR", tmp_path / "feed-cache")
+    monkeypatch.setattr(adapters, "_nvd_last", [float("-inf")])   # no test waits for the NVD question of another test
+    monkeypatch.setattr(adapters, "_half", {})
     monkeypatch.setenv("CRQ_SCHEDULER", "off")   # no daily timer inside tests (S3-T2)
     monkeypatch.setenv("CRQ_NVD_QUEUE", "off")   # R1-A: no background NVD thread; tests call lookup.run_queue themselves
     import app.intel.lookup as lookup
@@ -115,6 +117,28 @@ def empty_db(tmp_path, monkeypatch):
     engine = temporary_db(tmp_path, monkeypatch, demo=False)
     yield engine
     engine.dispose()
+
+
+def register_downloads(engine, scores=True):
+    """As after the first downloads: every product in use has its own full list loaded (possibly an empty one), and every
+    stored problem has its attack score. Without this CRQ rightly says "could not be checked yet" everywhere."""
+    from sqlalchemy import update
+    from sqlalchemy.orm import Session
+    from app.db.models import CVEIntel
+    from app.intel import lookup, ranges
+    with Session(engine) as db:
+        for cpe in lookup.wanted_cpes(db):
+            ranges.mark_complete(db, cpe)
+        if scores:
+            db.execute(update(CVEIntel).values(epss_at="2026-12-31T00:00:00+00:00"))
+        db.commit()
+
+
+@pytest.fixture
+def checked_db(stored_db):
+    """stored_db after every download has finished."""
+    register_downloads(stored_db)
+    return stored_db
 
 
 @pytest.fixture

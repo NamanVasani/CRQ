@@ -1,6 +1,6 @@
 {
  "updated": "2026-12-04",
- "note": "Extra products for the name matcher (S3-T5) that are not in the inventory catalogue (app/inventory/catalogue.json), e.g. the demo assets. Same fields as the catalogue. cpe: the NVD CPE 2.3 part:vendor:product prefix, or null when not certain. cloud: true for services the provider runs and patches (never version-matched). Extra aliases for catalogue products go in catalogue_aliases. picker: true marks products added for the My Business dropdown (FIX-M1); the exact-name matcher uses them, the NLP suggestion experiment does not.",
+ "note": "Extra products for the name matcher (S3-T5) that are not in the inventory catalogue (app/inventory/catalogue.json), e.g. the demo assets. Same fields as the catalogue. cpe: the NVD CPE 2.3 part:vendor:product prefix, or null when not certain. cloud: true for services the provider runs and patches (never version-matched). Extra aliases for catalogue products go in catalogue_aliases. picker: true marks products added for the My Business dropdown (FIX-M1); the exact-name matcher uses them, the NLP suggestion experiment does not. more_cpes (C5): further NVD names of the same product (catalogue or alias id); CRQ reads every one and calls a product checked only when all are loaded.",
  "products": [
   {
    "id": "progress-moveit-transfer",
@@ -60,6 +60,16 @@
    "product": "Windows Server 2022",
    "aliases": [],
    "cpe": "cpe:2.3:o:microsoft:windows_server_2022"
+  },
+  {
+   "id": "microsoft-windows-server-2025",
+   "vendor": "Microsoft",
+   "product": "Windows Server 2025",
+   "aliases": [
+    "Server 2025"
+   ],
+   "cpe": "cpe:2.3:o:microsoft:windows_server_2025",
+   "picker": true
   },
   {
    "id": "microsoft-windows-10",
@@ -236,7 +246,7 @@
    "vendor": "Proxmox",
    "product": "Proxmox Virtual Environment",
    "aliases": [],
-   "cpe": null,
+   "cpe": "cpe:2.3:a:proxmox:virtual_environment",
    "cloud": false,
    "picker": true
   },
@@ -569,7 +579,7 @@
    "vendor": "Plesk",
    "product": "Plesk",
    "aliases": [],
-   "cpe": null,
+   "cpe": "cpe:2.3:a:plesk:plesk",
    "cloud": false,
    "picker": true
   },
@@ -596,7 +606,7 @@
    "vendor": "Caddy",
    "product": "Caddy",
    "aliases": [],
-   "cpe": null,
+   "cpe": "cpe:2.3:a:caddyserver:caddy",
    "cloud": false,
    "picker": true
   },
@@ -641,7 +651,7 @@
    "vendor": "RustDesk",
    "product": "RustDesk",
    "aliases": [],
-   "cpe": null,
+   "cpe": "cpe:2.3:a:rustdesk:rustdesk",
    "cloud": false,
    "picker": true
   },
@@ -695,7 +705,7 @@
    "vendor": "OPNsense",
    "product": "OPNsense",
    "aliases": [],
-   "cpe": null,
+   "cpe": "cpe:2.3:a:opnsense:opnsense",
    "cloud": false,
    "picker": true
   },
@@ -713,7 +723,7 @@
    "vendor": "TP-Link",
    "product": "Omada Controller",
    "aliases": [],
-   "cpe": null,
+   "cpe": "cpe:2.3:a:tp-link:omada_controller",
    "cloud": false,
    "picker": true
   },
@@ -740,7 +750,7 @@
    "vendor": "Ubiquiti",
    "product": "UniFi Network",
    "aliases": [],
-   "cpe": null,
+   "cpe": "cpe:2.3:a:ui:unifi_network_application",
    "cloud": false,
    "picker": true
   },
@@ -947,7 +957,7 @@
    "vendor": "Docker",
    "product": "Docker Engine",
    "aliases": [],
-   "cpe": null,
+   "cpe": "cpe:2.3:a:docker:engine",
    "cloud": false,
    "picker": true
   },
@@ -1039,5 +1049,86 @@
   "paytm-payment-gateway",
   "amazon-aws",
   "microsoft-azure"
- ]
+ ],
+ "more_cpes": {
+  "adobe-acrobat-reader": [
+   "cpe:2.3:a:adobe:acrobat_reader_dc"
+  ],
+  "zoom-zoom-workplace": [
+   "cpe:2.3:a:zoom:workplace",
+   "cpe:2.3:a:zoom:meetings",
+   "cpe:2.3:a:zoom:zoom"
+  ],
+  "vmware-esxi": [
+   "cpe:2.3:a:vmware:esxi"
+  ],
+  "f5-nginx": [
+   "cpe:2.3:a:f5:nginx_open_source"
+  ],
+  "oracle-mysql": [
+   "cpe:2.3:a:oracle:mysql_server"
+  ],
+  "oracle-java-jre": [
+   "cpe:2.3:a:oracle:jdk"
+  ],
+  "oracle-oracle-database": [
+   "cpe:2.3:a:oracle:database"
+  ],
+  "redis-redis": [
+   "cpe:2.3:a:redislabs:redis"
+  ],
+  "adobe-magento-open-source": [
+   "cpe:2.3:a:magento:magento",
+   "cpe:2.3:a:adobe:magento"
+  ],
+  "atlassian-confluence-data-center": [
+   "cpe:2.3:a:atlassian:confluence_server",
+   "cpe:2.3:a:atlassian:confluence"
+  ],
+  "atlassian-jira": [
+   "cpe:2.3:a:atlassian:jira_data_center",
+   "cpe:2.3:a:atlassian:jira_server",
+   "cpe:2.3:a:atlassian:jira"
+  ],
+  "citrix-netscaler-adc": [
+   "cpe:2.3:a:citrix:application_delivery_controller",
+   "cpe:2.3:o:citrix:application_delivery_controller_firmware",
+   "cpe:2.3:o:citrix:netscaler_application_delivery_controller_firmware"
+  ],
+  "owncloud-owncloud-server": [
+   "cpe:2.3:a:owncloud:owncloud_server"
+  ],
+  "seafile-seafile-server": [
+   "cpe:2.3:a:seafile:seafile"
+  ],
+  "docker-docker-engine": [
+   "cpe:2.3:a:docker:docker",
+   "cpe:2.3:a:mobyproject:moby"
+  ],
+  "plesk-plesk": [
+   "cpe:2.3:a:plesk:obsidian"
+  ],
+  "ubiquiti-unifi-network": [
+   "cpe:2.3:a:ui:unifi_controller"
+  ],
+  "tp-link-omada-controller": [
+   "cpe:2.3:a:tp-link:omada_software_controller"
+  ],
+  "netgate-pfsense": [
+   "cpe:2.3:a:pfsense:pfsense",
+   "cpe:2.3:a:netgate:pfsense_plus"
+  ],
+  "cisco-anyconnect-secure-mobility-client": [
+   "cpe:2.3:a:cisco:secure_client"
+  ],
+  "microsoft-sharepoint-server": [
+   "cpe:2.3:a:microsoft:sharepoint_enterprise_server"
+  ],
+  "teamviewer-teamviewer": [
+   "cpe:2.3:a:teamviewer:remote"
+  ],
+  "opera-opera": [
+   "cpe:2.3:a:opera:opera"
+  ]
+ }
 }

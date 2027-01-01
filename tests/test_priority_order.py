@@ -56,6 +56,9 @@ def test_my_business_dashboard_and_action_plan_agree(stored_db):
         data = summary.summary(db, 1)
         assert [row["id"] for row in data["systems"]] == ids
         plan = actions.action_plan(db, 1)
-        places = [ids.index(t["asset_id"]) for t in plan["tasks"] if t.get("asset_id") in ids]
-        assert places == sorted(places)
+        real = [t for t in plan["tasks"] if t.get("asset_id") in ids and not actions.is_chore(t)]
+        chores = [t for t in plan["tasks"] if t.get("asset_id") in ids and actions.is_chore(t)]
+        for group in (real, chores):   # chores ("find the version") come after every real fix, in the same system order
+            places = [ids.index(t["asset_id"]) for t in group]
+            assert places == sorted(places)
         assert data["quickest_fix"]["key"] == plan["tasks"][0]["key"]

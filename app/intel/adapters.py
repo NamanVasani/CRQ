@@ -20,6 +20,7 @@ import json
 import logging
 import os
 import re
+import threading
 import time
 import urllib.error
 import urllib.parse
@@ -76,9 +77,10 @@ def nvd_pause():
 
 
 def retry_wait(error, attempt):
-    """Seconds to wait before the next try: the service's Retry-After, else 2, 4, 8 … (max 60)."""
+    """Seconds to wait before the next try: the service's Retry-After, else 2, 4, 8 … (max 60). NVD sends "Retry-After: 0"
+    while it still refuses; four tries in the same second only make that worse, so 0 counts as not given."""
     retry_after = getattr(error, "headers", None) and error.headers.get("Retry-After")
-    if retry_after and str(retry_after).isdigit():
+    if retry_after and str(retry_after).isdigit() and int(retry_after):
         return min(float(retry_after), MAX_WAIT_SECONDS)
     return min(FIRST_WAIT_SECONDS * 2 ** attempt, MAX_WAIT_SECONDS)
 
@@ -146,14 +148,26 @@ def cached_fetch(source, key, download, source_date):
 _dates_memo = {}   # file path -> (its change time and size, when it was downloaded, the date of its data)
 
 
+_HEAD = re.compile(r'^\{"source": "[^"\\]*", "key": "(?:[^"\\]|\\.)*", "fetched_at": ("[^"\\]*"|null), "source_date": ("[^"\\]*"|null), ')
+
+
+def _read_dates(path):
+    """write_cache() puts both dates at the start: thousands of saved copies, some over 50 MB, need not be read whole (M16)."""
+    with path.open(encoding="utf-8") as file:
+        found = _HEAD.match(file.read(1000))
+    if found:
+        return json.loads(found.group(1)), json.loads(found.group(2))
+    meta = json.loads(path.read_text())
+    return meta["fetched_at"], meta["source_date"]
+
+
 def _saved_dates(path):
     """(fetched_at, source_date) of one saved copy; a file that did not change is not read again."""
     info = path.stat()
     stamp = (info.st_mtime_ns, info.st_size)
     known = _dates_memo.get(str(path))
     if known is None or known[0] != stamp:
-        meta = json.loads(path.read_text())
-        known = _dates_memo[str(path)] = (stamp, meta["fetched_at"], meta["source_date"])
+        known = _dates_memo[str(path)] = (stamp, *_read_dates(path))
     return known[1], known[2]
 
 
@@ -181,7 +195,22 @@ def _nvd_date(data):
     return max(dates) if dates else data.get("timestamp")
 
 
+_nvd_lock = threading.Lock()
+_nvd_last = [0.0]   # when the last question to NVD was sent
+
+
+def _nvd_turn():
+    """One question at a time, nvd_pause() apart, for all of CRQ together: the nightly refresh and a new customer's
+    downloads used to ask at the same moment, and NVD then refused both (429)."""
+    with _nvd_lock:
+        wait = _nvd_last[0] + nvd_pause() - time.monotonic()
+        if wait > 0:
+            sleep(wait)
+        _nvd_last[0] = time.monotonic()
+
+
 def _nvd_get(params):
+    _nvd_turn()
     key = nvd_api_key()
     return request_json(NVD_URL, params, headers={"apiKey": key} if key else None)
 
@@ -191,20 +220,32 @@ def nvd_cve(cve_id):
     return cached_fetch("nvd", f"cve-{cve_id}", lambda: _nvd_get({"cveId": cve_id}), _nvd_date)
 
 
+_half = {}   # NVD name -> (when it began, how many problems NVD said there are, those that arrived, where to go on)
+
+
 def nvd_product(cpe_prefix):
     """Every CVE NVD lists for a product, e.g. cpe_prefix "cpe:2.3:a:apache:log4j". Reads all pages,
     pausing between pages as NVD asks (6 s without an API key, 0.6 s with one)."""
-    pause = nvd_pause()
-
     def download():
-        pages, start = [], 0
+        # pages that arrived before NVD stopped answering are not asked again when this is tried once more within the hour
+        began, total, pages, start = _half.pop(cpe_prefix, None) or (time.monotonic(), None, [], 0)
+        if time.monotonic() - began > 3600:
+            began, total, pages, start = time.monotonic(), None, [], 0
         while True:
+            if start:
+                _half[cpe_prefix] = (began, total, pages, start)
             page = _nvd_get({"virtualMatchString": cpe_prefix, "startIndex": start, "resultsPerPage": NVD_PAGE_SIZE})
+            _half.pop(cpe_prefix, None)
+            if total is not None and page.get("totalResults") != total:   # NVD's list changed in between: all pages again
+                began, total, pages, start = time.monotonic(), None, [], 0
+                continue
             pages.extend(page.get("vulnerabilities") or [])
             start += page.get("resultsPerPage") or NVD_PAGE_SIZE
-            if start >= (page.get("totalResults") or 0) or not page.get("vulnerabilities"):
+            total = page.get("totalResults") or 0
+            if start < total and not page.get("vulnerabilities"):   # C2: half a list must never pass for the full list
+                raise FeedError(f"NVD sent only {len(pages)} of {total} known problems for {cpe_prefix}")
+            if start >= total:
                 return {"vulnerabilities": pages, "totalResults": len(pages), "timestamp": page.get("timestamp")}
-            sleep(pause)
 
     return cached_fetch("nvd", f"product-{cpe_prefix}", download, _nvd_date)
 

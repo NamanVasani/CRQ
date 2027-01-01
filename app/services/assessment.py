@@ -10,6 +10,8 @@ add up), so it always equals the total of the numbers shown per asset.
 """
 import json
 import logging
+import threading
+from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 
 import numpy as np
@@ -24,7 +26,7 @@ from app.db.models import Asset, CVEIntel, FeedStatus, Org, asset_cves, software
 from app.db.session import engine
 from app.config import LOGGER_NAME
 from app.intel.adapters import cache_dates
-from app.customer.business import is_default_loss
+from app.customer.business import is_default_loss, size_of
 from app.intel import impact
 from app.intel.feeds import collect_live_intel
 from app.intel.findings import build_findings
@@ -67,17 +69,21 @@ def refresh_risk():
     A value is only replaced, and a CVE's updated_at only moves, when new data really arrived
     for it; failed sources keep their old values and their old success time (R05, fixed in S1-T9).
     """
+    from app.intel import scores
     with Session(engine) as db:
         assets = db.scalars(select(Asset)).all()
         cve_ids = sorted({cve for asset in assets for cve in asset_cves(asset)})
+        scores.apply_saved(db, cve_ids)   # C3: CVSS from the product lists just downloaded, not one NVD question per problem
         known = set(db.scalars(select(CVEIntel.cve_id).where(CVEIntel.cvss.is_not(None))))
         epss, kev, cvss, errors = collect_live_intel(cve_ids, known)
         now = utcnow()
         for cve in cve_ids:
             record = db.get(CVEIntel, cve) or CVEIntel(cve_id=cve, epss=0.0, kev=False, kev_date_added="", updated_at="")
             received = False
-            if epss is not None and cve in epss:
-                record.epss, received = epss[cve], True
+            if epss is not None:   # asked for every CVE: one FIRST has no score for is answered too
+                record.epss_at = now
+                if cve in epss:
+                    record.epss, received = epss[cve], True
             if kev is not None:
                 record.kev, record.kev_date_added, received = cve in kev, kev.get(cve, ""), True
             if cve in cvss:
@@ -98,7 +104,7 @@ def refresh_risk():
 
 # merge-habits: the engine's random years no longer change with protections or the DoS share; stored figures made
 # before that are recalculated once at start-up, so the Dashboard and the Action Plan lines agree from the first click
-ENGINE_SEEDS = "3"   # 3: mark-done-confirm-version cleared unconfirmed fixes (migration 0023)
+ENGINE_SEEDS = "4"   # 3: mark-done-confirm-version cleared unconfirmed fixes (0023); 4: trust-results (0024), all re-checked
 
 
 def recalculate_if_engine_changed():
@@ -125,24 +131,24 @@ def mark_dos_only(db):
     db.flush()
 
 
-def record_attacked_now(db, now):
+def record_attacked_now(db, now, org_id=None):
     """Deep test: "Act today" alerts for every actively attacked system (app.services.alerts.attacked_now_alerts)."""
     from app.services import alerts, audit
-    created = alerts.attacked_now_alerts(db, now)
+    created = alerts.attacked_now_alerts(db, now, org_id)
     db.commit()
     for alert in created:
         audit.record(alerts.SYSTEM, "alert.create", alert.cve_id,
                      {"kind": alerts.KIND_KEV, "assets": [a["name"] for a in json.loads(alert.detail)["assets"]]}, org_id=alert.org_id)
-    record_certin_alerts(db)
+    record_certin_alerts(db, org_id)
 
 
-def record_certin_alerts(db):
+def record_certin_alerts(db, org_id=None):
     """CERT-In "Act today" alerts from the notes already stored (no download), so a system added after the nightly
     run is matched at once (app.intel.certin). A problem here never stops the recalculation."""
     from app.intel import certin
     from app.services import alerts, audit
     try:
-        created = certin.create_alerts(db)
+        created = certin.create_alerts(db, org_ids=None if org_id is None else [org_id])
         db.commit()
     except Exception:   # noqa: BLE001  CERT-In is extra: the ₹ figures and other alerts must still work
         db.rollback()
@@ -153,31 +159,44 @@ def record_certin_alerts(db):
                      {"kind": certin.KIND, "assets": [a["name"] for a in json.loads(alert.detail)["assets"]]}, org_id=alert.org_id)
 
 
-def recalculate_risk(db, now=None):
-    """Recalculate every asset from the threat data already stored (no download), then commit.
+_org_locks = defaultdict(threading.RLock)
+
+
+def recalculate_risk(db, now=None, org_id=None):
+    """Recalculate from the threat data already stored (no download), then commit. org_id: only this business (C4: a
+    save in one business never recalculates, or waits for, the others); None = every business, one after the other.
 
     Used after a refresh and after inventory changes (S2), so new or edited assets get numbers at once.
-    Findings are rebuilt first (S3-T6), so an edited version changes its labels at once too.
+    Findings are brought up to date first (S3-T6), so an edited version changes its labels at once too.
     S7-T2: each asset uses the controls of its own organisation.
+    C4: the matching and the simulation run while nothing is locked; each result is then written in one short transaction.
     """
     now = now or utcnow()
-    from app.intel import lookup   # R1-A: saved NVD copies for new products now; NVD itself in the background
-    lookup.prepare(db)
-    build_findings(db)   # S3-T6: labels from the stored ranges first; the risk then counts affected/possibly
+    db.commit()   # what the caller just saved is saved, and is not kept locked while we calculate
+    from app.intel import lookup, scores   # R1-A: saved NVD copies for new products now; NVD itself in the background
+    lookup.prepare(db, org_id)
+    for number in [org_id] if org_id is not None else db.scalars(select(Asset.org_id).distinct().order_by(Asset.org_id)).all():
+        with _org_locks[number]:
+            _recalculate_org(db, number, now)
+    record_attacked_now(db, now, org_id)
+    scores.start(db)   # C3: attack scores for newly found problems, in the background
+
+
+def _recalculate_org(db, org_id, now):
+    build_findings(db, org_id)   # S3-T6: labels from the stored ranges first; the risk then counts affected/possibly
     mark_dos_only(db)
+    db.commit()
     intel = mlscore.for_lambda({row.cve_id: row for row in db.scalars(select(CVEIntel)).all()})
-    controls_by_org, cap_by_org = {}, {}
-    for asset in db.scalars(select(Asset)).all():
-        if asset.org_id not in controls_by_org:
-            controls_by_org[asset.org_id] = load_controls(db, asset.org_id).get("cve")
-            cap_by_org[asset.org_id] = profile.loss_cap(profile.org_profile(db, asset.org_id))   # RISK-T2; R1-B exact turnover
-        result = quantify_risk(asset, intel, controls=controls_by_org[asset.org_id], loss_cap=cap_by_org[asset.org_id])
+    controls = load_controls(db, org_id).get("cve")
+    cap = profile.loss_cap(profile.org_profile(db, org_id))   # RISK-T2: the turnover cap; R1-B exact turnover
+    assets = db.scalars(select(Asset).where(Asset.org_id == org_id)).all()
+    results = [(asset, quantify_risk(asset, intel, controls=controls, loss_cap=cap)) for asset in assets]
+    for asset, result in results:   # from here on only writing
         asset.ale, asset.p50, asset.p95 = result["ale"], result["p50"], result["p95"]
         asset.tef, asset.vulnerability, asset.lef = result["tef"], result["vulnerability"], result["lef"]
         asset.exceedance_curve = json.dumps(result["curve"])
         asset.flags, asset.updated_at = "[]", now
     db.commit()
-    record_attacked_now(db, now)
 
 
 def feed_freshness(db):
@@ -372,7 +391,8 @@ def dashboard_payload(org_id):
                 "owner": row.owner, "source": row.source, "loss_low_inr": row.loss_low_inr,
                 "loss_likely_inr": row.loss_likely_inr, "loss_high_inr": row.loss_high_inr,
                 "loss_cap": cap, "loss_note": profile.loss_note(row.loss_high_inr, band),
-                "loss_source": "default" if row.loss_likely_inr is None or is_default_loss(row, band) or is_default_loss(row) else "own",
+                "loss_source": "default" if row.loss_likely_inr is None or is_default_loss(row, band) or is_default_loss(row)
+                else "default" if size_of({"loss_likely_inr": row.loss_likely_inr, "loss_low_inr": row.loss_low_inr}, band) != "custom" else "own",
                 "software": [software_view(software) for software in row.software], "cves": cves,
                 "ale": view["ale"], "ale_error": round(mc_error(yearly[row.id]), 2), "p50": view["p50"], "p95": view["p95"], "tef": view["tef"],
                 "vulnerability": view["vulnerability"], "lef": view["lef"],

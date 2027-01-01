@@ -24,5 +24,5 @@ def test_dashboard_js_shows_the_servers_words():
 
 def test_your_systems_card_link_says_see_my_systems():
     html = (ROOT / "app/web/index.html").read_text(encoding="utf-8")
-    assert '<a class="link-strong" href="#business">See my systems</a>' in html
+    assert '<a class="link-strong" href="#business?list" id="dash-see-systems">See my systems</a>' in html
     assert "Edit list" not in html

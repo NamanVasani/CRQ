@@ -176,6 +176,8 @@ def change_password(db, user, current, new):
     errors = check_new_account(user.email, new)
     if errors:
         return errors
+    if new == current:   # L7
+        return ["the new password is the same as the one you have now; choose another one"]
     user.password_hash = hasher.hash(new)
     db.execute(delete(UserSession).where(UserSession.user_id == user.id))
     db.commit()

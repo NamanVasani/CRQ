@@ -6,7 +6,8 @@ Top to bottom:
 2. then importance: Critical and High together first, then Medium, then Low;
 3. then how bad the problem is: Attacked now (CISA KEV, not denial-of-service only), a CERT-In (Govt. of India)
    CRITICAL / HIGH warning that matches the system (app.intel.certin), Out of support,
-   Update available (more likely to be used first: EPSS, then CVSS), Version needed, Can't check;
+   Update available (more likely to be used first: EPSS, then CVSS; also when only the beginning of the version is known,
+   so the problems are possible, not certain), Version needed, Can't check (or not completely checked);
 4. ties: Critical above High, then the name.
 So: High+Attacked now, High+Out of support, High+Update, Medium+Attacked now, …, Low+…, then High OK, Medium OK, Low OK.
 """
@@ -23,13 +24,13 @@ def severity(check):
         return 0
     if status == "out_of_support":
         return 1
-    if status == "problems":
+    if status in ("problems", "possible"):
         return 2
     if status == "version_needed" or check.get("risky_unknown"):
         return 3
     if status in ("checked_ok", "managed"):
         return 5
-    return 4   # can't check, not checked yet, checking, no software
+    return 4   # can't check, partly checked, not checked yet, checking, no software
 
 
 def epss_of(check):

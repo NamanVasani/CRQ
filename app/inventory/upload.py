@@ -18,7 +18,6 @@ importance, from the business's turnover (app/customer/business.py presets), sho
 Jobs live in memory (one CRQ process), belong to one organisation, and are forgotten after an hour.
 """
 import csv
-import io
 import logging
 import re
 import secrets
@@ -120,7 +119,9 @@ def get(job_id, org_id):
     job = _jobs.get(job_id)
     if job is None or job["org_id"] != org_id:
         return None
-    if job["state"] in ("running", "saving") and _now() - job["updated"] > STALL_SECONDS:
+    if job["state"] == "saving" and job.get("saved") and _now() - job["updated"] > STALL_SECONDS:
+        _saved_but(job)
+    elif job["state"] in ("running", "saving") and _now() - job["updated"] > STALL_SECONDS:
         _fail(job, "This took too long and was stopped. Nothing was lost; please try again.")
     return job
 
@@ -155,6 +156,18 @@ def _fail(job, message):
     job["updated"] = _now()
 
 
+LATER = "Your systems are saved. The last step, updating your risk, did not finish; CRQ does it again by itself within the hour."
+
+
+def _saved_but(job):
+    """The truth when a step after saving failed: done, with a note; the risk is worked out again in the background."""
+    for step in job["steps"]:
+        if step["state"] == "doing":
+            step["state"] = "failed"
+    job["result"] = {**(job["result"] or {}), "note": LATER}
+    job["state"], job["updated"] = "done", _now()
+
+
 def cancel(job):
     """Stop the job. A save that already reached the risk update is finished (it is saved) and can't be cancelled."""
     if job["state"] in ("running", "preview", "saving") and not job.get("saved"):
@@ -175,6 +188,9 @@ def _run(job, work):
                     step["state"] = "todo"
         except Exception:   # never a spinner forever: any surprise becomes a clear error with "try again"
             log.exception("CSV upload job %s failed", job["id"])
+            if job.get("saved"):   # C4: the systems ARE in the list; only a later step failed
+                _saved_but(job)
+                return
             _fail(job, "Something went wrong while reading your file. Nothing was saved; please try again.")
     threading.Thread(target=target, name=f"crq-upload-{job['id'][:6]}", daemon=True).start()
 
@@ -194,7 +210,7 @@ def decode(raw):
     if "\x00" in content:
         return None, "This is not a CSV text file. In Excel use Save As → \"CSV UTF-8\"."
     try:
-        lines = list(csv.reader(io.StringIO(content, newline="")))
+        lines = csv_import.read_lines(content)
     except csv.Error:
         return None, "This file could not be read as a CSV. In Excel use Save As → \"CSV UTF-8\"."
     if not lines or not any(cell.strip() for cell in lines[0]):
@@ -221,6 +237,14 @@ def plan_columns(header):
             programs.append((index, PROGRAM_KINDS[key], label))
         else:
             notes.append(f"Column '{label}' was not used (CRQ does not need it).")
+    # a column called just "Name": the program when the computers have their own column, else the system (M5)
+    plain = next((i for i, cell in enumerate(header) if cell.strip().lower() == "name"), None)
+    if plain is not None:
+        meaning = "asset_name" if "asset_name" not in used else "product" if "product" not in used else None
+        if meaning:
+            used[meaning] = plain
+            notes = [note for note in notes if not note.startswith(f"Column '{header[plain].strip()}' was not used")]
+            notes.append(f"Column '{header[plain].strip()}' was read as the {csv_import.LABEL[meaning].lower()}.")
     return used, programs, notes
 
 
@@ -393,7 +417,7 @@ def preview_of(job):
         problems = list(s["problems"])
         known = bool(s["name"]) and s["name"].lower() in existing
         if known:
-            problems.append(f"'{s['name']}' is already in your list. Change the name or skip this row.")
+            problems.append(f"'{s['name']}' is already in your list. Tick \"Update existing systems\" to update it, or leave it as it is.")
         lines.append({**{k: v for k, v in s.items() if k != "problems"}, "problems": problems, "existing": known,
                       "loss_words": loss_words(s["loss"], s["criticality"]) if s["criticality"] else "–"})
     return lines
@@ -418,7 +442,9 @@ def start_read(engine, org_id, user_id, filename, raw):
             return
         used, programs, notes = plan_columns(lines[0])
         if "asset_name" not in used and "product" not in used:
-            _fail(job, "CRQ could not find a system name column. Use the template's first row as the header.")
+            named = ", ".join(f"'{cell.strip()[:40]}'" for cell in lines[0][:8] if cell.strip())
+            _fail(job, f"CRQ could not find a system name column or a software name column. The first row of your file says: {named}. "
+                       "Call one column 'System name' and one 'Software name' (or start from the template), then upload it again.")
             return
         job["steps"][1]["label"] = f"Reading {len(rows)} rows"
         _step(job, "read", "done", f"{len(rows)} rows, {len(lines[0])} columns")
@@ -587,21 +613,21 @@ def start_save(engine, job, scope, edits, version_for, update_existing=False):
                 saved_programs += update_asset(db, job["org_id"], system)
                 _touch(job)
             db.commit()
-            _step(job, "save", "done", f"{len(ready)} systems, {saved_programs} programs"
-                  + (f", {len(updates)} updated" if updates else ""))
+            job["saved"], job["cancel"] = True, False   # C4: saved; whatever happens below, nobody is told "nothing was saved"
             job["result"] = {"saved_systems": len(ready), "saved_programs": saved_programs, "skipped": skipped,
                              "version_for": choice, "updated_systems": len(updates),
                              "names": [system["name"] for system in ready + updates]}   # the list of THIS file's systems
+            _step(job, "save", "done", f"{len(ready)} systems, {saved_programs} programs"
+                  + (f", {len(updates)} updated" if updates else ""))
             audit.record(scope, "inventory.import", job["filename"], {"assets": len(ready), "software_rows": saved_programs,
                                                                       "skipped": len(skipped), "version_for": choice})
-            job["saved"], job["cancel"] = True, False   # saved: from here on it finishes
             _step(job, "problems", "doing")
-            queued = lookup.prepare(db) if ready or updates else []   # saved copies now; NVD itself later, in the background
+            queued = lookup.prepare(db, job["org_id"]) if ready or updates else []   # saved copies now; NVD itself later, in the background
             db.commit()
             _step(job, "problems", "done", f"{len(queued)} programs will be checked online in the background" if queued else "")
             _step(job, "risk", "doing")
             if ready or updates:
-                recalculate_risk(db)   # once, at the end
+                recalculate_risk(db, org_id=job["org_id"])   # once, at the end
             _step(job, "risk", "done")
         _step(job, "done", "done", f"{len(ready)} systems saved" + (f", {len(skipped)} skipped" if skipped else ""))
         job["state"] = "done"

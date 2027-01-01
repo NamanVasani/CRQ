@@ -93,7 +93,7 @@ def set_profile(request: Request, data: dict = Body(...)):
             write_setting(db, scope.org_id, profile.PREFIX + "payments", sorted(set(payments)) or None)
         db.commit()
         if profile.org_profile(db, scope.org_id) != before:
-            recalculate_risk(db)   # RISK-T2: the turnover cap changes the numbers
+            recalculate_risk(db, org_id=scope.org_id)   # RISK-T2: the turnover cap changes the numbers
         view = profile_view(db, scope.org_id)
     audit.record(scope, "profile.change", ", ".join(clean) or "nothing", clean)
     return {"ok": True, **view}
@@ -112,7 +112,7 @@ def business_wizard(request: Request, data: dict = Body(...)):
     with Session(engine) as db:
         result = business.apply_wizard(db, scope.org_id, data)
         if result["created"]:
-            recalculate_risk(db)
+            recalculate_risk(db, org_id=scope.org_id)
     if result["created"]:
         audit.record(scope, "business.wizard", ", ".join(result["created"])[:200],
                      {"answers": data.get("answers"), "losses": data.get("losses")})
@@ -147,25 +147,26 @@ def action_done(request: Request, data: dict = Body(...)):
             return JSONResponse({"ok": False, "errors": [problem]}, status_code=404)
         db.commit()
         if key.startswith(("control:", "update:", "upgrade:")):
-            recalculate_risk(db)   # a protection changes every asset's numbers; fix-8: an update its system's
+            recalculate_risk(db, org_id=scope.org_id)   # a protection changes every asset's numbers; fix-8: an update its system's
     audit.record(scope, "action.done" if done else "action.undone", key[:200], {"done": done})
     return {"ok": True}
 
 
 @router.post("/actions/version")
 def action_version(request: Request, data: dict = Body(...)):
-    """mark-done-confirm-version: {"key": update/upgrade/version task, "version": "2.4.62", "save_anyway": false}.
-    The ₹ drops only when the new version is really newer and safe (app.customer.confirm)."""
+    """mark-done-confirm-version: {"key": update/upgrade/version task, "version": "2.4.62", "save_anyway": false,
+    "replace_with": catalogue id of the product it was replaced by (Windows 10 → microsoft-windows-11), optional}. The ₹ drops only when the new version is really newer and safe (app.customer.confirm)."""
     scope = need(request, "analyst")
-    key, version, anyway = data.get("key"), data.get("version"), data.get("save_anyway", False)
-    if not isinstance(key, str) or len(key) > 200 or not isinstance(anyway, bool):
+    key, version, anyway, replace_with = data.get("key"), data.get("version"), data.get("save_anyway", False), data.get("replace_with")
+    if (not isinstance(key, str) or len(key) > 200 or not isinstance(anyway, bool)
+            or not (replace_with is None or (isinstance(replace_with, str) and len(replace_with) <= 200))):
         return JSONResponse({"ok": False, "errors": ["send {\"key\": task, \"version\": text}"]}, status_code=422)
     who = str(scope.user_id)
     if wait := ratelimit.version_confirms.wait_seconds(who):
         return JSONResponse({"ok": False, "errors": [f"Too many tries. Please wait {wait} seconds."]}, status_code=429)
     ratelimit.version_confirms.add(who)
     with Session(engine) as db:
-        status, result = confirm.confirm(db, scope.org_id, key, version, anyway)
+        status, result = confirm.confirm(db, scope.org_id, key, version, anyway, replace_with)
     if status == 200:
         audit.record(scope, "action.version", key[:200], {"version": result["version"], "safe": result["safe"]})
     return JSONResponse(result, status_code=status)
@@ -200,7 +201,7 @@ def habits_save(request: Request, data: dict = Body(...)):
     with Session(engine) as db:
         if habits.save(db, scope.org_id, answers):
             db.commit()
-            recalculate_risk(db)
+            recalculate_risk(db, org_id=scope.org_id)
         db.commit()
         view = habits.habits_view(db, scope.org_id)
     audit.record(scope, "habits.change", "security habits", {"answers": answers})
