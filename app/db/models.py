@@ -483,16 +483,16 @@ def asset_cve_labels(asset, include_fixed=False):
     """{cve_id: label} for the CVEs that drive an asset's risk (S4-T1): "affected" or "possibly_affected"
     from findings, or "hand-typed" for software CRQ can't check yet. The strongest label wins.
     fix-8: CVEs marked fixed in the Action Plan are left out unless include_fixed."""
-    findings = getattr(asset, "findings", None) or []
-    checked = {finding.software_id for finding in findings}
+    findings = [(f.software_id, f.cve_id, f.label) for f in getattr(asset, "findings", None) or []]   # read once (speed)
+    checked = {software_id for software_id, _, _ in findings}
     labels = {}
     for software in asset.software:
         if getattr(software, "id", None) not in checked:
             for cve in software.cve_list:
                 labels[cve] = "hand-typed"
-    for finding in findings:
-        if finding.label == "affected" or (finding.label == "possibly_affected" and labels.get(finding.cve_id) is None):
-            labels[finding.cve_id] = finding.label
+    for _, cve, label in findings:
+        if label == "affected" or (label == "possibly_affected" and labels.get(cve) is None):
+            labels[cve] = label
     fixed = set() if include_fixed else _fixed(asset)
     return dict(sorted((cve, label) for cve, label in labels.items() if cve not in fixed))
 

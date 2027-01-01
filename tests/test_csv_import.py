@@ -54,8 +54,8 @@ def test_csv_template_downloads_and_imports_cleanly(client, stored_db):
     result = post(client, template.body).json()
     assert result["ok"] and result["imported_assets"] == 2 and result["imported_software"] == 3
     # TallyPrime has no version in the template: a warning, not an error.
-    assert result["warnings"] == [{"row": 4, "message": 'version of TallyPrime is missing (saved; add it later so CRQ can check it for known security holes)',
-                                   "text": 'Row 4: version of TallyPrime is missing (saved; add it later so CRQ can check it for known security holes)'}]
+    assert result["warnings"] == [{"row": 4, "message": 'version of TallyPrime is missing (saved; add it later so CRQ can check it for known problems)',
+                                   "text": 'Row 4: version of TallyPrime is missing (saved; add it later so CRQ can check it for known problems)'}]
     assert asset_count(stored_db) == 13
     with Session(stored_db) as db:
         website = db.scalar(select(Asset).where(Asset.name == "Office website"))

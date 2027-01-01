@@ -76,7 +76,7 @@ def test_login_page_is_welcome_back(server, page, width):  # noqa: F811
     page.goto(server + "/login")
     expect(page.locator("h1")).to_have_text("Welcome back")
     expect(page.locator("#login-button")).to_have_text("Sign in")
-    expect(page.locator(".login-quote")).to_contain_text("You could lose about")
+    expect(page.locator(".login-quote")).to_contain_text("What could a cyber attack cost your business?")
     no_sideways_scroll(page)
     page.fill("[name=email]", "browser@example.in")
     page.fill("[name=password]", "wrong password!!")

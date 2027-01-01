@@ -4,12 +4,12 @@
 'use strict';
 
 (() => {
-  const { q, make, getJson, fresh, memo, rupees } = window.CRQ;
+  const { q, make, getJson, fresh, memo, rupees, problem } = window.CRQ;
   const LEVEL_SPOT = { Low: 15, Medium: 45, High: 72, 'Very high': 92 };
 
-  // the threat status of a system as a short wireframe pill: orange = act now, peach = known holes, grey = can't tell
+  // the threat status of a system as a short wireframe pill: orange = act now, peach = do soon, yellow = fine, grey = can't tell
   const SHORT = {
-    problems: ['Known holes', 'pill-peach'], out_of_support: ['Out of support', 'pill-orange'], checked_ok: ['No known holes', 'pill-yellow'],
+    problems: ['Update needed', 'pill-peach'], out_of_support: ['Out of support', 'pill-orange'], checked_ok: ['No known problems', 'pill-yellow'],
     managed: ['Managed by provider', 'pill-grey'], cant_check: ["Can't check automatically", 'pill-grey'],
     version_needed: ['Version needed', 'pill-peach'], no_software: ['Add software', 'pill-peach'], checking: ['Checking…', 'pill-grey'],
   };
@@ -28,8 +28,8 @@
   // the importance chip shown next to each system, so the priority order makes sense
   const TIER_WORDS = { critical: 'Critical', high: 'High', medium: 'Medium', low: 'Low' };
   function tierPill(tier) {
-    const colour = tier === 'critical' || tier === 'high' ? 'pill-orange' : tier === 'medium' ? 'pill-peach' : 'pill-grey';
-    return make('span', `pill ${colour} tier-pill`, TIER_WORDS[tier] || tier || '—');
+    // an outline, never a colour: importance is not a danger (colour means threat status only)
+    return make('span', 'pill pill-outline tier-pill', TIER_WORDS[tier] || tier || '—');
   }
   window.CRQ.tierPill = tierPill;
 
@@ -74,30 +74,47 @@
   }
 
   // fix-8: the Action Plan's order (its #1 task's system first) and its own words for "What to do"
+  let allSystems = false;   // "See all N systems" opens the full list here (My Business splits it by how it was added)
   function drawSystems(all, summary) {
     const rows = (summary && summary.systems) || [];
     const place = new Map(rows.map((row, index) => [row.id, index]));
     const fix = new Map(rows.map(row => [row.id, row.main_fix]));
+    const open = new Set(rows.filter(row => row.has_task).map(row => row.id));
     const assets = [...all].sort((a, b) => (place.has(a.id) ? place.get(a.id) : 1e9) - (place.has(b.id) ? place.get(b.id) : 1e9));
     q('#dash-systems-title').textContent = assets.length ? `Your systems (${assets.length})` : 'Your systems';
-    const lines = assets.slice(0, 5).map(asset => {
+    const lines = (allSystems ? assets : assets.slice(0, 5)).map(asset => {
       const row = make('tr', 'dash-sys');
       row.dataset.assetId = asset.id;
       const first = asset.software[0];
       const name = make('td', 'strong', asset.name);
       if (first && first.version) name.title = `${first.product} ${first.version}`;
       const status = make('td', 'dash-status');
-      status.append(tierPill(asset.criticality_tier), ' ', statusPill(asset.check));
-      row.append(name, status, make('td', 'muted', fix.get(asset.id) || (asset.check && asset.check.advice) || 'Add its software in My Business'));
+      const tier = tierPill(asset.criticality_tier);
+      tier.textContent += ' importance';
+      status.append(statusPill(asset.check), ' ', tier);
+      const todo = make('td', 'muted');
+      const task = fix.get(asset.id);
+      if (task && open.has(asset.id)) {   // opens this system in the Action Plan
+        const link = make('a', '', task.replace(` on ${asset.name}`, ''));
+        link.href = `#actions?system=${encodeURIComponent(asset.id)}`;
+        todo.append(link);
+      } else todo.textContent = task || (asset.check && asset.check.advice) || 'Add its software in My Business';
+      row.append(name, status, todo);
       return row;
     });
     if (assets.length > 5) {
       const more = make('tr');
       const cell = make('td');
       cell.colSpan = 3;
-      const link = make('a', 'link-strong', `See all ${assets.length} systems`);
-      link.href = '#business';
-      cell.append(link);
+      const button = make('button', 'linkish link-strong', allSystems ? 'Show fewer' : `See all ${assets.length} systems`);
+      button.type = 'button';
+      button.setAttribute('aria-expanded', String(allSystems));
+      button.addEventListener('click', () => {
+        allSystems = !allSystems;
+        drawSystems(all, summary);
+        q('#dash-systems button').focus({ preventScroll: allSystems });
+      });
+      cell.append(button);
       more.append(cell);
       lines.push(more);
     }
@@ -134,7 +151,13 @@
     const [summary, alerts] = await Promise.all([fresh('/api/v2/summary'), fresh('/api/v2/alerts')]);
     if (mine !== loading) return;
     q('#dash-working').hidden = true;
-    if (!summary.ok) return;
+    q('#dash-error').replaceChildren();
+    if (!summary.ok) {
+      if (!saved) q('#dash-title').textContent = greeting();
+      if (!saved) for (const id of ['#dash-sub', '#dash-summary', '#dash-plan']) q(id).hidden = true;   // nothing to open yet
+      q('#dash-error').append(problem(summary, load));
+      return;
+    }
     if (!drawSummary(summary, alerts)) return;
     const [payload, inventory] = await Promise.all([getJson('/api/dashboard'), getJson('/api/inventory')]);
     if (mine !== loading) return;
@@ -146,9 +169,14 @@
     const data = summary;
     q('#demo-badge').hidden = data.data_mode !== 'demo';   // the public demo says it is a made-up company
     q('#dash-title').textContent = `${greeting()}, ${summary.company || 'there'}`;
-    q('#dash-sub').textContent = `Your cyber risk in rupees${updated(summary.last_checked)}`;
+    q('#dash-sub').hidden = false;
+    q('#dash-sub').textContent = summary.has_assets ? `Your cyber risk in rupees${updated(summary.last_checked)}` : 'Three steps and you know your cyber risk in rupees.';
     const prof = summary.profile || {};
-    q('#dash-profile').hidden = Boolean(prof.turnover_inr || prof.turnover_band) && Boolean(prof.employees) && Boolean(prof.sector);
+    const hasTurnover = Boolean(prof.turnover_inr || prof.turnover_band);
+    q('#dash-profile').hidden = hasTurnover && Boolean(prof.employees) && Boolean(prof.sector);
+    q('#dash-profile-why').textContent = hasTurnover
+      ? 'Your business type or number of people is missing. It makes the ₹ figures fit you better.'
+      : 'These ₹ figures are for a typical small business. Add your yearly turnover to make them yours.';
 
     const urgent = ((alerts && alerts.alerts) || []).find(a => a.urgency === 'Urgent' && !a.resolved);
     q('#dash-alert').hidden = !urgent;
@@ -157,6 +185,7 @@
     const hasSystems = Boolean(summary.has_assets);
     q('#dash-empty').hidden = hasSystems;
     q('#dash-summary').hidden = !hasSystems;
+    q('#dash-plan').hidden = !hasSystems;
     if (!hasSystems) q('#dash-profile').hidden = true;
     q('#dash-full').hidden = !hasSystems;
     if (!hasSystems) return false;
@@ -170,11 +199,12 @@
     q('#dash-mark').className = `scale-mark spot-${LEVEL_SPOT[summary.level] || 50}`;
 
     const biggest = summary.biggest_risk;
-    q('#dash-biggest').textContent = biggest ? biggest.name : 'Nothing big found';
+    q('#dash-biggest').textContent = biggest ? biggest.name : 'nothing big found';
     // fix-8: "Largest ₹ share" (not a second first step; that is "Do this first", the Action Plan's #1)
-    q('#dash-biggest-text').textContent = biggest ? `About ${rupees(biggest.expected_loss)} a year of your expected loss.` : '';
+    q('#dash-biggest-text').textContent = biggest ? `: about ${rupees(biggest.expected_loss)} a year.` : '';
     const first = summary.quickest_fix;
     q('#dash-first').textContent = first ? `${first.task} →` : 'See your action plan →';
+    q('#dash-first-why').textContent = (first && first.why) || '';
     drawFixes(summary);
     return true;
   }

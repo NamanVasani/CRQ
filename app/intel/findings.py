@@ -43,8 +43,8 @@ def check_status(found, has_ranges):
 
 
 def ranges_by_cve(db, product):
-    grouped = {}
-    for row in db.scalars(select(VulnRange).where(VulnRange.product == product, VulnRange.source == "nvd")
+    grouped = {}   # plain rows, not database objects: a popular product has thousands of ranges
+    for row in db.execute(select(VulnRange.__table__).where(VulnRange.product == product, VulnRange.source == "nvd")
                           .order_by(VulnRange.cve_id, VulnRange.id)):
         grouped.setdefault(row.cve_id, []).append(row)
     return grouped

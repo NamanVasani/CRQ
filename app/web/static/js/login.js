@@ -5,16 +5,29 @@
   const q = selector => document.querySelector(selector);
   try { sessionStorage.clear(); } catch { /* blocked */ }   // deep test: nothing saved from an earlier log-in
 
+  // the server's reason as a full sentence in red; long waits in minutes
+  function fail(box, result) {
+    const text = (result.errors || [result.error || 'something went wrong, please try again']).join('. ')
+      .replace(/e-mail/g, 'email')
+      .replace(/wait (\d+) seconds/, (_, seconds) => (seconds > 90 ? `wait ${Math.ceil(seconds / 60)} minutes` : `wait ${seconds} seconds`));
+    box.classList.add('is-error');
+    box.textContent = `${text.charAt(0).toUpperCase()}${text.slice(1)}${/[.!?]$/.test(text) ? '' : '.'}`;
+  }
+  function tell(box, text) {
+    box.classList.remove('is-error');
+    box.textContent = text;
+  }
+
   async function send(path) {
     const form = q('#login-form');
     const message = q('#login-message');
-    message.textContent = '';
+    tell(message, '');
     const body = { email: form.email.value, password: form.password.value };
     if (path.endsWith('signup') && form.invite.value.trim()) body.invite = form.invite.value.trim();
     else if (path.endsWith('signup')) {   // R1-B: about the business (the name is needed, the rest helps the numbers)
       if (!form.business_name.value.trim()) {
         q('#signup-business').hidden = false;
-        message.textContent = 'Type your business name to create an account.';
+        fail(message, { errors: ['Type your business name to create an account.'] });
         form.business_name.focus();
         return;
       }
@@ -22,8 +35,12 @@
       const band = form.querySelector('input[name="turnover_band"]:checked');
       if (band) body.turnover_band = band.value;   // deep test: optional one-tap turnover band
     }
-    message.textContent = path.endsWith('signup') ? 'Creating your account…' : 'Logging in…';   // FIX-M3: visible feedback
-    const response = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    tell(message, path.endsWith('signup') ? 'Creating your account…' : 'Signing in…');   // FIX-M3: visible feedback
+    let response;
+    try { response = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); } catch {
+      fail(message, { errors: ['Could not reach CRQ. Check your internet connection and try again.'] });
+      return;
+    }
     const result = await response.json().catch(() => ({}));
     if (response.ok && result.ok && result.two_factor) {   // S7-T9: password right, now the code
       showCodeStep(true);
@@ -33,7 +50,7 @@
       location.replace('/');
       return;
     }
-    message.textContent = (result.errors || [result.error || 'something went wrong']).join(' · ');
+    fail(message, result);
   }
 
   function showCodeStep(show) {
@@ -46,8 +63,10 @@
   // WF-1: "New here? Create account" switches the page to creating an account (and back)
   let signupOpen = false;
   function mode(signup) {
-    q('#login-title').textContent = signup ? 'Check my risk — free' : 'Welcome back';
-    q('#login-sub').textContent = signup ? 'Create your account. It takes a minute.' : 'Sign in to see your risk in rupees.';
+    q('#login-title').textContent = signup ? 'Create your account' : 'Welcome back';
+    q('#login-sub').textContent = signup ? 'Free. It takes a minute, then CRQ shows your risk in rupees.' : 'Sign in to see your risk in rupees.';
+    document.title = signup ? 'CRQ · Create account' : 'CRQ · Sign in';
+    tell(q('#login-message'), '');   // an old error does not follow to the other form
     q('#signup-business').hidden = !signup || Boolean(q('#login-form').invite.value);
     q('#signup-hint').hidden = !signup;
     q('#signup-turnover').hidden = !signup || Boolean(q('#login-form').invite.value);
@@ -61,16 +80,22 @@
   async function sendCode() {
     const form = q('#code-form');
     const message = q('#code-message');
-    message.textContent = '';
-    const response = await fetch('/api/auth/login/2fa', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ code: form.code.value }) });
+    tell(message, '');
+    let response;
+    try {
+      response = await fetch('/api/auth/login/2fa', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code: form.code.value }) });
+    } catch {
+      fail(message, { errors: ['Could not reach CRQ. Check your internet connection and try again.'] });
+      return;
+    }
     const result = await response.json().catch(() => ({}));
     if (response.ok && result.ok) {
       location.replace('/');
       return;
     }
     form.code.value = '';
-    message.textContent = (result.errors || [result.error || 'something went wrong']).join(' · ');
+    fail(message, result);
   }
 
   document.addEventListener('DOMContentLoaded', async () => {
@@ -96,7 +121,7 @@
     try {
       const status = await (await fetch('/api/auth/status')).json();
       signupOpen = Boolean(status.signup_open);
-      mode(Boolean(invite));
+      q('#signup-switch').hidden = !signupOpen || !q('#signup-button').hidden;
       if (invite) q('#signup-switch').hidden = true;
       if (status.demo_login) {   // S9-T3: the public online demo (fictional company, reset every night)
         const form = q('#login-form');

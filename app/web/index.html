@@ -41,7 +41,7 @@
     <a class="nav-link" href="#alerts" data-page-link="alerts">Alerts<span class="nav-badge" id="nav-alert-badge" hidden></span></a>
     <a class="nav-link" href="#reports" data-page-link="reports">Reports</a>
     <a class="nav-link" href="#settings" data-page-link="settings">Settings</a>
-    <div class="feed-note" id="feed-note">Threat data: NVD, EPSS, CISA KEV, CERT-In and end-of-life dates</div>
+    <div class="feed-note" id="feed-note">Your software is checked against new threats every night.</div>
     <div class="side-user" id="user-box"><span id="user-email"></span><button type="button" class="linkish" id="logout">Log out</button></div>
     </div>
   </nav>
@@ -57,20 +57,25 @@
         </div>
         <div class="head-actions">
           <a class="btn" href="/summary#pdf" target="_blank" rel="noopener" id="dash-summary">Download owner summary</a>
-          <a class="btn btn-orange" href="#actions">See action plan</a>
+          <a class="btn btn-orange" href="#actions" id="dash-plan">See action plan</a>
         </div>
       </header>
       <p class="note working" id="dash-working" role="status" hidden>Working out your latest figures…</p>
-      <p class="profile-nudge" id="dash-profile" hidden><a href="#settings">Add your business details for accurate numbers</a></p>
+      <div id="dash-error"></div>
       <div class="alert-banner" role="status" id="dash-alert" hidden>
-        <span><strong>New alert:</strong> <span id="dash-alert-text"></span></span>
+        <span><strong>Act today:</strong> <span id="dash-alert-text"></span></span>
         <a class="btn btn-dark" href="#alerts">View alert</a>
       </div>
       <div class="card" id="dash-empty" hidden>
         <div class="stack">
           <h2 class="card-title">Add your systems to see your risk in rupees</h2>
-          <p class="text">Tell CRQ which software your business uses. We check each one against real threat data and work out what a cyber attack could cost you.</p>
+          <ol class="first-steps">
+            <li><span class="num-dot" aria-hidden="true">1</span><span><strong>Add what you use.</strong> Answer a few questions, pick from a list or upload a file. About 5 minutes.</span></li>
+            <li><span class="num-dot" aria-hidden="true">2</span><span><strong>See your risk.</strong> CRQ checks each program for known problems and shows what an attack could cost you in a year.</span></li>
+            <li><span class="num-dot" aria-hidden="true">3</span><span><strong>Fix the first thing.</strong> Your Action Plan says what to do first, step by step.</span></li>
+          </ol>
           <span><a class="btn btn-orange" href="#business" id="dash-empty-go">Go to My Business</a></span>
+          <p class="note">CRQ never scans your computers and never asks for their passwords.</p>
         </div>
       </div>
       <div id="dash-full" hidden>
@@ -89,13 +94,16 @@
                 <div class="scale-words" aria-hidden="true"><span>Low</span><span>Medium</span><span>High</span><span>Very high</span></div>
               </div>
               <div class="dark-box">
-                <span class="eyebrow">Largest ₹ share</span>
-                <span class="dark-box-title" id="dash-biggest">–</span>
-                <span class="dark-box-text" id="dash-biggest-text"></span>
-                <span class="dark-box-bottom"><span class="eyebrow">Do this first</span></span>
+                <span class="eyebrow">Do this first</span>
                 <a class="do-first" href="#actions" id="dash-first">See your action plan →</a>
+                <span class="dark-box-text" id="dash-first-why"></span>
+                <span class="dark-box-text dark-box-bottom">Biggest part of your expected loss: <span id="dash-biggest">–</span><span id="dash-biggest-text"></span></span>
               </div>
             </div>
+          </div>
+          <div class="nudge" id="dash-profile" hidden>
+            <span id="dash-profile-why"></span>
+            <a class="btn" href="#settings-profile">Add business details</a>
           </div>
           <div class="row" id="dash-scenarios" hidden></div>
           <div class="row">
@@ -107,7 +115,7 @@
                 </div>
                 <div class="table-wrap">
                   <table class="tbl tbl-cards">
-                    <thead><tr><th>System</th><th>Status</th><th>What to do</th></tr></thead>
+                    <thead><tr><th>System</th><th>Status</th><th>What to do next</th></tr></thead>
                     <tbody id="dash-systems"></tbody>
                   </table>
                 </div>
@@ -130,28 +138,34 @@
       <header class="page-head">
         <div class="page-title">
           <h1 id="mb-title">My Business</h1>
-          <p class="sub">Tell CRQ what you use. We check each one against real threat data.</p>
+          <p class="sub">Tell CRQ which software you use. It checks each one for known problems. Choose one way, or mix them.</p>
         </div>
       </header>
+      <div class="nudge" id="mb-next" hidden>
+        <span id="mb-next-text"></span>
+        <span class="btn-row"><a class="btn" href="#dashboard">See my risk</a><a class="btn btn-dark" href="#actions">See what to fix first</a></span>
+      </div>
       <div class="tabs" role="tablist" aria-label="How to add your systems" id="mb-tabs">
         <button type="button" class="tab" role="tab" id="mb-questions-open" data-path="questions" aria-controls="mb-path-questions" aria-selected="true">Answer simple questions</button>
         <button type="button" class="tab" role="tab" id="mb-picker-open" data-path="pick" aria-controls="mb-path-pick" aria-selected="false">Pick from list</button>
         <button type="button" class="tab" role="tab" id="mb-csv-open" data-path="csv" aria-controls="mb-path-csv" aria-selected="false">Upload CSV</button>
       </div>
 
-      <div class="card" id="mb-path-questions" role="tabpanel">
+      <div class="card" id="mb-path-questions" role="tabpanel" aria-labelledby="mb-questions-open">
         <form class="stack-12" id="mb-questions-form" novalidate>
           <h2 class="card-title">Answer simple questions</h2>
+          <p class="text">The easiest way. Choose what you use and leave the rest as it is.</p>
           <div class="q-list" id="mb-questions-list"></div>
           <p class="msg" id="mb-questions-result" role="status" aria-live="polite"></p>
           <span><button type="submit" class="btn btn-orange" id="mb-questions-save">Add these systems</button></span>
         </form>
       </div>
 
-      <div class="stack-14" id="mb-path-pick" role="tabpanel" hidden>
+      <div class="stack-14" id="mb-path-pick" role="tabpanel" aria-labelledby="mb-picker-open" hidden>
        <div class="card">
         <form id="mb-manual" class="stack-14" novalidate>
           <h2 class="card-title" id="mb-add-title">Pick from list</h2>
+          <p class="text">Best when you know the program and its version. Add them one by one.</p>
           <div class="field combo" id="mb-sw">
             <label for="mb-sw-input">Software</label>
             <input id="mb-sw-input" name="software" type="text" role="combobox" aria-expanded="false" aria-controls="mb-sw-list" aria-autocomplete="list" maxlength="200" placeholder="Start typing, e.g. Windows or Tally" autocomplete="off" spellcheck="false">
@@ -172,7 +186,7 @@
           <h2 class="card-title" id="mb-pick-count" aria-live="polite">Systems you added from the list</h2>
           <p class="empty" id="mb-pick-empty" hidden></p>
           <div class="table-wrap" id="mb-pick-table">
-            <table class="tbl">
+            <table class="tbl tbl-cards">
               <thead><tr><th>Name</th><th>Version</th><th>How important</th><th>Threat status</th></tr></thead>
               <tbody id="mb-pick-rows"></tbody>
             </table>
@@ -180,13 +194,14 @@
         </div>
       </div>
 
-      <div class="stack-14" id="mb-path-csv" role="tabpanel" hidden>
+      <div class="stack-14" id="mb-path-csv" role="tabpanel" aria-labelledby="mb-csv-open" hidden>
        <div class="card">
         <div class="stack-12" id="mb-csv-box">
           <h2 class="card-title" id="mb-csv-title">Upload CSV</h2>
+          <p class="text">Best for a long list. Start from our <a href="/api/inventory/template.csv" download id="mb-csv-sample">sample file</a>: open it in Excel, replace the rows with yours, then choose File → Save As → CSV.</p>
           <form id="biz-upload" class="stack-12">
             <div id="biz-drop" class="drop-zone">
-              <p>Drop your Excel/CSV list here or</p>
+              <p>Drop your .csv file here or</p>
               <label class="btn" for="biz-upload-file">Choose file</label>
               <input id="biz-upload-file" class="visually-hidden" type="file" accept=".csv,text/csv">
               <p id="biz-upload-name" class="hint" aria-live="polite">No file chosen</p>
@@ -206,7 +221,7 @@
           <h2 class="card-title" id="mb-csv-count" aria-live="polite">Systems from your CSV files</h2>
           <p class="empty" id="mb-csv-empty" hidden></p>
           <div class="table-wrap" id="mb-csv-table">
-            <table class="tbl">
+            <table class="tbl tbl-cards">
               <thead><tr><th>Name</th><th>Version</th><th>How important</th><th>Threat status</th></tr></thead>
               <tbody id="mb-csv-rows"></tbody>
             </table>
@@ -257,11 +272,12 @@
       <header class="page-head">
         <div class="page-title">
           <h1 id="ap-title">Action Plan</h1>
-          <p class="sub">Most valuable first. Mark a task done; for an update, tell CRQ the new version and your ₹ risk drops once CRQ checks it.</p>
+          <p class="sub">Start at the top. After each fix press Mark done. For an update, CRQ asks which version you have now and then lowers your ₹ risk.</p>
         </div>
-        <div class="head-actions"><button type="button" class="btn" id="ap-print">Export as checklist</button></div>
+        <div class="head-actions"><button type="button" class="btn" id="ap-print">Print as checklist</button></div>
       </header>
-      <div class="card-dark">
+      <div id="ap-error"></div>
+      <div class="card-dark" id="ap-risk-card">
         <div class="risk-now">
           <div class="risk-now-figure">
             <span class="eyebrow">Risk now</span>
@@ -274,8 +290,8 @@
         </div>
       </div>
       <p class="empty" id="ap-empty" hidden></p>
-      <div class="stack-12" id="ap-tasks"></div>
       <p class="msg" id="ap-message" role="status" aria-live="polite"></p>
+      <div class="stack-12" id="ap-tasks"></div>
 
       <dialog id="ap-version" class="dialog" aria-labelledby="ap-version-title" aria-describedby="ap-version-help">
         <form id="ap-version-form" method="dialog" class="dialog-body stack-12" novalidate>
@@ -303,7 +319,7 @@
       <header class="page-head">
         <div class="page-title">
           <h1 id="al-title">Alerts</h1>
-          <p class="sub">CRQ keeps watching. We check fresh threat data every night.</p>
+          <p class="sub">Programs you use with a problem that attackers are using worldwide. This does not mean your business was attacked. Fix them before it is.</p>
         </div>
         <div class="head-actions"><a class="btn" href="#settings-alerts">Alert settings</a></div>
       </header>
@@ -313,8 +329,9 @@
         <button type="button" class="tab" role="tab" data-tab="reminders" aria-selected="false">Reminders</button>
         <button type="button" class="tab" role="tab" data-tab="resolved" aria-selected="false">Resolved</button>
       </div>
-      <div class="stack-12" id="al-list" role="tabpanel"></div>
       <p class="msg" id="al-message" role="status" aria-live="polite"></p>
+      <div class="stack-12" id="al-list" role="tabpanel"><p class="empty">Loading your alerts…</p></div>
+      <p class="note">Checked every night. Sources: the US cyber agency CISA's list of problems attackers are really using, and warnings from CERT-In, the Indian government's cyber security agency.</p>
     </section>
 
     <!-- ===================== 5. Reports (with Readiness) ===================== -->
@@ -329,14 +346,13 @@
         <div class="stack-12">
           <span class="eyebrow">Owner summary · in one line</span>
           <p class="quote" id="rp-quote">Working out your summary…</p>
-          <span class="note">Every number is labelled: sourced, adjusted or estimate.</span>
           <span class="note" id="rp-certin"></span>
+          <a class="hero-how" href="#howcalc">How we calculate this →</a>
         </div>
       </div>
       <div class="row">
         <div class="col c-240">
           <div class="card report-card">
-            <div class="preview-box">1 A4 page · plain words</div>
             <span class="eyebrow">For you</span>
             <span class="card-name">1-page owner summary</span>
             <span class="text">Your ₹ risk, biggest danger and top 3 fixes in plain words.</span>
@@ -345,33 +361,40 @@
         </div>
         <div class="col c-240">
           <div class="card report-card">
-            <div class="preview-box">Every system · every known hole</div>
             <span class="eyebrow">For your IT person</span>
             <span class="card-name">IT detail report</span>
-            <span class="text">Every system, every known hole, versions and steps.</span>
+            <span class="text">Your biggest risks with exact versions and problem numbers, and what CRQ could not check.</span>
             <div class="btn-row"><a class="btn btn-dark" href="/report#pdf" target="_blank" rel="noopener" data-report="report">Download PDF</a><a class="btn" href="/report" target="_blank" rel="noopener">Preview</a></div>
           </div>
         </div>
         <div class="col c-240">
           <div class="card report-card">
-            <div class="preview-box">Insurer questions · your answers</div>
             <span class="eyebrow">For insurers and banks</span>
             <span class="card-name">Insurer / bank report</span>
-            <span class="text">Answers the questions Indian cyber insurers actually ask.</span>
+            <span class="text">Answers the questions Indian cyber insurers actually ask. Fill in the card below first.</span>
             <div class="btn-row"><a class="btn btn-dark" href="/summary?for=insurer#pdf" target="_blank" rel="noopener" data-report="insurer">Download PDF</a><a class="btn" href="/summary?for=insurer" target="_blank" rel="noopener">Preview</a></div>
           </div>
         </div>
       </div>
+      <div class="card" id="reports-insurer">
+        <form class="stack-14" id="rp-insurer" novalidate>
+          <h2 class="card-title">Questions insurers ask</h2>
+          <p class="text">Only for the insurer / bank report. CRQ prints your answers as your own statement. Leave any you are not sure about.</p>
+          <div class="stack-14" id="rp-insurer-questions"><p class="empty">Loading the questions…</p></div>
+          <span><button type="submit" class="btn btn-orange" id="rp-insurer-save">Save answers</button></span>
+          <p class="msg" id="rp-insurer-result" role="status" aria-live="polite"></p>
+        </form>
+      </div>
       <div class="card">
         <div class="stack-12">
           <h2 class="card-title">Readiness</h2>
-          <p class="sub">How ready you are for Indian and global rules · readiness only, not a certificate</p>
-          <div class="honest"><strong>Honest note:</strong> these bars show how ready you are. They are not a certificate or legal advice.</div>
+          <p class="sub">How ready you are for Indian and global security rules, from your Action Plan answers.</p>
+          <div class="honest"><strong>Honest note:</strong> this is not a certificate or legal advice.</div>
           <div class="row" id="rp-ready"></div>
         </div>
       </div>
       <div class="card">
-        <h2 class="card-title">Sent before</h2>
+        <h2 class="card-title">Reports you opened</h2>
         <p class="empty" id="rp-sent-empty" hidden>No reports opened yet.</p>
         <div class="table-wrap">
           <table class="tbl"><tbody id="rp-sent"></tbody></table>
@@ -435,8 +458,8 @@
         <div class="col c-300 col-stack">
           <div class="card" id="settings-alerts">
             <h2 class="card-title">Alerts</h2>
-            <div class="toggle-row"><span id="st-email-label">Email me when attackers use a hole in my software</span><label class="toggle"><input type="checkbox" id="st-email" aria-labelledby="st-email-label"><span></span></label></div>
-            <div class="toggle-row"><span id="st-inapp-label">In-app alerts</span><label class="toggle"><input type="checkbox" id="st-inapp" aria-labelledby="st-inapp-label" checked disabled><span></span></label></div>
+            <div class="toggle-row"><span id="st-email-label">Email me when attackers start using a problem in my software</span><label class="toggle"><input type="checkbox" id="st-email" aria-labelledby="st-email-label"><span></span></label></div>
+            <div class="toggle-row"><span id="st-inapp-label">Show alerts inside CRQ (always on)</span><label class="toggle"><input type="checkbox" id="st-inapp" aria-labelledby="st-inapp-label" checked disabled><span></span></label></div>
             <p class="msg" id="st-alerts-result" role="status" aria-live="polite"></p>
           </div>
           <div class="card">
@@ -482,13 +505,13 @@
       <div class="card-dark">
         <div class="stack-14">
           <div class="formula">
-            <div class="formula-part"><span class="formula-big">How often it happens</span><span class="formula-small">likelihood per year</span></div>
+            <div class="formula-part"><span class="formula-big">How often it happens</span><span class="formula-small">chance in one year</span></div>
             <span class="formula-op">×</span>
-            <div class="formula-part"><span class="formula-big">How much it costs</span><span class="formula-small">your ₹ estimate or a default</span></div>
-            <span class="formula-op">× 10,000 years =</span>
+            <div class="formula-part"><span class="formula-big">How much it costs</span><span class="formula-small">your own figure, or a typical one</span></div>
+            <span class="formula-op">=</span>
             <span class="formula-result" id="hc-result">working it out…</span>
           </div>
-          <p class="formula-note">FAIR method — the same standard the expensive commercial tools use.</p>
+          <p class="formula-note">CRQ plays out 10,000 possible years on the computer. In most of them nothing happens; in some an attack costs you money. The figure is the average of all of them. The method is called FAIR, an open standard for putting risk in money.</p>
         </div>
       </div>
       <div class="row">
@@ -496,11 +519,12 @@
           <div class="card">
             <h2 class="card-title">Every input, with its source</h2>
             <div class="table-wrap">
-              <table class="tbl">
-                <thead><tr><th>Input</th><th>Value</th><th>Label</th><th>Source</th></tr></thead>
+              <table class="tbl tbl-cards">
+                <thead><tr><th>Input</th><th>Value</th><th>Where it is from</th><th>Source</th></tr></thead>
                 <tbody id="hc-rows"></tbody>
               </table>
             </div>
+            <p class="note" id="hc-key">Published = taken from a published report or public list. Adjusted = a published number changed to fit your size. Typical = CRQ's careful guess for a small business. Yours = you entered it.</p>
           </div>
         </div>
         <div class="col c-300">
@@ -508,9 +532,9 @@
             <div class="stack-10">
               <h2 class="card-title">What CRQ doesn’t do</h2>
               <ul class="limits">
-                <li>It doesn’t scan your network — you tell it what you use</li>
+                <li>It doesn’t scan your network: you tell it what you use</li>
                 <li>₹ figures are estimates for deciding what to fix first, not a guarantee</li>
-                <li>It can’t check custom-made software — it tells you what to ask your vendor</li>
+                <li>It can’t check custom-made software: it tells you what to ask its maker</li>
               </ul>
             </div>
           </div>

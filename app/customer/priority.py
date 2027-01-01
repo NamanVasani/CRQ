@@ -57,14 +57,15 @@ def max_cvss(db, asset):
     return max((float(v) for v in db.scalars(select(CVEIntel.cvss).where(CVEIntel.cve_id.in_(cves))) if v is not None), default=0.0)
 
 
-def ordered_ids(db, org_id):
-    """The org's asset ids in priority order."""
+def ordered_ids(db, org_id, statuses=None, assets=None):
+    """The org's asset ids in priority order. statuses: {asset id: asset_status()} and assets: when already there."""
     from sqlalchemy import select
 
     from app.db.models import Asset
     from app.intel import certin
     from app.intel.software_status import asset_status
-    assets = db.scalars(select(Asset).where(Asset.org_id == org_id)).all()
-    warned = certin.priority_ids(db, org_id)
-    keyed = [(sort_key(a.criticality_tier, asset_status(db, a), a.name, max_cvss(db, a), a.id in warned), a.id) for a in assets]
+    if assets is None:
+        assets = db.scalars(select(Asset).where(Asset.org_id == org_id)).all()
+    warned = certin.priority_ids(db, org_id, assets)
+    keyed = [(sort_key(a.criticality_tier, (statuses or {}).get(a.id) or asset_status(db, a), a.name, max_cvss(db, a), a.id in warned), a.id) for a in assets]
     return [asset_id for _, asset_id in sorted(keyed)]

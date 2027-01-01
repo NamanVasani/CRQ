@@ -5,7 +5,9 @@
 'use strict';
 
 (() => {
-  const { q, make, getJson, sendJson, errorText, say } = window.CRQ;
+  const { q, make, getJson, sendJson, errorText, say, plural, problem } = window.CRQ;
+  const FIRST = 10;     // the rest waits behind "Show N more"
+  let all = false;
   let tab = 'all';
   let items = [];
   let watching = null;
@@ -42,7 +44,7 @@
     const meta = make('div', 'alert-meta');
     const pill = item.kind === 'reminder' ? make('span', 'pill pill-peach', 'Reminder')
       : item.resolved ? make('span', 'pill pill-yellow', 'Resolved')
-        : item.urgent ? make('span', 'pill pill-orange', 'Act today') : make('span', 'pill pill-peach', 'Reminder');
+        : item.urgent ? make('span', 'pill pill-orange', 'Act today') : make('span', 'pill pill-peach', 'Still to fix');
     meta.append(pill, make('span', '', item.when));
     const text = make('p', 'alert-text', item.url ? '' : item.text);
     if (item.url) {
@@ -53,21 +55,23 @@
       text.append(link);
     }
     if (item.certin) box.classList.add('alert-certin');
-    main.append(meta, make('span', 'alert-title', item.title), text);
+    main.append(meta, make('span', 'alert-title', item.title));
+    if (item.text) main.append(text);
     if (item.cves && item.cves.length) {   // fix-8: the weaknesses of this one system, in Details
       const more = make('details', 'alert-cves');
-      more.append(make('summary', '', `Details (${item.cves.length} weakness${item.cves.length === 1 ? '' : 'es'})`),
+      more.append(make('summary', '', `Details for your IT person (${plural(item.cves.length, 'problem')})`),
                   make('p', 'note', item.cves.join(', ')));
       main.append(more);
     }
     const actions = make('div', 'btn-row');
-    if (item.kind === 'reminder') actions.append(button('Open task', 'btn-dark', null, '#actions'));
+    const task = item.system ? `#actions?system=${encodeURIComponent(item.system)}` : '#actions';   // straight to that system
+    if (item.kind === 'reminder') actions.append(button('Show me how', 'btn-dark', null, task));
     else if (item.resolved) {
       actions.append(button('See dashboard', '', null, '#dashboard'));
       const back = button('Bring back', '', () => resolve(item, false, back));
       actions.append(back);
     } else {
-      actions.append(button('Show me how', 'btn-orange', null, '#actions'));
+      actions.append(button('Show me how', item.urgent ? 'btn-orange' : 'btn-dark', null, task));
       const dismiss = button('Dismiss', '', () => resolve(item, true, dismiss));
       dismiss.setAttribute('aria-label', `Dismiss: ${item.title}`);
       actions.append(dismiss);
@@ -78,11 +82,21 @@
 
   function draw() {
     for (const node of document.querySelectorAll('#page-alerts .tab')) node.setAttribute('aria-selected', String(node.dataset.tab === tab));
-    const shown = items.filter(item => (tab === 'all' ? !item.resolved
-      : tab === 'today' ? item.urgent && !item.resolved
-        : tab === 'reminders' ? !item.urgent && !item.resolved : item.resolved));
+    const inTab = name => items.filter(item => (name === 'all' ? !item.resolved
+      : name === 'today' ? item.urgent && !item.resolved
+        : name === 'reminders' ? !item.urgent && !item.resolved : item.resolved));
+    for (const node of document.querySelectorAll('#page-alerts .tab')) {
+      node.dataset.label = node.dataset.label || node.textContent;
+      node.textContent = `${node.dataset.label} (${inTab(node.dataset.tab).length})`;
+    }
+    const shown = inTab(tab);
     const list = q('#al-list');
-    if (shown.length) { list.replaceChildren(...shown.map(card)); return; }
+    if (shown.length) {
+      const cards = (all ? shown : shown.slice(0, FIRST)).map(card);
+      if (cards.length < shown.length) cards.push(button(`Show ${shown.length - cards.length} more`, '', () => { all = true; draw(); list.children[FIRST].querySelector('.btn').focus(); }));
+      list.replaceChildren(...cards);
+      return;
+    }
     const empty = make('div', 'card');
     const words = {
       all: 'No alerts right now. ', today: 'Nothing to do today. ', reminders: 'No reminders. ', resolved: 'Nothing resolved yet. ',
@@ -98,16 +112,16 @@
 
   async function load() {
     const [data, plan] = await Promise.all([getJson('/api/v2/alerts'), getJson('/api/v2/actions')]);
-    if (!data.ok) return;
+    if (!data.ok) { q('#al-list').replaceChildren(problem(data, load)); return; }
     watching = data.watching;
     items = data.alerts.map(alert => (alert.kind === 'certin' ? {
       // CERT-In (Govt. of India) warning: the sentence, then the official note
       kind: 'alert', certin: true, id: alert.id, resolved: alert.resolved, urgent: alert.urgency === 'Urgent', when: when(alert.date),
-      title: alert.title, text: `Official CERT-In note ${alert.cve_id}`, url: alert.url, cves: alert.cve_ids.length > 1 ? alert.cve_ids : [],
+      title: alert.title, text: `Official CERT-In note ${alert.cve_id}`, url: alert.url, system: alert.asset_ids[0], cves: alert.cve_ids.length > 1 ? alert.cve_ids : [],
     } : {
       // fix-8: one alert per system; the full title from the server (never cut at a '.', so "10.14" stays whole)
       kind: 'alert', id: alert.id, resolved: alert.resolved, urgent: alert.urgency === 'Urgent', when: when(alert.date),
-      title: alert.title, text: `${alert.text} On the CISA list of weaknesses in active use.`, cves: alert.cve_ids,
+      title: alert.title, text: '', cves: alert.cve_ids, system: alert.asset_ids[0],
     }));
     // fix-8: one "Out of support" reminder per system (its programs together), not one per program
     const bySystem = new Map();
@@ -119,8 +133,8 @@
     }
     for (const tasks of bySystem.values()) {
       const title = tasks.length === 1 ? tasks[0].task
-        : `Upgrade ${tasks.length} programs on ${tasks[0].asset_name}: their makers stopped security fixes`;
-      items.push({ kind: 'reminder', urgent: false, resolved: false, when: 'Out of support', title,
+        : `Upgrade ${tasks.length} programs on ${tasks[0].asset_name}: their makers no longer fix security problems`;
+      items.push({ kind: 'reminder', urgent: false, resolved: false, when: 'Out of support', title, system: tasks[0].asset_id,
                    text: tasks.length === 1 ? tasks[0].why : tasks.map(t => t.task).join(' · ') });
     }
     draw();
@@ -128,7 +142,7 @@
 
   document.addEventListener('DOMContentLoaded', () => {
     for (const node of document.querySelectorAll('#page-alerts .tab')) {
-      node.addEventListener('click', () => { tab = node.dataset.tab; draw(); });
+      node.addEventListener('click', () => { tab = node.dataset.tab; all = false; draw(); });
     }
   });
   document.addEventListener('crq:page', event => { if (event.detail === 'alerts') load(); });

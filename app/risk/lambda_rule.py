@@ -140,11 +140,12 @@ def _lambda_of(probability):
     return -math.log1p(-probability) if probability < 1 else OVERRIDE_MAX
 
 
-def asset_lambda(asset, cve_labels, intel, risk_multiplier=1.0, controls=None):
+def asset_lambda(asset, cve_labels, intel, risk_multiplier=1.0, controls=None, explain=True):
     """λ for one asset with every step explained.
 
     cve_labels: {cve_id: "affected" | "possibly_affected" | "hand-typed"} (app.db.models.asset_cve_labels).
     controls: the "cve" entry of app.risk.controls.control_factors ({"lambda": x, "applied": [...]}), S4-T3.
+    explain=False leaves the per-CVE sentences out ("cves": []): only the texts, every number is the same.
     Returns {"version", "tef", "vulnerability", "lef", "probability", "impact", "rule_lef", "override", "steps", "cves",
     "text", "note"}. lef is the λ actually used (its 1 - e^(-lef) is the capped yearly chance); impact is the share of
     a full break-in that one hit costs on average (below 1 when part of the risk is downtime only, v3).
@@ -219,7 +220,7 @@ def asset_lambda(asset, cve_labels, intel, risk_multiplier=1.0, controls=None):
         "impact": impact, "breach_probability": probability if override is not None else min(p_breach, rule_probability),
         "rule_lef": rule_lef, "override": override, "steps": steps, "eol": ended, "text": text,
         "note": HEURISTIC_NOTE, "dos_only": dos, "version_needed": unknown,
-        "cves": [finding_lambda(asset, cve_labels[cve], intel[cve], controls, ended) | {"cve_id": cve} for cve in known],
+        "cves": [finding_lambda(asset, cve_labels[cve], intel[cve], controls, ended) | {"cve_id": cve} for cve in known] if explain else [],
     }
 
 

@@ -143,6 +143,20 @@ def cached_fetch(source, key, download, source_date):
     return result
 
 
+_dates_memo = {}   # file path -> (its change time and size, when it was downloaded, the date of its data)
+
+
+def _saved_dates(path):
+    """(fetched_at, source_date) of one saved copy; a file that did not change is not read again."""
+    info = path.stat()
+    stamp = (info.st_mtime_ns, info.st_size)
+    known = _dates_memo.get(str(path))
+    if known is None or known[0] != stamp:
+        meta = json.loads(path.read_text())
+        known = _dates_memo[str(path)] = (stamp, meta["fetched_at"], meta["source_date"])
+    return known[1], known[2]
+
+
 def cache_dates():
     """Per source: the newest cached download and the date of its data, e.g. for offline display."""
     dates = {}
@@ -150,12 +164,12 @@ def cache_dates():
         newest = None
         for path in (CACHE_DIR / source).glob("*.json") if (CACHE_DIR / source).is_dir() else []:
             try:
-                meta = json.loads(path.read_text())
+                found = _saved_dates(path)
             except (OSError, ValueError):
                 continue
-            if newest is None or meta["fetched_at"] > newest["fetched_at"]:
-                newest = meta
-        dates[source] = None if newest is None else {"fetched_at": newest["fetched_at"], "source_date": newest["source_date"]}
+            if newest is None or found[0] > newest[0]:
+                newest = found
+        dates[source] = None if newest is None else {"fetched_at": newest[0], "source_date": newest[1]}
     return dates
 
 

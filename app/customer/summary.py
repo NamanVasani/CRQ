@@ -22,6 +22,7 @@ from app.customer.profile import rupees
 from app.db.models import Assessment, AuditEntry
 from app.services.alerts import org_alerts
 from app.services.assessment import dashboard_payload
+from app.wording import plain_day
 
 CHANGE_WORDS = {
     "asset.add": "You added {target} to your business list",
@@ -93,8 +94,7 @@ def systems_rows(payload, order, plan):
             first_task.setdefault(task["asset_id"], task["task"])
     done = {task.get("asset_id") for task in plan.get("done", []) if task.get("asset_id")}
     rows = [{"id": a["id"], "name": a["name"], "expected_loss": round(a["ale"], 2),
-             "main_fix": first_task.get(a["id"]) or ("Marked done in your Action Plan: type the new version in My Business "
-                                                      "so CRQ re-checks it." if a["id"] in done else None)}
+             "has_task": a["id"] in first_task, "main_fix": first_task.get(a["id"]) or ("You marked its steps done. Nothing left to do here for now." if a["id"] in done else None)}
             for a in payload["assets"]]
     return sorted(rows, key=lambda row: order.index(row["id"]) if row["id"] in order else len(order))
 
@@ -106,7 +106,7 @@ def recent_changes(db, org_id):
         alert = alerts[0]
         where = ", ".join(sorted({s for a in alert["assets"] for s in (a.get("software") or [a["name"]])})) or "your software"
         items.append({"kind": "alert", "date": alert["created_at"][:10],
-                      "text": f"Attackers have started using a weakness in {where}. See Alerts."})
+                      "text": f"Attackers have started using a known problem in {where} (seen worldwide, not at your business). See Alerts."})
     rows = db.scalars(select(Assessment).where(Assessment.org_id == org_id).order_by(Assessment.id.desc()).limit(2)).all()
     if len(rows) == 2:
         new, old = (json.loads(r.results)["total"]["ale"] for r in rows)
@@ -114,7 +114,7 @@ def recent_changes(db, org_id):
         word = "went up" if change > 0 else "went down" if change < 0 else "did not change"
         tail = f" by about {rupees(abs(change))}" if change else ""
         items.append({"kind": "check", "date": rows[0].created_at[:10],
-                      "text": f"Since your check on {rows[1].created_at[:10]}, expected loss {word}{tail}."})
+                      "text": f"Since your check on {plain_day(rows[1].created_at)}, expected loss {word}{tail}."})
     entry = db.scalar(select(AuditEntry).where(AuditEntry.org_id == org_id, AuditEntry.action.in_(CHANGE_WORDS))
                       .order_by(AuditEntry.id.desc()).limit(1))
     if entry is not None:
@@ -138,7 +138,7 @@ def range_words(chance, when_hit, expected):
         return (f"Most years bring some loss: about {share} years in 10, around {rupees(when_hit)} in such a year. {average}"
                 if share < 10 else f"Almost every year brings some loss, around {rupees(when_hit)}. {average}")
     every = max(2, round(1 / chance))
-    return f"In most years nothing happens, but about 1 year in {every} an attack costs around {rupees(when_hit)}. {average}"
+    return f"In most years nothing happens, but about 1 year in {every:,} an attack costs around {rupees(when_hit)}. {average}"
 
 
 def summary(db, org_id):
@@ -176,7 +176,7 @@ def summary(db, org_id):
         "quickest_fix": None if quick is None else {
             "key": quick["key"], "task": quick["task"], "time": quick["time"], "cost_inr": quick["cost_inr"],
             "saved_inr": quick["saved_inr"], "urgent": quick["urgent"], "asset_id": quick.get("asset_id"),
-            "asset_name": quick.get("asset_name"), "saving_note": quick.get("saving_note"),
+            "asset_name": quick.get("asset_name"), "saving_note": quick.get("saving_note"), "why": quick.get("why"),
             "text": f"{quick['task']}: {quick['time']}, costs {rupees(quick['cost_inr']) if quick['cost_inr'] else 'nothing'}, "
                     + (f"saves about {rupees(quick['saved_inr'])} a year." if quick["saved_inr"] > 0
                        else (quick.get("saving_note") or "no ₹ change by itself."))},

@@ -103,4 +103,4 @@ def test_partial_nvd_is_shown_honestly(stored_db, monkeypatch):
         assert row.status == "partial" and row.error.startswith("1 weakness(es) not loaded yet")
     from pathlib import Path
     js = (Path(__file__).resolve().parents[1] / "app/web/static/js/howcalc.js").read_text()
-    assert "partial — some weaknesses not loaded yet" in js
+    assert "Partly loaded, the rest follows tonight" in js
