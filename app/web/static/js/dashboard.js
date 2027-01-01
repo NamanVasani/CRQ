@@ -75,6 +75,7 @@
   }
 
   // fix-8: the Action Plan's order (its #1 task's system first) and its own words for "What to do"
+  let mayChange = false;
   let allSystems = false;   // "See all N systems" opens the full list here (My Business splits it by how it was added)
   function drawSystems(all, summary) {
     const rows = (summary && summary.systems) || [];
@@ -89,6 +90,8 @@
       const first = asset.software[0];
       const name = make('td', 'strong', asset.name);
       if (first && first.version) name.title = `${first.product} ${first.version}`;
+      // "I don't use this" where the whole list is shown (this is also the only list with the systems from the questions)
+      if (mayChange && (allSystems || assets.length <= 5)) name.append(window.CRQ.removeButton(asset));
       const status = make('td', 'dash-status');
       const tier = tierPill(asset.criticality_tier);
       tier.textContent += ' importance';
@@ -165,8 +168,9 @@
       return;
     }
     if (!drawSummary(summary, alerts)) return;
-    const [payload, inventory] = await Promise.all([getJson('/api/dashboard'), getJson('/api/inventory')]);
+    const [payload, inventory, may] = await Promise.all([getJson('/api/dashboard'), getJson('/api/inventory'), window.CRQ.canChange()]);
     if (mine !== loading) return;
+    mayChange = may;
     drawScenarios(payload);
     const systems = (inventory && inventory.assets) || [];
     drawSystems(systems, summary);

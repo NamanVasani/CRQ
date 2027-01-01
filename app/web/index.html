@@ -11,6 +11,7 @@
   <script src="/static/js/password-eye.js" defer></script>
   <script src="/static/js/busy.js" defer></script>
   <script src="/static/js/app.js" defer></script>
+  <script src="/static/js/remove.js" defer></script>
   <script src="/static/js/dashboard.js" defer></script>
   <script src="/static/js/upload.js" defer></script>
   <script src="/static/js/mybusiness.js" defer></script>
@@ -23,6 +24,24 @@
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
 <div id="busy" class="busy" role="status" aria-live="polite" hidden><span class="spinner" aria-hidden="true"></span><span id="busy-text">Working…</span></div>
+<div id="sys-undo" class="undo-bar" role="status" aria-live="polite" hidden>
+  <span id="sys-undo-text"></span>
+  <button type="button" class="linkish" id="sys-undo-go">Undo</button>
+  <button type="button" class="undo-close" id="sys-undo-close" aria-label="Close this message"><span aria-hidden="true">×</span></button>
+</div>
+<dialog id="sys-remove" class="dialog" aria-labelledby="sys-remove-title" aria-describedby="sys-remove-what">
+  <div class="dialog-body stack-12">
+    <h2 class="card-title" id="sys-remove-title">Remove this system?</h2>
+    <p class="text" id="sys-remove-programs" hidden></p>
+    <p class="text" id="sys-remove-what">CRQ stops checking it, its tasks and alerts go away, and your ₹ figure is worked out again.</p>
+    <p class="note">Only do this if you really don't use it any more. If it is still running somewhere, attackers can still get in through it.</p>
+    <p class="msg" id="sys-remove-result" role="status" aria-live="polite"></p>
+    <div class="btn-row">
+      <button type="button" class="btn btn-dark" id="sys-remove-yes">Yes, remove it</button>
+      <button type="button" class="btn" id="sys-remove-no">Keep it</button>
+    </div>
+  </div>
+</dialog>
 <div class="app">
   <nav class="side" id="side" aria-label="CRQ sections">
     <div class="brand">
