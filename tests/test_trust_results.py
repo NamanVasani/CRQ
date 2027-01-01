@@ -214,7 +214,9 @@ def test_c3_scores_come_in_batches_and_the_figure_waits_for_them(empty_db, monke
         assert before["figure"]["state"] == "partial" and before["figure"]["scores_missing"] == 250
         assert before["level"] == "Not complete" and "at least" in before["expected_loss_words"]
         monkeypatch.setattr(scores, "_running", True)
-        assert "still working this out" in summary(db, 1)["expected_loss_words"]
+        now = summary(db, 1)
+        assert "still working this out" in now["expected_loss_words"]
+        assert now["biggest_risk"] is None and now["no_biggest"] == "still working this out"   # never "nothing big found"
         monkeypatch.setattr(scores, "_running", False)
     monkeypatch.setattr(adapters, "epss", first(asked))
     monkeypatch.setattr(scores, "_kev_list", dict)

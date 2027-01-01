@@ -89,6 +89,18 @@ def test_login_page_is_welcome_back(server, page, width):  # noqa: F811
     assert [e for e in errors if "Failed to load resource" not in e] == [], errors   # the wrong password answers 401
 
 
+def test_dashboard_says_nothing_reassuring_while_crq_is_still_checking(server, page):  # noqa: F811
+    """User test: the card said "Biggest part of your expected loss: nothing big found" before the first list was there."""
+    real = api(page, "/api/v2/summary")
+    waiting = real | {"level": "Not complete", "biggest_risk": None, "no_biggest": "still working this out",
+                      "figure": real["figure"] | {"state": "working", "partial": True, "notes": ["Still working this out"]}}
+    page.route("**/api/v2/summary", lambda route: route.fulfill(json=waiting))
+    open_page(page, server, "dashboard")
+    expect(page.locator("#dash-biggest")).to_have_text("still working this out")
+    expect(page.locator("#dash-loss")).to_contain_text("Still working this out")
+    expect(page.locator("#dash-full")).not_to_contain_text("nothing big found")
+
+
 def test_dashboard_shows_real_figures_systems_and_top_fixes(server, page):  # noqa: F811
     errors = watch_errors(page)
     section = open_page(page, server, "dashboard")

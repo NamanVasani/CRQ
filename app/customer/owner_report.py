@@ -77,7 +77,8 @@ def render(data, audience="owner"):
         progress_html = ""   # nothing saved yet: the section is left out (never a pointer to a button that is not there)
     recent = "".join(f"<li>{e(item['text'])}</li>" for item in s["recent"])
     demo = "<p class=\"warning\">DEMO DATA: simulated, not a real company.</p>" if data["data_mode"] == "demo" else ""
-    biggest = s["biggest_risk"]["text"] if s["biggest_risk"] else "No risks found yet: add your business in My Business."
+    none = s.get("no_biggest") or "not known yet"
+    biggest = s["biggest_risk"]["text"] if s["biggest_risk"] else none[0].upper() + none[1:] + "."
     return f"""<!doctype html>
 <html lang="en">
 <head>

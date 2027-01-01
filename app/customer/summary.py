@@ -157,6 +157,15 @@ def figure_state(db, org_id, payload):
     return figure
 
 
+def no_biggest(figure, has_assets):
+    """What the Dashboard and the PDF say when there is no largest share: never a reassuring "nothing found" before the check is done."""
+    if not has_assets:
+        return "no systems yet: add your business in My Business"
+    if figure["state"] == "working":
+        return "still working this out"
+    return "not known, because not everything could be checked yet" if figure["state"] != "ready" else "nothing found in the programs CRQ could check"
+
+
 def summary(db, org_id):
     payload = dashboard_payload(org_id)
     software_risk = payload["aggregate_ale"]
@@ -194,7 +203,8 @@ def summary(db, org_id):
         "set_turnover": profile.turnover_of(band) is None,
         "profile": band,
         "has_assets": bool(payload["assets"]),
-        "biggest_risk": biggest_risk(payload),
+        "biggest_risk": None if figure["state"] == "working" else biggest_risk(payload),
+        "no_biggest": no_biggest(figure, bool(payload["assets"])),
         "quickest_fix": None if quick is None else {
             "key": quick["key"], "task": quick["task"], "time": quick["time"], "cost_inr": quick["cost_inr"],
             "saved_inr": quick["saved_inr"], "urgent": quick["urgent"], "asset_id": quick.get("asset_id"),

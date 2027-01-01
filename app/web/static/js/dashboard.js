@@ -224,7 +224,7 @@
     q('#dash-mark').className = `scale-mark spot-${LEVEL_SPOT[summary.level] || 50}`;
 
     const biggest = summary.biggest_risk;
-    q('#dash-biggest').textContent = biggest ? biggest.name : 'nothing big found';
+    q('#dash-biggest').textContent = biggest ? biggest.name : summary.no_biggest;
     // fix-8: "Largest ₹ share" (not a second first step; that is "Do this first", the Action Plan's #1)
     q('#dash-biggest-text').textContent = biggest ? `: about ${rupees(biggest.expected_loss)} a year.` : '';
     const first = summary.quickest_fix;
