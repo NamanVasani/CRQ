@@ -18,6 +18,7 @@ importance, from the business's turnover (app/customer/business.py presets), sho
 Jobs live in memory (one CRQ process), belong to one organisation, and are forgotten after an hour.
 """
 import csv
+import json
 import logging
 import re
 import secrets
@@ -44,6 +45,9 @@ MAX_JOBS = 200
 READ_LIMIT = 60         # seconds for reading and checking one file; then it really stops
 MAX_WORKING = 2         # uploads of one business that are being read or saved at the same time
 MAX_PROGRAM_COLUMNS = 20
+MAX_PREVIEW = 10_000_000   # characters of the whole preview as it is sent to the browser (5,000 normal systems: about 3 million)
+MAX_RECENT = 10         # finished uploads that are remembered for one business
+MAX_QUOTE = 60          # characters of a value or column name inside a message
 
 STEP_LABELS = {"upload": "Uploading file", "read": "Reading rows", "check": "Checking rows", "match": "Matching software",
                "save": "Saving systems", "problems": "Checking for known problems", "risk": "Updating your risk", "done": "Done"}
@@ -103,6 +107,23 @@ class TooSlow(Exception):
     pass
 
 
+class TooMuch(Exception):
+    """The preview would be bigger than MAX_PREVIEW."""
+
+
+class _Preview:
+    """The one way to add anything to what is kept and shown of an upload, from Excel and CSV alike: each part is measured the
+    way it is sent to the browser."""
+    def __init__(self):
+        self.size = 0
+
+    def add(self, part):
+        self.size += len(json.dumps(part, ensure_ascii=True))
+        if self.size > MAX_PREVIEW:
+            raise TooMuch()
+        return part
+
+
 class Busy(Exception):
     """This business already has MAX_WORKING uploads at work."""
 
@@ -122,6 +143,9 @@ def _new_job(org_id, user_id, filename):
         for job_id in [j for j, job in _jobs.items() if _now() - job["created"] > JOB_TTL]:
             del _jobs[job_id]
         _room(org_id)
+        mine = sorted((job for job in _jobs.values() if job["org_id"] == org_id and not job["working"]), key=lambda job: job["created"])
+        for old in mine[:-(MAX_RECENT - 1)]:
+            del _jobs[old["id"]]
         while len(_jobs) >= MAX_JOBS:
             del _jobs[min(_jobs, key=lambda j: _jobs[j]["created"])]
         job = {"id": secrets.token_urlsafe(12), "org_id": org_id, "user_id": user_id, "filename": filename[:200],
@@ -206,6 +230,8 @@ def _run(job, work):
             work()
         except TooSlow:
             _fail(job, "This file takes too long to read, so CRQ stopped. Nothing was saved. Split your list into smaller files and try again.")
+        except TooMuch:
+            _fail(job, "The texts in this file are too long together. Nothing was saved. Keep only the columns CRQ needs, or split your list into smaller files.")
         except Cancelled:
             if job["state"] == "error":   # it was stopped because it did not move: that message stays
                 return
@@ -254,15 +280,18 @@ def decode(raw):
 def plan_columns(header):
     """Which column means what. Returns (used {column: index}, programs [(index, role, label)], notes)."""
     used, programs, notes = {}, [], []
+    if len(header) > excel.MAX_COLUMNS:
+        header = header[:excel.MAX_COLUMNS]
+        notes.append(f"Only the first {excel.MAX_COLUMNS} columns were read.")
     for index, cell in enumerate(header):
-        label = cell.strip()
+        label = cell.strip()[:MAX_QUOTE]
         if not label:
             continue
         key = csv_import.header_key(label)
         column = csv_import.ALIASES.get(key)
         if column:
             if column in used:
-                notes.append(f"Column '{label}' was not used: '{header[used[column]].strip()}' already gives the "
+                notes.append(f"Column '{label}' was not used: '{header[used[column]].strip()[:MAX_QUOTE]}' already gives the "
                              f"{csv_import.LABEL[column].lower()}.")
             else:
                 used[column] = index
@@ -322,9 +351,11 @@ def read_system(number, cells, used, programs, sizes, doubts=None, releases_of=N
     """One CSV row → one system (not saved). Problems are plain words; a system with problems is not saved
     unless the owner fixes them in the preview. Excel only: doubts (excel.Sheet.doubts) and releases_of(vendor, product)
     for a version that Excel may have changed, hidden: this row is hidden in Excel, so it is not ticked to save."""
+    def at(index):   # cut just above the longest text allowed: "too long" is still noticed, and nothing longer is kept
+        return csv_import.unescape_cell(cells[index].strip()[:MAX_TEXT + 2])[:MAX_TEXT + 1] if index is not None and index < len(cells) else ""
+
     def cell(column):
-        index = used.get(column)
-        return csv_import.unescape_cell(cells[index].strip()) if index is not None and index < len(cells) else ""
+        return at(used.get(column))
 
     problems, notes, warnings = [], [], []
     if hidden:
@@ -337,14 +368,14 @@ def read_system(number, cells, used, programs, sizes, doubts=None, releases_of=N
         tier = "medium"
         notes.append("No 'How important' column: set to medium (change it if needed).")
     elif tier is None:
-        problems.append(f"'How important' should be low, medium, high or critical; it says '{tier_raw}'." if tier_raw
+        problems.append(f"'How important' should be low, medium, high or critical; it says '{tier_raw[:MAX_QUOTE]}'." if tier_raw
                         else "'How important' is empty: pick low, medium, high or critical.")
     internet_raw, internet = cell("internet_facing"), yes_no(cell("internet_facing"))
     if "internet_facing" not in used:
         internet = False
         notes.append("No 'Reachable from internet' column: set to No (change it if needed).")
     elif internet is None:
-        problems.append(f"'Internet' should be Yes or No; it says '{internet_raw}'." if internet_raw
+        problems.append(f"'Internet' should be Yes or No; it says '{internet_raw[:MAX_QUOTE]}'." if internet_raw
                         else "'Internet' is empty: pick Yes or No.")
     for label, value in (("Name", name), ("Type", cell("asset_type")), ("Person in charge", cell("owner"))):
         errors = []
@@ -380,7 +411,7 @@ def read_system(number, cells, used, programs, sizes, doubts=None, releases_of=N
     elif version or vendor:
         notes.append("A version or maker is given without a software name; it was not used.")
     for index, role, label in programs:
-        value = cells[index].strip() if index < len(cells) else ""
+        value = at(index)
         if not value:
             continue
         if any(value.lower() == p["product"].lower() for p in found):
@@ -389,6 +420,9 @@ def read_system(number, cells, used, programs, sizes, doubts=None, releases_of=N
     for p in found:
         if len(p["product"]) > MAX_TEXT:
             problems.append(f"The software name '{p['product'][:40]}…' is too long.")
+    for label, value in (("version", version), ("software maker", vendor)):
+        if len(value) > MAX_TEXT:
+            problems.append(f"The {label} '{value[:40]}…' is too long.")
     doubt = (doubts or {}).get((number, used.get("version")))
     if doubt and found:   # never guess what Excel changed: the version stays empty, and an update keeps the version CRQ has
         receivers = [found[0], *([p for p in found if p["role"] != "app"][:1] if found[0]["role"] == "app" else [])]
@@ -460,7 +494,7 @@ def _existing(db, org_id):
     return {name.lower() for name in db.scalars(select(func.lower(Asset.name)).where(Asset.org_id == org_id))}
 
 
-def preview_of(job):
+def preview_of(job, shown):
     systems, existing = job["systems"], job["existing"]
     counts = {"name": {}}
     for s in systems:
@@ -471,8 +505,8 @@ def preview_of(job):
         known = bool(s["name"]) and s["name"].lower() in existing
         if known:
             problems.append(f"'{s['name']}' is already in your list. Tick \"Update existing systems\" to update it, or leave it as it is.")
-        lines.append({**{k: v for k, v in s.items() if k != "problems"}, "problems": problems, "existing": known,
-                      "loss_words": loss_words(s["loss"], s["criticality"]) if s["criticality"] else "–"})
+        lines.append(shown.add({**{k: v for k, v in s.items() if k != "problems"}, "problems": problems, "existing": known,
+                                "loss_words": loss_words(s["loss"], s["criticality"]) if s["criticality"] else "–"}))
     return lines
 
 
@@ -529,11 +563,11 @@ def start_read(engine, org_id, user_id, filename, raw):
         if "asset_name" not in used:
             used = {**used, "asset_name": used["product"]}
             notes.append("No system name column: each system is named after its software.")
-        systems = []
+        systems, kept = [], _Preview()
         releases_of = lru_cache(maxsize=None)(lambda vendor, product: _releases(engine, vendor, product))
         for done, (number, cells) in enumerate(rows, start=1):
-            systems.append(read_system(number, cells, used, programs, sizes, sheet.doubts, releases_of, number in sheet.hidden)
-                           if sheet else read_system(number, cells, used, programs, sizes))
+            systems.append(kept.add(read_system(number, cells, used, programs, sizes, sheet.doubts, releases_of, number in sheet.hidden)
+                                    if sheet else read_system(number, cells, used, programs, sizes)))
             job["progress"] = {"done": done, "total": len(rows)}
             job["steps"][2]["label"] = f"Checking rows ({done}/{len(rows)})"
             _touch(job)
@@ -552,7 +586,7 @@ def start_read(engine, org_id, user_id, filename, raw):
                        cells[product_at].strip().lower() if product_at is not None and product_at < len(cells) else "")
                       for _, cells in rows]
             if product_at is not None and all(not value or value == product for value, product in values):
-                notes.append(f"Column '{label}' was not used: it only repeats '{header[product_at].strip()}'.")
+                notes.append(f"Column '{label}' was not used: it only repeats '{header[product_at].strip()[:MAX_QUOTE]}'.")
         programs_total = sum(len(s["programs"]) for s in systems)
         known = sum(p["known"] for s in systems for p in s["programs"])
         job["systems"], job["existing"] = systems, existing
@@ -572,7 +606,8 @@ def start_read(engine, org_id, user_id, filename, raw):
                                 "versions. Change it if that is wrong."),
                         "options": {"server": "The server (e.g. Apache, Nginx)", "app": "The software (e.g. WordPress)"}}
         _step(job, "match", "done", f"{known} of {programs_total} programs recognised")
-        job["preview"] = {"systems": preview_of(job), "notes": notes, "version_question": question,
+        shown = _Preview()
+        job["preview"] = {"systems": preview_of(job, shown), "notes": shown.add(notes), "version_question": shown.add(question),
                           "totals": {"rows": len(rows), "systems": len(systems), "programs": programs_total,
                                      "recognised": known,
                                      "existing": sum(1 for s in systems if s["name"] and s["name"].lower() in job["existing"])}}

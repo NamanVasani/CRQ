@@ -130,6 +130,23 @@ class _Work:
             raise _Stop(TOO_BIG)
 
 
+class _Row(dict):
+    """{column: text} of one row. Setting a cell is the only way to add text, and it always takes the text from the "kept"
+    budget: from the sheet, from the shared texts and when a merged cell is copied down."""
+    def __init__(self, work):
+        super().__init__()
+        self.work = work
+
+    def __setitem__(self, column, text):
+        self.work.spend("kept", len(text))
+        super().__setitem__(column, text)
+
+    def update(self, *_, **__):
+        raise TypeError("set one cell at a time, so that it is counted")
+
+    setdefault = __ior__ = update
+
+
 def _stream(book, part, handler):
     """Read one XML part in small steps. handler: start(name, attributes), end(name), and the text it asks for with
     handler.keep = True (at most EXCEL_TEXT characters, in handler.text)."""
@@ -288,9 +305,10 @@ class _Cells(_Handler):
             if self.column > MAX_COLUMNS:
                 self.wide = True
                 return
-            self.work.spend("kept", len(text))
             at = self.column - 1
-            self.rows.setdefault(self.row, {})[at] = text
+            if self.row not in self.rows:
+                self.rows[self.row] = _Row(self.work)
+            self.rows[self.row][at] = text
             if doubt:
                 self.doubts[self.row, at] = doubt
             if len(self.rows) > csv_import.MAX_ROWS + HEADER_ROWS:
