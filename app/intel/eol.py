@@ -25,6 +25,15 @@ def rules():
     return tuple(sorted(data["rules"], key=lambda r: -len(r.get("cycle") or "")))
 
 
+@lru_cache(maxsize=1)
+def _by_entry():
+    """Each product's own rules: the Action Plan asks for hundreds of versions."""
+    mine = {}
+    for rule in rules():
+        mine.setdefault(rule["entry"], []).append(rule)
+    return mine
+
+
 def today():
     return datetime.now(timezone.utc).date()
 
@@ -42,15 +51,20 @@ def _name_branch(product):
     return found.group(1) if found else None
 
 
+def _still_supported(rule, text):
+    """The maker still looks after some releases of an ended branch (SonicOS 6.5.5 while "6" ended). Those releases, and a shorter
+    version that may be one of them ("6.5"), are not out of support as a fact."""
+    text = text.strip().lower()
+    return any(_fits(name, text) or name.startswith(text) for name in rule.get("except", ()))
+
+
 def find_rule(entry_id, product, version):
     """The EOL rule for this product and version, or None."""
     candidates = [v for v in (version, _name_branch(product)) if v]
-    for rule in rules():
-        if rule["entry"] != entry_id:
-            continue
+    for rule in _by_entry().get(entry_id, ()):
         cycle = rule.get("cycle")
         if cycle is None or any(_fits(cycle, text) for text in candidates):
-            return rule
+            return None if any(_still_supported(rule, text) for text in candidates) else rule
     return None
 
 
@@ -77,7 +91,9 @@ def lookup(entry_id, product, version, on=None):
     """{"name", "eol_date", "state": "ended" | "ends_soon" | "supported", "days", "source", "estimate", "note"} or None."""
     if not entry_id:
         return None
+    from app.intel.editions import release_name
     entry_id, version = windows_build(entry_id, version)
+    version = release_name(entry_id, product, version) or version   # Exchange 15.1.2507.6 is Exchange 2016
     rule = find_rule(entry_id, product, version)
     if rule is None:
         return None

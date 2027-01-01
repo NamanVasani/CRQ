@@ -17,6 +17,7 @@ from app.intel.software_status import asset_status
 from app.main import app
 from app.services.assessment import recalculate_risk
 from tests.asgi_client import Client
+from tests.other_names import load_other_names
 from tests.test_fix_m2 import sign_up
 
 CPE = "cpe:2.3:a:apache:http_server"
@@ -51,6 +52,7 @@ def load_ranges(engine, ranges=RANGES, cpe=CPE):
             db.merge(CVEIntel(cve_id=cve, epss=0.6 - number * 0.1, cvss=9.8, cvss_version="3.1", kev=kev,
                               kev_date_added="2026-12-30" if kev else "", dos_only=False))
         mark_complete(db, cpe)   # C2: these rows are the product's own full list
+        load_other_names(db, cpe)
         db.commit()
         recalculate_risk(db)
     actions._plans.clear()
@@ -272,7 +274,7 @@ def test_security_unchecked_version_is_never_counted_as_safe(client, empty_db, m
     task = task_of(client, "update:")
     from app.intel import findings, versions
     with monkeypatch.context() as patch:
-        patch.setattr(findings, "ranges_by_cve", lambda db, product: {})
+        patch.setattr(findings, "ranges_by_cve", lambda db, product, main=None: {})
         response = confirm(client, task["key"], "2.4.62")
     assert response.status == 409 and response.json()["code"] == "not_verified"
     assert "CVE" not in response.json()["errors"][0]

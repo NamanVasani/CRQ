@@ -15,9 +15,7 @@ Software that can't be checked gets no findings and a plain status instead ("not
 """
 import hashlib
 import json
-import re
 from functools import lru_cache
-from types import SimpleNamespace
 
 from sqlalchemy import bindparam, delete, func, insert, select, update
 
@@ -47,26 +45,27 @@ def check_status(found, loaded):
     return "checked"
 
 
-def ranges_by_cve(db, product):
-    """{CVE: its rules for this NVD name}; very old "every version" entries are softened (app.intel.unbounded)."""
+def ranges_by_cve(db, product, main=None):
+    """{CVE: its rules for this NVD name}; very old "every version" entries are softened (app.intel.unbounded).
+    main: the product's main NVD name. NVD stopped using the older names years ago, so the proof that a version is years newer
+    than one of their entries is in the main name's list."""
     from app.intel.software_status import attacked_cves
+    grouped = _stored(db, product)
+    proof = _stored(db, main) if main and main != product and product not in OWN_NUMBERING else None
+    return unbounded.soften(grouped, attacked_cves(db), proof)
+
+
+OWN_NUMBERING = ("cpe:2.3:a:netgate:pfsense_plus", "cpe:2.3:a:adobe:acrobat_reader_dc", editions.EXCHANGE_SE)   # never compared with the main name's versions
+
+
+def _stored(db, product):
     grouped = {}   # plain rows, not database objects: a popular product has thousands of ranges
     for row in db.execute(select(VulnRange.__table__).where(VulnRange.product == product, VulnRange.source == "nvd")
                           .order_by(VulnRange.cve_id, VulnRange.id)):
         grouped.setdefault(row.cve_id, []).append(row)
-    if product in editions.NAMES_ONLY_THE_NEWEST:
-        grouped = {cve: [_and_older(rule) for rule in rules] for cve, rules in grouped.items()}
-    return unbounded.soften(grouped, attacked_cves(db))
-
-
-def _and_older(rule):
-    """"Exactly 17.0.20" read as "from 17 up to and including 17.0.20" (see editions.NAMES_ONLY_THE_NEWEST)."""
-    exact = rule.version_exact
-    if not exact:
-        return rule
-    line = re.match(r"1\.\d+|\d+", exact).group() if exact[:1].isdigit() else None
-    return rule if line is None else SimpleNamespace(**{**rule._mapping, "version_exact": None, "version_start": line,
-                                                         "start_including": True, "version_end": exact, "end_including": True})
+    if product in editions.JAVA_NAMES:
+        grouped = {cve: editions.java_rules(product, rules) for cve, rules in grouped.items()}
+    return grouped
 
 
 class ProductData:
@@ -85,7 +84,7 @@ class ProductData:
     def _rules(self, db, cpe):
         key = ("rules", cpe, self.found.entry_id)
         if key not in self.cache:
-            grouped = ranges_by_cve(db, cpe)
+            grouped = ranges_by_cve(db, cpe, self.found.cpe if cpe in self.found.cpes else None)
             from app.inventory.catalogue import release_versions
             self.cache[key] = (grouped, KnownReleases([*named_versions(grouped), *release_versions(self.found.entry_id)]))
         return self.cache[key]
@@ -159,7 +158,7 @@ def judge(version, version_status, source, rules, advisory=None, branch=False, o
     return match_cve(version, rules, rough=rough, branch=branch)
 
 
-RULES_VERSION = "trust-7"   # raise it when the matching rules change: every system is then checked again once
+RULES_VERSION = "trust-8"   # raise it when the matching rules change: every system is then checked again once
 INSERT_ROWS = 2000
 
 

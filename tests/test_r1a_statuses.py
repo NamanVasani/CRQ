@@ -13,6 +13,7 @@ from app.intel import adapters, eol, lookup
 from app.intel.names import match
 from app.intel.software_status import link_status
 from app.services.assessment import recalculate_risk
+from tests.other_names import load_other_names
 
 FORTIOS = "cpe:2.3:o:fortinet:fortios"
 FIXTURES = ROOT / "tests" / "fixtures" / "feeds"
@@ -62,7 +63,7 @@ def test_r1a_eol_lookup_by_version_and_by_name():
     assert eol.software_eol("", "Windows 10", None, on)["eol_date"] == "2025-10-14"
     assert eol.software_eol("Microsoft", "Windows", "10", on)["state"] == "ended"
     assert eol.software_eol("", "FortiOS", "7.0.12", on)["name"] == "FortiOS 7.0"
-    assert eol.software_eol("", "FortiOS", "7.4.3", on) is None
+    assert eol.software_eol("", "FortiOS", "7.4.3", on)["state"] == "supported"
     assert eol.software_eol("", "Java", "1.8.0_361", on)["name"] == "Java 8 (Oracle)"
     assert eol.software_eol("", "Office 2016", None, on)["state"] == "ended"
     assert eol.software_eol("", "WordPress", "6.4.2", on) is None
@@ -110,6 +111,7 @@ def test_r1a_fortios_7_0_12_shows_out_of_support_and_the_actively_exploited_prob
 def test_r1a_supported_fortios_with_a_kev_hole_shows_problems_and_a_fixed_one_is_checked(stored_db):
     save_feed_copies()
     with Session(stored_db) as db:
+        load_other_names(db, FORTIOS)
         hit = add(db, "Firewall A", "FortiGate", "7.4.1")
         fixed = add(db, "Firewall B", "FortiGate", "7.4.5")
         assert check_of(db, hit)["label"] == "1 problem found · 1 actively exploited"

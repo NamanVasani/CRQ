@@ -22,6 +22,7 @@ from app.intel.versions import compare, parser
 YEARS = 5
 ORDER = cmp_to_key(compare)
 BOUNDS = ("version_exact", "version_start", "version_end")
+DATED = re.compile(r"(19|20)\d\d-\d\d?-\d\d?")
 REASON = ("This entry from {year} {what}, and the public list never says where it was fixed. Your version is years newer, so CRQ "
           "can't confirm whether it still applies")
 
@@ -84,24 +85,29 @@ def _bar(grouped, year, this_year):
             fixes += [found] if (found := fixed_in(rules)) else []
             continue
         early.update((parser(rule), text) for rule in rules for name in BOUNDS if (text := _get(rule, name)))
+    if not any(re.match(r"(19|20)\d\d\b", text) for _, text in fixes):   # a date given instead of a version names no version
+        early = {(read, text) for read, text in early if not DATED.fullmatch(text)}
     top = max((key for read, text in early if (key := read(text)) is not None), key=ORDER, default=None)
     above = [fix for fix in fixes if top is None or compare(fix[0], top) > 0]
     return min(above, key=lambda fix: (ORDER(fix[0]), fix[1]))[1] if above else None
 
 
-def soften(grouped, attacked):
+def soften(grouped, attacked, proof=None):
     """The same rules per CVE; the ones without an end, in entries that pass 1 and 2, also carry unconfirmed_from (the bar) and
     unconfirmed_why. Only app.intel.versions reads them: versions from the bar on are "unconfirmed", all others as before.
-    attacked: the CVE numbers attackers use, or None when CRQ doesn't know them (then nothing is marked)."""
+    attacked: the CVE numbers attackers use, or None when CRQ doesn't know them (then nothing is marked).
+    proof: the rules of the same product's main NVD name, when `grouped` belongs to an older name of it: the bar is then looked for
+    in both lists together."""
     if attacked is None:
         return grouped
     attacked = {cve.upper() for cve in attacked}
+    evidence = {cve: [*grouped.get(cve, []), *proof.get(cve, [])] for cve in {**grouped, **proof}} if proof else grouped
     result, bars, this_year = dict(grouped), {}, utcnow()[:4]
     for cve, rules in grouped.items():
         if not rules or not _candidate(rules) or cve.upper() in attacked or (year := _year(cve, this_year)) is None:
             continue
         if year not in bars:
-            bars[year] = _bar(grouped, year, this_year)
+            bars[year] = _bar(evidence, year, this_year)
         if bars[year] is not None:
             result[cve] = [SimpleNamespace(**{**_fields(rule), "unconfirmed_from": bars[year], "unconfirmed_why": _why(rule, year)})
                            if _without_end(rule) else rule for rule in rules]

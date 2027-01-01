@@ -1,6 +1,6 @@
 {
- "updated": "2026-12-04",
- "note": "Extra products for the name matcher (S3-T5) that are not in the inventory catalogue (app/inventory/catalogue.json), e.g. the demo assets. Same fields as the catalogue. cpe: the NVD CPE 2.3 part:vendor:product prefix, or null when not certain. cloud: true for services the provider runs and patches (never version-matched). Extra aliases for catalogue products go in catalogue_aliases. picker: true marks products added for the My Business dropdown (FIX-M1); the exact-name matcher uses them, the NLP suggestion experiment does not. more_cpes (C5): further NVD names of the same product (catalogue or alias id); CRQ reads every one and calls a product checked only when all are loaded.",
+ "updated": "2027-01-02",
+ "note": "Extra products for the name matcher (S3-T5) that are not in the inventory catalogue (app/inventory/catalogue.json), e.g. the demo assets. Same fields as the catalogue. cpe: the NVD CPE 2.3 part:vendor:product prefix, or null when not certain. cloud: true for services the provider runs and patches (never version-matched). Extra aliases for catalogue products go in catalogue_aliases. picker: true marks products added for the My Business dropdown (FIX-M1); the exact-name matcher uses them, the NLP suggestion experiment does not. more_cpes (C5): further NVD names of the same product (catalogue or alias id); CRQ reads every one and calls a product checked only when all are loaded. Every product's names were compared with the whole NVD on 2 Jan 2027: docs/nvd_names_audit.md says which names were added or left out, and why.",
  "products": [
   {
    "id": "progress-moveit-transfer",
@@ -543,7 +543,7 @@
    "vendor": "8x8",
    "product": "Jitsi Meet",
    "aliases": [],
-   "cpe": "cpe:2.3:a:jitsi:jitsi_meet",
+   "cpe": "cpe:2.3:a:8x8:jitsi_meet",
    "cloud": false,
    "picker": true
   },
@@ -669,7 +669,7 @@
    "vendor": "Sophos",
    "product": "Sophos UTM",
    "aliases": [],
-   "cpe": null,
+   "cpe": "cpe:2.3:a:sophos:unified_threat_management",
    "cloud": false,
    "picker": true
   },
@@ -1057,7 +1057,8 @@
   "zoom-zoom-workplace": [
    "cpe:2.3:a:zoom:workplace",
    "cpe:2.3:a:zoom:meetings",
-   "cpe:2.3:a:zoom:zoom"
+   "cpe:2.3:a:zoom:zoom",
+   "cpe:2.3:a:zoom:zoom_client_for_meetings"
   ],
   "vmware-esxi": [
    "cpe:2.3:a:vmware:esxi"
@@ -1066,20 +1067,34 @@
    "cpe:2.3:a:f5:nginx_open_source"
   ],
   "oracle-mysql": [
-   "cpe:2.3:a:oracle:mysql_server"
+   "cpe:2.3:a:oracle:mysql_server",
+   "cpe:2.3:a:mysql:mysql",
+   "cpe:2.3:a:mysql:community_server",
+   "cpe:2.3:a:mysql:mysql_community_server",
+   "cpe:2.3:a:mysql:mysql_server"
   ],
   "oracle-java-jre": [
-   "cpe:2.3:a:oracle:jdk"
+   "cpe:2.3:a:oracle:jdk",
+   "cpe:2.3:a:oracle:java_se",
+   "cpe:2.3:a:sun:jre",
+   "cpe:2.3:a:sun:jdk",
+   "cpe:2.3:a:sun:java_se"
   ],
   "oracle-oracle-database": [
-   "cpe:2.3:a:oracle:database"
+   "cpe:2.3:a:oracle:database",
+   "cpe:2.3:a:oracle:database_11g",
+   "cpe:2.3:a:oracle:database_10g",
+   "cpe:2.3:a:oracle:database_9i"
   ],
   "redis-redis": [
    "cpe:2.3:a:redislabs:redis"
   ],
   "adobe-magento-open-source": [
    "cpe:2.3:a:magento:magento",
-   "cpe:2.3:a:adobe:magento"
+   "cpe:2.3:a:adobe:magento",
+   "cpe:2.3:a:adobe:commerce",
+   "cpe:2.3:a:adobe:magento_commerce",
+   "cpe:2.3:a:magentocommerce:magento"
   ],
   "atlassian-confluence-data-center": [
    "cpe:2.3:a:atlassian:confluence_server",
@@ -1093,7 +1108,12 @@
   "citrix-netscaler-adc": [
    "cpe:2.3:a:citrix:application_delivery_controller",
    "cpe:2.3:o:citrix:application_delivery_controller_firmware",
-   "cpe:2.3:o:citrix:netscaler_application_delivery_controller_firmware"
+   "cpe:2.3:o:citrix:netscaler_application_delivery_controller_firmware",
+   "cpe:2.3:o:citrix:netscaler_gateway_firmware",
+   "cpe:2.3:a:citrix:gateway",
+   "cpe:2.3:o:citrix:gateway_firmware",
+   "cpe:2.3:a:citrix:netscaler",
+   "cpe:2.3:a:citrix:netscaler_application_delivery_controller_firmware"
   ],
   "owncloud-owncloud-server": [
    "cpe:2.3:a:owncloud:owncloud_server"
@@ -1106,29 +1126,243 @@
    "cpe:2.3:a:mobyproject:moby"
   ],
   "plesk-plesk": [
-   "cpe:2.3:a:plesk:obsidian"
+   "cpe:2.3:a:plesk:obsidian",
+   "cpe:2.3:a:parallels:parallels_plesk_panel",
+   "cpe:2.3:a:swsoft:plesk",
+   "cpe:2.3:a:parallels:plesk",
+   "cpe:2.3:a:plesk:onyx",
+   "cpe:2.3:a:webpros:plesk_obsidian"
   ],
   "ubiquiti-unifi-network": [
-   "cpe:2.3:a:ui:unifi_controller"
+   "cpe:2.3:a:ui:unifi_controller",
+   "cpe:2.3:a:ui:unifi_network_controller",
+   "cpe:2.3:o:ui:unifi_controller_firmware"
   ],
   "tp-link-omada-controller": [
-   "cpe:2.3:a:tp-link:omada_software_controller"
+   "cpe:2.3:a:tp-link:omada_software_controller",
+   "cpe:2.3:o:tp-link:omada_controller",
+   "cpe:2.3:a:tp-link:eap_controller"
   ],
   "netgate-pfsense": [
    "cpe:2.3:a:pfsense:pfsense",
-   "cpe:2.3:a:netgate:pfsense_plus"
+   "cpe:2.3:a:netgate:pfsense_plus",
+   "cpe:2.3:a:netgate:pfsense_ce",
+   "cpe:2.3:a:bsdperimeter:pfsense",
+   "cpe:2.3:a:bsd_perimeter:pfsense"
   ],
   "cisco-anyconnect-secure-mobility-client": [
    "cpe:2.3:a:cisco:secure_client"
   ],
   "microsoft-sharepoint-server": [
-   "cpe:2.3:a:microsoft:sharepoint_enterprise_server"
+   "cpe:2.3:a:microsoft:sharepoint_enterprise_server",
+   "cpe:2.3:a:microsoft:office_sharepoint_server"
   ],
   "teamviewer-teamviewer": [
    "cpe:2.3:a:teamviewer:remote"
   ],
   "opera-opera": [
-   "cpe:2.3:a:opera:opera"
+   "cpe:2.3:a:opera:opera",
+   "cpe:2.3:a:opera_software:opera_web_browser",
+   "cpe:2.3:a:opera_software:opera"
+  ],
+  "sophos-sophos-firewall": [
+   "cpe:2.3:o:sophos:firewall_firmware",
+   "cpe:2.3:a:sophos:firewall",
+   "cpe:2.3:o:sophos:xg_firewall_firmware"
+  ],
+  "zoho-manageengine-desktop-central": [
+   "cpe:2.3:a:zohocorp:manageengine_endpoint_central"
+  ],
+  "zoho-manageengine-servicedesk-plus": [
+   "cpe:2.3:a:manageengine:servicedesk_plus",
+   "cpe:2.3:a:zohocorp:servicedesk_plus"
+  ],
+  "fortinet-fortios": [
+   "cpe:2.3:a:fortinet:fortios"
+  ],
+  "sonicwall-sonicos": [
+   "cpe:2.3:o:sonicwall:tz670_firmware"
+  ],
+  "mikrotik-routeros": [
+   "cpe:2.3:a:mikrotik:routeros",
+   "cpe:2.3:o:mikrotik:router_firmware",
+   "cpe:2.3:o:mikrotik:routerboard"
+  ],
+  "opnsense-opnsense": [
+   "cpe:2.3:a:opnsense_project:opnsense"
+  ],
+  "apple-macos": [
+   "cpe:2.3:o:apple:mac_os_x",
+   "cpe:2.3:a:apple:mac_os_x",
+   "cpe:2.3:o:apple:mac_os"
+  ],
+  "apple-ipados": [
+   "cpe:2.3:o:apple:ipad_os"
+  ],
+  "microsoft-office": [
+   "cpe:2.3:a:microsoft:office_long_term_servicing_channel"
+  ],
+  "microsoft-excel": [
+   "cpe:2.3:a:microsoft:office_excel"
+  ],
+  "microsoft-outlook": [
+   "cpe:2.3:a:microsoft:office_outlook"
+  ],
+  "adobe-photoshop": [
+   "cpe:2.3:a:adobe:photoshop_cc",
+   "cpe:2.3:a:adobe:photoshop_2020",
+   "cpe:2.3:a:adobe:photoshop_2021",
+   "cpe:2.3:a:adobe:photoshop_2022",
+   "cpe:2.3:a:adobe:photoshop_2023",
+   "cpe:2.3:a:adobe:photoshop_2024",
+   "cpe:2.3:a:adobe:photoshop_cs6",
+   "cpe:2.3:a:adobe:photoshop_cs5.5",
+   "cpe:2.3:a:adobe:photoshop_cs5",
+   "cpe:2.3:a:adobe:photoshop_cs4"
+  ],
+  "mozilla-thunderbird": [
+   "cpe:2.3:a:mozilla:thunderbird_esr"
+  ],
+  "mozilla-firefox": [
+   "cpe:2.3:a:mozilla:firefox_esr"
+  ],
+  "7-zip-7-zip": [
+   "cpe:2.3:a:igor_pavlov:7-zip"
+  ],
+  "videolan-vlc-media-player": [
+   "cpe:2.3:a:videolan:vlc"
+  ],
+  "notepad-notepad": [
+   "cpe:2.3:a:notepad\\+\\+:notepad\\+\\+",
+   "cpe:2.3:a:don_ho:notepad\\+\\+"
+  ],
+  "filezilla-filezilla-client": [
+   "cpe:2.3:a:filezilla:filezilla"
+  ],
+  "filezilla-filezilla-server": [
+   "cpe:2.3:a:filezilla:filezilla_server"
+  ],
+  "google-chrome": [
+   "cpe:2.3:o:google:chrome"
+  ],
+  "microsoft-edge": [
+   "cpe:2.3:a:microsoft:edge"
+  ],
+  "ultravnc-ultravnc": [
+   "cpe:2.3:a:uvnc:ultravnc"
+  ],
+  "simon-tatham-putty": [
+   "cpe:2.3:a:simon_tatham:putty"
+  ],
+  "openvpn-openvpn": [
+   "cpe:2.3:a:openvpn:openvpn_gui"
+  ],
+  "broadcom-symantec-endpoint-protection": [
+   "cpe:2.3:a:broadcom:symantec_endpoint_protection"
+  ],
+  "elastic-elasticsearch": [
+   "cpe:2.3:a:elasticsearch:elasticsearch"
+  ],
+  "elastic-kibana": [
+   "cpe:2.3:a:elasticsearch:kibana"
+  ],
+  "microsoft-internet-information-services": [
+   "cpe:2.3:a:microsoft:internet_information_server"
+  ],
+  "php-group-php": [
+   "cpe:2.3:a:php_group:php"
+  ],
+  "python-software-foundation-python": [
+   "cpe:2.3:a:python_software_foundation:python"
+  ],
+  "openjs-foundation-node-js": [
+   "cpe:2.3:a:nodejs:nodejs",
+   "cpe:2.3:a:joyent:node.js"
+  ],
+  "cpanel-cpanel": [
+   "cpe:2.3:a:cpanel:whm",
+   "cpe:2.3:a:cpanel:webhost_manager"
+  ],
+  "webmin-webmin": [
+   "cpe:2.3:a:gentoo:webmin"
+  ],
+  "roundcube-roundcube-webmail": [
+   "cpe:2.3:a:roundcube:roundcube_webmail",
+   "cpe:2.3:a:roundcube:roundcube"
+  ],
+  "squid-squid": [
+   "cpe:2.3:a:squid:squid",
+   "cpe:2.3:a:squid:squid_web_proxy",
+   "cpe:2.3:a:squid:squid_web_proxy_cache"
+  ],
+  "synology-diskstation-manager": [
+   "cpe:2.3:a:synology:diskstation_manager"
+  ],
+  "woocommerce-woocommerce": [
+   "cpe:2.3:a:automattic:woocommerce",
+   "cpe:2.3:a:woothemes:woocommerce"
+  ],
+  "joomla-joomla": [
+   "cpe:2.3:a:joomla:joomla"
+  ],
+  "opencart-opencart": [
+   "cpe:2.3:a:simple_machines:opencart"
+  ],
+  "progress-moveit-transfer": [
+   "cpe:2.3:a:ipswitch:moveit_transfer",
+   "cpe:2.3:a:ipswitch:moveit_transfer_2017",
+   "cpe:2.3:a:ipswitch:moveit_dmz",
+   "cpe:2.3:a:ipswitch:moveit"
+  ],
+  "apache-openoffice": [
+   "cpe:2.3:a:apache:openoffice.org",
+   "cpe:2.3:a:openoffice:openoffice",
+   "cpe:2.3:a:openoffice:openoffice.org",
+   "cpe:2.3:a:sun:openoffice.org"
+  ],
+  "chamilo-chamilo-lms": [
+   "cpe:2.3:a:chamilo:chamilo"
+  ],
+  "nextcloud-nextcloud-server": [
+   "cpe:2.3:a:nextcloud:server"
+  ],
+  "phpbb-phpbb": [
+   "cpe:2.3:a:phpbb_group:phpbb"
+  ],
+  "zabbix-zabbix": [
+   "cpe:2.3:a:zabbix:zabbix_server"
+  ],
+  "osticket-osticket": [
+   "cpe:2.3:a:enhancesoft:osticket"
+  ],
+  "suitecrm-suitecrm": [
+   "cpe:2.3:a:suitecrm:suitecrm"
+  ],
+  "eclipse-jetty": [
+   "cpe:2.3:a:mortbay:jetty",
+   "cpe:2.3:a:mortbay_jetty:jetty",
+   "cpe:2.3:a:jetty:jetty",
+   "cpe:2.3:a:jetty:jetty_http_server"
+  ],
+  "microsoft-net": [
+   "cpe:2.3:a:microsoft:.net_core",
+   "cpe:2.3:a:microsoft:asp.net_core"
+  ],
+  "cisco-ios": [
+   "cpe:2.3:a:cisco:ios"
+  ],
+  "cisco-ios-xe": [
+   "cpe:2.3:a:cisco:ios_xe"
+  ],
+  "microsoft-internet-explorer": [
+   "cpe:2.3:a:microsoft:ie"
+  ],
+  "sophos-sophos-utm": [
+   "cpe:2.3:a:sophos:unified_threat_management_software",
+   "cpe:2.3:a:sophos:unified_threat_management_up2date"
+  ],
+  "microsoft-exchange-server": [
+   "cpe:2.3:a:microsoft:exchange_server_subscription_edition"
   ]
  }
 }

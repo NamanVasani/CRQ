@@ -1,7 +1,7 @@
 {
- "updated": "2026-12-16",
- "checked_against": "endoflife.date API (fetched 2026-12-04) and the vendor pages in each 'source'",
- "note": "End-of-life (EOL) rules for common Indian SME software (R1-A). entry: catalogue/alias id from app/intel/names.py; cycle: the version branch (null = the product itself is the branch, e.g. 'Windows 10'). eol: the date free security fixes stop (YYYY-MM-DD). estimate: true when the vendor publishes no firm date. Software past its eol date shows 'Out of support' and raises the asset's likelihood (docs/lambda_rule.md).",
+ "updated": "2027-01-02",
+ "checked_against": "endoflife.date API (fetched 2027-01-02) and the vendor pages in each 'source'",
+ "note": "End-of-life (EOL) rules for common Indian SME software (R1-A). entry: catalogue/alias id from app/intel/names.py; cycle: the version branch (null = the product itself is the branch, e.g. 'Windows 10'). eol: the date free security fixes stop (YYYY-MM-DD). estimate: true when the vendor publishes no firm date. Software past its eol date shows 'Out of support' and raises the asset's likelihood (docs/lambda_rule.md). except: releases of that branch the maker still supports; they, and a shorter version that may be one of them, get no date. Left out on purpose: programs that replace every release within weeks (Chrome, Firefox, Edge, GitLab, Jenkins, Discourse, Grafana, Plesk, RouterOS, OPNsense, Notepad++), Java 11 and 17 (other makers support them longer than Oracle), Elasticsearch and Kibana 8/9 sub-versions, and products whose maker publishes no dates CRQ could confirm (QNAP QTS, TallyPrime, BUSY, Marg, AnyDesk, TeamViewer).",
  "rules": [
   {
    "entry": "microsoft-windows-10",
@@ -1050,6 +1050,7673 @@
    "eol": "2028-12-31",
    "source": "https://www.php.net/supported-versions.php",
    "estimate": false
+  },
+  {
+   "entry": "postgresql-postgresql",
+   "cycle": "19",
+   "name": "PostgreSQL 19",
+   "eol": "2031-11-19",
+   "source": "https://endoflife.date/postgresql",
+   "estimate": false
+  },
+  {
+   "entry": "postgresql-postgresql",
+   "cycle": "18",
+   "name": "PostgreSQL 18",
+   "eol": "2030-11-14",
+   "source": "https://endoflife.date/postgresql",
+   "estimate": false
+  },
+  {
+   "entry": "postgresql-postgresql",
+   "cycle": "17",
+   "name": "PostgreSQL 17",
+   "eol": "2029-11-08",
+   "source": "https://endoflife.date/postgresql",
+   "estimate": false
+  },
+  {
+   "entry": "postgresql-postgresql",
+   "cycle": "16",
+   "name": "PostgreSQL 16",
+   "eol": "2028-11-09",
+   "source": "https://endoflife.date/postgresql",
+   "estimate": false
+  },
+  {
+   "entry": "postgresql-postgresql",
+   "cycle": "15",
+   "name": "PostgreSQL 15",
+   "eol": "2027-11-11",
+   "source": "https://endoflife.date/postgresql",
+   "estimate": false
+  },
+  {
+   "entry": "postgresql-postgresql",
+   "cycle": "14",
+   "name": "PostgreSQL 14",
+   "eol": "2026-11-12",
+   "source": "https://endoflife.date/postgresql",
+   "estimate": false
+  },
+  {
+   "entry": "postgresql-postgresql",
+   "cycle": "13",
+   "name": "PostgreSQL 13",
+   "eol": "2025-11-13",
+   "source": "https://endoflife.date/postgresql",
+   "estimate": false
+  },
+  {
+   "entry": "postgresql-postgresql",
+   "cycle": "12",
+   "name": "PostgreSQL 12",
+   "eol": "2024-11-21",
+   "source": "https://endoflife.date/postgresql",
+   "estimate": false
+  },
+  {
+   "entry": "postgresql-postgresql",
+   "cycle": "11",
+   "name": "PostgreSQL 11",
+   "eol": "2023-11-09",
+   "source": "https://endoflife.date/postgresql",
+   "estimate": false
+  },
+  {
+   "entry": "postgresql-postgresql",
+   "cycle": "10",
+   "name": "PostgreSQL 10",
+   "eol": "2022-11-10",
+   "source": "https://endoflife.date/postgresql",
+   "estimate": false
+  },
+  {
+   "entry": "postgresql-postgresql",
+   "cycle": "9.6",
+   "name": "PostgreSQL 9.6",
+   "eol": "2021-11-11",
+   "source": "https://endoflife.date/postgresql",
+   "estimate": false
+  },
+  {
+   "entry": "postgresql-postgresql",
+   "cycle": "9.5",
+   "name": "PostgreSQL 9.5",
+   "eol": "2021-02-11",
+   "source": "https://endoflife.date/postgresql",
+   "estimate": false
+  },
+  {
+   "entry": "postgresql-postgresql",
+   "cycle": "9.4",
+   "name": "PostgreSQL 9.4",
+   "eol": "2020-02-13",
+   "source": "https://endoflife.date/postgresql",
+   "estimate": false
+  },
+  {
+   "entry": "postgresql-postgresql",
+   "cycle": "9.3",
+   "name": "PostgreSQL 9.3",
+   "eol": "2018-11-08",
+   "source": "https://endoflife.date/postgresql",
+   "estimate": false
+  },
+  {
+   "entry": "postgresql-postgresql",
+   "cycle": "9.2",
+   "name": "PostgreSQL 9.2",
+   "eol": "2017-11-09",
+   "source": "https://endoflife.date/postgresql",
+   "estimate": false
+  },
+  {
+   "entry": "postgresql-postgresql",
+   "cycle": "9.1",
+   "name": "PostgreSQL 9.1",
+   "eol": "2016-10-27",
+   "source": "https://endoflife.date/postgresql",
+   "estimate": false
+  },
+  {
+   "entry": "postgresql-postgresql",
+   "cycle": "9.0",
+   "name": "PostgreSQL 9.0",
+   "eol": "2015-10-08",
+   "source": "https://endoflife.date/postgresql",
+   "estimate": false
+  },
+  {
+   "entry": "postgresql-postgresql",
+   "cycle": "8.4",
+   "name": "PostgreSQL 8.4",
+   "eol": "2014-07-24",
+   "source": "https://endoflife.date/postgresql",
+   "estimate": false
+  },
+  {
+   "entry": "postgresql-postgresql",
+   "cycle": "8.3",
+   "name": "PostgreSQL 8.3",
+   "eol": "2013-02-07",
+   "source": "https://endoflife.date/postgresql",
+   "estimate": false
+  },
+  {
+   "entry": "postgresql-postgresql",
+   "cycle": "8.2",
+   "name": "PostgreSQL 8.2",
+   "eol": "2011-12-05",
+   "source": "https://endoflife.date/postgresql",
+   "estimate": false
+  },
+  {
+   "entry": "postgresql-postgresql",
+   "cycle": "8.1",
+   "name": "PostgreSQL 8.1",
+   "eol": "2010-11-08",
+   "source": "https://endoflife.date/postgresql",
+   "estimate": false
+  },
+  {
+   "entry": "postgresql-postgresql",
+   "cycle": "8.0",
+   "name": "PostgreSQL 8.0",
+   "eol": "2010-10-01",
+   "source": "https://endoflife.date/postgresql",
+   "estimate": false
+  },
+  {
+   "entry": "postgresql-postgresql",
+   "cycle": "7.4",
+   "name": "PostgreSQL 7.4",
+   "eol": "2010-10-01",
+   "source": "https://endoflife.date/postgresql",
+   "estimate": false
+  },
+  {
+   "entry": "postgresql-postgresql",
+   "cycle": "7.3",
+   "name": "PostgreSQL 7.3",
+   "eol": "2007-11-27",
+   "source": "https://endoflife.date/postgresql",
+   "estimate": false
+  },
+  {
+   "entry": "postgresql-postgresql",
+   "cycle": "7.2",
+   "name": "PostgreSQL 7.2",
+   "eol": "2007-02-04",
+   "source": "https://endoflife.date/postgresql",
+   "estimate": false
+  },
+  {
+   "entry": "postgresql-postgresql",
+   "cycle": "7.1",
+   "name": "PostgreSQL 7.1",
+   "eol": "2006-04-13",
+   "source": "https://endoflife.date/postgresql",
+   "estimate": false
+  },
+  {
+   "entry": "postgresql-postgresql",
+   "cycle": "7.0",
+   "name": "PostgreSQL 7.0",
+   "eol": "2005-05-08",
+   "source": "https://endoflife.date/postgresql",
+   "estimate": false
+  },
+  {
+   "entry": "postgresql-postgresql",
+   "cycle": "6.5",
+   "name": "PostgreSQL 6.5",
+   "eol": "2004-06-09",
+   "source": "https://endoflife.date/postgresql",
+   "estimate": false
+  },
+  {
+   "entry": "postgresql-postgresql",
+   "cycle": "6.4",
+   "name": "PostgreSQL 6.4",
+   "eol": "2003-10-30",
+   "source": "https://endoflife.date/postgresql",
+   "estimate": false
+  },
+  {
+   "entry": "postgresql-postgresql",
+   "cycle": "6.3",
+   "name": "PostgreSQL 6.3",
+   "eol": "2003-03-01",
+   "source": "https://endoflife.date/postgresql",
+   "estimate": false
+  },
+  {
+   "entry": "mariadb-mariadb",
+   "cycle": "13.1",
+   "name": "MariaDB 13.1",
+   "eol": "2027-03-31",
+   "source": "https://endoflife.date/mariadb",
+   "estimate": false
+  },
+  {
+   "entry": "mariadb-mariadb",
+   "cycle": "13.0",
+   "name": "MariaDB 13.0",
+   "eol": "2026-12-31",
+   "source": "https://endoflife.date/mariadb",
+   "estimate": false
+  },
+  {
+   "entry": "mariadb-mariadb",
+   "cycle": "12.3",
+   "name": "MariaDB 12.3",
+   "eol": "2029-06-12",
+   "source": "https://endoflife.date/mariadb",
+   "estimate": false
+  },
+  {
+   "entry": "mariadb-mariadb",
+   "cycle": "12.2",
+   "name": "MariaDB 12.2",
+   "eol": "2026-05-28",
+   "source": "https://endoflife.date/mariadb",
+   "estimate": false
+  },
+  {
+   "entry": "mariadb-mariadb",
+   "cycle": "12.1",
+   "name": "MariaDB 12.1",
+   "eol": "2026-02-13",
+   "source": "https://endoflife.date/mariadb",
+   "estimate": false
+  },
+  {
+   "entry": "mariadb-mariadb",
+   "cycle": "12.0",
+   "name": "MariaDB 12.0",
+   "eol": "2025-11-18",
+   "source": "https://endoflife.date/mariadb",
+   "estimate": false
+  },
+  {
+   "entry": "mariadb-mariadb",
+   "cycle": "11.8",
+   "name": "MariaDB 11.8",
+   "eol": "2028-06-04",
+   "source": "https://endoflife.date/mariadb",
+   "estimate": false
+  },
+  {
+   "entry": "mariadb-mariadb",
+   "cycle": "11.7",
+   "name": "MariaDB 11.7",
+   "eol": "2025-05-12",
+   "source": "https://endoflife.date/mariadb",
+   "estimate": false
+  },
+  {
+   "entry": "mariadb-mariadb",
+   "cycle": "11.6",
+   "name": "MariaDB 11.6",
+   "eol": "2025-02-13",
+   "source": "https://endoflife.date/mariadb",
+   "estimate": false
+  },
+  {
+   "entry": "mariadb-mariadb",
+   "cycle": "11.5",
+   "name": "MariaDB 11.5",
+   "eol": "2024-11-21",
+   "source": "https://endoflife.date/mariadb",
+   "estimate": false
+  },
+  {
+   "entry": "mariadb-mariadb",
+   "cycle": "11.4",
+   "name": "MariaDB 11.4",
+   "eol": "2029-05-29",
+   "source": "https://endoflife.date/mariadb",
+   "estimate": false
+  },
+  {
+   "entry": "mariadb-mariadb",
+   "cycle": "11.3",
+   "name": "MariaDB 11.3",
+   "eol": "2024-05-29",
+   "source": "https://endoflife.date/mariadb",
+   "estimate": false
+  },
+  {
+   "entry": "mariadb-mariadb",
+   "cycle": "11.2",
+   "name": "MariaDB 11.2",
+   "eol": "2024-11-21",
+   "source": "https://endoflife.date/mariadb",
+   "estimate": false
+  },
+  {
+   "entry": "mariadb-mariadb",
+   "cycle": "11.1",
+   "name": "MariaDB 11.1",
+   "eol": "2024-08-21",
+   "source": "https://endoflife.date/mariadb",
+   "estimate": false
+  },
+  {
+   "entry": "mariadb-mariadb",
+   "cycle": "11.0",
+   "name": "MariaDB 11.0",
+   "eol": "2024-06-06",
+   "source": "https://endoflife.date/mariadb",
+   "estimate": false
+  },
+  {
+   "entry": "mariadb-mariadb",
+   "cycle": "10.11",
+   "name": "MariaDB 10.11",
+   "eol": "2028-02-16",
+   "source": "https://endoflife.date/mariadb",
+   "estimate": false
+  },
+  {
+   "entry": "mariadb-mariadb",
+   "cycle": "10.10",
+   "name": "MariaDB 10.10",
+   "eol": "2023-11-17",
+   "source": "https://endoflife.date/mariadb",
+   "estimate": false
+  },
+  {
+   "entry": "mariadb-mariadb",
+   "cycle": "10.9",
+   "name": "MariaDB 10.9",
+   "eol": "2023-08-22",
+   "source": "https://endoflife.date/mariadb",
+   "estimate": false
+  },
+  {
+   "entry": "mariadb-mariadb",
+   "cycle": "10.8",
+   "name": "MariaDB 10.8",
+   "eol": "2023-05-20",
+   "source": "https://endoflife.date/mariadb",
+   "estimate": false
+  },
+  {
+   "entry": "mariadb-mariadb",
+   "cycle": "10.7",
+   "name": "MariaDB 10.7",
+   "eol": "2023-02-09",
+   "source": "https://endoflife.date/mariadb",
+   "estimate": false
+  },
+  {
+   "entry": "mariadb-mariadb",
+   "cycle": "10.6",
+   "name": "MariaDB 10.6",
+   "eol": "2026-07-06",
+   "source": "https://endoflife.date/mariadb",
+   "estimate": false
+  },
+  {
+   "entry": "mariadb-mariadb",
+   "cycle": "10.5",
+   "name": "MariaDB 10.5",
+   "eol": "2025-06-24",
+   "source": "https://endoflife.date/mariadb",
+   "estimate": false
+  },
+  {
+   "entry": "mariadb-mariadb",
+   "cycle": "10.4",
+   "name": "MariaDB 10.4",
+   "eol": "2024-06-18",
+   "source": "https://endoflife.date/mariadb",
+   "estimate": false
+  },
+  {
+   "entry": "mariadb-mariadb",
+   "cycle": "10.3",
+   "name": "MariaDB 10.3",
+   "eol": "2023-05-25",
+   "source": "https://endoflife.date/mariadb",
+   "estimate": false
+  },
+  {
+   "entry": "mariadb-mariadb",
+   "cycle": "10.2",
+   "name": "MariaDB 10.2",
+   "eol": "2022-05-23",
+   "source": "https://endoflife.date/mariadb",
+   "estimate": false
+  },
+  {
+   "entry": "mariadb-mariadb",
+   "cycle": "10.1",
+   "name": "MariaDB 10.1",
+   "eol": "2020-10-17",
+   "source": "https://endoflife.date/mariadb",
+   "estimate": false
+  },
+  {
+   "entry": "mariadb-mariadb",
+   "cycle": "10.0",
+   "name": "MariaDB 10.0",
+   "eol": "2019-03-31",
+   "source": "https://endoflife.date/mariadb",
+   "estimate": false
+  },
+  {
+   "entry": "mariadb-mariadb",
+   "cycle": "5.5",
+   "name": "MariaDB 5.5",
+   "eol": "2020-04-11",
+   "source": "https://endoflife.date/mariadb",
+   "estimate": false
+  },
+  {
+   "entry": "mariadb-mariadb",
+   "cycle": "5.3",
+   "name": "MariaDB 5.3",
+   "eol": "2017-03-01",
+   "source": "https://endoflife.date/mariadb",
+   "estimate": false
+  },
+  {
+   "entry": "mariadb-mariadb",
+   "cycle": "5.2",
+   "name": "MariaDB 5.2",
+   "eol": "2015-11-10",
+   "source": "https://endoflife.date/mariadb",
+   "estimate": false
+  },
+  {
+   "entry": "mariadb-mariadb",
+   "cycle": "5.1",
+   "name": "MariaDB 5.1",
+   "eol": "2015-02-01",
+   "source": "https://endoflife.date/mariadb",
+   "estimate": false
+  },
+  {
+   "entry": "mongodb-mongodb",
+   "cycle": "9.0",
+   "name": "MongoDB 9.0",
+   "eol": "2031-10-31",
+   "source": "https://endoflife.date/mongodb",
+   "estimate": false
+  },
+  {
+   "entry": "mongodb-mongodb",
+   "cycle": "8.3",
+   "name": "MongoDB 8.3",
+   "eol": "2029-10-31",
+   "source": "https://endoflife.date/mongodb",
+   "estimate": false
+  },
+  {
+   "entry": "mongodb-mongodb",
+   "cycle": "8.2",
+   "name": "MongoDB 8.2",
+   "eol": "2026-07-31",
+   "source": "https://endoflife.date/mongodb",
+   "estimate": false
+  },
+  {
+   "entry": "mongodb-mongodb",
+   "cycle": "8.1",
+   "name": "MongoDB 8.1",
+   "eol": "2025-09-30",
+   "source": "https://endoflife.date/mongodb",
+   "estimate": false
+  },
+  {
+   "entry": "mongodb-mongodb",
+   "cycle": "8.0",
+   "name": "MongoDB 8.0",
+   "eol": "2029-10-31",
+   "source": "https://endoflife.date/mongodb",
+   "estimate": false
+  },
+  {
+   "entry": "mongodb-mongodb",
+   "cycle": "7.3",
+   "name": "MongoDB 7.3",
+   "eol": "2024-10-02",
+   "source": "https://endoflife.date/mongodb",
+   "estimate": false
+  },
+  {
+   "entry": "mongodb-mongodb",
+   "cycle": "7.2",
+   "name": "MongoDB 7.2",
+   "eol": "2024-03-27",
+   "source": "https://endoflife.date/mongodb",
+   "estimate": false
+  },
+  {
+   "entry": "mongodb-mongodb",
+   "cycle": "7.1",
+   "name": "MongoDB 7.1",
+   "eol": "2024-01-23",
+   "source": "https://endoflife.date/mongodb",
+   "estimate": false
+  },
+  {
+   "entry": "mongodb-mongodb",
+   "cycle": "7.0",
+   "name": "MongoDB 7.0",
+   "eol": "2027-08-31",
+   "source": "https://endoflife.date/mongodb",
+   "estimate": false
+  },
+  {
+   "entry": "mongodb-mongodb",
+   "cycle": "6.3",
+   "name": "MongoDB 6.3",
+   "eol": "2023-08-31",
+   "source": "https://endoflife.date/mongodb",
+   "estimate": false
+  },
+  {
+   "entry": "mongodb-mongodb",
+   "cycle": "6.2",
+   "name": "MongoDB 6.2",
+   "eol": "2023-04-24",
+   "source": "https://endoflife.date/mongodb",
+   "estimate": false
+  },
+  {
+   "entry": "mongodb-mongodb",
+   "cycle": "6.1",
+   "name": "MongoDB 6.1",
+   "eol": "2023-02-09",
+   "source": "https://endoflife.date/mongodb",
+   "estimate": false
+  },
+  {
+   "entry": "mongodb-mongodb",
+   "cycle": "6.0",
+   "name": "MongoDB 6.0",
+   "eol": "2025-07-31",
+   "source": "https://endoflife.date/mongodb",
+   "estimate": false
+  },
+  {
+   "entry": "mongodb-mongodb",
+   "cycle": "5.3",
+   "name": "MongoDB 5.3",
+   "eol": "2022-07-19",
+   "source": "https://endoflife.date/mongodb",
+   "estimate": false
+  },
+  {
+   "entry": "mongodb-mongodb",
+   "cycle": "5.2",
+   "name": "MongoDB 5.2",
+   "eol": "2022-03-23",
+   "source": "https://endoflife.date/mongodb",
+   "estimate": false
+  },
+  {
+   "entry": "mongodb-mongodb",
+   "cycle": "5.1",
+   "name": "MongoDB 5.1",
+   "eol": "2022-01-19",
+   "source": "https://endoflife.date/mongodb",
+   "estimate": false
+  },
+  {
+   "entry": "mongodb-mongodb",
+   "cycle": "5.0",
+   "name": "MongoDB 5.0",
+   "eol": "2024-10-31",
+   "source": "https://endoflife.date/mongodb",
+   "estimate": false
+  },
+  {
+   "entry": "mongodb-mongodb",
+   "cycle": "4.4",
+   "name": "MongoDB 4.4",
+   "eol": "2024-02-29",
+   "source": "https://endoflife.date/mongodb",
+   "estimate": false
+  },
+  {
+   "entry": "mongodb-mongodb",
+   "cycle": "4.2",
+   "name": "MongoDB 4.2",
+   "eol": "2023-04-30",
+   "source": "https://endoflife.date/mongodb",
+   "estimate": false
+  },
+  {
+   "entry": "mongodb-mongodb",
+   "cycle": "4.0",
+   "name": "MongoDB 4.0",
+   "eol": "2022-04-30",
+   "source": "https://endoflife.date/mongodb",
+   "estimate": false
+  },
+  {
+   "entry": "mongodb-mongodb",
+   "cycle": "3.6",
+   "name": "MongoDB 3.6",
+   "eol": "2021-04-30",
+   "source": "https://endoflife.date/mongodb",
+   "estimate": false
+  },
+  {
+   "entry": "mongodb-mongodb",
+   "cycle": "3.4",
+   "name": "MongoDB 3.4",
+   "eol": "2020-01-31",
+   "source": "https://endoflife.date/mongodb",
+   "estimate": false
+  },
+  {
+   "entry": "mongodb-mongodb",
+   "cycle": "3.2",
+   "name": "MongoDB 3.2",
+   "eol": "2018-09-30",
+   "source": "https://endoflife.date/mongodb",
+   "estimate": false
+  },
+  {
+   "entry": "mongodb-mongodb",
+   "cycle": "3.0",
+   "name": "MongoDB 3.0",
+   "eol": "2018-02-28",
+   "source": "https://endoflife.date/mongodb",
+   "estimate": false
+  },
+  {
+   "entry": "mongodb-mongodb",
+   "cycle": "2.6",
+   "name": "MongoDB 2.6",
+   "eol": "2016-10-31",
+   "source": "https://endoflife.date/mongodb",
+   "estimate": false
+  },
+  {
+   "entry": "mongodb-mongodb",
+   "cycle": "2.4",
+   "name": "MongoDB 2.4",
+   "eol": "2016-03-31",
+   "source": "https://endoflife.date/mongodb",
+   "estimate": false
+  },
+  {
+   "entry": "mongodb-mongodb",
+   "cycle": "2.2",
+   "name": "MongoDB 2.2",
+   "eol": "2014-02-28",
+   "source": "https://endoflife.date/mongodb",
+   "estimate": false
+  },
+  {
+   "entry": "mongodb-mongodb",
+   "cycle": "2.0",
+   "name": "MongoDB 2.0",
+   "eol": "2013-03-31",
+   "source": "https://endoflife.date/mongodb",
+   "estimate": false
+  },
+  {
+   "entry": "mongodb-mongodb",
+   "cycle": "1.8",
+   "name": "MongoDB 1.8",
+   "eol": "2012-09-30",
+   "source": "https://endoflife.date/mongodb",
+   "estimate": false
+  },
+  {
+   "entry": "mongodb-mongodb",
+   "cycle": "1.6",
+   "name": "MongoDB 1.6",
+   "eol": "2012-02-28",
+   "source": "https://endoflife.date/mongodb",
+   "estimate": false
+  },
+  {
+   "entry": "mongodb-mongodb",
+   "cycle": "1.4",
+   "name": "MongoDB 1.4",
+   "eol": "2012-09-30",
+   "source": "https://endoflife.date/mongodb",
+   "estimate": false
+  },
+  {
+   "entry": "mongodb-mongodb",
+   "cycle": "1.2",
+   "name": "MongoDB 1.2",
+   "eol": "2011-06-30",
+   "source": "https://endoflife.date/mongodb",
+   "estimate": false
+  },
+  {
+   "entry": "mongodb-mongodb",
+   "cycle": "1.0",
+   "name": "MongoDB 1.0",
+   "eol": "2010-08-31",
+   "source": "https://endoflife.date/mongodb",
+   "estimate": false
+  },
+  {
+   "entry": "redis-redis",
+   "cycle": "8.8",
+   "name": "Redis 8.8",
+   "eol": "2027-01-29",
+   "source": "https://endoflife.date/redis",
+   "estimate": false
+  },
+  {
+   "entry": "redis-redis",
+   "cycle": "8.6",
+   "name": "Redis 8.6",
+   "eol": "2026-11-25",
+   "source": "https://endoflife.date/redis",
+   "estimate": false
+  },
+  {
+   "entry": "redis-redis",
+   "cycle": "8.4",
+   "name": "Redis 8.4",
+   "eol": "2026-08-10",
+   "source": "https://endoflife.date/redis",
+   "estimate": false
+  },
+  {
+   "entry": "redis-redis",
+   "cycle": "8.2",
+   "name": "Redis 8.2",
+   "eol": "2030-09-01",
+   "source": "https://endoflife.date/redis",
+   "estimate": false
+  },
+  {
+   "entry": "redis-redis",
+   "cycle": "8.0",
+   "name": "Redis 8.0",
+   "eol": "2026-12-01",
+   "source": "https://endoflife.date/redis",
+   "estimate": false
+  },
+  {
+   "entry": "redis-redis",
+   "cycle": "7.4",
+   "name": "Redis 7.4",
+   "eol": "2029-12-01",
+   "source": "https://endoflife.date/redis",
+   "estimate": false
+  },
+  {
+   "entry": "redis-redis",
+   "cycle": "7.2",
+   "name": "Redis 7.2",
+   "eol": "2029-12-01",
+   "source": "https://endoflife.date/redis",
+   "estimate": false
+  },
+  {
+   "entry": "redis-redis",
+   "cycle": "7.0",
+   "name": "Redis 7.0",
+   "eol": "2024-07-29",
+   "source": "https://endoflife.date/redis",
+   "estimate": false
+  },
+  {
+   "entry": "redis-redis",
+   "cycle": "6.2",
+   "name": "Redis 6.2",
+   "eol": "2027-04-01",
+   "source": "https://endoflife.date/redis",
+   "estimate": false
+  },
+  {
+   "entry": "redis-redis",
+   "cycle": "6.0",
+   "name": "Redis 6.0",
+   "eol": "2022-05-31",
+   "source": "https://endoflife.date/redis",
+   "estimate": false
+  },
+  {
+   "entry": "redis-redis",
+   "cycle": "5.0",
+   "name": "Redis 5.0",
+   "eol": "2022-04-27",
+   "source": "https://endoflife.date/redis",
+   "estimate": false
+  },
+  {
+   "entry": "openjs-foundation-node-js",
+   "cycle": "26",
+   "name": "Node.js 26",
+   "eol": "2029-04-30",
+   "source": "https://endoflife.date/nodejs",
+   "estimate": false
+  },
+  {
+   "entry": "openjs-foundation-node-js",
+   "cycle": "25",
+   "name": "Node.js 25",
+   "eol": "2026-06-01",
+   "source": "https://endoflife.date/nodejs",
+   "estimate": false
+  },
+  {
+   "entry": "openjs-foundation-node-js",
+   "cycle": "24",
+   "name": "Node.js 24",
+   "eol": "2028-04-30",
+   "source": "https://endoflife.date/nodejs",
+   "estimate": false
+  },
+  {
+   "entry": "openjs-foundation-node-js",
+   "cycle": "23",
+   "name": "Node.js 23",
+   "eol": "2025-06-01",
+   "source": "https://endoflife.date/nodejs",
+   "estimate": false
+  },
+  {
+   "entry": "openjs-foundation-node-js",
+   "cycle": "22",
+   "name": "Node.js 22",
+   "eol": "2027-04-30",
+   "source": "https://endoflife.date/nodejs",
+   "estimate": false
+  },
+  {
+   "entry": "openjs-foundation-node-js",
+   "cycle": "21",
+   "name": "Node.js 21",
+   "eol": "2024-06-01",
+   "source": "https://endoflife.date/nodejs",
+   "estimate": false
+  },
+  {
+   "entry": "openjs-foundation-node-js",
+   "cycle": "20",
+   "name": "Node.js 20",
+   "eol": "2026-04-30",
+   "source": "https://endoflife.date/nodejs",
+   "estimate": false
+  },
+  {
+   "entry": "openjs-foundation-node-js",
+   "cycle": "19",
+   "name": "Node.js 19",
+   "eol": "2023-06-01",
+   "source": "https://endoflife.date/nodejs",
+   "estimate": false
+  },
+  {
+   "entry": "openjs-foundation-node-js",
+   "cycle": "18",
+   "name": "Node.js 18",
+   "eol": "2025-04-30",
+   "source": "https://endoflife.date/nodejs",
+   "estimate": false
+  },
+  {
+   "entry": "openjs-foundation-node-js",
+   "cycle": "17",
+   "name": "Node.js 17",
+   "eol": "2022-06-01",
+   "source": "https://endoflife.date/nodejs",
+   "estimate": false
+  },
+  {
+   "entry": "openjs-foundation-node-js",
+   "cycle": "16",
+   "name": "Node.js 16",
+   "eol": "2023-09-11",
+   "source": "https://endoflife.date/nodejs",
+   "estimate": false
+  },
+  {
+   "entry": "openjs-foundation-node-js",
+   "cycle": "15",
+   "name": "Node.js 15",
+   "eol": "2021-06-01",
+   "source": "https://endoflife.date/nodejs",
+   "estimate": false
+  },
+  {
+   "entry": "openjs-foundation-node-js",
+   "cycle": "14",
+   "name": "Node.js 14",
+   "eol": "2023-04-30",
+   "source": "https://endoflife.date/nodejs",
+   "estimate": false
+  },
+  {
+   "entry": "openjs-foundation-node-js",
+   "cycle": "13",
+   "name": "Node.js 13",
+   "eol": "2020-06-01",
+   "source": "https://endoflife.date/nodejs",
+   "estimate": false
+  },
+  {
+   "entry": "openjs-foundation-node-js",
+   "cycle": "12",
+   "name": "Node.js 12",
+   "eol": "2022-04-30",
+   "source": "https://endoflife.date/nodejs",
+   "estimate": false
+  },
+  {
+   "entry": "openjs-foundation-node-js",
+   "cycle": "11",
+   "name": "Node.js 11",
+   "eol": "2019-06-30",
+   "source": "https://endoflife.date/nodejs",
+   "estimate": false
+  },
+  {
+   "entry": "openjs-foundation-node-js",
+   "cycle": "10",
+   "name": "Node.js 10",
+   "eol": "2021-04-30",
+   "source": "https://endoflife.date/nodejs",
+   "estimate": false
+  },
+  {
+   "entry": "openjs-foundation-node-js",
+   "cycle": "9",
+   "name": "Node.js 9",
+   "eol": "2018-06-30",
+   "source": "https://endoflife.date/nodejs",
+   "estimate": false
+  },
+  {
+   "entry": "openjs-foundation-node-js",
+   "cycle": "8",
+   "name": "Node.js 8",
+   "eol": "2019-12-31",
+   "source": "https://endoflife.date/nodejs",
+   "estimate": false
+  },
+  {
+   "entry": "openjs-foundation-node-js",
+   "cycle": "7",
+   "name": "Node.js 7",
+   "eol": "2017-06-30",
+   "source": "https://endoflife.date/nodejs",
+   "estimate": false
+  },
+  {
+   "entry": "openjs-foundation-node-js",
+   "cycle": "6",
+   "name": "Node.js 6",
+   "eol": "2019-04-30",
+   "source": "https://endoflife.date/nodejs",
+   "estimate": false
+  },
+  {
+   "entry": "openjs-foundation-node-js",
+   "cycle": "5",
+   "name": "Node.js 5",
+   "eol": "2016-06-30",
+   "source": "https://endoflife.date/nodejs",
+   "estimate": false
+  },
+  {
+   "entry": "openjs-foundation-node-js",
+   "cycle": "4",
+   "name": "Node.js 4",
+   "eol": "2018-04-30",
+   "source": "https://endoflife.date/nodejs",
+   "estimate": false
+  },
+  {
+   "entry": "openssl-openssl",
+   "cycle": "4.1",
+   "name": "OpenSSL 4.1",
+   "eol": "2027-11-23",
+   "source": "https://endoflife.date/openssl",
+   "estimate": false
+  },
+  {
+   "entry": "openssl-openssl",
+   "cycle": "4.0",
+   "name": "OpenSSL 4.0",
+   "eol": "2027-05-14",
+   "source": "https://endoflife.date/openssl",
+   "estimate": false
+  },
+  {
+   "entry": "openssl-openssl",
+   "cycle": "3.6",
+   "name": "OpenSSL 3.6",
+   "eol": "2026-11-01",
+   "source": "https://endoflife.date/openssl",
+   "estimate": false
+  },
+  {
+   "entry": "openssl-openssl",
+   "cycle": "3.5",
+   "name": "OpenSSL 3.5",
+   "eol": "2030-04-08",
+   "source": "https://endoflife.date/openssl",
+   "estimate": false
+  },
+  {
+   "entry": "openssl-openssl",
+   "cycle": "3.4",
+   "name": "OpenSSL 3.4",
+   "eol": "2026-10-22",
+   "source": "https://endoflife.date/openssl",
+   "estimate": false
+  },
+  {
+   "entry": "openssl-openssl",
+   "cycle": "3.3",
+   "name": "OpenSSL 3.3",
+   "eol": "2026-04-09",
+   "source": "https://endoflife.date/openssl",
+   "estimate": false
+  },
+  {
+   "entry": "openssl-openssl",
+   "cycle": "3.2",
+   "name": "OpenSSL 3.2",
+   "eol": "2025-11-23",
+   "source": "https://endoflife.date/openssl",
+   "estimate": false
+  },
+  {
+   "entry": "openssl-openssl",
+   "cycle": "3.1",
+   "name": "OpenSSL 3.1",
+   "eol": "2025-03-14",
+   "source": "https://endoflife.date/openssl",
+   "estimate": false
+  },
+  {
+   "entry": "openssl-openssl",
+   "cycle": "3.0",
+   "name": "OpenSSL 3.0",
+   "eol": "2026-09-07",
+   "source": "https://endoflife.date/openssl",
+   "estimate": false
+  },
+  {
+   "entry": "openssl-openssl",
+   "cycle": "1.1.1",
+   "name": "OpenSSL 1.1.1",
+   "eol": "2023-09-11",
+   "source": "https://endoflife.date/openssl",
+   "estimate": false
+  },
+  {
+   "entry": "openssl-openssl",
+   "cycle": "1.1.0",
+   "name": "OpenSSL 1.1.0",
+   "eol": "2019-09-11",
+   "source": "https://endoflife.date/openssl",
+   "estimate": false
+  },
+  {
+   "entry": "openssl-openssl",
+   "cycle": "1.0.2",
+   "name": "OpenSSL 1.0.2",
+   "eol": "2019-12-31",
+   "source": "https://endoflife.date/openssl",
+   "estimate": false
+  },
+  {
+   "entry": "openssl-openssl",
+   "cycle": "1.0.1",
+   "name": "OpenSSL 1.0.1",
+   "eol": "2016-12-31",
+   "source": "https://endoflife.date/openssl",
+   "estimate": false
+  },
+  {
+   "entry": "openssl-openssl",
+   "cycle": "1.0.0",
+   "name": "OpenSSL 1.0.0",
+   "eol": "2015-12-31",
+   "source": "https://endoflife.date/openssl",
+   "estimate": false
+  },
+  {
+   "entry": "openssl-openssl",
+   "cycle": "0.9.8",
+   "name": "OpenSSL 0.9.8",
+   "eol": "2015-12-31",
+   "source": "https://endoflife.date/openssl",
+   "estimate": false
+  },
+  {
+   "entry": "openvpn-openvpn",
+   "cycle": "2.6",
+   "name": "OpenVPN 2.6",
+   "eol": "2028-08-31",
+   "source": "https://endoflife.date/openvpn",
+   "estimate": false
+  },
+  {
+   "entry": "openvpn-openvpn",
+   "cycle": "2.5",
+   "name": "OpenVPN 2.5",
+   "eol": "2025-07-31",
+   "source": "https://endoflife.date/openvpn",
+   "estimate": false
+  },
+  {
+   "entry": "openvpn-openvpn",
+   "cycle": "2.4",
+   "name": "OpenVPN 2.4",
+   "eol": "2023-03-31",
+   "source": "https://endoflife.date/openvpn",
+   "estimate": false
+  },
+  {
+   "entry": "openvpn-openvpn",
+   "cycle": "2.3",
+   "name": "OpenVPN 2.3",
+   "eol": "2021-06-30",
+   "source": "https://endoflife.date/openvpn",
+   "estimate": false
+  },
+  {
+   "entry": "openvpn-openvpn",
+   "cycle": "2.2",
+   "name": "OpenVPN 2.2",
+   "eol": "2015-11-30",
+   "source": "https://endoflife.date/openvpn",
+   "estimate": false
+  },
+  {
+   "entry": "openvpn-openvpn",
+   "cycle": "2.1",
+   "name": "OpenVPN 2.1",
+   "eol": "2011-11-30",
+   "source": "https://endoflife.date/openvpn",
+   "estimate": false
+  },
+  {
+   "entry": "palo-alto-networks-pan-os",
+   "cycle": "12.2",
+   "name": "PAN-OS 12.2",
+   "eol": "2029-07-30",
+   "source": "https://endoflife.date/panos",
+   "estimate": false
+  },
+  {
+   "entry": "palo-alto-networks-pan-os",
+   "cycle": "12.1",
+   "name": "PAN-OS 12.1",
+   "eol": "2028-08-28",
+   "source": "https://endoflife.date/panos",
+   "estimate": false
+  },
+  {
+   "entry": "palo-alto-networks-pan-os",
+   "cycle": "11.2",
+   "name": "PAN-OS 11.2",
+   "eol": "2027-05-02",
+   "source": "https://endoflife.date/panos",
+   "estimate": false
+  },
+  {
+   "entry": "palo-alto-networks-pan-os",
+   "cycle": "11.1",
+   "name": "PAN-OS 11.1",
+   "eol": "2027-05-03",
+   "source": "https://endoflife.date/panos",
+   "estimate": false
+  },
+  {
+   "entry": "palo-alto-networks-pan-os",
+   "cycle": "11.0",
+   "name": "PAN-OS 11.0",
+   "eol": "2024-11-17",
+   "source": "https://endoflife.date/panos",
+   "estimate": false
+  },
+  {
+   "entry": "palo-alto-networks-pan-os",
+   "cycle": "10.2",
+   "name": "PAN-OS 10.2",
+   "eol": "2025-08-27",
+   "source": "https://endoflife.date/panos",
+   "estimate": false
+  },
+  {
+   "entry": "palo-alto-networks-pan-os",
+   "cycle": "10.1",
+   "name": "PAN-OS 10.1",
+   "eol": "2024-12-01",
+   "source": "https://endoflife.date/panos",
+   "estimate": false
+  },
+  {
+   "entry": "palo-alto-networks-pan-os",
+   "cycle": "10.0",
+   "name": "PAN-OS 10.0",
+   "eol": "2022-07-16",
+   "source": "https://endoflife.date/panos",
+   "estimate": false
+  },
+  {
+   "entry": "palo-alto-networks-pan-os",
+   "cycle": "9.1",
+   "name": "PAN-OS 9.1",
+   "eol": "2024-06-30",
+   "source": "https://endoflife.date/panos",
+   "estimate": false
+  },
+  {
+   "entry": "palo-alto-networks-pan-os",
+   "cycle": "9.0",
+   "name": "PAN-OS 9.0",
+   "eol": "2022-03-01",
+   "source": "https://endoflife.date/panos",
+   "estimate": false
+  },
+  {
+   "entry": "palo-alto-networks-pan-os",
+   "cycle": "8.1",
+   "name": "PAN-OS 8.1",
+   "eol": "2022-03-01",
+   "source": "https://endoflife.date/panos",
+   "estimate": false
+  },
+  {
+   "entry": "palo-alto-networks-pan-os",
+   "cycle": "8.0",
+   "name": "PAN-OS 8.0",
+   "eol": "2019-10-31",
+   "source": "https://endoflife.date/panos",
+   "estimate": false
+  },
+  {
+   "entry": "palo-alto-networks-pan-os",
+   "cycle": "7.1",
+   "name": "PAN-OS 7.1",
+   "eol": "2020-06-30",
+   "source": "https://endoflife.date/panos",
+   "estimate": false
+  },
+  {
+   "entry": "palo-alto-networks-pan-os",
+   "cycle": "7.0",
+   "name": "PAN-OS 7.0",
+   "eol": "2017-12-04",
+   "source": "https://endoflife.date/panos",
+   "estimate": false
+  },
+  {
+   "entry": "palo-alto-networks-pan-os",
+   "cycle": "6.1",
+   "name": "PAN-OS 6.1",
+   "eol": "2018-10-25",
+   "source": "https://endoflife.date/panos",
+   "estimate": false
+  },
+  {
+   "entry": "palo-alto-networks-pan-os",
+   "cycle": "6.0",
+   "name": "PAN-OS 6.0",
+   "eol": "2017-03-19",
+   "source": "https://endoflife.date/panos",
+   "estimate": false
+  },
+  {
+   "entry": "palo-alto-networks-pan-os",
+   "cycle": "5.1",
+   "name": "PAN-OS 5.1",
+   "eol": "2017-05-09",
+   "source": "https://endoflife.date/panos",
+   "estimate": false
+  },
+  {
+   "entry": "palo-alto-networks-pan-os",
+   "cycle": "5.0",
+   "name": "PAN-OS 5.0",
+   "eol": "2016-11-13",
+   "source": "https://endoflife.date/panos",
+   "estimate": false
+  },
+  {
+   "entry": "palo-alto-networks-pan-os",
+   "cycle": "4.1",
+   "name": "PAN-OS 4.1",
+   "eol": "2015-04-30",
+   "source": "https://endoflife.date/panos",
+   "estimate": false
+  },
+  {
+   "entry": "palo-alto-networks-pan-os",
+   "cycle": "4.0",
+   "name": "PAN-OS 4.0",
+   "eol": "2014-12-31",
+   "source": "https://endoflife.date/panos",
+   "estimate": false
+  },
+  {
+   "entry": "palo-alto-networks-pan-os",
+   "cycle": "3.1",
+   "name": "PAN-OS 3.1",
+   "eol": "2013-06-30",
+   "source": "https://endoflife.date/panos",
+   "estimate": false
+  },
+  {
+   "entry": "palo-alto-networks-pan-os",
+   "cycle": "3.0",
+   "name": "PAN-OS 3.0",
+   "eol": "2010-12-17",
+   "source": "https://endoflife.date/panos",
+   "estimate": false
+  },
+  {
+   "entry": "palo-alto-networks-pan-os",
+   "cycle": "2.1",
+   "name": "PAN-OS 2.1",
+   "eol": "2012-01-05",
+   "source": "https://endoflife.date/panos",
+   "estimate": false
+  },
+  {
+   "entry": "palo-alto-networks-pan-os",
+   "cycle": "2.0",
+   "name": "PAN-OS 2.0",
+   "eol": "2009-05-20",
+   "source": "https://endoflife.date/panos",
+   "estimate": false
+  },
+  {
+   "entry": "palo-alto-networks-pan-os",
+   "cycle": "1.3",
+   "name": "PAN-OS 1.3",
+   "eol": "2008-11-20",
+   "source": "https://endoflife.date/panos",
+   "estimate": false
+  },
+  {
+   "entry": "vmware-esxi",
+   "cycle": "9.1",
+   "name": "VMware ESXi 9.1",
+   "eol": "2028-08-12",
+   "source": "https://endoflife.date/esxi",
+   "estimate": false
+  },
+  {
+   "entry": "vmware-esxi",
+   "cycle": "9.0",
+   "name": "VMware ESXi 9.0",
+   "eol": "2027-09-17",
+   "source": "https://endoflife.date/esxi",
+   "estimate": false
+  },
+  {
+   "entry": "vmware-esxi",
+   "cycle": "8.0",
+   "name": "VMware ESXi 8.0",
+   "eol": "2027-10-11",
+   "source": "https://endoflife.date/esxi",
+   "estimate": false
+  },
+  {
+   "entry": "vmware-esxi",
+   "cycle": "7.0",
+   "name": "VMware ESXi 7.0",
+   "eol": "2025-10-02",
+   "source": "https://endoflife.date/esxi",
+   "estimate": false
+  },
+  {
+   "entry": "vmware-esxi",
+   "cycle": "6.7",
+   "name": "VMware ESXi 6.7",
+   "eol": "2022-10-15",
+   "source": "https://endoflife.date/esxi",
+   "estimate": false
+  },
+  {
+   "entry": "vmware-esxi",
+   "cycle": "6.5",
+   "name": "VMware ESXi 6.5",
+   "eol": "2022-10-15",
+   "source": "https://endoflife.date/esxi",
+   "estimate": false
+  },
+  {
+   "entry": "vmware-esxi",
+   "cycle": "6.0",
+   "name": "VMware ESXi 6.0",
+   "eol": "2020-03-12",
+   "source": "https://endoflife.date/esxi",
+   "estimate": false
+  },
+  {
+   "entry": "vmware-esxi",
+   "cycle": "5.5",
+   "name": "VMware ESXi 5.5",
+   "eol": "2018-09-19",
+   "source": "https://endoflife.date/esxi",
+   "estimate": false
+  },
+  {
+   "entry": "vmware-esxi",
+   "cycle": "5.1",
+   "name": "VMware ESXi 5.1",
+   "eol": "2016-08-24",
+   "source": "https://endoflife.date/esxi",
+   "estimate": false
+  },
+  {
+   "entry": "vmware-esxi",
+   "cycle": "5.0",
+   "name": "VMware ESXi 5.0",
+   "eol": "2016-08-24",
+   "source": "https://endoflife.date/esxi",
+   "estimate": false
+  },
+  {
+   "entry": "moodle-moodle",
+   "cycle": "5.3",
+   "name": "Moodle 5.3",
+   "eol": "2029-10-01",
+   "source": "https://endoflife.date/moodle",
+   "estimate": false
+  },
+  {
+   "entry": "moodle-moodle",
+   "cycle": "5.2",
+   "name": "Moodle 5.2",
+   "eol": "2027-10-04",
+   "source": "https://endoflife.date/moodle",
+   "estimate": false
+  },
+  {
+   "entry": "moodle-moodle",
+   "cycle": "5.1",
+   "name": "Moodle 5.1",
+   "eol": "2027-04-19",
+   "source": "https://endoflife.date/moodle",
+   "estimate": false
+  },
+  {
+   "entry": "moodle-moodle",
+   "cycle": "5.0",
+   "name": "Moodle 5.0",
+   "eol": "2026-10-05",
+   "source": "https://endoflife.date/moodle",
+   "estimate": false
+  },
+  {
+   "entry": "moodle-moodle",
+   "cycle": "4.5",
+   "name": "Moodle 4.5",
+   "eol": "2027-10-04",
+   "source": "https://endoflife.date/moodle",
+   "estimate": false
+  },
+  {
+   "entry": "moodle-moodle",
+   "cycle": "4.4",
+   "name": "Moodle 4.4",
+   "eol": "2025-12-08",
+   "source": "https://endoflife.date/moodle",
+   "estimate": false
+  },
+  {
+   "entry": "moodle-moodle",
+   "cycle": "4.3",
+   "name": "Moodle 4.3",
+   "eol": "2025-04-21",
+   "source": "https://endoflife.date/moodle",
+   "estimate": false
+  },
+  {
+   "entry": "moodle-moodle",
+   "cycle": "4.2",
+   "name": "Moodle 4.2",
+   "eol": "2024-10-07",
+   "source": "https://endoflife.date/moodle",
+   "estimate": false
+  },
+  {
+   "entry": "moodle-moodle",
+   "cycle": "4.1",
+   "name": "Moodle 4.1",
+   "eol": "2025-12-08",
+   "source": "https://endoflife.date/moodle",
+   "estimate": false
+  },
+  {
+   "entry": "moodle-moodle",
+   "cycle": "4.0",
+   "name": "Moodle 4.0",
+   "eol": "2023-11-13",
+   "source": "https://endoflife.date/moodle",
+   "estimate": false
+  },
+  {
+   "entry": "moodle-moodle",
+   "cycle": "3.11",
+   "name": "Moodle 3.11",
+   "eol": "2023-11-13",
+   "source": "https://endoflife.date/moodle",
+   "estimate": false
+  },
+  {
+   "entry": "moodle-moodle",
+   "cycle": "3.10",
+   "name": "Moodle 3.10",
+   "eol": "2022-05-09",
+   "source": "https://endoflife.date/moodle",
+   "estimate": false
+  },
+  {
+   "entry": "moodle-moodle",
+   "cycle": "3.9",
+   "name": "Moodle 3.9",
+   "eol": "2023-11-13",
+   "source": "https://endoflife.date/moodle",
+   "estimate": false
+  },
+  {
+   "entry": "moodle-moodle",
+   "cycle": "3.8",
+   "name": "Moodle 3.8",
+   "eol": "2021-05-10",
+   "source": "https://endoflife.date/moodle",
+   "estimate": false
+  },
+  {
+   "entry": "mediawiki-mediawiki",
+   "cycle": "1.47",
+   "name": "MediaWiki 1.47",
+   "eol": "2029-11-30",
+   "source": "https://endoflife.date/mediawiki",
+   "estimate": false
+  },
+  {
+   "entry": "mediawiki-mediawiki",
+   "cycle": "1.46",
+   "name": "MediaWiki 1.46",
+   "eol": "2027-07-31",
+   "source": "https://endoflife.date/mediawiki",
+   "estimate": false
+  },
+  {
+   "entry": "mediawiki-mediawiki",
+   "cycle": "1.45",
+   "name": "MediaWiki 1.45",
+   "eol": "2026-12-31",
+   "source": "https://endoflife.date/mediawiki",
+   "estimate": false
+  },
+  {
+   "entry": "mediawiki-mediawiki",
+   "cycle": "1.44",
+   "name": "MediaWiki 1.44",
+   "eol": "2026-07-31",
+   "source": "https://endoflife.date/mediawiki",
+   "estimate": false
+  },
+  {
+   "entry": "mediawiki-mediawiki",
+   "cycle": "1.43",
+   "name": "MediaWiki 1.43",
+   "eol": "2027-12-31",
+   "source": "https://endoflife.date/mediawiki",
+   "estimate": false
+  },
+  {
+   "entry": "mediawiki-mediawiki",
+   "cycle": "1.42",
+   "name": "MediaWiki 1.42",
+   "eol": "2025-06-30",
+   "source": "https://endoflife.date/mediawiki",
+   "estimate": false
+  },
+  {
+   "entry": "mediawiki-mediawiki",
+   "cycle": "1.41",
+   "name": "MediaWiki 1.41",
+   "eol": "2024-12-31",
+   "source": "https://endoflife.date/mediawiki",
+   "estimate": false
+  },
+  {
+   "entry": "mediawiki-mediawiki",
+   "cycle": "1.40",
+   "name": "MediaWiki 1.40",
+   "eol": "2024-06-28",
+   "source": "https://endoflife.date/mediawiki",
+   "estimate": false
+  },
+  {
+   "entry": "mediawiki-mediawiki",
+   "cycle": "1.39",
+   "name": "MediaWiki 1.39",
+   "eol": "2025-12-31",
+   "source": "https://endoflife.date/mediawiki",
+   "estimate": false
+  },
+  {
+   "entry": "mediawiki-mediawiki",
+   "cycle": "1.38",
+   "name": "MediaWiki 1.38",
+   "eol": "2023-06-30",
+   "source": "https://endoflife.date/mediawiki",
+   "estimate": false
+  },
+  {
+   "entry": "mediawiki-mediawiki",
+   "cycle": "1.37",
+   "name": "MediaWiki 1.37",
+   "eol": "2022-11-30",
+   "source": "https://endoflife.date/mediawiki",
+   "estimate": false
+  },
+  {
+   "entry": "mediawiki-mediawiki",
+   "cycle": "1.36",
+   "name": "MediaWiki 1.36",
+   "eol": "2022-06-03",
+   "source": "https://endoflife.date/mediawiki",
+   "estimate": false
+  },
+  {
+   "entry": "mediawiki-mediawiki",
+   "cycle": "1.35",
+   "name": "MediaWiki 1.35",
+   "eol": "2023-12-21",
+   "source": "https://endoflife.date/mediawiki",
+   "estimate": false
+  },
+  {
+   "entry": "mediawiki-mediawiki",
+   "cycle": "1.34",
+   "name": "MediaWiki 1.34",
+   "eol": "2020-11-30",
+   "source": "https://endoflife.date/mediawiki",
+   "estimate": false
+  },
+  {
+   "entry": "mediawiki-mediawiki",
+   "cycle": "1.33",
+   "name": "MediaWiki 1.33",
+   "eol": "2020-06-30",
+   "source": "https://endoflife.date/mediawiki",
+   "estimate": false
+  },
+  {
+   "entry": "mediawiki-mediawiki",
+   "cycle": "1.32",
+   "name": "MediaWiki 1.32",
+   "eol": "2020-01-24",
+   "source": "https://endoflife.date/mediawiki",
+   "estimate": false
+  },
+  {
+   "entry": "mediawiki-mediawiki",
+   "cycle": "1.31",
+   "name": "MediaWiki 1.31",
+   "eol": "2021-09-30",
+   "source": "https://endoflife.date/mediawiki",
+   "estimate": false
+  },
+  {
+   "entry": "nextcloud-nextcloud-server",
+   "cycle": "35",
+   "name": "Nextcloud 35",
+   "eol": "2027-09-30",
+   "source": "https://endoflife.date/nextcloud",
+   "estimate": false
+  },
+  {
+   "entry": "nextcloud-nextcloud-server",
+   "cycle": "34",
+   "name": "Nextcloud 34",
+   "eol": "2027-06-30",
+   "source": "https://endoflife.date/nextcloud",
+   "estimate": false
+  },
+  {
+   "entry": "nextcloud-nextcloud-server",
+   "cycle": "33",
+   "name": "Nextcloud 33",
+   "eol": "2027-02-28",
+   "source": "https://endoflife.date/nextcloud",
+   "estimate": false
+  },
+  {
+   "entry": "nextcloud-nextcloud-server",
+   "cycle": "32",
+   "name": "Nextcloud 32",
+   "eol": "2026-09-30",
+   "source": "https://endoflife.date/nextcloud",
+   "estimate": false
+  },
+  {
+   "entry": "nextcloud-nextcloud-server",
+   "cycle": "31",
+   "name": "Nextcloud 31",
+   "eol": "2026-02-28",
+   "source": "https://endoflife.date/nextcloud",
+   "estimate": false
+  },
+  {
+   "entry": "nextcloud-nextcloud-server",
+   "cycle": "30",
+   "name": "Nextcloud 30",
+   "eol": "2025-10-31",
+   "source": "https://endoflife.date/nextcloud",
+   "estimate": false
+  },
+  {
+   "entry": "nextcloud-nextcloud-server",
+   "cycle": "29",
+   "name": "Nextcloud 29",
+   "eol": "2025-04-30",
+   "source": "https://endoflife.date/nextcloud",
+   "estimate": false
+  },
+  {
+   "entry": "nextcloud-nextcloud-server",
+   "cycle": "28",
+   "name": "Nextcloud 28",
+   "eol": "2024-12-31",
+   "source": "https://endoflife.date/nextcloud",
+   "estimate": false
+  },
+  {
+   "entry": "nextcloud-nextcloud-server",
+   "cycle": "27",
+   "name": "Nextcloud 27",
+   "eol": "2024-06-30",
+   "source": "https://endoflife.date/nextcloud",
+   "estimate": false
+  },
+  {
+   "entry": "nextcloud-nextcloud-server",
+   "cycle": "26",
+   "name": "Nextcloud 26",
+   "eol": "2024-03-31",
+   "source": "https://endoflife.date/nextcloud",
+   "estimate": false
+  },
+  {
+   "entry": "nextcloud-nextcloud-server",
+   "cycle": "25",
+   "name": "Nextcloud 25",
+   "eol": "2023-10-31",
+   "source": "https://endoflife.date/nextcloud",
+   "estimate": false
+  },
+  {
+   "entry": "nextcloud-nextcloud-server",
+   "cycle": "24",
+   "name": "Nextcloud 24",
+   "eol": "2023-04-30",
+   "source": "https://endoflife.date/nextcloud",
+   "estimate": false
+  },
+  {
+   "entry": "nextcloud-nextcloud-server",
+   "cycle": "23",
+   "name": "Nextcloud 23",
+   "eol": "2022-12-31",
+   "source": "https://endoflife.date/nextcloud",
+   "estimate": false
+  },
+  {
+   "entry": "nextcloud-nextcloud-server",
+   "cycle": "22",
+   "name": "Nextcloud 22",
+   "eol": "2022-07-31",
+   "source": "https://endoflife.date/nextcloud",
+   "estimate": false
+  },
+  {
+   "entry": "nextcloud-nextcloud-server",
+   "cycle": "21",
+   "name": "Nextcloud 21",
+   "eol": "2022-02-28",
+   "source": "https://endoflife.date/nextcloud",
+   "estimate": false
+  },
+  {
+   "entry": "nextcloud-nextcloud-server",
+   "cycle": "20",
+   "name": "Nextcloud 20",
+   "eol": "2021-11-30",
+   "source": "https://endoflife.date/nextcloud",
+   "estimate": false
+  },
+  {
+   "entry": "nextcloud-nextcloud-server",
+   "cycle": "19",
+   "name": "Nextcloud 19",
+   "eol": "2021-06-30",
+   "source": "https://endoflife.date/nextcloud",
+   "estimate": false
+  },
+  {
+   "entry": "nextcloud-nextcloud-server",
+   "cycle": "18",
+   "name": "Nextcloud 18",
+   "eol": "2021-01-31",
+   "source": "https://endoflife.date/nextcloud",
+   "estimate": false
+  },
+  {
+   "entry": "nextcloud-nextcloud-server",
+   "cycle": "17",
+   "name": "Nextcloud 17",
+   "eol": "2020-10-31",
+   "source": "https://endoflife.date/nextcloud",
+   "estimate": false
+  },
+  {
+   "entry": "nextcloud-nextcloud-server",
+   "cycle": "16",
+   "name": "Nextcloud 16",
+   "eol": "2020-06-30",
+   "source": "https://endoflife.date/nextcloud",
+   "estimate": false
+  },
+  {
+   "entry": "nextcloud-nextcloud-server",
+   "cycle": "15",
+   "name": "Nextcloud 15",
+   "eol": "2019-12-31",
+   "source": "https://endoflife.date/nextcloud",
+   "estimate": false
+  },
+  {
+   "entry": "nextcloud-nextcloud-server",
+   "cycle": "14",
+   "name": "Nextcloud 14",
+   "eol": "2019-09-30",
+   "source": "https://endoflife.date/nextcloud",
+   "estimate": false
+  },
+  {
+   "entry": "nextcloud-nextcloud-server",
+   "cycle": "13",
+   "name": "Nextcloud 13",
+   "eol": "2019-02-28",
+   "source": "https://endoflife.date/nextcloud",
+   "estimate": false
+  },
+  {
+   "entry": "nextcloud-nextcloud-server",
+   "cycle": "12",
+   "name": "Nextcloud 12",
+   "eol": "2018-11-30",
+   "source": "https://endoflife.date/nextcloud",
+   "estimate": false
+  },
+  {
+   "entry": "nextcloud-nextcloud-server",
+   "cycle": "11",
+   "name": "Nextcloud 11",
+   "eol": "2018-03-31",
+   "source": "https://endoflife.date/nextcloud",
+   "estimate": false
+  },
+  {
+   "entry": "nextcloud-nextcloud-server",
+   "cycle": "10",
+   "name": "Nextcloud 10",
+   "eol": "2017-08-31",
+   "source": "https://endoflife.date/nextcloud",
+   "estimate": false
+  },
+  {
+   "entry": "nextcloud-nextcloud-server",
+   "cycle": "9",
+   "name": "Nextcloud 9",
+   "eol": "2017-08-31",
+   "source": "https://endoflife.date/nextcloud",
+   "estimate": false
+  },
+  {
+   "entry": "phpbb-phpbb",
+   "cycle": "3.2",
+   "name": "phpBB 3.2",
+   "eol": "2019-11-01",
+   "source": "https://endoflife.date/phpbb",
+   "estimate": false
+  },
+  {
+   "entry": "phpbb-phpbb",
+   "cycle": "3.1",
+   "name": "phpBB 3.1",
+   "eol": "2018-11-01",
+   "source": "https://endoflife.date/phpbb",
+   "estimate": false
+  },
+  {
+   "entry": "phpbb-phpbb",
+   "cycle": "3.0",
+   "name": "phpBB 3.0",
+   "eol": "2015-11-01",
+   "source": "https://endoflife.date/phpbb",
+   "estimate": false
+  },
+  {
+   "entry": "phpmyadmin-phpmyadmin",
+   "cycle": "5.1",
+   "name": "phpMyAdmin 5.1",
+   "eol": "2022-05-11",
+   "source": "https://endoflife.date/phpmyadmin",
+   "estimate": false
+  },
+  {
+   "entry": "phpmyadmin-phpmyadmin",
+   "cycle": "5.0",
+   "name": "phpMyAdmin 5.0",
+   "eol": "2021-02-24",
+   "source": "https://endoflife.date/phpmyadmin",
+   "estimate": false
+  },
+  {
+   "entry": "phpmyadmin-phpmyadmin",
+   "cycle": "4.8",
+   "name": "phpMyAdmin 4.8",
+   "eol": "2019-06-04",
+   "source": "https://endoflife.date/phpmyadmin",
+   "estimate": false
+  },
+  {
+   "entry": "phpmyadmin-phpmyadmin",
+   "cycle": "4.7",
+   "name": "phpMyAdmin 4.7",
+   "eol": "2018-04-07",
+   "source": "https://endoflife.date/phpmyadmin",
+   "estimate": false
+  },
+  {
+   "entry": "phpmyadmin-phpmyadmin",
+   "cycle": "4.6",
+   "name": "phpMyAdmin 4.6",
+   "eol": "2017-04-01",
+   "source": "https://endoflife.date/phpmyadmin",
+   "estimate": false
+  },
+  {
+   "entry": "phpmyadmin-phpmyadmin",
+   "cycle": "4.5",
+   "name": "phpMyAdmin 4.5",
+   "eol": "2016-04-01",
+   "source": "https://endoflife.date/phpmyadmin",
+   "estimate": false
+  },
+  {
+   "entry": "phpmyadmin-phpmyadmin",
+   "cycle": "4.4",
+   "name": "phpMyAdmin 4.4",
+   "eol": "2016-10-01",
+   "source": "https://endoflife.date/phpmyadmin",
+   "estimate": false
+  },
+  {
+   "entry": "phpmyadmin-phpmyadmin",
+   "cycle": "4.3",
+   "name": "phpMyAdmin 4.3",
+   "eol": "2015-10-01",
+   "source": "https://endoflife.date/phpmyadmin",
+   "estimate": false
+  },
+  {
+   "entry": "phpmyadmin-phpmyadmin",
+   "cycle": "4.2",
+   "name": "phpMyAdmin 4.2",
+   "eol": "2015-07-01",
+   "source": "https://endoflife.date/phpmyadmin",
+   "estimate": false
+  },
+  {
+   "entry": "phpmyadmin-phpmyadmin",
+   "cycle": "4.1",
+   "name": "phpMyAdmin 4.1",
+   "eol": "2015-01-01",
+   "source": "https://endoflife.date/phpmyadmin",
+   "estimate": false
+  },
+  {
+   "entry": "phpmyadmin-phpmyadmin",
+   "cycle": "4.0",
+   "name": "phpMyAdmin 4.0",
+   "eol": "2017-04-01",
+   "source": "https://endoflife.date/phpmyadmin",
+   "estimate": false
+  },
+  {
+   "entry": "proxmox-proxmox-virtual-environment",
+   "cycle": "8",
+   "name": "Proxmox VE 8",
+   "eol": "2026-08-31",
+   "source": "https://endoflife.date/proxmox-ve",
+   "estimate": false
+  },
+  {
+   "entry": "proxmox-proxmox-virtual-environment",
+   "cycle": "7",
+   "name": "Proxmox VE 7",
+   "eol": "2024-07-31",
+   "source": "https://endoflife.date/proxmox-ve",
+   "estimate": false
+  },
+  {
+   "entry": "proxmox-proxmox-virtual-environment",
+   "cycle": "6",
+   "name": "Proxmox VE 6",
+   "eol": "2022-09-30",
+   "source": "https://endoflife.date/proxmox-ve",
+   "estimate": false
+  },
+  {
+   "entry": "proxmox-proxmox-virtual-environment",
+   "cycle": "5",
+   "name": "Proxmox VE 5",
+   "eol": "2020-07-31",
+   "source": "https://endoflife.date/proxmox-ve",
+   "estimate": false
+  },
+  {
+   "entry": "proxmox-proxmox-virtual-environment",
+   "cycle": "4",
+   "name": "Proxmox VE 4",
+   "eol": "2018-06-30",
+   "source": "https://endoflife.date/proxmox-ve",
+   "estimate": false
+  },
+  {
+   "entry": "proxmox-proxmox-virtual-environment",
+   "cycle": "3",
+   "name": "Proxmox VE 3",
+   "eol": "2017-02-28",
+   "source": "https://endoflife.date/proxmox-ve",
+   "estimate": false
+  },
+  {
+   "entry": "proxmox-proxmox-virtual-environment",
+   "cycle": "2",
+   "name": "Proxmox VE 2",
+   "eol": "2014-05-31",
+   "source": "https://endoflife.date/proxmox-ve",
+   "estimate": false
+  },
+  {
+   "entry": "proxmox-proxmox-virtual-environment",
+   "cycle": "1",
+   "name": "Proxmox VE 1",
+   "eol": "2013-01-31",
+   "source": "https://endoflife.date/proxmox-ve",
+   "estimate": false
+  },
+  {
+   "entry": "redmine-redmine",
+   "cycle": "5.1",
+   "name": "Redmine 5.1",
+   "eol": "2026-06-30",
+   "source": "https://endoflife.date/redmine",
+   "estimate": false
+  },
+  {
+   "entry": "redmine-redmine",
+   "cycle": "5.0",
+   "name": "Redmine 5.0",
+   "eol": "2025-09-21",
+   "source": "https://endoflife.date/redmine",
+   "estimate": false
+  },
+  {
+   "entry": "redmine-redmine",
+   "cycle": "4.2",
+   "name": "Redmine 4.2",
+   "eol": "2023-10-31",
+   "source": "https://endoflife.date/redmine",
+   "estimate": false
+  },
+  {
+   "entry": "redmine-redmine",
+   "cycle": "4.1",
+   "name": "Redmine 4.1",
+   "eol": "2022-03-28",
+   "source": "https://endoflife.date/redmine",
+   "estimate": false
+  },
+  {
+   "entry": "redmine-redmine",
+   "cycle": "4.0",
+   "name": "Redmine 4.0",
+   "eol": "2021-04-26",
+   "source": "https://endoflife.date/redmine",
+   "estimate": false
+  },
+  {
+   "entry": "redmine-redmine",
+   "cycle": "3.4",
+   "name": "Redmine 3.4",
+   "eol": "2020-04-06",
+   "source": "https://endoflife.date/redmine",
+   "estimate": false
+  },
+  {
+   "entry": "redmine-redmine",
+   "cycle": "3.3",
+   "name": "Redmine 3.3",
+   "eol": "2019-11-18",
+   "source": "https://endoflife.date/redmine",
+   "estimate": false
+  },
+  {
+   "entry": "roundcube-roundcube-webmail",
+   "cycle": "1.6",
+   "name": "Roundcube 1.6",
+   "eol": "2026-11-23",
+   "source": "https://endoflife.date/roundcube",
+   "estimate": false
+  },
+  {
+   "entry": "roundcube-roundcube-webmail",
+   "cycle": "1.5",
+   "name": "Roundcube 1.5",
+   "eol": "2026-05-10",
+   "source": "https://endoflife.date/roundcube",
+   "estimate": false
+  },
+  {
+   "entry": "roundcube-roundcube-webmail",
+   "cycle": "1.4",
+   "name": "Roundcube 1.4",
+   "eol": "2023-12-10",
+   "source": "https://endoflife.date/roundcube",
+   "estimate": false
+  },
+  {
+   "entry": "roundcube-roundcube-webmail",
+   "cycle": "1.3",
+   "name": "Roundcube 1.3",
+   "eol": "2022-07-28",
+   "source": "https://endoflife.date/roundcube",
+   "estimate": false
+  },
+  {
+   "entry": "roundcube-roundcube-webmail",
+   "cycle": "1.2",
+   "name": "Roundcube 1.2",
+   "eol": "2021-10-18",
+   "source": "https://endoflife.date/roundcube",
+   "estimate": false
+  },
+  {
+   "entry": "microsoft-sharepoint-server",
+   "cycle": "2019",
+   "name": "SharePoint Server 2019",
+   "eol": "2026-07-14",
+   "source": "https://endoflife.date/sharepoint",
+   "estimate": false
+  },
+  {
+   "entry": "microsoft-sharepoint-server",
+   "cycle": "2016",
+   "name": "SharePoint Server 2016",
+   "eol": "2026-07-14",
+   "source": "https://endoflife.date/sharepoint",
+   "estimate": false
+  },
+  {
+   "entry": "microsoft-sharepoint-server",
+   "cycle": "2013",
+   "name": "SharePoint Server 2013",
+   "eol": "2023-04-11",
+   "source": "https://endoflife.date/sharepoint",
+   "estimate": false
+  },
+  {
+   "entry": "microsoft-sharepoint-server",
+   "cycle": "2010",
+   "name": "SharePoint Server 2010",
+   "eol": "2021-04-13",
+   "source": "https://endoflife.date/sharepoint",
+   "estimate": false
+  },
+  {
+   "entry": "microsoft-sharepoint-server",
+   "cycle": "2007",
+   "name": "SharePoint Server 2007",
+   "eol": "2017-10-10",
+   "source": "https://endoflife.date/sharepoint",
+   "estimate": false
+  },
+  {
+   "entry": "squid-squid",
+   "cycle": "6",
+   "name": "Squid 6",
+   "eol": "2025-07-10",
+   "source": "https://endoflife.date/squid",
+   "estimate": false
+  },
+  {
+   "entry": "squid-squid",
+   "cycle": "5",
+   "name": "Squid 5",
+   "eol": "2023-07-06",
+   "source": "https://endoflife.date/squid",
+   "estimate": false
+  },
+  {
+   "entry": "squid-squid",
+   "cycle": "4",
+   "name": "Squid 4",
+   "eol": "2021-10-04",
+   "source": "https://endoflife.date/squid",
+   "estimate": false
+  },
+  {
+   "entry": "squid-squid",
+   "cycle": "3.5",
+   "name": "Squid 3.5",
+   "eol": "2018-08-07",
+   "source": "https://endoflife.date/squid",
+   "estimate": false
+  },
+  {
+   "entry": "squid-squid",
+   "cycle": "3.4",
+   "name": "Squid 3.4",
+   "eol": "2015-08-01",
+   "source": "https://endoflife.date/squid",
+   "estimate": false
+  },
+  {
+   "entry": "squid-squid",
+   "cycle": "3.3",
+   "name": "Squid 3.3",
+   "eol": "2015-05-01",
+   "source": "https://endoflife.date/squid",
+   "estimate": false
+  },
+  {
+   "entry": "squid-squid",
+   "cycle": "3.2",
+   "name": "Squid 3.2",
+   "eol": "2015-05-01",
+   "source": "https://endoflife.date/squid",
+   "estimate": false
+  },
+  {
+   "entry": "squid-squid",
+   "cycle": "3.1",
+   "name": "Squid 3.1",
+   "eol": "2013-01-08",
+   "source": "https://endoflife.date/squid",
+   "estimate": false
+  },
+  {
+   "entry": "squid-squid",
+   "cycle": "2.7",
+   "name": "Squid 2.7",
+   "eol": "2010-03-14",
+   "source": "https://endoflife.date/squid",
+   "estimate": false
+  },
+  {
+   "entry": "squid-squid",
+   "cycle": "3.0",
+   "name": "Squid 3.0",
+   "eol": "2011-08-27",
+   "source": "https://endoflife.date/squid",
+   "estimate": false
+  },
+  {
+   "entry": "squid-squid",
+   "cycle": "2.6",
+   "name": "Squid 2.6",
+   "eol": "2010-03-26",
+   "source": "https://endoflife.date/squid",
+   "estimate": false
+  },
+  {
+   "entry": "squid-squid",
+   "cycle": "2.5",
+   "name": "Squid 2.5",
+   "eol": "2006-05-20",
+   "source": "https://endoflife.date/squid",
+   "estimate": false
+  },
+  {
+   "entry": "squid-squid",
+   "cycle": "2.4",
+   "name": "Squid 2.4",
+   "eol": "2002-07-02",
+   "source": "https://endoflife.date/squid",
+   "estimate": false
+  },
+  {
+   "entry": "eclipse-jetty",
+   "cycle": "11",
+   "name": "Jetty 11",
+   "eol": "2025-01-01",
+   "source": "https://endoflife.date/eclipse-jetty",
+   "estimate": false
+  },
+  {
+   "entry": "eclipse-jetty",
+   "cycle": "10",
+   "name": "Jetty 10",
+   "eol": "2025-01-01",
+   "source": "https://endoflife.date/eclipse-jetty",
+   "estimate": false
+  },
+  {
+   "entry": "eclipse-jetty",
+   "cycle": "9.4",
+   "name": "Jetty 9.4",
+   "eol": "2025-08-14",
+   "source": "https://endoflife.date/eclipse-jetty",
+   "estimate": false
+  },
+  {
+   "entry": "eclipse-jetty",
+   "cycle": "9.3",
+   "name": "Jetty 9.3",
+   "eol": "2020-12-07",
+   "source": "https://endoflife.date/eclipse-jetty",
+   "estimate": false
+  },
+  {
+   "entry": "eclipse-jetty",
+   "cycle": "9.2",
+   "name": "Jetty 9.2",
+   "eol": "2018-03-08",
+   "source": "https://endoflife.date/eclipse-jetty",
+   "estimate": false
+  },
+  {
+   "entry": "eclipse-jetty",
+   "cycle": "9.1",
+   "name": "Jetty 9.1",
+   "eol": "2014-12-31",
+   "source": "https://endoflife.date/eclipse-jetty",
+   "estimate": false
+  },
+  {
+   "entry": "eclipse-jetty",
+   "cycle": "9.0",
+   "name": "Jetty 9.0",
+   "eol": "2013-12-31",
+   "source": "https://endoflife.date/eclipse-jetty",
+   "estimate": false
+  },
+  {
+   "entry": "eclipse-jetty",
+   "cycle": "8",
+   "name": "Jetty 8",
+   "eol": "2014-12-31",
+   "source": "https://endoflife.date/eclipse-jetty",
+   "estimate": false
+  },
+  {
+   "entry": "eclipse-jetty",
+   "cycle": "7",
+   "name": "Jetty 7",
+   "eol": "2014-12-31",
+   "source": "https://endoflife.date/eclipse-jetty",
+   "estimate": false
+  },
+  {
+   "entry": "veeam-veeam-backup-replication",
+   "cycle": "13",
+   "name": "Veeam Backup & Replication 13",
+   "eol": "2028-11-30",
+   "source": "https://endoflife.date/veeam-backup-and-replication",
+   "estimate": false
+  },
+  {
+   "entry": "veeam-veeam-backup-replication",
+   "cycle": "12",
+   "name": "Veeam Backup & Replication 12",
+   "eol": "2027-02-28",
+   "source": "https://endoflife.date/veeam-backup-and-replication",
+   "estimate": false
+  },
+  {
+   "entry": "veeam-veeam-backup-replication",
+   "cycle": "11",
+   "name": "Veeam Backup & Replication 11",
+   "eol": "2024-02-29",
+   "source": "https://endoflife.date/veeam-backup-and-replication",
+   "estimate": false
+  },
+  {
+   "entry": "veeam-veeam-backup-replication",
+   "cycle": "10",
+   "name": "Veeam Backup & Replication 10",
+   "eol": "2023-02-28",
+   "source": "https://endoflife.date/veeam-backup-and-replication",
+   "estimate": false
+  },
+  {
+   "entry": "veeam-veeam-backup-replication",
+   "cycle": "9.5",
+   "name": "Veeam Backup & Replication 9.5",
+   "eol": "2022-01-01",
+   "source": "https://endoflife.date/veeam-backup-and-replication",
+   "estimate": false
+  },
+  {
+   "entry": "zabbix-zabbix",
+   "cycle": "8.0",
+   "name": "Zabbix 8.0",
+   "eol": "2031-11-30",
+   "source": "https://endoflife.date/zabbix",
+   "estimate": false
+  },
+  {
+   "entry": "zabbix-zabbix",
+   "cycle": "7.4",
+   "name": "Zabbix 7.4",
+   "eol": "2027-05-31",
+   "source": "https://endoflife.date/zabbix",
+   "estimate": false
+  },
+  {
+   "entry": "zabbix-zabbix",
+   "cycle": "7.2",
+   "name": "Zabbix 7.2",
+   "eol": "2025-12-31",
+   "source": "https://endoflife.date/zabbix",
+   "estimate": false
+  },
+  {
+   "entry": "zabbix-zabbix",
+   "cycle": "7.0",
+   "name": "Zabbix 7.0",
+   "eol": "2029-06-30",
+   "source": "https://endoflife.date/zabbix",
+   "estimate": false
+  },
+  {
+   "entry": "zabbix-zabbix",
+   "cycle": "6.4",
+   "name": "Zabbix 6.4",
+   "eol": "2024-12-31",
+   "source": "https://endoflife.date/zabbix",
+   "estimate": false
+  },
+  {
+   "entry": "zabbix-zabbix",
+   "cycle": "6.2",
+   "name": "Zabbix 6.2",
+   "eol": "2023-02-28",
+   "source": "https://endoflife.date/zabbix",
+   "estimate": false
+  },
+  {
+   "entry": "zabbix-zabbix",
+   "cycle": "6.0",
+   "name": "Zabbix 6.0",
+   "eol": "2027-02-28",
+   "source": "https://endoflife.date/zabbix",
+   "estimate": false
+  },
+  {
+   "entry": "zabbix-zabbix",
+   "cycle": "5.4",
+   "name": "Zabbix 5.4",
+   "eol": "2022-03-31",
+   "source": "https://endoflife.date/zabbix",
+   "estimate": false
+  },
+  {
+   "entry": "zabbix-zabbix",
+   "cycle": "5.0",
+   "name": "Zabbix 5.0",
+   "eol": "2025-05-31",
+   "source": "https://endoflife.date/zabbix",
+   "estimate": false
+  },
+  {
+   "entry": "zabbix-zabbix",
+   "cycle": "4.0",
+   "name": "Zabbix 4.0",
+   "eol": "2023-10-31",
+   "source": "https://endoflife.date/zabbix",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-confluence-data-center",
+   "cycle": "11.0",
+   "name": "Confluence 11.0",
+   "eol": "2028-10-08",
+   "source": "https://endoflife.date/confluence",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-confluence-data-center",
+   "cycle": "10.2",
+   "name": "Confluence 10.2",
+   "eol": "2028-03-31",
+   "source": "https://endoflife.date/confluence",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-confluence-data-center",
+   "cycle": "10.1",
+   "name": "Confluence 10.1",
+   "eol": "2027-10-07",
+   "source": "https://endoflife.date/confluence",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-confluence-data-center",
+   "cycle": "10.0",
+   "name": "Confluence 10.0",
+   "eol": "2027-08-05",
+   "source": "https://endoflife.date/confluence",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-confluence-data-center",
+   "cycle": "9.5",
+   "name": "Confluence 9.5",
+   "eol": "2027-06-04",
+   "source": "https://endoflife.date/confluence",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-confluence-data-center",
+   "cycle": "9.4",
+   "name": "Confluence 9.4",
+   "eol": "2027-04-01",
+   "source": "https://endoflife.date/confluence",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-confluence-data-center",
+   "cycle": "9.3",
+   "name": "Confluence 9.3",
+   "eol": "2027-02-04",
+   "source": "https://endoflife.date/confluence",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-confluence-data-center",
+   "cycle": "9.2",
+   "name": "Confluence 9.2",
+   "eol": "2027-03-31",
+   "source": "https://endoflife.date/confluence",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-confluence-data-center",
+   "cycle": "9.1",
+   "name": "Confluence 9.1",
+   "eol": "2026-10-03",
+   "source": "https://endoflife.date/confluence",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-confluence-data-center",
+   "cycle": "9.0",
+   "name": "Confluence 9.0",
+   "eol": "2026-07-30",
+   "source": "https://endoflife.date/confluence",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-confluence-data-center",
+   "cycle": "8.9",
+   "name": "Confluence 8.9",
+   "eol": "2026-04-02",
+   "source": "https://endoflife.date/confluence",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-confluence-data-center",
+   "cycle": "8.8",
+   "name": "Confluence 8.8",
+   "eol": "2026-02-08",
+   "source": "https://endoflife.date/confluence",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-confluence-data-center",
+   "cycle": "8.7",
+   "name": "Confluence 8.7",
+   "eol": "2025-12-06",
+   "source": "https://endoflife.date/confluence",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-confluence-data-center",
+   "cycle": "8.6",
+   "name": "Confluence 8.6",
+   "eol": "2025-10-05",
+   "source": "https://endoflife.date/confluence",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-confluence-data-center",
+   "cycle": "8.5",
+   "name": "Confluence 8.5",
+   "eol": "2025-12-15",
+   "source": "https://endoflife.date/confluence",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-confluence-data-center",
+   "cycle": "8.4",
+   "name": "Confluence 8.4",
+   "eol": "2025-07-06",
+   "source": "https://endoflife.date/confluence",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-confluence-data-center",
+   "cycle": "8.3",
+   "name": "Confluence 8.3",
+   "eol": "2025-05-23",
+   "source": "https://endoflife.date/confluence",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-confluence-data-center",
+   "cycle": "8.2",
+   "name": "Confluence 8.2",
+   "eol": "2025-03-29",
+   "source": "https://endoflife.date/confluence",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-confluence-data-center",
+   "cycle": "8.1",
+   "name": "Confluence 8.1",
+   "eol": "2025-02-14",
+   "source": "https://endoflife.date/confluence",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-confluence-data-center",
+   "cycle": "8.0",
+   "name": "Confluence 8.0",
+   "eol": "2024-11-29",
+   "source": "https://endoflife.date/confluence",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-confluence-data-center",
+   "cycle": "7.20",
+   "name": "Confluence 7.20",
+   "eol": "2024-10-04",
+   "source": "https://endoflife.date/confluence",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-confluence-data-center",
+   "cycle": "7.19",
+   "name": "Confluence 7.19",
+   "eol": "2024-12-13",
+   "source": "https://endoflife.date/confluence",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-confluence-data-center",
+   "cycle": "7.18",
+   "name": "Confluence 7.18",
+   "eol": "2024-05-30",
+   "source": "https://endoflife.date/confluence",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-confluence-data-center",
+   "cycle": "7.17",
+   "name": "Confluence 7.17",
+   "eol": "2024-03-22",
+   "source": "https://endoflife.date/confluence",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-confluence-data-center",
+   "cycle": "7.16",
+   "name": "Confluence 7.16",
+   "eol": "2024-01-31",
+   "source": "https://endoflife.date/confluence",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-confluence-data-center",
+   "cycle": "7.15",
+   "name": "Confluence 7.15",
+   "eol": "2023-11-24",
+   "source": "https://endoflife.date/confluence",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-confluence-data-center",
+   "cycle": "7.14",
+   "name": "Confluence 7.14",
+   "eol": "2023-10-12",
+   "source": "https://endoflife.date/confluence",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-confluence-data-center",
+   "cycle": "7.13",
+   "name": "Confluence 7.13",
+   "eol": "2023-08-17",
+   "source": "https://endoflife.date/confluence",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-confluence-data-center",
+   "cycle": "7.12",
+   "name": "Confluence 7.12",
+   "eol": "2023-04-13",
+   "source": "https://endoflife.date/confluence",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-confluence-data-center",
+   "cycle": "7.11",
+   "name": "Confluence 7.11",
+   "eol": "2023-02-02",
+   "source": "https://endoflife.date/confluence",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-confluence-data-center",
+   "cycle": "7.10",
+   "name": "Confluence 7.10",
+   "eol": "2022-12-15",
+   "source": "https://endoflife.date/confluence",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-confluence-data-center",
+   "cycle": "7.9",
+   "name": "Confluence 7.9",
+   "eol": "2022-11-10",
+   "source": "https://endoflife.date/confluence",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-confluence-data-center",
+   "cycle": "7.8",
+   "name": "Confluence 7.8",
+   "eol": "2022-09-29",
+   "source": "https://endoflife.date/confluence",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-confluence-data-center",
+   "cycle": "7.7",
+   "name": "Confluence 7.7",
+   "eol": "2022-08-19",
+   "source": "https://endoflife.date/confluence",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-confluence-data-center",
+   "cycle": "7.6",
+   "name": "Confluence 7.6",
+   "eol": "2022-06-30",
+   "source": "https://endoflife.date/confluence",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-confluence-data-center",
+   "cycle": "7.5",
+   "name": "Confluence 7.5",
+   "eol": "2022-05-20",
+   "source": "https://endoflife.date/confluence",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-confluence-data-center",
+   "cycle": "7.4",
+   "name": "Confluence 7.4",
+   "eol": "2022-08-18",
+   "source": "https://endoflife.date/confluence",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-confluence-data-center",
+   "cycle": "7.3",
+   "name": "Confluence 7.3",
+   "eol": "2022-02-05",
+   "source": "https://endoflife.date/confluence",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-confluence-data-center",
+   "cycle": "7.2",
+   "name": "Confluence 7.2",
+   "eol": "2021-12-12",
+   "source": "https://endoflife.date/confluence",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-confluence-data-center",
+   "cycle": "7.1",
+   "name": "Confluence 7.1",
+   "eol": "2021-11-04",
+   "source": "https://endoflife.date/confluence",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-confluence-data-center",
+   "cycle": "7.0",
+   "name": "Confluence 7.0",
+   "eol": "2021-09-10",
+   "source": "https://endoflife.date/confluence",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-confluence-data-center",
+   "cycle": "6.15",
+   "name": "Confluence 6.15",
+   "eol": "2021-03-14",
+   "source": "https://endoflife.date/confluence",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-confluence-data-center",
+   "cycle": "6.14",
+   "name": "Confluence 6.14",
+   "eol": "2021-01-22",
+   "source": "https://endoflife.date/confluence",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-confluence-data-center",
+   "cycle": "6.13",
+   "name": "Confluence 6.13",
+   "eol": "2021-04-30",
+   "source": "https://endoflife.date/confluence",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-confluence-data-center",
+   "cycle": "6.12",
+   "name": "Confluence 6.12",
+   "eol": "2020-10-02",
+   "source": "https://endoflife.date/confluence",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-confluence-data-center",
+   "cycle": "6.11",
+   "name": "Confluence 6.11",
+   "eol": "2020-08-14",
+   "source": "https://endoflife.date/confluence",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-confluence-data-center",
+   "cycle": "6.10",
+   "name": "Confluence 6.10",
+   "eol": "2020-06-26",
+   "source": "https://endoflife.date/confluence",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-confluence-data-center",
+   "cycle": "6.9",
+   "name": "Confluence 6.9",
+   "eol": "2020-05-08",
+   "source": "https://endoflife.date/confluence",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-confluence-data-center",
+   "cycle": "6.8",
+   "name": "Confluence 6.8",
+   "eol": "2020-03-20",
+   "source": "https://endoflife.date/confluence",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-confluence-data-center",
+   "cycle": "6.7",
+   "name": "Confluence 6.7",
+   "eol": "2020-01-30",
+   "source": "https://endoflife.date/confluence",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-confluence-data-center",
+   "cycle": "6.6",
+   "name": "Confluence 6.6",
+   "eol": "2019-12-12",
+   "source": "https://endoflife.date/confluence",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-confluence-data-center",
+   "cycle": "6.5",
+   "name": "Confluence 6.5",
+   "eol": "2019-11-01",
+   "source": "https://endoflife.date/confluence",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-confluence-data-center",
+   "cycle": "6.4",
+   "name": "Confluence 6.4",
+   "eol": "2019-09-06",
+   "source": "https://endoflife.date/confluence",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-confluence-data-center",
+   "cycle": "6.3",
+   "name": "Confluence 6.3",
+   "eol": "2019-07-12",
+   "source": "https://endoflife.date/confluence",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-confluence-data-center",
+   "cycle": "6.2",
+   "name": "Confluence 6.2",
+   "eol": "2019-05-15",
+   "source": "https://endoflife.date/confluence",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-confluence-data-center",
+   "cycle": "6.1",
+   "name": "Confluence 6.1",
+   "eol": "2019-03-20",
+   "source": "https://endoflife.date/confluence",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-confluence-data-center",
+   "cycle": "6.0",
+   "name": "Confluence 6.0",
+   "eol": "2018-11-02",
+   "source": "https://endoflife.date/confluence",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-confluence-data-center",
+   "cycle": "5.10",
+   "name": "Confluence 5.10",
+   "eol": "2018-06-08",
+   "source": "https://endoflife.date/confluence",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-confluence-data-center",
+   "cycle": "5.9",
+   "name": "Confluence 5.9",
+   "eol": "2017-11-24",
+   "source": "https://endoflife.date/confluence",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-confluence-data-center",
+   "cycle": "5.8",
+   "name": "Confluence 5.8",
+   "eol": "2017-06-02",
+   "source": "https://endoflife.date/confluence",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-confluence-data-center",
+   "cycle": "5.7",
+   "name": "Confluence 5.7",
+   "eol": "2017-01-27",
+   "source": "https://endoflife.date/confluence",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-confluence-data-center",
+   "cycle": "5.6",
+   "name": "Confluence 5.6",
+   "eol": "2016-09-04",
+   "source": "https://endoflife.date/confluence",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-confluence-data-center",
+   "cycle": "5.5",
+   "name": "Confluence 5.5",
+   "eol": "2016-08-21",
+   "source": "https://endoflife.date/confluence",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-confluence-data-center",
+   "cycle": "5.4",
+   "name": "Confluence 5.4",
+   "eol": "2016-03-18",
+   "source": "https://endoflife.date/confluence",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-confluence-data-center",
+   "cycle": "5.3",
+   "name": "Confluence 5.3",
+   "eol": "2015-11-20",
+   "source": "https://endoflife.date/confluence",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-confluence-data-center",
+   "cycle": "5.2",
+   "name": "Confluence 5.2",
+   "eol": "2015-09-19",
+   "source": "https://endoflife.date/confluence",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-confluence-data-center",
+   "cycle": "5.1",
+   "name": "Confluence 5.1",
+   "eol": "2015-08-05",
+   "source": "https://endoflife.date/confluence",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-confluence-data-center",
+   "cycle": "4.3",
+   "name": "Confluence 4.3",
+   "eol": "2015-01-29",
+   "source": "https://endoflife.date/confluence",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-confluence-data-center",
+   "cycle": "4.2",
+   "name": "Confluence 4.2",
+   "eol": "2014-08-17",
+   "source": "https://endoflife.date/confluence",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-confluence-data-center",
+   "cycle": "4.1",
+   "name": "Confluence 4.1",
+   "eol": "2014-05-14",
+   "source": "https://endoflife.date/confluence",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-confluence-data-center",
+   "cycle": "4.0",
+   "name": "Confluence 4.0",
+   "eol": "2013-11-25",
+   "source": "https://endoflife.date/confluence",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-confluence-data-center",
+   "cycle": "3.5",
+   "name": "Confluence 3.5",
+   "eol": "2013-09-06",
+   "source": "https://endoflife.date/confluence",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-confluence-data-center",
+   "cycle": "3.4",
+   "name": "Confluence 3.4",
+   "eol": "2013-02-07",
+   "source": "https://endoflife.date/confluence",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-confluence-data-center",
+   "cycle": "3.3",
+   "name": "Confluence 3.3",
+   "eol": "2012-09-21",
+   "source": "https://endoflife.date/confluence",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-confluence-data-center",
+   "cycle": "3.2",
+   "name": "Confluence 3.2",
+   "eol": "2012-05-04",
+   "source": "https://endoflife.date/confluence",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-confluence-data-center",
+   "cycle": "3.1",
+   "name": "Confluence 3.1",
+   "eol": "2011-12-08",
+   "source": "https://endoflife.date/confluence",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-confluence-data-center",
+   "cycle": "3.0",
+   "name": "Confluence 3.0",
+   "eol": "2011-10-06",
+   "source": "https://endoflife.date/confluence",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-confluence-data-center",
+   "cycle": "2.10",
+   "name": "Confluence 2.10",
+   "eol": "2011-04-15",
+   "source": "https://endoflife.date/confluence",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-confluence-data-center",
+   "cycle": "2.9",
+   "name": "Confluence 2.9",
+   "eol": "2010-10-14",
+   "source": "https://endoflife.date/confluence",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-confluence-data-center",
+   "cycle": "2.8",
+   "name": "Confluence 2.8",
+   "eol": "2010-07-03",
+   "source": "https://endoflife.date/confluence",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-confluence-data-center",
+   "cycle": "2.7",
+   "name": "Confluence 2.7",
+   "eol": "2010-03-19",
+   "source": "https://endoflife.date/confluence",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-confluence-data-center",
+   "cycle": "2.6",
+   "name": "Confluence 2.6",
+   "eol": "2009-11-27",
+   "source": "https://endoflife.date/confluence",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-jira",
+   "cycle": "11.3",
+   "name": "Jira Software 11.3",
+   "eol": "2028-03-31",
+   "source": "https://endoflife.date/jira-software",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-jira",
+   "cycle": "11.2",
+   "name": "Jira Software 11.2",
+   "eol": "2027-11-06",
+   "source": "https://endoflife.date/jira-software",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-jira",
+   "cycle": "11.1",
+   "name": "Jira Software 11.1",
+   "eol": "2027-09-24",
+   "source": "https://endoflife.date/jira-software",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-jira",
+   "cycle": "11.0",
+   "name": "Jira Software 11.0",
+   "eol": "2027-08-13",
+   "source": "https://endoflife.date/jira-software",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-jira",
+   "cycle": "10.7",
+   "name": "Jira Software 10.7",
+   "eol": "2027-06-13",
+   "source": "https://endoflife.date/jira-software",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-jira",
+   "cycle": "10.6",
+   "name": "Jira Software 10.6",
+   "eol": "2027-04-23",
+   "source": "https://endoflife.date/jira-software",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-jira",
+   "cycle": "10.5",
+   "name": "Jira Software 10.5",
+   "eol": "2027-03-12",
+   "source": "https://endoflife.date/jira-software",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-jira",
+   "cycle": "10.4",
+   "name": "Jira Software 10.4",
+   "eol": "2027-01-22",
+   "source": "https://endoflife.date/jira-software",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-jira",
+   "cycle": "10.3",
+   "name": "Jira Software 10.3",
+   "eol": "2027-03-31",
+   "source": "https://endoflife.date/jira-software",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-jira",
+   "cycle": "10.2",
+   "name": "Jira Software 10.2",
+   "eol": "2026-11-20",
+   "source": "https://endoflife.date/jira-software",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-jira",
+   "cycle": "10.1",
+   "name": "Jira Software 10.1",
+   "eol": "2026-10-09",
+   "source": "https://endoflife.date/jira-software",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-jira",
+   "cycle": "10.0",
+   "name": "Jira Software 10.0",
+   "eol": "2026-08-22",
+   "source": "https://endoflife.date/jira-software",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-jira",
+   "cycle": "9.17",
+   "name": "Jira Software 9.17",
+   "eol": "2026-06-26",
+   "source": "https://endoflife.date/jira-software",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-jira",
+   "cycle": "9.16",
+   "name": "Jira Software 9.16",
+   "eol": "2026-05-23",
+   "source": "https://endoflife.date/jira-software",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-jira",
+   "cycle": "9.15",
+   "name": "Jira Software 9.15",
+   "eol": "2026-03-27",
+   "source": "https://endoflife.date/jira-software",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-jira",
+   "cycle": "9.14",
+   "name": "Jira Software 9.14",
+   "eol": "2026-02-15",
+   "source": "https://endoflife.date/jira-software",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-jira",
+   "cycle": "9.13",
+   "name": "Jira Software 9.13",
+   "eol": "2026-01-22",
+   "source": "https://endoflife.date/jira-software",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-jira",
+   "cycle": "9.12",
+   "name": "Jira Software 9.12",
+   "eol": "2025-11-29",
+   "source": "https://endoflife.date/jira-software",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-jira",
+   "cycle": "9.11",
+   "name": "Jira Software 9.11",
+   "eol": "2025-08-30",
+   "source": "https://endoflife.date/jira-software",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-jira",
+   "cycle": "9.10",
+   "name": "Jira Software 9.10",
+   "eol": "2025-07-11",
+   "source": "https://endoflife.date/jira-software",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-jira",
+   "cycle": "9.9",
+   "name": "Jira Software 9.9",
+   "eol": "2025-06-02",
+   "source": "https://endoflife.date/jira-software",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-jira",
+   "cycle": "9.8",
+   "name": "Jira Software 9.8",
+   "eol": "2025-04-25",
+   "source": "https://endoflife.date/jira-software",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-jira",
+   "cycle": "9.7",
+   "name": "Jira Software 9.7",
+   "eol": "2025-03-20",
+   "source": "https://endoflife.date/jira-software",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-jira",
+   "cycle": "9.6",
+   "name": "Jira Software 9.6",
+   "eol": "2025-01-24",
+   "source": "https://endoflife.date/jira-software",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-jira",
+   "cycle": "9.5",
+   "name": "Jira Software 9.5",
+   "eol": "2024-12-06",
+   "source": "https://endoflife.date/jira-software",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-jira",
+   "cycle": "9.4",
+   "name": "Jira Software 9.4",
+   "eol": "2025-01-31",
+   "source": "https://endoflife.date/jira-software",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-jira",
+   "cycle": "9.3",
+   "name": "Jira Software 9.3",
+   "eol": "2024-09-29",
+   "source": "https://endoflife.date/jira-software",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-jira",
+   "cycle": "9.2",
+   "name": "Jira Software 9.2",
+   "eol": "2024-08-25",
+   "source": "https://endoflife.date/jira-software",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-jira",
+   "cycle": "9.1",
+   "name": "Jira Software 9.1",
+   "eol": "2024-07-21",
+   "source": "https://endoflife.date/jira-software",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-jira",
+   "cycle": "9.0",
+   "name": "Jira Software 9.0",
+   "eol": "2024-06-21",
+   "source": "https://endoflife.date/jira-software",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-jira",
+   "cycle": "8.22",
+   "name": "Jira Software 8.22",
+   "eol": "2024-02-16",
+   "source": "https://endoflife.date/jira-software",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-jira",
+   "cycle": "8.21",
+   "name": "Jira Software 8.21",
+   "eol": "2023-12-09",
+   "source": "https://endoflife.date/jira-software",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-jira",
+   "cycle": "8.20",
+   "name": "Jira Software 8.20",
+   "eol": "2024-01-31",
+   "source": "https://endoflife.date/jira-software",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-jira",
+   "cycle": "8.19",
+   "name": "Jira Software 8.19",
+   "eol": "2023-08-26",
+   "source": "https://endoflife.date/jira-software",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-jira",
+   "cycle": "8.18",
+   "name": "Jira Software 8.18",
+   "eol": "2023-07-01",
+   "source": "https://endoflife.date/jira-software",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-jira",
+   "cycle": "8.17",
+   "name": "Jira Software 8.17",
+   "eol": "2023-05-18",
+   "source": "https://endoflife.date/jira-software",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-jira",
+   "cycle": "8.16",
+   "name": "Jira Software 8.16",
+   "eol": "2023-03-23",
+   "source": "https://endoflife.date/jira-software",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-jira",
+   "cycle": "8.15",
+   "name": "Jira Software 8.15",
+   "eol": "2023-02-02",
+   "source": "https://endoflife.date/jira-software",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-jira",
+   "cycle": "8.14",
+   "name": "Jira Software 8.14",
+   "eol": "2022-11-23",
+   "source": "https://endoflife.date/jira-software",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-jira",
+   "cycle": "8.13",
+   "name": "Jira Software 8.13",
+   "eol": "2022-11-08",
+   "source": "https://endoflife.date/jira-software",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-jira",
+   "cycle": "8.12",
+   "name": "Jira Software 8.12",
+   "eol": "2022-08-26",
+   "source": "https://endoflife.date/jira-software",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-jira",
+   "cycle": "8.11",
+   "name": "Jira Software 8.11",
+   "eol": "2022-07-15",
+   "source": "https://endoflife.date/jira-software",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-jira",
+   "cycle": "8.10",
+   "name": "Jira Software 8.10",
+   "eol": "2022-06-23",
+   "source": "https://endoflife.date/jira-software",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-jira",
+   "cycle": "8.9",
+   "name": "Jira Software 8.9",
+   "eol": "2022-05-20",
+   "source": "https://endoflife.date/jira-software",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-jira",
+   "cycle": "8.8",
+   "name": "Jira Software 8.8",
+   "eol": "2022-03-19",
+   "source": "https://endoflife.date/jira-software",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-jira",
+   "cycle": "8.7",
+   "name": "Jira Software 8.7",
+   "eol": "2022-02-03",
+   "source": "https://endoflife.date/jira-software",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-jira",
+   "cycle": "8.6",
+   "name": "Jira Software 8.6",
+   "eol": "2021-12-17",
+   "source": "https://endoflife.date/jira-software",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-jira",
+   "cycle": "8.5",
+   "name": "Jira Software 8.5",
+   "eol": "2021-10-21",
+   "source": "https://endoflife.date/jira-software",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-jira",
+   "cycle": "8.4",
+   "name": "Jira Software 8.4",
+   "eol": "2021-09-09",
+   "source": "https://endoflife.date/jira-software",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-jira",
+   "cycle": "8.3",
+   "name": "Jira Software 8.3",
+   "eol": "2021-07-22",
+   "source": "https://endoflife.date/jira-software",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-jira",
+   "cycle": "8.2",
+   "name": "Jira Software 8.2",
+   "eol": "2021-05-21",
+   "source": "https://endoflife.date/jira-software",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-jira",
+   "cycle": "8.1",
+   "name": "Jira Software 8.1",
+   "eol": "2021-04-04",
+   "source": "https://endoflife.date/jira-software",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-jira",
+   "cycle": "8.0",
+   "name": "Jira Software 8.0",
+   "eol": "2021-02-11",
+   "source": "https://endoflife.date/jira-software",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-jira",
+   "cycle": "7.13",
+   "name": "Jira Software 7.13",
+   "eol": "2020-11-28",
+   "source": "https://endoflife.date/jira-software",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-jira",
+   "cycle": "7.12",
+   "name": "Jira Software 7.12",
+   "eol": "2020-08-27",
+   "source": "https://endoflife.date/jira-software",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-jira",
+   "cycle": "7.11",
+   "name": "Jira Software 7.11",
+   "eol": "2020-07-11",
+   "source": "https://endoflife.date/jira-software",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-jira",
+   "cycle": "7.10",
+   "name": "Jira Software 7.10",
+   "eol": "2020-05-29",
+   "source": "https://endoflife.date/jira-software",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-jira",
+   "cycle": "7.9",
+   "name": "Jira Software 7.9",
+   "eol": "2020-04-09",
+   "source": "https://endoflife.date/jira-software",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-jira",
+   "cycle": "7.8",
+   "name": "Jira Software 7.8",
+   "eol": "2020-02-20",
+   "source": "https://endoflife.date/jira-software",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-jira",
+   "cycle": "7.7",
+   "name": "Jira Software 7.7",
+   "eol": "2020-01-11",
+   "source": "https://endoflife.date/jira-software",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-jira",
+   "cycle": "7.6",
+   "name": "Jira Software 7.6",
+   "eol": "2019-11-16",
+   "source": "https://endoflife.date/jira-software",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-jira",
+   "cycle": "7.5",
+   "name": "Jira Software 7.5",
+   "eol": "2019-09-06",
+   "source": "https://endoflife.date/jira-software",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-jira",
+   "cycle": "7.4",
+   "name": "Jira Software 7.4",
+   "eol": "2019-06-29",
+   "source": "https://endoflife.date/jira-software",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-jira",
+   "cycle": "7.3",
+   "name": "Jira Software 7.3",
+   "eol": "2019-01-03",
+   "source": "https://endoflife.date/jira-software",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-jira",
+   "cycle": "7.2",
+   "name": "Jira Software 7.2",
+   "eol": "2018-08-23",
+   "source": "https://endoflife.date/jira-software",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-jira",
+   "cycle": "7.1",
+   "name": "Jira Software 7.1",
+   "eol": "2018-02-10",
+   "source": "https://endoflife.date/jira-software",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-jira",
+   "cycle": "7.0",
+   "name": "Jira Software 7.0",
+   "eol": "2017-10-06",
+   "source": "https://endoflife.date/jira-software",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-jira",
+   "cycle": "6.4",
+   "name": "Jira Software 6.4",
+   "eol": "2017-03-17",
+   "source": "https://endoflife.date/jira-software",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-jira",
+   "cycle": "6.3",
+   "name": "Jira Software 6.3",
+   "eol": "2016-07-08",
+   "source": "https://endoflife.date/jira-software",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-jira",
+   "cycle": "6.2",
+   "name": "Jira Software 6.2",
+   "eol": "2016-06-11",
+   "source": "https://endoflife.date/jira-software",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-jira",
+   "cycle": "6.1",
+   "name": "Jira Software 6.1",
+   "eol": "2016-05-22",
+   "source": "https://endoflife.date/jira-software",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-jira",
+   "cycle": "6.0",
+   "name": "Jira Software 6.0",
+   "eol": "2015-09-03",
+   "source": "https://endoflife.date/jira-software",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-jira",
+   "cycle": "5.2",
+   "name": "Jira Software 5.2",
+   "eol": "2015-04-18",
+   "source": "https://endoflife.date/jira-software",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-jira",
+   "cycle": "5.1",
+   "name": "Jira Software 5.1",
+   "eol": "2014-10-31",
+   "source": "https://endoflife.date/jira-software",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-jira",
+   "cycle": "5.0",
+   "name": "Jira Software 5.0",
+   "eol": "2014-07-01",
+   "source": "https://endoflife.date/jira-software",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-jira",
+   "cycle": "4.4",
+   "name": "Jira Software 4.4",
+   "eol": "2014-02-22",
+   "source": "https://endoflife.date/jira-software",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-jira",
+   "cycle": "4.3",
+   "name": "Jira Software 4.3",
+   "eol": "2013-05-27",
+   "source": "https://endoflife.date/jira-software",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-jira",
+   "cycle": "4.2",
+   "name": "Jira Software 4.2",
+   "eol": "2013-02-08",
+   "source": "https://endoflife.date/jira-software",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-jira",
+   "cycle": "4.1",
+   "name": "Jira Software 4.1",
+   "eol": "2012-06-18",
+   "source": "https://endoflife.date/jira-software",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-jira",
+   "cycle": "4.0",
+   "name": "Jira Software 4.0",
+   "eol": "2012-02-26",
+   "source": "https://endoflife.date/jira-software",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-jira",
+   "cycle": "3.13",
+   "name": "Jira Software 3.13",
+   "eol": "2011-07-21",
+   "source": "https://endoflife.date/jira-software",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-jira",
+   "cycle": "3.12",
+   "name": "Jira Software 3.12",
+   "eol": "2010-04-30",
+   "source": "https://endoflife.date/jira-software",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-jira",
+   "cycle": "3.11",
+   "name": "Jira Software 3.11",
+   "eol": "2009-09-25",
+   "source": "https://endoflife.date/jira-software",
+   "estimate": false
+  },
+  {
+   "entry": "atlassian-jira",
+   "cycle": "3.10",
+   "name": "Jira Software 3.10",
+   "eol": "2009-08-20",
+   "source": "https://endoflife.date/jira-software",
+   "estimate": false
+  },
+  {
+   "entry": "drupal-drupal",
+   "cycle": "12.0",
+   "name": "Drupal 12.0",
+   "eol": "2027-08-18",
+   "source": "https://endoflife.date/drupal",
+   "estimate": false
+  },
+  {
+   "entry": "drupal-drupal",
+   "cycle": "11.5",
+   "name": "Drupal 11.5",
+   "eol": "2027-08-18",
+   "source": "https://endoflife.date/drupal",
+   "estimate": false
+  },
+  {
+   "entry": "drupal-drupal",
+   "cycle": "11.4",
+   "name": "Drupal 11.4",
+   "eol": "2027-04-21",
+   "source": "https://endoflife.date/drupal",
+   "estimate": false
+  },
+  {
+   "entry": "drupal-drupal",
+   "cycle": "11.3",
+   "name": "Drupal 11.3",
+   "eol": "2026-12-11",
+   "source": "https://endoflife.date/drupal",
+   "estimate": false
+  },
+  {
+   "entry": "drupal-drupal",
+   "cycle": "10.6",
+   "name": "Drupal 10.6",
+   "eol": "2026-12-11",
+   "source": "https://endoflife.date/drupal",
+   "estimate": false
+  },
+  {
+   "entry": "drupal-drupal",
+   "cycle": "11.2",
+   "name": "Drupal 11.2",
+   "eol": "2026-07-01",
+   "source": "https://endoflife.date/drupal",
+   "estimate": false
+  },
+  {
+   "entry": "drupal-drupal",
+   "cycle": "10.5",
+   "name": "Drupal 10.5",
+   "eol": "2026-07-01",
+   "source": "https://endoflife.date/drupal",
+   "estimate": false
+  },
+  {
+   "entry": "drupal-drupal",
+   "cycle": "10.4",
+   "name": "Drupal 10.4",
+   "eol": "2025-12-17",
+   "source": "https://endoflife.date/drupal",
+   "estimate": false
+  },
+  {
+   "entry": "drupal-drupal",
+   "cycle": "11.1",
+   "name": "Drupal 11.1",
+   "eol": "2025-12-17",
+   "source": "https://endoflife.date/drupal",
+   "estimate": false
+  },
+  {
+   "entry": "drupal-drupal",
+   "cycle": "11.0",
+   "name": "Drupal 11.0",
+   "eol": "2025-06-16",
+   "source": "https://endoflife.date/drupal",
+   "estimate": false
+  },
+  {
+   "entry": "drupal-drupal",
+   "cycle": "10.3",
+   "name": "Drupal 10.3",
+   "eol": "2025-06-16",
+   "source": "https://endoflife.date/drupal",
+   "estimate": false
+  },
+  {
+   "entry": "drupal-drupal",
+   "cycle": "10.2",
+   "name": "Drupal 10.2",
+   "eol": "2024-12-17",
+   "source": "https://endoflife.date/drupal",
+   "estimate": false
+  },
+  {
+   "entry": "drupal-drupal",
+   "cycle": "10.1",
+   "name": "Drupal 10.1",
+   "eol": "2024-06-20",
+   "source": "https://endoflife.date/drupal",
+   "estimate": false
+  },
+  {
+   "entry": "drupal-drupal",
+   "cycle": "10.0",
+   "name": "Drupal 10.0",
+   "eol": "2023-12-15",
+   "source": "https://endoflife.date/drupal",
+   "estimate": false
+  },
+  {
+   "entry": "drupal-drupal",
+   "cycle": "9.5",
+   "name": "Drupal 9.5",
+   "eol": "2023-11-01",
+   "source": "https://endoflife.date/drupal",
+   "estimate": false
+  },
+  {
+   "entry": "drupal-drupal",
+   "cycle": "9.4",
+   "name": "Drupal 9.4",
+   "eol": "2023-06-21",
+   "source": "https://endoflife.date/drupal",
+   "estimate": false
+  },
+  {
+   "entry": "drupal-drupal",
+   "cycle": "9.3",
+   "name": "Drupal 9.3",
+   "eol": "2022-12-14",
+   "source": "https://endoflife.date/drupal",
+   "estimate": false
+  },
+  {
+   "entry": "drupal-drupal",
+   "cycle": "9.2",
+   "name": "Drupal 9.2",
+   "eol": "2022-06-15",
+   "source": "https://endoflife.date/drupal",
+   "estimate": false
+  },
+  {
+   "entry": "drupal-drupal",
+   "cycle": "9.1",
+   "name": "Drupal 9.1",
+   "eol": "2021-12-08",
+   "source": "https://endoflife.date/drupal",
+   "estimate": false
+  },
+  {
+   "entry": "drupal-drupal",
+   "cycle": "9.0",
+   "name": "Drupal 9.0",
+   "eol": "2021-06-16",
+   "source": "https://endoflife.date/drupal",
+   "estimate": false
+  },
+  {
+   "entry": "drupal-drupal",
+   "cycle": "8.9",
+   "name": "Drupal 8.9",
+   "eol": "2021-11-02",
+   "source": "https://endoflife.date/drupal",
+   "estimate": false
+  },
+  {
+   "entry": "drupal-drupal",
+   "cycle": "8.8",
+   "name": "Drupal 8.8",
+   "eol": "2020-12-01",
+   "source": "https://endoflife.date/drupal",
+   "estimate": false
+  },
+  {
+   "entry": "drupal-drupal",
+   "cycle": "7",
+   "name": "Drupal 7",
+   "eol": "2025-01-05",
+   "source": "https://endoflife.date/drupal",
+   "estimate": false
+  },
+  {
+   "entry": "joomla-joomla",
+   "cycle": "6",
+   "name": "Joomla 6",
+   "eol": "2029-10-16",
+   "source": "https://endoflife.date/joomla",
+   "estimate": false
+  },
+  {
+   "entry": "joomla-joomla",
+   "cycle": "5",
+   "name": "Joomla 5",
+   "eol": "2027-10-12",
+   "source": "https://endoflife.date/joomla",
+   "estimate": false
+  },
+  {
+   "entry": "joomla-joomla",
+   "cycle": "4",
+   "name": "Joomla 4",
+   "eol": "2025-10-14",
+   "source": "https://endoflife.date/joomla",
+   "estimate": false
+  },
+  {
+   "entry": "joomla-joomla",
+   "cycle": "3",
+   "name": "Joomla 3",
+   "eol": "2023-08-17",
+   "source": "https://endoflife.date/joomla",
+   "estimate": false
+  },
+  {
+   "entry": "microsoft-net",
+   "cycle": "11",
+   "name": ".NET 11",
+   "eol": "2028-11-14",
+   "source": "https://endoflife.date/dotnet",
+   "estimate": false
+  },
+  {
+   "entry": "microsoft-net",
+   "cycle": "10",
+   "name": ".NET 10",
+   "eol": "2028-11-14",
+   "source": "https://endoflife.date/dotnet",
+   "estimate": false
+  },
+  {
+   "entry": "microsoft-net",
+   "cycle": "9",
+   "name": ".NET 9",
+   "eol": "2026-11-10",
+   "source": "https://endoflife.date/dotnet",
+   "estimate": false
+  },
+  {
+   "entry": "microsoft-net",
+   "cycle": "8",
+   "name": ".NET 8",
+   "eol": "2026-11-10",
+   "source": "https://endoflife.date/dotnet",
+   "estimate": false
+  },
+  {
+   "entry": "microsoft-net",
+   "cycle": "7",
+   "name": ".NET 7",
+   "eol": "2024-05-14",
+   "source": "https://endoflife.date/dotnet",
+   "estimate": false
+  },
+  {
+   "entry": "microsoft-net",
+   "cycle": "6",
+   "name": ".NET 6",
+   "eol": "2024-11-12",
+   "source": "https://endoflife.date/dotnet",
+   "estimate": false
+  },
+  {
+   "entry": "microsoft-net",
+   "cycle": "5",
+   "name": ".NET 5",
+   "eol": "2022-05-10",
+   "source": "https://endoflife.date/dotnet",
+   "estimate": false
+  },
+  {
+   "entry": "microsoft-net",
+   "cycle": "3.1",
+   "name": ".NET 3.1",
+   "eol": "2022-12-13",
+   "source": "https://endoflife.date/dotnet",
+   "estimate": false
+  },
+  {
+   "entry": "microsoft-net",
+   "cycle": "3.0",
+   "name": ".NET 3.0",
+   "eol": "2020-03-03",
+   "source": "https://endoflife.date/dotnet",
+   "estimate": false
+  },
+  {
+   "entry": "microsoft-net",
+   "cycle": "2.2",
+   "name": ".NET 2.2",
+   "eol": "2019-12-23",
+   "source": "https://endoflife.date/dotnet",
+   "estimate": false
+  },
+  {
+   "entry": "microsoft-net",
+   "cycle": "2.1",
+   "name": ".NET 2.1",
+   "eol": "2021-08-21",
+   "source": "https://endoflife.date/dotnet",
+   "estimate": false
+  },
+  {
+   "entry": "microsoft-net",
+   "cycle": "2.0",
+   "name": ".NET 2.0",
+   "eol": "2018-10-01",
+   "source": "https://endoflife.date/dotnet",
+   "estimate": false
+  },
+  {
+   "entry": "microsoft-net",
+   "cycle": "1.1",
+   "name": ".NET 1.1",
+   "eol": "2019-06-27",
+   "source": "https://endoflife.date/dotnet",
+   "estimate": false
+  },
+  {
+   "entry": "microsoft-net",
+   "cycle": "1.0",
+   "name": ".NET 1.0",
+   "eol": "2019-06-27",
+   "source": "https://endoflife.date/dotnet",
+   "estimate": false
+  },
+  {
+   "entry": "microsoft-net-framework",
+   "cycle": "4.6.2",
+   "name": ".NET Framework 4.6.2",
+   "eol": "2027-01-12",
+   "source": "https://endoflife.date/dotnetfx",
+   "estimate": false
+  },
+  {
+   "entry": "microsoft-net-framework",
+   "cycle": "4.6.1",
+   "name": ".NET Framework 4.6.1",
+   "eol": "2022-04-26",
+   "source": "https://endoflife.date/dotnetfx",
+   "estimate": false
+  },
+  {
+   "entry": "microsoft-net-framework",
+   "cycle": "4.6",
+   "name": ".NET Framework 4.6",
+   "eol": "2022-04-26",
+   "source": "https://endoflife.date/dotnetfx",
+   "estimate": false
+  },
+  {
+   "entry": "microsoft-net-framework",
+   "cycle": "4.5.2",
+   "name": ".NET Framework 4.5.2",
+   "eol": "2022-04-26",
+   "source": "https://endoflife.date/dotnetfx",
+   "estimate": false
+  },
+  {
+   "entry": "microsoft-net-framework",
+   "cycle": "4.5.1",
+   "name": ".NET Framework 4.5.1",
+   "eol": "2016-01-12",
+   "source": "https://endoflife.date/dotnetfx",
+   "estimate": false
+  },
+  {
+   "entry": "microsoft-net-framework",
+   "cycle": "4.5",
+   "name": ".NET Framework 4.5",
+   "eol": "2016-01-12",
+   "source": "https://endoflife.date/dotnetfx",
+   "estimate": false
+  },
+  {
+   "entry": "docker-docker-engine",
+   "cycle": "28",
+   "name": "Docker Engine 28",
+   "eol": "2026-05-13",
+   "source": "https://endoflife.date/docker-engine",
+   "estimate": false
+  },
+  {
+   "entry": "docker-docker-engine",
+   "cycle": "27",
+   "name": "Docker Engine 27",
+   "eol": "2025-05-03",
+   "source": "https://endoflife.date/docker-engine",
+   "estimate": false
+  },
+  {
+   "entry": "docker-docker-engine",
+   "cycle": "26.1",
+   "name": "Docker Engine 26.1",
+   "eol": "2025-02-17",
+   "source": "https://endoflife.date/docker-engine",
+   "estimate": false
+  },
+  {
+   "entry": "docker-docker-engine",
+   "cycle": "26.0",
+   "name": "Docker Engine 26.0",
+   "eol": "2024-06-08",
+   "source": "https://endoflife.date/docker-engine",
+   "estimate": false
+  },
+  {
+   "entry": "docker-docker-engine",
+   "cycle": "25.0",
+   "name": "Docker Engine 25.0",
+   "eol": "2026-12-04",
+   "source": "https://endoflife.date/docker-engine",
+   "estimate": false
+  },
+  {
+   "entry": "docker-docker-engine",
+   "cycle": "24.0",
+   "name": "Docker Engine 24.0",
+   "eol": "2024-06-08",
+   "source": "https://endoflife.date/docker-engine",
+   "estimate": false
+  },
+  {
+   "entry": "docker-docker-engine",
+   "cycle": "23.0",
+   "name": "Docker Engine 23.0",
+   "eol": "2025-05-19",
+   "source": "https://endoflife.date/docker-engine",
+   "estimate": false
+  },
+  {
+   "entry": "docker-docker-engine",
+   "cycle": "20.10",
+   "name": "Docker Engine 20.10",
+   "eol": "2023-12-10",
+   "source": "https://endoflife.date/docker-engine",
+   "estimate": false
+  },
+  {
+   "entry": "docker-docker-engine",
+   "cycle": "19.03",
+   "name": "Docker Engine 19.03",
+   "eol": "2021-01-08",
+   "source": "https://endoflife.date/docker-engine",
+   "estimate": false
+  },
+  {
+   "entry": "docker-docker-engine",
+   "cycle": "18.09",
+   "name": "Docker Engine 18.09",
+   "eol": "2019-08-22",
+   "source": "https://endoflife.date/docker-engine",
+   "estimate": false
+  },
+  {
+   "entry": "docker-docker-engine",
+   "cycle": "18.06",
+   "name": "Docker Engine 18.06",
+   "eol": "2018-12-08",
+   "source": "https://endoflife.date/docker-engine",
+   "estimate": false
+  },
+  {
+   "entry": "docker-docker-engine",
+   "cycle": "18.05",
+   "name": "Docker Engine 18.05",
+   "eol": "2018-08-18",
+   "source": "https://endoflife.date/docker-engine",
+   "estimate": false
+  },
+  {
+   "entry": "docker-docker-engine",
+   "cycle": "18.04",
+   "name": "Docker Engine 18.04",
+   "eol": "2018-06-09",
+   "source": "https://endoflife.date/docker-engine",
+   "estimate": false
+  },
+  {
+   "entry": "docker-docker-engine",
+   "cycle": "18.03",
+   "name": "Docker Engine 18.03",
+   "eol": "2018-05-10",
+   "source": "https://endoflife.date/docker-engine",
+   "estimate": false
+  },
+  {
+   "entry": "docker-docker-engine",
+   "cycle": "18.02",
+   "name": "Docker Engine 18.02",
+   "eol": "2018-04-21",
+   "source": "https://endoflife.date/docker-engine",
+   "estimate": false
+  },
+  {
+   "entry": "docker-docker-engine",
+   "cycle": "17.12",
+   "name": "Docker Engine 17.12",
+   "eol": "2018-02-10",
+   "source": "https://endoflife.date/docker-engine",
+   "estimate": false
+  },
+  {
+   "entry": "docker-docker-engine",
+   "cycle": "18.01",
+   "name": "Docker Engine 18.01",
+   "eol": "2018-03-07",
+   "source": "https://endoflife.date/docker-engine",
+   "estimate": false
+  },
+  {
+   "entry": "docker-docker-engine",
+   "cycle": "17.11",
+   "name": "Docker Engine 17.11",
+   "eol": "2018-01-27",
+   "source": "https://endoflife.date/docker-engine",
+   "estimate": false
+  },
+  {
+   "entry": "docker-docker-engine",
+   "cycle": "17.10",
+   "name": "Docker Engine 17.10",
+   "eol": "2017-12-20",
+   "source": "https://endoflife.date/docker-engine",
+   "estimate": false
+  },
+  {
+   "entry": "docker-docker-engine",
+   "cycle": "17.09",
+   "name": "Docker Engine 17.09",
+   "eol": "2017-11-17",
+   "source": "https://endoflife.date/docker-engine",
+   "estimate": false
+  },
+  {
+   "entry": "docker-docker-engine",
+   "cycle": "17.07",
+   "name": "Docker Engine 17.07",
+   "eol": "2017-10-26",
+   "source": "https://endoflife.date/docker-engine",
+   "estimate": false
+  },
+  {
+   "entry": "docker-docker-engine",
+   "cycle": "17.06",
+   "name": "Docker Engine 17.06",
+   "eol": "2017-09-29",
+   "source": "https://endoflife.date/docker-engine",
+   "estimate": false
+  },
+  {
+   "entry": "docker-docker-engine",
+   "cycle": "17.05",
+   "name": "Docker Engine 17.05",
+   "eol": "2017-07-28",
+   "source": "https://endoflife.date/docker-engine",
+   "estimate": false
+  },
+  {
+   "entry": "docker-docker-engine",
+   "cycle": "17.04",
+   "name": "Docker Engine 17.04",
+   "eol": "2017-06-04",
+   "source": "https://endoflife.date/docker-engine",
+   "estimate": false
+  },
+  {
+   "entry": "docker-docker-engine",
+   "cycle": "17.03",
+   "name": "Docker Engine 17.03",
+   "eol": "2017-05-05",
+   "source": "https://endoflife.date/docker-engine",
+   "estimate": false
+  },
+  {
+   "entry": "shopware-shopware",
+   "cycle": "6.7",
+   "name": "Shopware 6.7",
+   "eol": "2031-06-01",
+   "source": "https://endoflife.date/shopware",
+   "estimate": false
+  },
+  {
+   "entry": "shopware-shopware",
+   "cycle": "6.6",
+   "name": "Shopware 6.6",
+   "eol": "2029-06-01",
+   "source": "https://endoflife.date/shopware",
+   "estimate": false
+  },
+  {
+   "entry": "shopware-shopware",
+   "cycle": "6.5",
+   "name": "Shopware 6.5",
+   "eol": "2027-06-01",
+   "source": "https://endoflife.date/shopware",
+   "estimate": false
+  },
+  {
+   "entry": "shopware-shopware",
+   "cycle": "5.7",
+   "name": "Shopware 5.7",
+   "eol": "2024-07-31",
+   "source": "https://endoflife.date/shopware",
+   "estimate": false
+  },
+  {
+   "entry": "shopware-shopware",
+   "cycle": "6.4",
+   "name": "Shopware 6.4",
+   "eol": "2025-05-14",
+   "source": "https://endoflife.date/shopware",
+   "estimate": false
+  },
+  {
+   "entry": "matomo-matomo",
+   "cycle": "5",
+   "name": "Matomo 5",
+   "eol": "2027-11-23",
+   "source": "https://endoflife.date/matomo",
+   "estimate": false
+  },
+  {
+   "entry": "matomo-matomo",
+   "cycle": "4",
+   "name": "Matomo 4",
+   "eol": "2024-12-19",
+   "source": "https://endoflife.date/matomo",
+   "estimate": false
+  },
+  {
+   "entry": "matomo-matomo",
+   "cycle": "3",
+   "name": "Matomo 3",
+   "eol": "2021-12-01",
+   "source": "https://endoflife.date/matomo",
+   "estimate": false
+  },
+  {
+   "entry": "matomo-matomo",
+   "cycle": "2",
+   "name": "Matomo 2",
+   "eol": "2017-12-18",
+   "source": "https://endoflife.date/matomo",
+   "estimate": false
+  },
+  {
+   "entry": "matomo-matomo",
+   "cycle": "1",
+   "name": "Matomo 1",
+   "eol": "2013-12-17",
+   "source": "https://endoflife.date/matomo",
+   "estimate": false
+  },
+  {
+   "entry": "f5-nginx",
+   "cycle": "1.29",
+   "name": "nginx 1.29",
+   "eol": "2026-05-13",
+   "source": "https://endoflife.date/nginx",
+   "estimate": false
+  },
+  {
+   "entry": "f5-nginx",
+   "cycle": "1.28",
+   "name": "nginx 1.28",
+   "eol": "2026-04-14",
+   "source": "https://endoflife.date/nginx",
+   "estimate": false
+  },
+  {
+   "entry": "f5-nginx",
+   "cycle": "1.27",
+   "name": "nginx 1.27",
+   "eol": "2025-06-24",
+   "source": "https://endoflife.date/nginx",
+   "estimate": false
+  },
+  {
+   "entry": "f5-nginx",
+   "cycle": "1.25",
+   "name": "nginx 1.25",
+   "eol": "2024-05-29",
+   "source": "https://endoflife.date/nginx",
+   "estimate": false
+  },
+  {
+   "entry": "f5-nginx",
+   "cycle": "1.23",
+   "name": "nginx 1.23",
+   "eol": "2023-05-23",
+   "source": "https://endoflife.date/nginx",
+   "estimate": false
+  },
+  {
+   "entry": "f5-nginx",
+   "cycle": "1.21",
+   "name": "nginx 1.21",
+   "eol": "2022-06-21",
+   "source": "https://endoflife.date/nginx",
+   "estimate": false
+  },
+  {
+   "entry": "f5-nginx",
+   "cycle": "1.19",
+   "name": "nginx 1.19",
+   "eol": "2021-05-25",
+   "source": "https://endoflife.date/nginx",
+   "estimate": false
+  },
+  {
+   "entry": "f5-nginx",
+   "cycle": "1.17",
+   "name": "nginx 1.17",
+   "eol": "2020-05-26",
+   "source": "https://endoflife.date/nginx",
+   "estimate": false
+  },
+  {
+   "entry": "f5-nginx",
+   "cycle": "1.15",
+   "name": "nginx 1.15",
+   "eol": "2019-05-21",
+   "source": "https://endoflife.date/nginx",
+   "estimate": false
+  },
+  {
+   "entry": "f5-nginx",
+   "cycle": "1.13",
+   "name": "nginx 1.13",
+   "eol": "2018-06-05",
+   "source": "https://endoflife.date/nginx",
+   "estimate": false
+  },
+  {
+   "entry": "f5-nginx",
+   "cycle": "1.11",
+   "name": "nginx 1.11",
+   "eol": "2017-04-25",
+   "source": "https://endoflife.date/nginx",
+   "estimate": false
+  },
+  {
+   "entry": "f5-nginx",
+   "cycle": "1.9",
+   "name": "nginx 1.9",
+   "eol": "2016-05-24",
+   "source": "https://endoflife.date/nginx",
+   "estimate": false
+  },
+  {
+   "entry": "f5-nginx",
+   "cycle": "1.8",
+   "name": "nginx 1.8",
+   "eol": "2016-04-26",
+   "source": "https://endoflife.date/nginx",
+   "estimate": false
+  },
+  {
+   "entry": "f5-nginx",
+   "cycle": "1.7",
+   "name": "nginx 1.7",
+   "eol": "2015-04-28",
+   "source": "https://endoflife.date/nginx",
+   "estimate": false
+  },
+  {
+   "entry": "f5-nginx",
+   "cycle": "1.6",
+   "name": "nginx 1.6",
+   "eol": "2015-04-21",
+   "source": "https://endoflife.date/nginx",
+   "estimate": false
+  },
+  {
+   "entry": "f5-nginx",
+   "cycle": "1.5",
+   "name": "nginx 1.5",
+   "eol": "2014-04-24",
+   "source": "https://endoflife.date/nginx",
+   "estimate": false
+  },
+  {
+   "entry": "f5-nginx",
+   "cycle": "1.4",
+   "name": "nginx 1.4",
+   "eol": "2014-04-24",
+   "source": "https://endoflife.date/nginx",
+   "estimate": false
+  },
+  {
+   "entry": "f5-nginx",
+   "cycle": "1.3",
+   "name": "nginx 1.3",
+   "eol": "2013-05-07",
+   "source": "https://endoflife.date/nginx",
+   "estimate": false
+  },
+  {
+   "entry": "f5-nginx",
+   "cycle": "1.2",
+   "name": "nginx 1.2",
+   "eol": "2013-04-24",
+   "source": "https://endoflife.date/nginx",
+   "estimate": false
+  },
+  {
+   "entry": "f5-nginx",
+   "cycle": "1.1",
+   "name": "nginx 1.1",
+   "eol": "2012-05-15",
+   "source": "https://endoflife.date/nginx",
+   "estimate": false
+  },
+  {
+   "entry": "f5-nginx",
+   "cycle": "1.0",
+   "name": "nginx 1.0",
+   "eol": "2012-04-23",
+   "source": "https://endoflife.date/nginx",
+   "estimate": false
+  },
+  {
+   "entry": "php-group-php",
+   "cycle": "8.6",
+   "name": "PHP 8.6",
+   "eol": "2030-12-31",
+   "source": "https://endoflife.date/php",
+   "estimate": false
+  },
+  {
+   "entry": "php-group-php",
+   "cycle": "8.5",
+   "name": "PHP 8.5",
+   "eol": "2029-12-31",
+   "source": "https://endoflife.date/php",
+   "estimate": false
+  },
+  {
+   "entry": "php-group-php",
+   "cycle": "5.5",
+   "name": "PHP 5.5",
+   "eol": "2016-07-21",
+   "source": "https://endoflife.date/php",
+   "estimate": false
+  },
+  {
+   "entry": "php-group-php",
+   "cycle": "5.4",
+   "name": "PHP 5.4",
+   "eol": "2015-09-14",
+   "source": "https://endoflife.date/php",
+   "estimate": false
+  },
+  {
+   "entry": "php-group-php",
+   "cycle": "5.3",
+   "name": "PHP 5.3",
+   "eol": "2014-08-14",
+   "source": "https://endoflife.date/php",
+   "estimate": false
+  },
+  {
+   "entry": "php-group-php",
+   "cycle": "5.2",
+   "name": "PHP 5.2",
+   "eol": "2011-01-06",
+   "source": "https://endoflife.date/php",
+   "estimate": false
+  },
+  {
+   "entry": "php-group-php",
+   "cycle": "5.1",
+   "name": "PHP 5.1",
+   "eol": "2006-08-24",
+   "source": "https://endoflife.date/php",
+   "estimate": false
+  },
+  {
+   "entry": "php-group-php",
+   "cycle": "4.4",
+   "name": "PHP 4.4",
+   "eol": "2008-08-07",
+   "source": "https://endoflife.date/php",
+   "estimate": false
+  },
+  {
+   "entry": "php-group-php",
+   "cycle": "5.0",
+   "name": "PHP 5.0",
+   "eol": "2005-09-05",
+   "source": "https://endoflife.date/php",
+   "estimate": false
+  },
+  {
+   "entry": "php-group-php",
+   "cycle": "4.3",
+   "name": "PHP 4.3",
+   "eol": "2005-03-31",
+   "source": "https://endoflife.date/php",
+   "estimate": false
+  },
+  {
+   "entry": "php-group-php",
+   "cycle": "4.2",
+   "name": "PHP 4.2",
+   "eol": "2002-09-06",
+   "source": "https://endoflife.date/php",
+   "estimate": false
+  },
+  {
+   "entry": "php-group-php",
+   "cycle": "4.1",
+   "name": "PHP 4.1",
+   "eol": "2002-03-12",
+   "source": "https://endoflife.date/php",
+   "estimate": false
+  },
+  {
+   "entry": "php-group-php",
+   "cycle": "4.0",
+   "name": "PHP 4.0",
+   "eol": "2001-06-23",
+   "source": "https://endoflife.date/php",
+   "estimate": false
+  },
+  {
+   "entry": "python-software-foundation-python",
+   "cycle": "3.15",
+   "name": "Python 3.15",
+   "eol": "2031-10-31",
+   "source": "https://endoflife.date/python",
+   "estimate": false
+  },
+  {
+   "entry": "python-software-foundation-python",
+   "cycle": "3.14",
+   "name": "Python 3.14",
+   "eol": "2030-10-31",
+   "source": "https://endoflife.date/python",
+   "estimate": false
+  },
+  {
+   "entry": "python-software-foundation-python",
+   "cycle": "3.13",
+   "name": "Python 3.13",
+   "eol": "2029-10-31",
+   "source": "https://endoflife.date/python",
+   "estimate": false
+  },
+  {
+   "entry": "python-software-foundation-python",
+   "cycle": "3.12",
+   "name": "Python 3.12",
+   "eol": "2028-10-31",
+   "source": "https://endoflife.date/python",
+   "estimate": false
+  },
+  {
+   "entry": "python-software-foundation-python",
+   "cycle": "3.11",
+   "name": "Python 3.11",
+   "eol": "2027-10-31",
+   "source": "https://endoflife.date/python",
+   "estimate": false
+  },
+  {
+   "entry": "python-software-foundation-python",
+   "cycle": "3.5",
+   "name": "Python 3.5",
+   "eol": "2020-09-30",
+   "source": "https://endoflife.date/python",
+   "estimate": false
+  },
+  {
+   "entry": "python-software-foundation-python",
+   "cycle": "3.4",
+   "name": "Python 3.4",
+   "eol": "2019-03-18",
+   "source": "https://endoflife.date/python",
+   "estimate": false
+  },
+  {
+   "entry": "python-software-foundation-python",
+   "cycle": "3.3",
+   "name": "Python 3.3",
+   "eol": "2017-09-29",
+   "source": "https://endoflife.date/python",
+   "estimate": false
+  },
+  {
+   "entry": "python-software-foundation-python",
+   "cycle": "3.2",
+   "name": "Python 3.2",
+   "eol": "2016-02-20",
+   "source": "https://endoflife.date/python",
+   "estimate": false
+  },
+  {
+   "entry": "python-software-foundation-python",
+   "cycle": "3.1",
+   "name": "Python 3.1",
+   "eol": "2012-04-09",
+   "source": "https://endoflife.date/python",
+   "estimate": false
+  },
+  {
+   "entry": "python-software-foundation-python",
+   "cycle": "3.0",
+   "name": "Python 3.0",
+   "eol": "2009-06-27",
+   "source": "https://endoflife.date/python",
+   "estimate": false
+  },
+  {
+   "entry": "python-software-foundation-python",
+   "cycle": "2.6",
+   "name": "Python 2.6",
+   "eol": "2013-10-29",
+   "source": "https://endoflife.date/python",
+   "estimate": false
+  },
+  {
+   "entry": "python-software-foundation-python",
+   "cycle": "2.5",
+   "name": "Python 2.5",
+   "eol": "2011-05-26",
+   "source": "https://endoflife.date/python",
+   "estimate": false
+  },
+  {
+   "entry": "python-software-foundation-python",
+   "cycle": "2.4",
+   "name": "Python 2.4",
+   "eol": "2008-12-19",
+   "source": "https://endoflife.date/python",
+   "estimate": false
+  },
+  {
+   "entry": "python-software-foundation-python",
+   "cycle": "2.3",
+   "name": "Python 2.3",
+   "eol": "2008-03-11",
+   "source": "https://endoflife.date/python",
+   "estimate": false
+  },
+  {
+   "entry": "python-software-foundation-python",
+   "cycle": "2.2",
+   "name": "Python 2.2",
+   "eol": "2003-05-30",
+   "source": "https://endoflife.date/python",
+   "estimate": false
+  },
+  {
+   "entry": "python-software-foundation-python",
+   "cycle": "2.1",
+   "name": "Python 2.1",
+   "eol": "2002-04-09",
+   "source": "https://endoflife.date/python",
+   "estimate": false
+  },
+  {
+   "entry": "apache-tomcat",
+   "cycle": "9.0",
+   "name": "Apache Tomcat 9.0",
+   "eol": "2027-03-31",
+   "source": "https://endoflife.date/tomcat",
+   "estimate": false
+  },
+  {
+   "entry": "apache-tomcat",
+   "cycle": "7",
+   "name": "Apache Tomcat 7",
+   "eol": "2021-03-31",
+   "source": "https://endoflife.date/tomcat",
+   "estimate": false
+  },
+  {
+   "entry": "apache-tomcat",
+   "cycle": "6",
+   "name": "Apache Tomcat 6",
+   "eol": "2016-12-31",
+   "source": "https://endoflife.date/tomcat",
+   "estimate": false
+  },
+  {
+   "entry": "apache-tomcat",
+   "cycle": "5",
+   "name": "Apache Tomcat 5",
+   "eol": "2012-09-30",
+   "source": "https://endoflife.date/tomcat",
+   "estimate": false
+  },
+  {
+   "entry": "apache-tomcat",
+   "cycle": "4",
+   "name": "Apache Tomcat 4",
+   "eol": "2009-06-25",
+   "source": "https://endoflife.date/tomcat",
+   "estimate": false
+  },
+  {
+   "entry": "cisco-ios-xe",
+   "cycle": "17.18",
+   "name": "Cisco IOS XE 17.18",
+   "eol": "2029-09-30",
+   "source": "https://endoflife.date/cisco-ios-xe",
+   "estimate": false
+  },
+  {
+   "entry": "cisco-ios-xe",
+   "cycle": "17.17",
+   "name": "Cisco IOS XE 17.17",
+   "eol": "2026-07-30",
+   "source": "https://endoflife.date/cisco-ios-xe",
+   "estimate": false
+  },
+  {
+   "entry": "cisco-ios-xe",
+   "cycle": "17.16",
+   "name": "Cisco IOS XE 17.16",
+   "eol": "2026-01-13",
+   "source": "https://endoflife.date/cisco-ios-xe",
+   "estimate": false
+  },
+  {
+   "entry": "cisco-ios-xe",
+   "cycle": "17.15",
+   "name": "Cisco IOS XE 17.15",
+   "eol": "2028-09-30",
+   "source": "https://endoflife.date/cisco-ios-xe",
+   "estimate": false
+  },
+  {
+   "entry": "cisco-ios-xe",
+   "cycle": "17.14",
+   "name": "Cisco IOS XE 17.14",
+   "eol": "2025-05-31",
+   "source": "https://endoflife.date/cisco-ios-xe",
+   "estimate": false
+  },
+  {
+   "entry": "cisco-ios-xe",
+   "cycle": "17.13",
+   "name": "Cisco IOS XE 17.13",
+   "eol": "2024-12-31",
+   "source": "https://endoflife.date/cisco-ios-xe",
+   "estimate": false
+  },
+  {
+   "entry": "cisco-ios-xe",
+   "cycle": "17.12",
+   "name": "Cisco IOS XE 17.12",
+   "eol": "2027-09-30",
+   "source": "https://endoflife.date/cisco-ios-xe",
+   "estimate": false
+  },
+  {
+   "entry": "cisco-ios-xe",
+   "cycle": "17.11",
+   "name": "Cisco IOS XE 17.11",
+   "eol": "2024-05-14",
+   "source": "https://endoflife.date/cisco-ios-xe",
+   "estimate": false
+  },
+  {
+   "entry": "cisco-ios-xe",
+   "cycle": "17.10",
+   "name": "Cisco IOS XE 17.10",
+   "eol": "2024-01-03",
+   "source": "https://endoflife.date/cisco-ios-xe",
+   "estimate": false
+  },
+  {
+   "entry": "cisco-ios-xe",
+   "cycle": "17.9",
+   "name": "Cisco IOS XE 17.9",
+   "eol": "2026-09-30",
+   "source": "https://endoflife.date/cisco-ios-xe",
+   "estimate": false
+  },
+  {
+   "entry": "cisco-ios-xe",
+   "cycle": "17.8",
+   "name": "Cisco IOS XE 17.8",
+   "eol": "2023-05-30",
+   "source": "https://endoflife.date/cisco-ios-xe",
+   "estimate": false
+  },
+  {
+   "entry": "cisco-ios-xe",
+   "cycle": "17.7",
+   "name": "Cisco IOS XE 17.7",
+   "eol": "2023-01-30",
+   "source": "https://endoflife.date/cisco-ios-xe",
+   "estimate": false
+  },
+  {
+   "entry": "cisco-ios-xe",
+   "cycle": "17.6",
+   "name": "Cisco IOS XE 17.6",
+   "eol": "2024-09-30",
+   "source": "https://endoflife.date/cisco-ios-xe",
+   "estimate": false
+  },
+  {
+   "entry": "cisco-ios-xe",
+   "cycle": "17.5",
+   "name": "Cisco IOS XE 17.5",
+   "eol": "2022-05-30",
+   "source": "https://endoflife.date/cisco-ios-xe",
+   "estimate": false
+  },
+  {
+   "entry": "cisco-ios-xe",
+   "cycle": "17.4",
+   "name": "Cisco IOS XE 17.4",
+   "eol": "2022-01-28",
+   "source": "https://endoflife.date/cisco-ios-xe",
+   "estimate": false
+  },
+  {
+   "entry": "cisco-ios-xe",
+   "cycle": "17.3",
+   "name": "Cisco IOS XE 17.3",
+   "eol": "2023-09-30",
+   "source": "https://endoflife.date/cisco-ios-xe",
+   "estimate": false
+  },
+  {
+   "entry": "cisco-ios-xe",
+   "cycle": "17.2",
+   "name": "Cisco IOS XE 17.2",
+   "eol": "2021-07-15",
+   "source": "https://endoflife.date/cisco-ios-xe",
+   "estimate": false
+  },
+  {
+   "entry": "cisco-ios-xe",
+   "cycle": "17.1",
+   "name": "Cisco IOS XE 17.1",
+   "eol": "2020-12-30",
+   "source": "https://endoflife.date/cisco-ios-xe",
+   "estimate": false
+  },
+  {
+   "entry": "cisco-ios-xe",
+   "cycle": "16.12",
+   "name": "Cisco IOS XE 16.12",
+   "eol": "2022-08-18",
+   "source": "https://endoflife.date/cisco-ios-xe",
+   "estimate": false
+  },
+  {
+   "entry": "fortinet-fortios",
+   "cycle": "8.0",
+   "name": "FortiOS 8.0",
+   "eol": "2030-10-21",
+   "source": "https://endoflife.date/fortios",
+   "estimate": false
+  },
+  {
+   "entry": "fortinet-fortios",
+   "cycle": "7.6",
+   "name": "FortiOS 7.6",
+   "eol": "2030-01-25",
+   "source": "https://endoflife.date/fortios",
+   "estimate": false
+  },
+  {
+   "entry": "fortinet-fortios",
+   "cycle": "7.4",
+   "name": "FortiOS 7.4",
+   "eol": "2028-11-11",
+   "source": "https://endoflife.date/fortios",
+   "estimate": false
+  },
+  {
+   "entry": "debian-debian",
+   "cycle": "13",
+   "name": "Debian 13",
+   "eol": "2030-06-30",
+   "source": "https://endoflife.date/debian",
+   "estimate": false
+  },
+  {
+   "entry": "debian-debian",
+   "cycle": "12",
+   "name": "Debian 12",
+   "eol": "2028-06-30",
+   "source": "https://endoflife.date/debian",
+   "estimate": false
+  },
+  {
+   "entry": "debian-debian",
+   "cycle": "11",
+   "name": "Debian 11",
+   "eol": "2026-08-31",
+   "source": "https://endoflife.date/debian",
+   "estimate": false
+  },
+  {
+   "entry": "debian-debian",
+   "cycle": "10",
+   "name": "Debian 10",
+   "eol": "2024-06-30",
+   "source": "https://endoflife.date/debian",
+   "estimate": false
+  },
+  {
+   "entry": "debian-debian",
+   "cycle": "9",
+   "name": "Debian 9",
+   "eol": "2022-07-01",
+   "source": "https://endoflife.date/debian",
+   "estimate": false
+  },
+  {
+   "entry": "debian-debian",
+   "cycle": "8",
+   "name": "Debian 8",
+   "eol": "2020-06-30",
+   "source": "https://endoflife.date/debian",
+   "estimate": false
+  },
+  {
+   "entry": "debian-debian",
+   "cycle": "7",
+   "name": "Debian 7",
+   "eol": "2018-05-31",
+   "source": "https://endoflife.date/debian",
+   "estimate": false
+  },
+  {
+   "entry": "debian-debian",
+   "cycle": "6",
+   "name": "Debian 6",
+   "eol": "2016-02-29",
+   "source": "https://endoflife.date/debian",
+   "estimate": false
+  },
+  {
+   "entry": "debian-debian",
+   "cycle": "5",
+   "name": "Debian 5",
+   "eol": "2012-02-06",
+   "source": "https://endoflife.date/debian",
+   "estimate": false
+  },
+  {
+   "entry": "debian-debian",
+   "cycle": "4",
+   "name": "Debian 4",
+   "eol": "2010-02-15",
+   "source": "https://endoflife.date/debian",
+   "estimate": false
+  },
+  {
+   "entry": "debian-debian",
+   "cycle": "3.1",
+   "name": "Debian 3.1",
+   "eol": "2008-03-31",
+   "source": "https://endoflife.date/debian",
+   "estimate": false
+  },
+  {
+   "entry": "debian-debian",
+   "cycle": "3.0",
+   "name": "Debian 3.0",
+   "eol": "2006-06-30",
+   "source": "https://endoflife.date/debian",
+   "estimate": false
+  },
+  {
+   "entry": "debian-debian",
+   "cycle": "2.2",
+   "name": "Debian 2.2",
+   "eol": "2003-06-30",
+   "source": "https://endoflife.date/debian",
+   "estimate": false
+  },
+  {
+   "entry": "debian-debian",
+   "cycle": "2.1",
+   "name": "Debian 2.1",
+   "eol": "2000-10-30",
+   "source": "https://endoflife.date/debian",
+   "estimate": false
+  },
+  {
+   "entry": "debian-debian",
+   "cycle": "2.0",
+   "name": "Debian 2.0",
+   "eol": "1999-02-15",
+   "source": "https://endoflife.date/debian",
+   "estimate": false
+  },
+  {
+   "entry": "debian-debian",
+   "cycle": "1.3",
+   "name": "Debian 1.3",
+   "eol": "1998-12-08",
+   "source": "https://endoflife.date/debian",
+   "estimate": false
+  },
+  {
+   "entry": "debian-debian",
+   "cycle": "1.2",
+   "name": "Debian 1.2",
+   "eol": "1997-10-23",
+   "source": "https://endoflife.date/debian",
+   "estimate": false
+  },
+  {
+   "entry": "debian-debian",
+   "cycle": "1.1",
+   "name": "Debian 1.1",
+   "eol": "1996-12-12",
+   "source": "https://endoflife.date/debian",
+   "estimate": false
+  },
+  {
+   "entry": "red-hat-red-hat-enterprise-linux",
+   "cycle": "10",
+   "name": "Red Hat Enterprise Linux 10",
+   "eol": "2035-05-31",
+   "source": "https://endoflife.date/rhel",
+   "estimate": false
+  },
+  {
+   "entry": "red-hat-red-hat-enterprise-linux",
+   "cycle": "9",
+   "name": "Red Hat Enterprise Linux 9",
+   "eol": "2032-05-31",
+   "source": "https://endoflife.date/rhel",
+   "estimate": false
+  },
+  {
+   "entry": "red-hat-red-hat-enterprise-linux",
+   "cycle": "8",
+   "name": "Red Hat Enterprise Linux 8",
+   "eol": "2029-05-31",
+   "source": "https://endoflife.date/rhel",
+   "estimate": false
+  },
+  {
+   "entry": "red-hat-red-hat-enterprise-linux",
+   "cycle": "7",
+   "name": "Red Hat Enterprise Linux 7",
+   "eol": "2024-06-30",
+   "source": "https://endoflife.date/rhel",
+   "estimate": false
+  },
+  {
+   "entry": "red-hat-red-hat-enterprise-linux",
+   "cycle": "6",
+   "name": "Red Hat Enterprise Linux 6",
+   "eol": "2020-11-30",
+   "source": "https://endoflife.date/rhel",
+   "estimate": false
+  },
+  {
+   "entry": "red-hat-red-hat-enterprise-linux",
+   "cycle": "5",
+   "name": "Red Hat Enterprise Linux 5",
+   "eol": "2017-03-31",
+   "source": "https://endoflife.date/rhel",
+   "estimate": false
+  },
+  {
+   "entry": "red-hat-red-hat-enterprise-linux",
+   "cycle": "4",
+   "name": "Red Hat Enterprise Linux 4",
+   "eol": "2012-02-29",
+   "source": "https://endoflife.date/rhel",
+   "estimate": false
+  },
+  {
+   "entry": "centos-centos",
+   "cycle": "6",
+   "name": "CentOS 6",
+   "eol": "2020-11-30",
+   "source": "https://endoflife.date/centos",
+   "estimate": false
+  },
+  {
+   "entry": "centos-centos",
+   "cycle": "5",
+   "name": "CentOS 5",
+   "eol": "2017-03-31",
+   "source": "https://endoflife.date/centos",
+   "estimate": false
+  },
+  {
+   "entry": "canonical-ubuntu",
+   "cycle": "26.10",
+   "name": "Ubuntu 26.10",
+   "eol": "2027-07-15",
+   "source": "https://endoflife.date/ubuntu",
+   "estimate": false
+  },
+  {
+   "entry": "canonical-ubuntu",
+   "cycle": "26.04",
+   "name": "Ubuntu 26.04",
+   "eol": "2031-05-29",
+   "source": "https://endoflife.date/ubuntu",
+   "estimate": false
+  },
+  {
+   "entry": "canonical-ubuntu",
+   "cycle": "25.10",
+   "name": "Ubuntu 25.10",
+   "eol": "2026-07-09",
+   "source": "https://endoflife.date/ubuntu",
+   "estimate": false
+  },
+  {
+   "entry": "canonical-ubuntu",
+   "cycle": "25.04",
+   "name": "Ubuntu 25.04",
+   "eol": "2026-01-15",
+   "source": "https://endoflife.date/ubuntu",
+   "estimate": false
+  },
+  {
+   "entry": "canonical-ubuntu",
+   "cycle": "24.10",
+   "name": "Ubuntu 24.10",
+   "eol": "2025-07-10",
+   "source": "https://endoflife.date/ubuntu",
+   "estimate": false
+  },
+  {
+   "entry": "canonical-ubuntu",
+   "cycle": "24.04",
+   "name": "Ubuntu 24.04",
+   "eol": "2029-05-31",
+   "source": "https://endoflife.date/ubuntu",
+   "estimate": false
+  },
+  {
+   "entry": "canonical-ubuntu",
+   "cycle": "23.10",
+   "name": "Ubuntu 23.10",
+   "eol": "2024-07-12",
+   "source": "https://endoflife.date/ubuntu",
+   "estimate": false
+  },
+  {
+   "entry": "canonical-ubuntu",
+   "cycle": "23.04",
+   "name": "Ubuntu 23.04",
+   "eol": "2024-01-20",
+   "source": "https://endoflife.date/ubuntu",
+   "estimate": false
+  },
+  {
+   "entry": "canonical-ubuntu",
+   "cycle": "22.10",
+   "name": "Ubuntu 22.10",
+   "eol": "2023-07-20",
+   "source": "https://endoflife.date/ubuntu",
+   "estimate": false
+  },
+  {
+   "entry": "canonical-ubuntu",
+   "cycle": "22.04",
+   "name": "Ubuntu 22.04",
+   "eol": "2027-06-01",
+   "source": "https://endoflife.date/ubuntu",
+   "estimate": false
+  },
+  {
+   "entry": "canonical-ubuntu",
+   "cycle": "21.10",
+   "name": "Ubuntu 21.10",
+   "eol": "2022-07-14",
+   "source": "https://endoflife.date/ubuntu",
+   "estimate": false
+  },
+  {
+   "entry": "canonical-ubuntu",
+   "cycle": "21.04",
+   "name": "Ubuntu 21.04",
+   "eol": "2022-01-20",
+   "source": "https://endoflife.date/ubuntu",
+   "estimate": false
+  },
+  {
+   "entry": "canonical-ubuntu",
+   "cycle": "20.10",
+   "name": "Ubuntu 20.10",
+   "eol": "2021-07-22",
+   "source": "https://endoflife.date/ubuntu",
+   "estimate": false
+  },
+  {
+   "entry": "canonical-ubuntu",
+   "cycle": "19.10",
+   "name": "Ubuntu 19.10",
+   "eol": "2020-07-06",
+   "source": "https://endoflife.date/ubuntu",
+   "estimate": false
+  },
+  {
+   "entry": "canonical-ubuntu",
+   "cycle": "19.04",
+   "name": "Ubuntu 19.04",
+   "eol": "2020-01-23",
+   "source": "https://endoflife.date/ubuntu",
+   "estimate": false
+  },
+  {
+   "entry": "canonical-ubuntu",
+   "cycle": "18.10",
+   "name": "Ubuntu 18.10",
+   "eol": "2019-07-18",
+   "source": "https://endoflife.date/ubuntu",
+   "estimate": false
+  },
+  {
+   "entry": "canonical-ubuntu",
+   "cycle": "17.10",
+   "name": "Ubuntu 17.10",
+   "eol": "2018-07-19",
+   "source": "https://endoflife.date/ubuntu",
+   "estimate": false
+  },
+  {
+   "entry": "canonical-ubuntu",
+   "cycle": "17.04",
+   "name": "Ubuntu 17.04",
+   "eol": "2018-01-13",
+   "source": "https://endoflife.date/ubuntu",
+   "estimate": false
+  },
+  {
+   "entry": "canonical-ubuntu",
+   "cycle": "16.10",
+   "name": "Ubuntu 16.10",
+   "eol": "2017-07-20",
+   "source": "https://endoflife.date/ubuntu",
+   "estimate": false
+  },
+  {
+   "entry": "canonical-ubuntu",
+   "cycle": "15.10",
+   "name": "Ubuntu 15.10",
+   "eol": "2016-07-28",
+   "source": "https://endoflife.date/ubuntu",
+   "estimate": false
+  },
+  {
+   "entry": "canonical-ubuntu",
+   "cycle": "15.04",
+   "name": "Ubuntu 15.04",
+   "eol": "2016-02-04",
+   "source": "https://endoflife.date/ubuntu",
+   "estimate": false
+  },
+  {
+   "entry": "canonical-ubuntu",
+   "cycle": "14.10",
+   "name": "Ubuntu 14.10",
+   "eol": "2015-07-23",
+   "source": "https://endoflife.date/ubuntu",
+   "estimate": false
+  },
+  {
+   "entry": "canonical-ubuntu",
+   "cycle": "13.10",
+   "name": "Ubuntu 13.10",
+   "eol": "2014-07-17",
+   "source": "https://endoflife.date/ubuntu",
+   "estimate": false
+  },
+  {
+   "entry": "canonical-ubuntu",
+   "cycle": "13.04",
+   "name": "Ubuntu 13.04",
+   "eol": "2014-01-27",
+   "source": "https://endoflife.date/ubuntu",
+   "estimate": false
+  },
+  {
+   "entry": "canonical-ubuntu",
+   "cycle": "12.10",
+   "name": "Ubuntu 12.10",
+   "eol": "2014-05-16",
+   "source": "https://endoflife.date/ubuntu",
+   "estimate": false
+  },
+  {
+   "entry": "canonical-ubuntu",
+   "cycle": "12.04",
+   "name": "Ubuntu 12.04",
+   "eol": "2017-04-28",
+   "source": "https://endoflife.date/ubuntu",
+   "estimate": false
+  },
+  {
+   "entry": "canonical-ubuntu",
+   "cycle": "11.10",
+   "name": "Ubuntu 11.10",
+   "eol": "2013-05-09",
+   "source": "https://endoflife.date/ubuntu",
+   "estimate": false
+  },
+  {
+   "entry": "canonical-ubuntu",
+   "cycle": "11.04",
+   "name": "Ubuntu 11.04",
+   "eol": "2012-10-28",
+   "source": "https://endoflife.date/ubuntu",
+   "estimate": false
+  },
+  {
+   "entry": "canonical-ubuntu",
+   "cycle": "10.10",
+   "name": "Ubuntu 10.10",
+   "eol": "2012-04-10",
+   "source": "https://endoflife.date/ubuntu",
+   "estimate": false
+  },
+  {
+   "entry": "canonical-ubuntu",
+   "cycle": "10.04",
+   "name": "Ubuntu 10.04",
+   "eol": "2013-05-09",
+   "source": "https://endoflife.date/ubuntu",
+   "estimate": false
+  },
+  {
+   "entry": "canonical-ubuntu",
+   "cycle": "9.10",
+   "name": "Ubuntu 9.10",
+   "eol": "2011-04-30",
+   "source": "https://endoflife.date/ubuntu",
+   "estimate": false
+  },
+  {
+   "entry": "canonical-ubuntu",
+   "cycle": "9.04",
+   "name": "Ubuntu 9.04",
+   "eol": "2010-10-23",
+   "source": "https://endoflife.date/ubuntu",
+   "estimate": false
+  },
+  {
+   "entry": "canonical-ubuntu",
+   "cycle": "8.10",
+   "name": "Ubuntu 8.10",
+   "eol": "2010-04-30",
+   "source": "https://endoflife.date/ubuntu",
+   "estimate": false
+  },
+  {
+   "entry": "canonical-ubuntu",
+   "cycle": "8.04",
+   "name": "Ubuntu 8.04",
+   "eol": "2013-05-09",
+   "source": "https://endoflife.date/ubuntu",
+   "estimate": false
+  },
+  {
+   "entry": "canonical-ubuntu",
+   "cycle": "7.10",
+   "name": "Ubuntu 7.10",
+   "eol": "2009-04-18",
+   "source": "https://endoflife.date/ubuntu",
+   "estimate": false
+  },
+  {
+   "entry": "canonical-ubuntu",
+   "cycle": "7.04",
+   "name": "Ubuntu 7.04",
+   "eol": "2008-10-19",
+   "source": "https://endoflife.date/ubuntu",
+   "estimate": false
+  },
+  {
+   "entry": "canonical-ubuntu",
+   "cycle": "6.10",
+   "name": "Ubuntu 6.10",
+   "eol": "2008-04-26",
+   "source": "https://endoflife.date/ubuntu",
+   "estimate": false
+  },
+  {
+   "entry": "canonical-ubuntu",
+   "cycle": "6.06",
+   "name": "Ubuntu 6.06",
+   "eol": "2011-06-01",
+   "source": "https://endoflife.date/ubuntu",
+   "estimate": false
+  },
+  {
+   "entry": "canonical-ubuntu",
+   "cycle": "5.10",
+   "name": "Ubuntu 5.10",
+   "eol": "2007-04-13",
+   "source": "https://endoflife.date/ubuntu",
+   "estimate": false
+  },
+  {
+   "entry": "canonical-ubuntu",
+   "cycle": "5.04",
+   "name": "Ubuntu 5.04",
+   "eol": "2006-10-31",
+   "source": "https://endoflife.date/ubuntu",
+   "estimate": false
+  },
+  {
+   "entry": "canonical-ubuntu",
+   "cycle": "4.10",
+   "name": "Ubuntu 4.10",
+   "eol": "2006-04-30",
+   "source": "https://endoflife.date/ubuntu",
+   "estimate": false
+  },
+  {
+   "entry": "rocky-enterprise-software-foundation-rocky-linux",
+   "cycle": "10",
+   "name": "Rocky Linux 10",
+   "eol": "2035-05-31",
+   "source": "https://endoflife.date/rocky-linux",
+   "estimate": false
+  },
+  {
+   "entry": "rocky-enterprise-software-foundation-rocky-linux",
+   "cycle": "9",
+   "name": "Rocky Linux 9",
+   "eol": "2032-05-31",
+   "source": "https://endoflife.date/rocky-linux",
+   "estimate": false
+  },
+  {
+   "entry": "rocky-enterprise-software-foundation-rocky-linux",
+   "cycle": "8",
+   "name": "Rocky Linux 8",
+   "eol": "2029-05-31",
+   "source": "https://endoflife.date/rocky-linux",
+   "estimate": false
+  },
+  {
+   "entry": "almalinux-almalinux",
+   "cycle": "10",
+   "name": "AlmaLinux 10",
+   "eol": "2035-05-31",
+   "source": "https://endoflife.date/almalinux",
+   "estimate": false
+  },
+  {
+   "entry": "almalinux-almalinux",
+   "cycle": "9",
+   "name": "AlmaLinux 9",
+   "eol": "2032-05-31",
+   "source": "https://endoflife.date/almalinux",
+   "estimate": false
+  },
+  {
+   "entry": "almalinux-almalinux",
+   "cycle": "8",
+   "name": "AlmaLinux 8",
+   "eol": "2029-05-31",
+   "source": "https://endoflife.date/almalinux",
+   "estimate": false
+  },
+  {
+   "entry": "linux-mint-linux-mint",
+   "cycle": "27",
+   "name": "Linux Mint 27",
+   "eol": "2031-04-30",
+   "source": "https://endoflife.date/linuxmint",
+   "estimate": false
+  },
+  {
+   "entry": "linux-mint-linux-mint",
+   "cycle": "22.3",
+   "name": "Linux Mint 22.3",
+   "eol": "2029-04-30",
+   "source": "https://endoflife.date/linuxmint",
+   "estimate": false
+  },
+  {
+   "entry": "linux-mint-linux-mint",
+   "cycle": "22.2",
+   "name": "Linux Mint 22.2",
+   "eol": "2029-04-30",
+   "source": "https://endoflife.date/linuxmint",
+   "estimate": false
+  },
+  {
+   "entry": "linux-mint-linux-mint",
+   "cycle": "22.1",
+   "name": "Linux Mint 22.1",
+   "eol": "2029-04-30",
+   "source": "https://endoflife.date/linuxmint",
+   "estimate": false
+  },
+  {
+   "entry": "linux-mint-linux-mint",
+   "cycle": "22",
+   "name": "Linux Mint 22",
+   "eol": "2029-04-30",
+   "source": "https://endoflife.date/linuxmint",
+   "estimate": false
+  },
+  {
+   "entry": "linux-mint-linux-mint",
+   "cycle": "21.3",
+   "name": "Linux Mint 21.3",
+   "eol": "2027-04-30",
+   "source": "https://endoflife.date/linuxmint",
+   "estimate": false
+  },
+  {
+   "entry": "linux-mint-linux-mint",
+   "cycle": "21.2",
+   "name": "Linux Mint 21.2",
+   "eol": "2027-04-30",
+   "source": "https://endoflife.date/linuxmint",
+   "estimate": false
+  },
+  {
+   "entry": "linux-mint-linux-mint",
+   "cycle": "21.1",
+   "name": "Linux Mint 21.1",
+   "eol": "2027-04-30",
+   "source": "https://endoflife.date/linuxmint",
+   "estimate": false
+  },
+  {
+   "entry": "linux-mint-linux-mint",
+   "cycle": "21",
+   "name": "Linux Mint 21",
+   "eol": "2027-04-30",
+   "source": "https://endoflife.date/linuxmint",
+   "estimate": false
+  },
+  {
+   "entry": "linux-mint-linux-mint",
+   "cycle": "20.3",
+   "name": "Linux Mint 20.3",
+   "eol": "2025-04-30",
+   "source": "https://endoflife.date/linuxmint",
+   "estimate": false
+  },
+  {
+   "entry": "linux-mint-linux-mint",
+   "cycle": "20.2",
+   "name": "Linux Mint 20.2",
+   "eol": "2025-04-30",
+   "source": "https://endoflife.date/linuxmint",
+   "estimate": false
+  },
+  {
+   "entry": "linux-mint-linux-mint",
+   "cycle": "20.1",
+   "name": "Linux Mint 20.1",
+   "eol": "2025-04-30",
+   "source": "https://endoflife.date/linuxmint",
+   "estimate": false
+  },
+  {
+   "entry": "linux-mint-linux-mint",
+   "cycle": "20",
+   "name": "Linux Mint 20",
+   "eol": "2025-04-30",
+   "source": "https://endoflife.date/linuxmint",
+   "estimate": false
+  },
+  {
+   "entry": "linux-mint-linux-mint",
+   "cycle": "19.3",
+   "name": "Linux Mint 19.3",
+   "eol": "2023-04-01",
+   "source": "https://endoflife.date/linuxmint",
+   "estimate": false
+  },
+  {
+   "entry": "linux-mint-linux-mint",
+   "cycle": "19.2",
+   "name": "Linux Mint 19.2",
+   "eol": "2023-04-01",
+   "source": "https://endoflife.date/linuxmint",
+   "estimate": false
+  },
+  {
+   "entry": "linux-mint-linux-mint",
+   "cycle": "19.1",
+   "name": "Linux Mint 19.1",
+   "eol": "2023-04-01",
+   "source": "https://endoflife.date/linuxmint",
+   "estimate": false
+  },
+  {
+   "entry": "linux-mint-linux-mint",
+   "cycle": "19",
+   "name": "Linux Mint 19",
+   "eol": "2023-04-01",
+   "source": "https://endoflife.date/linuxmint",
+   "estimate": false
+  },
+  {
+   "entry": "linux-mint-linux-mint",
+   "cycle": "18.3",
+   "name": "Linux Mint 18.3",
+   "eol": "2021-05-03",
+   "source": "https://endoflife.date/linuxmint",
+   "estimate": false
+  },
+  {
+   "entry": "linux-mint-linux-mint",
+   "cycle": "18.1",
+   "name": "Linux Mint 18.1",
+   "eol": "2021-04-01",
+   "source": "https://endoflife.date/linuxmint",
+   "estimate": false
+  },
+  {
+   "entry": "the-document-foundation-libreoffice",
+   "cycle": "26.8",
+   "name": "LibreOffice 26.8",
+   "eol": "2027-06-13",
+   "source": "https://endoflife.date/libreoffice",
+   "estimate": false
+  },
+  {
+   "entry": "the-document-foundation-libreoffice",
+   "cycle": "26.2",
+   "name": "LibreOffice 26.2",
+   "eol": "2026-11-30",
+   "source": "https://endoflife.date/libreoffice",
+   "estimate": false
+  },
+  {
+   "entry": "the-document-foundation-libreoffice",
+   "cycle": "25.8",
+   "name": "LibreOffice 25.8",
+   "eol": "2026-06-12",
+   "source": "https://endoflife.date/libreoffice",
+   "estimate": false
+  },
+  {
+   "entry": "the-document-foundation-libreoffice",
+   "cycle": "25.2",
+   "name": "LibreOffice 25.2",
+   "eol": "2025-11-30",
+   "source": "https://endoflife.date/libreoffice",
+   "estimate": false
+  },
+  {
+   "entry": "the-document-foundation-libreoffice",
+   "cycle": "24.8",
+   "name": "LibreOffice 24.8",
+   "eol": "2025-06-12",
+   "source": "https://endoflife.date/libreoffice",
+   "estimate": false
+  },
+  {
+   "entry": "the-document-foundation-libreoffice",
+   "cycle": "24.2",
+   "name": "LibreOffice 24.2",
+   "eol": "2024-11-30",
+   "source": "https://endoflife.date/libreoffice",
+   "estimate": false
+  },
+  {
+   "entry": "the-document-foundation-libreoffice",
+   "cycle": "7.6",
+   "name": "LibreOffice 7.6",
+   "eol": "2024-06-12",
+   "source": "https://endoflife.date/libreoffice",
+   "estimate": false
+  },
+  {
+   "entry": "the-document-foundation-libreoffice",
+   "cycle": "7.5",
+   "name": "LibreOffice 7.5",
+   "eol": "2023-12-07",
+   "source": "https://endoflife.date/libreoffice",
+   "estimate": false
+  },
+  {
+   "entry": "the-document-foundation-libreoffice",
+   "cycle": "7.4",
+   "name": "LibreOffice 7.4",
+   "eol": "2023-06-12",
+   "source": "https://endoflife.date/libreoffice",
+   "estimate": false
+  },
+  {
+   "entry": "the-document-foundation-libreoffice",
+   "cycle": "7.3",
+   "name": "LibreOffice 7.3",
+   "eol": "2022-11-30",
+   "source": "https://endoflife.date/libreoffice",
+   "estimate": false
+  },
+  {
+   "entry": "the-document-foundation-libreoffice",
+   "cycle": "7.2",
+   "name": "LibreOffice 7.2",
+   "eol": "2022-06-12",
+   "source": "https://endoflife.date/libreoffice",
+   "estimate": false
+  },
+  {
+   "entry": "the-document-foundation-libreoffice",
+   "cycle": "7.1",
+   "name": "LibreOffice 7.1",
+   "eol": "2021-11-30",
+   "source": "https://endoflife.date/libreoffice",
+   "estimate": false
+  },
+  {
+   "entry": "the-document-foundation-libreoffice",
+   "cycle": "7.0",
+   "name": "LibreOffice 7.0",
+   "eol": "2021-05-31",
+   "source": "https://endoflife.date/libreoffice",
+   "estimate": false
+  },
+  {
+   "entry": "the-document-foundation-libreoffice",
+   "cycle": "6.4",
+   "name": "LibreOffice 6.4",
+   "eol": "2020-11-30",
+   "source": "https://endoflife.date/libreoffice",
+   "estimate": false
+  },
+  {
+   "entry": "the-document-foundation-libreoffice",
+   "cycle": "6.3",
+   "name": "LibreOffice 6.3",
+   "eol": "2020-05-29",
+   "source": "https://endoflife.date/libreoffice",
+   "estimate": false
+  },
+  {
+   "entry": "the-document-foundation-libreoffice",
+   "cycle": "6.2",
+   "name": "LibreOffice 6.2",
+   "eol": "2019-11-30",
+   "source": "https://endoflife.date/libreoffice",
+   "estimate": false
+  },
+  {
+   "entry": "the-document-foundation-libreoffice",
+   "cycle": "6.1",
+   "name": "LibreOffice 6.1",
+   "eol": "2019-05-29",
+   "source": "https://endoflife.date/libreoffice",
+   "estimate": false
+  },
+  {
+   "entry": "the-document-foundation-libreoffice",
+   "cycle": "6.0",
+   "name": "LibreOffice 6.0",
+   "eol": "2018-11-26",
+   "source": "https://endoflife.date/libreoffice",
+   "estimate": false
+  },
+  {
+   "entry": "the-document-foundation-libreoffice",
+   "cycle": "5.4",
+   "name": "LibreOffice 5.4",
+   "eol": "2018-06-11",
+   "source": "https://endoflife.date/libreoffice",
+   "estimate": false
+  },
+  {
+   "entry": "the-document-foundation-libreoffice",
+   "cycle": "5.3",
+   "name": "LibreOffice 5.3",
+   "eol": "2017-11-26",
+   "source": "https://endoflife.date/libreoffice",
+   "estimate": false
+  },
+  {
+   "entry": "the-document-foundation-libreoffice",
+   "cycle": "5.2",
+   "name": "LibreOffice 5.2",
+   "eol": "2017-06-04",
+   "source": "https://endoflife.date/libreoffice",
+   "estimate": false
+  },
+  {
+   "entry": "the-document-foundation-libreoffice",
+   "cycle": "5.1",
+   "name": "LibreOffice 5.1",
+   "eol": "2016-11-27",
+   "source": "https://endoflife.date/libreoffice",
+   "estimate": false
+  },
+  {
+   "entry": "the-document-foundation-libreoffice",
+   "cycle": "5.0",
+   "name": "LibreOffice 5.0",
+   "eol": "2016-05-29",
+   "source": "https://endoflife.date/libreoffice",
+   "estimate": false
+  },
+  {
+   "entry": "the-document-foundation-libreoffice",
+   "cycle": "4.4",
+   "name": "LibreOffice 4.4",
+   "eol": "2015-12-31",
+   "source": "https://endoflife.date/libreoffice",
+   "estimate": false
+  },
+  {
+   "entry": "the-document-foundation-libreoffice",
+   "cycle": "4.3",
+   "name": "LibreOffice 4.3",
+   "eol": "2015-05-27",
+   "source": "https://endoflife.date/libreoffice",
+   "estimate": false
+  },
+  {
+   "entry": "the-document-foundation-libreoffice",
+   "cycle": "4.2",
+   "name": "LibreOffice 4.2",
+   "eol": "2015-01-06",
+   "source": "https://endoflife.date/libreoffice",
+   "estimate": false
+  },
+  {
+   "entry": "the-document-foundation-libreoffice",
+   "cycle": "4.1",
+   "name": "LibreOffice 4.1",
+   "eol": "2014-05-28",
+   "source": "https://endoflife.date/libreoffice",
+   "estimate": false
+  },
+  {
+   "entry": "the-document-foundation-libreoffice",
+   "cycle": "4.0",
+   "name": "LibreOffice 4.0",
+   "eol": "2013-11-21",
+   "source": "https://endoflife.date/libreoffice",
+   "estimate": false
+  },
+  {
+   "entry": "the-document-foundation-libreoffice",
+   "cycle": "3.6",
+   "name": "LibreOffice 3.6",
+   "eol": "2013-08-15",
+   "source": "https://endoflife.date/libreoffice",
+   "estimate": false
+  },
+  {
+   "entry": "the-document-foundation-libreoffice",
+   "cycle": "3.5",
+   "name": "LibreOffice 3.5",
+   "eol": "2012-11-08",
+   "source": "https://endoflife.date/libreoffice",
+   "estimate": false
+  },
+  {
+   "entry": "the-document-foundation-libreoffice",
+   "cycle": "3.4",
+   "name": "LibreOffice 3.4",
+   "eol": "2012-04-19",
+   "source": "https://endoflife.date/libreoffice",
+   "estimate": false
+  },
+  {
+   "entry": "the-document-foundation-libreoffice",
+   "cycle": "3.3",
+   "name": "LibreOffice 3.3",
+   "eol": "2011-09-17",
+   "source": "https://endoflife.date/libreoffice",
+   "estimate": false
+  },
+  {
+   "entry": "oracle-mysql",
+   "cycle": "26.7",
+   "name": "MySQL 26.7",
+   "eol": "2026-10-20",
+   "source": "https://endoflife.date/mysql",
+   "estimate": false
+  },
+  {
+   "entry": "oracle-mysql",
+   "cycle": "9.7",
+   "name": "MySQL 9.7",
+   "eol": "2034-04-30",
+   "source": "https://endoflife.date/mysql",
+   "estimate": false
+  },
+  {
+   "entry": "oracle-mysql",
+   "cycle": "8.4",
+   "name": "MySQL 8.4",
+   "eol": "2032-04-30",
+   "source": "https://endoflife.date/mysql",
+   "estimate": false
+  },
+  {
+   "entry": "oracle-mysql",
+   "cycle": "5.1",
+   "name": "MySQL 5.1",
+   "eol": "2013-12-31",
+   "source": "https://endoflife.date/mysql",
+   "estimate": false
+  },
+  {
+   "entry": "oracle-mysql",
+   "cycle": "5.0",
+   "name": "MySQL 5.0",
+   "eol": "2011-12-31",
+   "source": "https://endoflife.date/mysql",
+   "estimate": false
+  },
+  {
+   "entry": "oracle-mysql",
+   "cycle": "4.1",
+   "name": "MySQL 4.1",
+   "eol": "2009-12-31",
+   "source": "https://endoflife.date/mysql",
+   "estimate": false
+  },
+  {
+   "entry": "oracle-mysql",
+   "cycle": "4.0",
+   "name": "MySQL 4.0",
+   "eol": "2008-09-30",
+   "source": "https://endoflife.date/mysql",
+   "estimate": false
+  },
+  {
+   "entry": "oracle-mysql",
+   "cycle": "3.23",
+   "name": "MySQL 3.23",
+   "eol": "2006-12-31",
+   "source": "https://endoflife.date/mysql",
+   "estimate": false
+  },
+  {
+   "entry": "caddy-caddy",
+   "cycle": "1",
+   "name": "Caddy 1",
+   "eol": "2020-07-01",
+   "source": "https://endoflife.date/caddy",
+   "estimate": false
+  },
+  {
+   "entry": "apache-log4j",
+   "cycle": "2.12",
+   "name": "Log4j 2.12",
+   "eol": "2021-12-14",
+   "source": "https://endoflife.date/log4j",
+   "estimate": false
+  },
+  {
+   "entry": "apache-log4j",
+   "cycle": "2.3",
+   "name": "Log4j 2.3",
+   "eol": "2015-09-20",
+   "source": "https://endoflife.date/log4j",
+   "estimate": false
+  },
+  {
+   "entry": "apache-log4j",
+   "cycle": "1",
+   "name": "Log4j 1",
+   "eol": "2015-10-15",
+   "source": "https://endoflife.date/log4j",
+   "estimate": false
+  },
+  {
+   "entry": "apple-macos",
+   "cycle": "14",
+   "name": "macOS 14",
+   "eol": "2026-09-14",
+   "source": "https://endoflife.date/macos",
+   "estimate": true,
+   "note": "Apple does not publish end dates; this is when it stopped sending fixes for this version."
+  },
+  {
+   "entry": "apple-macos",
+   "cycle": "13",
+   "name": "macOS 13",
+   "eol": "2025-09-15",
+   "source": "https://endoflife.date/macos",
+   "estimate": true,
+   "note": "Apple does not publish end dates; this is when it stopped sending fixes for this version."
+  },
+  {
+   "entry": "apple-macos",
+   "cycle": "12",
+   "name": "macOS 12",
+   "eol": "2024-09-16",
+   "source": "https://endoflife.date/macos",
+   "estimate": true,
+   "note": "Apple does not publish end dates; this is when it stopped sending fixes for this version."
+  },
+  {
+   "entry": "apple-macos",
+   "cycle": "11",
+   "name": "macOS 11",
+   "eol": "2026-02-02",
+   "source": "https://endoflife.date/macos",
+   "estimate": true,
+   "note": "Apple does not publish end dates; this is when it stopped sending fixes for this version."
+  },
+  {
+   "entry": "apple-macos",
+   "cycle": "10.15",
+   "name": "macOS 10.15",
+   "eol": "2026-02-02",
+   "source": "https://endoflife.date/macos",
+   "estimate": true,
+   "note": "Apple does not publish end dates; this is when it stopped sending fixes for this version."
+  },
+  {
+   "entry": "apple-macos",
+   "cycle": "10.14",
+   "name": "macOS 10.14",
+   "eol": "2021-10-25",
+   "source": "https://endoflife.date/macos",
+   "estimate": true,
+   "note": "Apple does not publish end dates; this is when it stopped sending fixes for this version."
+  },
+  {
+   "entry": "apple-macos",
+   "cycle": "10.13",
+   "name": "macOS 10.13",
+   "eol": "2020-12-01",
+   "source": "https://endoflife.date/macos",
+   "estimate": true,
+   "note": "Apple does not publish end dates; this is when it stopped sending fixes for this version."
+  },
+  {
+   "entry": "apple-macos",
+   "cycle": "10.12",
+   "name": "macOS 10.12",
+   "eol": "2019-10-01",
+   "source": "https://endoflife.date/macos",
+   "estimate": true,
+   "note": "Apple does not publish end dates; this is when it stopped sending fixes for this version."
+  },
+  {
+   "entry": "apple-macos",
+   "cycle": "10.11",
+   "name": "macOS 10.11",
+   "eol": "2018-12-01",
+   "source": "https://endoflife.date/macos",
+   "estimate": true,
+   "note": "Apple does not publish end dates; this is when it stopped sending fixes for this version."
+  },
+  {
+   "entry": "apple-macos",
+   "cycle": "10.10",
+   "name": "macOS 10.10",
+   "eol": "2017-08-01",
+   "source": "https://endoflife.date/macos",
+   "estimate": true,
+   "note": "Apple does not publish end dates; this is when it stopped sending fixes for this version."
+  },
+  {
+   "entry": "apple-macos",
+   "cycle": "10.9",
+   "name": "macOS 10.9",
+   "eol": "2016-12-01",
+   "source": "https://endoflife.date/macos",
+   "estimate": true,
+   "note": "Apple does not publish end dates; this is when it stopped sending fixes for this version."
+  },
+  {
+   "entry": "apple-macos",
+   "cycle": "10.8",
+   "name": "macOS 10.8",
+   "eol": "2015-08-13",
+   "source": "https://endoflife.date/macos",
+   "estimate": true,
+   "note": "Apple does not publish end dates; this is when it stopped sending fixes for this version."
+  },
+  {
+   "entry": "apple-macos",
+   "cycle": "10.7",
+   "name": "macOS 10.7",
+   "eol": "2012-10-04",
+   "source": "https://endoflife.date/macos",
+   "estimate": true,
+   "note": "Apple does not publish end dates; this is when it stopped sending fixes for this version."
+  },
+  {
+   "entry": "apple-macos",
+   "cycle": "10.6",
+   "name": "macOS 10.6",
+   "eol": "2011-07-25",
+   "source": "https://endoflife.date/macos",
+   "estimate": true,
+   "note": "Apple does not publish end dates; this is when it stopped sending fixes for this version."
+  },
+  {
+   "entry": "apple-macos",
+   "cycle": "10.5",
+   "name": "macOS 10.5",
+   "eol": "2009-08-13",
+   "source": "https://endoflife.date/macos",
+   "estimate": true,
+   "note": "Apple does not publish end dates; this is when it stopped sending fixes for this version."
+  },
+  {
+   "entry": "apple-macos",
+   "cycle": "10.4",
+   "name": "macOS 10.4",
+   "eol": "2007-11-14",
+   "source": "https://endoflife.date/macos",
+   "estimate": true,
+   "note": "Apple does not publish end dates; this is when it stopped sending fixes for this version."
+  },
+  {
+   "entry": "apple-macos",
+   "cycle": "10.3",
+   "name": "macOS 10.3",
+   "eol": "2005-04-15",
+   "source": "https://endoflife.date/macos",
+   "estimate": true,
+   "note": "Apple does not publish end dates; this is when it stopped sending fixes for this version."
+  },
+  {
+   "entry": "apple-macos",
+   "cycle": "10.2",
+   "name": "macOS 10.2",
+   "eol": "2003-10-03",
+   "source": "https://endoflife.date/macos",
+   "estimate": true,
+   "note": "Apple does not publish end dates; this is when it stopped sending fixes for this version."
+  },
+  {
+   "entry": "apple-macos",
+   "cycle": "10.1",
+   "name": "macOS 10.1",
+   "eol": "2002-06-06",
+   "source": "https://endoflife.date/macos",
+   "estimate": true,
+   "note": "Apple does not publish end dates; this is when it stopped sending fixes for this version."
+  },
+  {
+   "entry": "apple-macos",
+   "cycle": "10.0",
+   "name": "macOS 10.0",
+   "eol": "2001-06-22",
+   "source": "https://endoflife.date/macos",
+   "estimate": true,
+   "note": "Apple does not publish end dates; this is when it stopped sending fixes for this version."
+  },
+  {
+   "entry": "apple-ios",
+   "cycle": "17",
+   "name": "iOS 17",
+   "eol": "2025-05-13",
+   "source": "https://endoflife.date/ios",
+   "estimate": true,
+   "note": "Apple does not publish end dates; this is when it stopped sending fixes for this version."
+  },
+  {
+   "entry": "apple-ios",
+   "cycle": "11",
+   "name": "iOS 11",
+   "eol": "2018-10-08",
+   "source": "https://endoflife.date/ios",
+   "estimate": true,
+   "note": "Apple does not publish end dates; this is when it stopped sending fixes for this version."
+  },
+  {
+   "entry": "apple-ios",
+   "cycle": "10",
+   "name": "iOS 10",
+   "eol": "2019-07-22",
+   "source": "https://endoflife.date/ios",
+   "estimate": true,
+   "note": "Apple does not publish end dates; this is when it stopped sending fixes for this version."
+  },
+  {
+   "entry": "apple-ios",
+   "cycle": "9",
+   "name": "iOS 9",
+   "eol": "2019-07-22",
+   "source": "https://endoflife.date/ios",
+   "estimate": true,
+   "note": "Apple does not publish end dates; this is when it stopped sending fixes for this version."
+  },
+  {
+   "entry": "apple-ios",
+   "cycle": "8",
+   "name": "iOS 8",
+   "eol": "2015-09-30",
+   "source": "https://endoflife.date/ios",
+   "estimate": true,
+   "note": "Apple does not publish end dates; this is when it stopped sending fixes for this version."
+  },
+  {
+   "entry": "apple-ios",
+   "cycle": "7",
+   "name": "iOS 7",
+   "eol": "2014-10-20",
+   "source": "https://endoflife.date/ios",
+   "estimate": true,
+   "note": "Apple does not publish end dates; this is when it stopped sending fixes for this version."
+  },
+  {
+   "entry": "apple-ios",
+   "cycle": "6",
+   "name": "iOS 6",
+   "eol": "2013-09-26",
+   "source": "https://endoflife.date/ios",
+   "estimate": true,
+   "note": "Apple does not publish end dates; this is when it stopped sending fixes for this version."
+  },
+  {
+   "entry": "apple-ios",
+   "cycle": "5",
+   "name": "iOS 5",
+   "eol": "2012-11-01",
+   "source": "https://endoflife.date/ios",
+   "estimate": true,
+   "note": "Apple does not publish end dates; this is when it stopped sending fixes for this version."
+  },
+  {
+   "entry": "apple-ipados",
+   "cycle": "14",
+   "name": "iPadOS 14",
+   "eol": "2021-10-01",
+   "source": "https://endoflife.date/ipados",
+   "estimate": true,
+   "note": "Apple does not publish end dates; this is when it stopped sending fixes for this version."
+  },
+  {
+   "entry": "apple-ipados",
+   "cycle": "13",
+   "name": "iPadOS 13",
+   "eol": "2020-09-16",
+   "source": "https://endoflife.date/ipados",
+   "estimate": true,
+   "note": "Apple does not publish end dates; this is when it stopped sending fixes for this version."
+  },
+  {
+   "entry": "apple-ipados",
+   "cycle": "12",
+   "name": "iPadOS 12",
+   "eol": "2026-01-26",
+   "source": "https://endoflife.date/ipados",
+   "estimate": true,
+   "note": "Apple does not publish end dates; this is when it stopped sending fixes for this version."
+  },
+  {
+   "entry": "google-android",
+   "cycle": "8.1",
+   "name": "Android 8.1",
+   "eol": "2021-01-10",
+   "source": "https://endoflife.date/android",
+   "estimate": true,
+   "note": "Google does not publish end dates; this is when it stopped sending fixes for this version."
+  },
+  {
+   "entry": "google-android",
+   "cycle": "8.0",
+   "name": "Android 8.0",
+   "eol": "2021-01-01",
+   "source": "https://endoflife.date/android",
+   "estimate": true,
+   "note": "Google does not publish end dates; this is when it stopped sending fixes for this version."
+  },
+  {
+   "entry": "google-android",
+   "cycle": "7.1",
+   "name": "Android 7.1",
+   "eol": "2019-10-01",
+   "source": "https://endoflife.date/android",
+   "estimate": true,
+   "note": "Google does not publish end dates; this is when it stopped sending fixes for this version."
+  },
+  {
+   "entry": "google-android",
+   "cycle": "7.0",
+   "name": "Android 7.0",
+   "eol": "2019-10-01",
+   "source": "https://endoflife.date/android",
+   "estimate": true,
+   "note": "Google does not publish end dates; this is when it stopped sending fixes for this version."
+  },
+  {
+   "entry": "google-android",
+   "cycle": "6.0",
+   "name": "Android 6.0",
+   "eol": "2018-08-01",
+   "source": "https://endoflife.date/android",
+   "estimate": true,
+   "note": "Google does not publish end dates; this is when it stopped sending fixes for this version."
+  },
+  {
+   "entry": "google-android",
+   "cycle": "5.1",
+   "name": "Android 5.1",
+   "eol": "2018-03-01",
+   "source": "https://endoflife.date/android",
+   "estimate": true,
+   "note": "Google does not publish end dates; this is when it stopped sending fixes for this version."
+  },
+  {
+   "entry": "google-android",
+   "cycle": "5.0",
+   "name": "Android 5.0",
+   "eol": "2018-03-01",
+   "source": "https://endoflife.date/android",
+   "estimate": true,
+   "note": "Google does not publish end dates; this is when it stopped sending fixes for this version."
+  },
+  {
+   "entry": "google-android",
+   "cycle": "4.4",
+   "name": "Android 4.4",
+   "eol": "2017-10-01",
+   "source": "https://endoflife.date/android",
+   "estimate": true,
+   "note": "Google does not publish end dates; this is when it stopped sending fixes for this version."
+  },
+  {
+   "entry": "microsoft-windows-server",
+   "cycle": "2025",
+   "name": "Windows Server 2025",
+   "eol": "2034-11-14",
+   "source": "https://endoflife.date/windows-server",
+   "estimate": false
+  },
+  {
+   "entry": "microsoft-windows-server",
+   "cycle": "2022",
+   "name": "Windows Server 2022",
+   "eol": "2031-10-14",
+   "source": "https://endoflife.date/windows-server",
+   "estimate": false
+  },
+  {
+   "entry": "microsoft-windows-server",
+   "cycle": "2019",
+   "name": "Windows Server 2019",
+   "eol": "2029-01-09",
+   "source": "https://endoflife.date/windows-server",
+   "estimate": false
+  },
+  {
+   "entry": "microsoft-windows-server",
+   "cycle": "2000",
+   "name": "Windows Server 2000",
+   "eol": "2010-07-13",
+   "source": "https://endoflife.date/windows-server",
+   "estimate": false
+  },
+  {
+   "entry": "microsoft-office",
+   "cycle": "2024",
+   "name": "Office 2024",
+   "eol": "2029-10-09",
+   "source": "https://endoflife.date/office",
+   "estimate": false
+  },
+  {
+   "entry": "elastic-elasticsearch",
+   "cycle": "7",
+   "name": "Elasticsearch 7",
+   "eol": "2026-01-15",
+   "source": "https://endoflife.date/elasticsearch",
+   "estimate": false
+  },
+  {
+   "entry": "elastic-elasticsearch",
+   "cycle": "6",
+   "name": "Elasticsearch 6",
+   "eol": "2022-02-10",
+   "source": "https://endoflife.date/elasticsearch",
+   "estimate": false
+  },
+  {
+   "entry": "elastic-kibana",
+   "cycle": "7",
+   "name": "Kibana 7",
+   "eol": "2026-01-15",
+   "source": "https://endoflife.date/kibana",
+   "estimate": false
+  },
+  {
+   "entry": "elastic-kibana",
+   "cycle": "6",
+   "name": "Kibana 6",
+   "eol": "2022-02-10",
+   "source": "https://endoflife.date/kibana",
+   "estimate": false
+  },
+  {
+   "entry": "oracle-oracle-database",
+   "cycle": "23",
+   "name": "Oracle Database 23",
+   "eol": "2031-12-31",
+   "source": "https://endoflife.date/oracle-database",
+   "estimate": false
+  },
+  {
+   "entry": "oracle-oracle-database",
+   "cycle": "21",
+   "name": "Oracle Database 21",
+   "eol": "2027-07-31",
+   "source": "https://endoflife.date/oracle-database",
+   "estimate": false
+  },
+  {
+   "entry": "oracle-oracle-database",
+   "cycle": "19",
+   "name": "Oracle Database 19",
+   "eol": "2032-12-31",
+   "source": "https://endoflife.date/oracle-database",
+   "estimate": false,
+   "note": "Oracle's last support date, including the paid extended years."
+  },
+  {
+   "entry": "oracle-oracle-database",
+   "cycle": "18",
+   "name": "Oracle Database 18",
+   "eol": "2021-06-30",
+   "source": "https://endoflife.date/oracle-database",
+   "estimate": false
+  },
+  {
+   "entry": "oracle-oracle-database",
+   "cycle": "12.2",
+   "name": "Oracle Database 12.2",
+   "eol": "2022-03-31",
+   "source": "https://endoflife.date/oracle-database",
+   "estimate": false
+  },
+  {
+   "entry": "oracle-oracle-database",
+   "cycle": "12.1",
+   "name": "Oracle Database 12.1",
+   "eol": "2022-07-31",
+   "source": "https://endoflife.date/oracle-database",
+   "estimate": false,
+   "note": "Oracle's last support date, including the paid extended years."
+  },
+  {
+   "entry": "oracle-oracle-database",
+   "cycle": "11.2",
+   "name": "Oracle Database 11.2",
+   "eol": "2020-12-31",
+   "source": "https://endoflife.date/oracle-database",
+   "estimate": false,
+   "note": "Oracle's last support date, including the paid extended years."
+  },
+  {
+   "entry": "oracle-oracle-database",
+   "cycle": "11.1",
+   "name": "Oracle Database 11.1",
+   "eol": "2015-08-31",
+   "source": "https://endoflife.date/oracle-database",
+   "estimate": false,
+   "note": "Oracle's last support date, including the paid extended years."
+  },
+  {
+   "entry": "oracle-oracle-database",
+   "cycle": "10.2",
+   "name": "Oracle Database 10.2",
+   "eol": "2015-07-31",
+   "source": "https://endoflife.date/oracle-database",
+   "estimate": false,
+   "note": "Oracle's last support date, including the paid extended years."
+  },
+  {
+   "entry": "oracle-oracle-database",
+   "cycle": "10.1",
+   "name": "Oracle Database 10.1",
+   "eol": "2012-01-01",
+   "source": "https://endoflife.date/oracle-database",
+   "estimate": false,
+   "note": "Oracle's last support date, including the paid extended years."
+  },
+  {
+   "entry": "oracle-oracle-database",
+   "cycle": "9.2",
+   "name": "Oracle Database 9.2",
+   "eol": "2010-07-31",
+   "source": "https://endoflife.date/oracle-database",
+   "estimate": false,
+   "note": "Oracle's last support date, including the paid extended years."
+  },
+  {
+   "entry": "oracle-oracle-database",
+   "cycle": "9.0",
+   "name": "Oracle Database 9.0",
+   "eol": "2003-12-31",
+   "source": "https://endoflife.date/oracle-database",
+   "estimate": false
+  },
+  {
+   "entry": "adobe-magento-open-source",
+   "cycle": "2.4.7",
+   "name": "Magento 2.4.7",
+   "eol": "2028-05-31",
+   "source": "https://endoflife.date/magento",
+   "estimate": false
+  },
+  {
+   "entry": "adobe-magento-open-source",
+   "cycle": "2.4.6",
+   "name": "Magento 2.4.6",
+   "eol": "2027-08-31",
+   "source": "https://endoflife.date/magento",
+   "estimate": false
+  },
+  {
+   "entry": "adobe-magento-open-source",
+   "cycle": "2.4.5",
+   "name": "Magento 2.4.5",
+   "eol": "2026-08-11",
+   "source": "https://endoflife.date/magento",
+   "estimate": false
+  },
+  {
+   "entry": "adobe-magento-open-source",
+   "cycle": "2.4.4",
+   "name": "Magento 2.4.4",
+   "eol": "2026-04-14",
+   "source": "https://endoflife.date/magento",
+   "estimate": false
+  },
+  {
+   "entry": "adobe-magento-open-source",
+   "cycle": "2.4.3",
+   "name": "Magento 2.4.3",
+   "eol": "2022-11-28",
+   "source": "https://endoflife.date/magento",
+   "estimate": false
+  },
+  {
+   "entry": "adobe-magento-open-source",
+   "cycle": "2.4.2",
+   "name": "Magento 2.4.2",
+   "eol": "2022-11-28",
+   "source": "https://endoflife.date/magento",
+   "estimate": false
+  },
+  {
+   "entry": "adobe-magento-open-source",
+   "cycle": "2.4.1",
+   "name": "Magento 2.4.1",
+   "eol": "2022-11-28",
+   "source": "https://endoflife.date/magento",
+   "estimate": false
+  },
+  {
+   "entry": "adobe-magento-open-source",
+   "cycle": "2.4.0",
+   "name": "Magento 2.4.0",
+   "eol": "2022-11-28",
+   "source": "https://endoflife.date/magento",
+   "estimate": false
+  },
+  {
+   "entry": "adobe-magento-open-source",
+   "cycle": "2.3",
+   "name": "Magento 2.3",
+   "eol": "2022-09-30",
+   "source": "https://endoflife.date/magento",
+   "estimate": false
+  },
+  {
+   "entry": "adobe-magento-open-source",
+   "cycle": "2.2",
+   "name": "Magento 2.2",
+   "eol": "2019-12-01",
+   "source": "https://endoflife.date/magento",
+   "estimate": false
+  },
+  {
+   "entry": "adobe-magento-open-source",
+   "cycle": "2.1",
+   "name": "Magento 2.1",
+   "eol": "2019-06-01",
+   "source": "https://endoflife.date/magento",
+   "estimate": false
+  },
+  {
+   "entry": "adobe-magento-open-source",
+   "cycle": "2.0",
+   "name": "Magento 2.0",
+   "eol": "2018-03-01",
+   "source": "https://endoflife.date/magento",
+   "estimate": false
+  },
+  {
+   "entry": "adobe-magento-open-source",
+   "cycle": "1.9",
+   "name": "Magento 1.9",
+   "eol": "2020-06-01",
+   "source": "https://endoflife.date/magento",
+   "estimate": false
+  },
+  {
+   "entry": "adobe-magento-open-source",
+   "cycle": "1.8",
+   "name": "Magento 1.8",
+   "eol": "2020-06-01",
+   "source": "https://endoflife.date/magento",
+   "estimate": false
+  },
+  {
+   "entry": "adobe-magento-open-source",
+   "cycle": "1.7",
+   "name": "Magento 1.7",
+   "eol": "2020-06-01",
+   "source": "https://endoflife.date/magento",
+   "estimate": false
+  },
+  {
+   "entry": "adobe-magento-open-source",
+   "cycle": "1.6",
+   "name": "Magento 1.6",
+   "eol": "2020-06-01",
+   "source": "https://endoflife.date/magento",
+   "estimate": false
+  },
+  {
+   "entry": "adobe-magento-open-source",
+   "cycle": "1.5",
+   "name": "Magento 1.5",
+   "eol": "2020-06-01",
+   "source": "https://endoflife.date/magento",
+   "estimate": false
+  },
+  {
+   "entry": "adobe-magento-open-source",
+   "cycle": "1.4",
+   "name": "Magento 1.4",
+   "eol": "2012-02-01",
+   "source": "https://endoflife.date/magento",
+   "estimate": false
+  },
+  {
+   "entry": "adobe-magento-open-source",
+   "cycle": "1.3",
+   "name": "Magento 1.3",
+   "eol": "2011-03-01",
+   "source": "https://endoflife.date/magento",
+   "estimate": false
+  },
+  {
+   "entry": "adobe-magento-open-source",
+   "cycle": "1.2",
+   "name": "Magento 1.2",
+   "eol": "2010-12-01",
+   "source": "https://endoflife.date/magento",
+   "estimate": false
+  },
+  {
+   "entry": "adobe-magento-open-source",
+   "cycle": "1.1",
+   "name": "Magento 1.1",
+   "eol": "2010-07-01",
+   "source": "https://endoflife.date/magento",
+   "estimate": false
+  },
+  {
+   "entry": "adobe-magento-open-source",
+   "cycle": "1.0",
+   "name": "Magento 1.0",
+   "eol": "2010-03-01",
+   "source": "https://endoflife.date/magento",
+   "estimate": false
+  },
+  {
+   "entry": "oracle-java-jre",
+   "cycle": "27",
+   "name": "Java 27",
+   "eol": "2027-03-31",
+   "source": "https://endoflife.date/oracle-jdk",
+   "estimate": false,
+   "note": "A short-lived Java version: move to Java 21 or 25."
+  },
+  {
+   "entry": "oracle-java-jre",
+   "cycle": "26",
+   "name": "Java 26",
+   "eol": "2026-09-18",
+   "source": "https://endoflife.date/oracle-jdk",
+   "estimate": false,
+   "note": "A short-lived Java version: move to Java 21 or 25."
+  },
+  {
+   "entry": "oracle-java-jre",
+   "cycle": "24",
+   "name": "Java 24",
+   "eol": "2025-09-16",
+   "source": "https://endoflife.date/oracle-jdk",
+   "estimate": false,
+   "note": "A short-lived Java version: move to Java 21 or 25."
+  },
+  {
+   "entry": "oracle-java-jre",
+   "cycle": "23",
+   "name": "Java 23",
+   "eol": "2025-03-18",
+   "source": "https://endoflife.date/oracle-jdk",
+   "estimate": false,
+   "note": "A short-lived Java version: move to Java 21 or 25."
+  },
+  {
+   "entry": "oracle-java-jre",
+   "cycle": "22",
+   "name": "Java 22",
+   "eol": "2024-09-17",
+   "source": "https://endoflife.date/oracle-jdk",
+   "estimate": false,
+   "note": "A short-lived Java version: move to Java 21 or 25."
+  },
+  {
+   "entry": "oracle-java-jre",
+   "cycle": "20",
+   "name": "Java 20",
+   "eol": "2023-09-19",
+   "source": "https://endoflife.date/oracle-jdk",
+   "estimate": false,
+   "note": "A short-lived Java version: move to Java 21 or 25."
+  },
+  {
+   "entry": "oracle-java-jre",
+   "cycle": "19",
+   "name": "Java 19",
+   "eol": "2023-03-21",
+   "source": "https://endoflife.date/oracle-jdk",
+   "estimate": false,
+   "note": "A short-lived Java version: move to Java 21 or 25."
+  },
+  {
+   "entry": "oracle-java-jre",
+   "cycle": "18",
+   "name": "Java 18",
+   "eol": "2022-09-20",
+   "source": "https://endoflife.date/oracle-jdk",
+   "estimate": false,
+   "note": "A short-lived Java version: move to Java 21 or 25."
+  },
+  {
+   "entry": "oracle-java-jre",
+   "cycle": "16",
+   "name": "Java 16",
+   "eol": "2021-09-14",
+   "source": "https://endoflife.date/oracle-jdk",
+   "estimate": false,
+   "note": "A short-lived Java version: move to Java 21 or 25."
+  },
+  {
+   "entry": "oracle-java-jre",
+   "cycle": "15",
+   "name": "Java 15",
+   "eol": "2021-03-16",
+   "source": "https://endoflife.date/oracle-jdk",
+   "estimate": false,
+   "note": "A short-lived Java version: move to Java 21 or 25."
+  },
+  {
+   "entry": "oracle-java-jre",
+   "cycle": "14",
+   "name": "Java 14",
+   "eol": "2020-09-16",
+   "source": "https://endoflife.date/oracle-jdk",
+   "estimate": false,
+   "note": "A short-lived Java version: move to Java 21 or 25."
+  },
+  {
+   "entry": "oracle-java-jre",
+   "cycle": "13",
+   "name": "Java 13",
+   "eol": "2020-03-17",
+   "source": "https://endoflife.date/oracle-jdk",
+   "estimate": false,
+   "note": "A short-lived Java version: move to Java 21 or 25."
+  },
+  {
+   "entry": "oracle-java-jre",
+   "cycle": "12",
+   "name": "Java 12",
+   "eol": "2019-09-17",
+   "source": "https://endoflife.date/oracle-jdk",
+   "estimate": false,
+   "note": "A short-lived Java version: move to Java 21 or 25."
+  },
+  {
+   "entry": "oracle-java-jre",
+   "cycle": "10",
+   "name": "Java 10",
+   "eol": "2018-09-25",
+   "source": "https://endoflife.date/oracle-jdk",
+   "estimate": false,
+   "note": "A short-lived Java version: move to Java 21 or 25."
+  },
+  {
+   "entry": "oracle-java-jre",
+   "cycle": "9",
+   "name": "Java 9",
+   "eol": "2018-03-20",
+   "source": "https://endoflife.date/oracle-jdk",
+   "estimate": false,
+   "note": "A short-lived Java version: move to Java 21 or 25."
+  },
+  {
+   "entry": "microsoft-sql-server",
+   "cycle": "2005",
+   "name": "SQL Server 2005",
+   "eol": "2016-04-12",
+   "source": "https://learn.microsoft.com/lifecycle/products/microsoft-sql-server-2005",
+   "estimate": false
+  },
+  {
+   "entry": "microsoft-sql-server",
+   "cycle": "2008",
+   "name": "SQL Server 2008",
+   "eol": "2019-07-09",
+   "source": "https://learn.microsoft.com/lifecycle/products/sql-server-2008",
+   "estimate": false
+  },
+  {
+   "entry": "microsoft-sql-server",
+   "cycle": "2008 R2",
+   "name": "SQL Server 2008 R2",
+   "eol": "2019-07-09",
+   "source": "https://learn.microsoft.com/lifecycle/products/sql-server-2008-r2",
+   "estimate": false
+  },
+  {
+   "entry": "microsoft-sql-server",
+   "cycle": "2012",
+   "name": "SQL Server 2012",
+   "eol": "2022-07-12",
+   "source": "https://learn.microsoft.com/lifecycle/products/sql-server-2012",
+   "estimate": false,
+   "note": "The date is for its last service pack. Microsoft sells extra security updates for some years after it."
+  },
+  {
+   "entry": "microsoft-sql-server",
+   "cycle": "2014",
+   "name": "SQL Server 2014",
+   "eol": "2024-07-09",
+   "source": "https://learn.microsoft.com/lifecycle/products/sql-server-2014",
+   "estimate": false,
+   "note": "The date is for its last service pack. Microsoft sells extra security updates for some years after it."
+  },
+  {
+   "entry": "microsoft-sql-server",
+   "cycle": "2016",
+   "name": "SQL Server 2016",
+   "eol": "2026-07-14",
+   "source": "https://learn.microsoft.com/lifecycle/products/sql-server-2016",
+   "estimate": false,
+   "note": "The date is for its last service pack. Microsoft sells extra security updates for some years after it."
+  },
+  {
+   "entry": "microsoft-sql-server",
+   "cycle": "2017",
+   "name": "SQL Server 2017",
+   "eol": "2027-10-12",
+   "source": "https://learn.microsoft.com/lifecycle/products/sql-server-2017",
+   "estimate": false
+  },
+  {
+   "entry": "microsoft-sql-server",
+   "cycle": "2019",
+   "name": "SQL Server 2019",
+   "eol": "2030-01-08",
+   "source": "https://learn.microsoft.com/lifecycle/products/sql-server-2019",
+   "estimate": false
+  },
+  {
+   "entry": "microsoft-sql-server",
+   "cycle": "2022",
+   "name": "SQL Server 2022",
+   "eol": "2033-01-11",
+   "source": "https://learn.microsoft.com/lifecycle/products/sql-server-2022",
+   "estimate": false
+  },
+  {
+   "entry": "microsoft-sql-server",
+   "cycle": "2025",
+   "name": "SQL Server 2025",
+   "eol": "2036-01-06",
+   "source": "https://learn.microsoft.com/lifecycle/products/sql-server-2025",
+   "estimate": false
+  },
+  {
+   "entry": "microsoft-excel",
+   "cycle": "2024",
+   "name": "Excel 2024",
+   "eol": "2029-10-09",
+   "source": "https://endoflife.date/office",
+   "estimate": false,
+   "note": "Move to Microsoft 365 or a supported Office version."
+  },
+  {
+   "entry": "microsoft-excel",
+   "cycle": "2021",
+   "name": "Excel 2021",
+   "eol": "2026-10-13",
+   "source": "https://endoflife.date/office",
+   "estimate": false,
+   "note": "Move to Microsoft 365 or a supported Office version."
+  },
+  {
+   "entry": "microsoft-excel",
+   "cycle": "2019",
+   "name": "Excel 2019",
+   "eol": "2025-10-14",
+   "source": "https://endoflife.date/office",
+   "estimate": false,
+   "note": "Move to Microsoft 365 or a supported Office version."
+  },
+  {
+   "entry": "microsoft-excel",
+   "cycle": "2016",
+   "name": "Excel 2016",
+   "eol": "2025-10-14",
+   "source": "https://endoflife.date/office",
+   "estimate": false,
+   "note": "Move to Microsoft 365 or a supported Office version."
+  },
+  {
+   "entry": "microsoft-excel",
+   "cycle": "2013",
+   "name": "Excel 2013",
+   "eol": "2023-04-11",
+   "source": "https://endoflife.date/office",
+   "estimate": false,
+   "note": "Move to Microsoft 365 or a supported Office version."
+  },
+  {
+   "entry": "microsoft-excel",
+   "cycle": "2010",
+   "name": "Excel 2010",
+   "eol": "2020-10-13",
+   "source": "https://endoflife.date/office",
+   "estimate": false,
+   "note": "Move to Microsoft 365 or a supported Office version."
+  },
+  {
+   "entry": "microsoft-excel",
+   "cycle": "2007",
+   "name": "Excel 2007",
+   "eol": "2017-10-10",
+   "source": "https://endoflife.date/office",
+   "estimate": false,
+   "note": "Move to Microsoft 365 or a supported Office version."
+  },
+  {
+   "entry": "microsoft-excel",
+   "cycle": "2003",
+   "name": "Excel 2003",
+   "eol": "2014-04-08",
+   "source": "https://endoflife.date/office",
+   "estimate": false,
+   "note": "Move to Microsoft 365 or a supported Office version."
+  },
+  {
+   "entry": "microsoft-outlook",
+   "cycle": "2024",
+   "name": "Outlook 2024",
+   "eol": "2029-10-09",
+   "source": "https://endoflife.date/office",
+   "estimate": false,
+   "note": "Move to Microsoft 365 or a supported Office version."
+  },
+  {
+   "entry": "microsoft-outlook",
+   "cycle": "2021",
+   "name": "Outlook 2021",
+   "eol": "2026-10-13",
+   "source": "https://endoflife.date/office",
+   "estimate": false,
+   "note": "Move to Microsoft 365 or a supported Office version."
+  },
+  {
+   "entry": "microsoft-outlook",
+   "cycle": "2019",
+   "name": "Outlook 2019",
+   "eol": "2025-10-14",
+   "source": "https://endoflife.date/office",
+   "estimate": false,
+   "note": "Move to Microsoft 365 or a supported Office version."
+  },
+  {
+   "entry": "microsoft-outlook",
+   "cycle": "2016",
+   "name": "Outlook 2016",
+   "eol": "2025-10-14",
+   "source": "https://endoflife.date/office",
+   "estimate": false,
+   "note": "Move to Microsoft 365 or a supported Office version."
+  },
+  {
+   "entry": "microsoft-outlook",
+   "cycle": "2013",
+   "name": "Outlook 2013",
+   "eol": "2023-04-11",
+   "source": "https://endoflife.date/office",
+   "estimate": false,
+   "note": "Move to Microsoft 365 or a supported Office version."
+  },
+  {
+   "entry": "microsoft-outlook",
+   "cycle": "2010",
+   "name": "Outlook 2010",
+   "eol": "2020-10-13",
+   "source": "https://endoflife.date/office",
+   "estimate": false,
+   "note": "Move to Microsoft 365 or a supported Office version."
+  },
+  {
+   "entry": "microsoft-outlook",
+   "cycle": "2007",
+   "name": "Outlook 2007",
+   "eol": "2017-10-10",
+   "source": "https://endoflife.date/office",
+   "estimate": false,
+   "note": "Move to Microsoft 365 or a supported Office version."
+  },
+  {
+   "entry": "microsoft-outlook",
+   "cycle": "2003",
+   "name": "Outlook 2003",
+   "eol": "2014-04-08",
+   "source": "https://endoflife.date/office",
+   "estimate": false,
+   "note": "Move to Microsoft 365 or a supported Office version."
+  },
+  {
+   "entry": "microsoft-windows-server-2019",
+   "cycle": null,
+   "name": "Windows Server 2019",
+   "eol": "2029-01-09",
+   "source": "https://endoflife.date/windows-server",
+   "estimate": false
+  },
+  {
+   "entry": "microsoft-windows-server-2022",
+   "cycle": null,
+   "name": "Windows Server 2022",
+   "eol": "2031-10-14",
+   "source": "https://endoflife.date/windows-server",
+   "estimate": false
+  },
+  {
+   "entry": "microsoft-windows-server-2025",
+   "cycle": null,
+   "name": "Windows Server 2025",
+   "eol": "2034-11-14",
+   "source": "https://endoflife.date/windows-server",
+   "estimate": false
+  },
+  {
+   "entry": "microsoft-windows-11",
+   "cycle": "25H2",
+   "name": "Windows 11 25H2 (Home/Pro)",
+   "eol": "2027-10-12",
+   "source": "https://endoflife.date/windows",
+   "estimate": false,
+   "note": "Home and Pro editions; Enterprise/Education get one more year."
+  },
+  {
+   "entry": "microsoft-windows-11",
+   "cycle": "26H1",
+   "name": "Windows 11 26H1 (Home/Pro)",
+   "eol": "2028-03-14",
+   "source": "https://endoflife.date/windows",
+   "estimate": false,
+   "note": "Home and Pro editions; Enterprise/Education get one more year."
+  },
+  {
+   "entry": "microsoft-windows-11",
+   "cycle": "26H2",
+   "name": "Windows 11 26H2 (Home/Pro)",
+   "eol": "2028-10-10",
+   "source": "https://endoflife.date/windows",
+   "estimate": false,
+   "note": "Home and Pro editions; Enterprise/Education get one more year."
+  },
+  {
+   "entry": "synology-diskstation-manager",
+   "cycle": "6.2",
+   "name": "Synology DSM 6.2",
+   "eol": "2024-10-01",
+   "source": "https://www.synology.com/en-global/products/status/eol-dsm62",
+   "estimate": false,
+   "note": "Synology stopped security updates for DSM 6.2 and its packages."
+  },
+  {
+   "entry": "synology-diskstation-manager",
+   "cycle": "3",
+   "name": "Synology DSM 3",
+   "eol": "2024-10-01",
+   "source": "https://www.synology.com/en-global/products/status/eol-dsm62",
+   "estimate": true,
+   "note": "Older than DSM 6.2, which was the last DSM 6 and ended on this date; yours ended on this date or earlier."
+  },
+  {
+   "entry": "synology-diskstation-manager",
+   "cycle": "4",
+   "name": "Synology DSM 4",
+   "eol": "2024-10-01",
+   "source": "https://www.synology.com/en-global/products/status/eol-dsm62",
+   "estimate": true,
+   "note": "Older than DSM 6.2, which was the last DSM 6 and ended on this date; yours ended on this date or earlier."
+  },
+  {
+   "entry": "synology-diskstation-manager",
+   "cycle": "5",
+   "name": "Synology DSM 5",
+   "eol": "2024-10-01",
+   "source": "https://www.synology.com/en-global/products/status/eol-dsm62",
+   "estimate": true,
+   "note": "Older than DSM 6.2, which was the last DSM 6 and ended on this date; yours ended on this date or earlier."
+  },
+  {
+   "entry": "synology-diskstation-manager",
+   "cycle": "6",
+   "name": "Synology DSM 6",
+   "eol": "2024-10-01",
+   "source": "https://www.synology.com/en-global/products/status/eol-dsm62",
+   "estimate": true,
+   "note": "Older than DSM 6.2, which was the last DSM 6 and ended on this date; yours ended on this date or earlier."
+  },
+  {
+   "entry": "sophos-sophos-utm",
+   "cycle": "9",
+   "name": "Sophos UTM 9",
+   "eol": "2026-06-30",
+   "source": "https://docs.sophos.com/nsg/product-retirement-calendar/",
+   "estimate": false,
+   "note": "Move to Sophos Firewall or another supported firewall."
+  },
+  {
+   "entry": "sophos-sophos-utm",
+   "cycle": "8",
+   "name": "Sophos UTM 8",
+   "eol": "2015-03-31",
+   "source": "https://docs.sophos.com/nsg/product-retirement-calendar/",
+   "estimate": false,
+   "note": "Move to Sophos Firewall or another supported firewall."
+  },
+  {
+   "entry": "sophos-sophos-utm",
+   "cycle": "7",
+   "name": "Sophos UTM 7",
+   "eol": "2013-01-01",
+   "source": "https://docs.sophos.com/nsg/product-retirement-calendar/",
+   "estimate": false,
+   "note": "Move to Sophos Firewall or another supported firewall."
+  },
+  {
+   "entry": "sophos-sophos-firewall",
+   "cycle": "15",
+   "name": "Sophos Firewall 15",
+   "eol": "2018-03-01",
+   "source": "https://docs.sophos.com/nsg/product-retirement-calendar/",
+   "estimate": false,
+   "note": "Install the newest firmware (Backup & firmware → Firmware)."
+  },
+  {
+   "entry": "sophos-sophos-firewall",
+   "cycle": "16",
+   "name": "Sophos Firewall 16",
+   "eol": "2019-08-20",
+   "source": "https://docs.sophos.com/nsg/product-retirement-calendar/",
+   "estimate": false,
+   "note": "Install the newest firmware (Backup & firmware → Firmware)."
+  },
+  {
+   "entry": "sophos-sophos-firewall",
+   "cycle": "17",
+   "name": "Sophos Firewall 17",
+   "eol": "2020-08-31",
+   "source": "https://docs.sophos.com/nsg/product-retirement-calendar/",
+   "estimate": false,
+   "note": "Install the newest firmware (Backup & firmware → Firmware).",
+   "except": [
+    "17.0.10"
+   ]
+  },
+  {
+   "entry": "sophos-sophos-firewall",
+   "cycle": "17.5",
+   "name": "Sophos Firewall 17.5",
+   "eol": "2021-11-30",
+   "source": "https://docs.sophos.com/nsg/product-retirement-calendar/",
+   "estimate": false,
+   "note": "Install the newest firmware (Backup & firmware → Firmware)."
+  },
+  {
+   "entry": "sophos-sophos-firewall",
+   "cycle": "18.0",
+   "name": "Sophos Firewall 18.0",
+   "eol": "2022-07-31",
+   "source": "https://docs.sophos.com/nsg/product-retirement-calendar/",
+   "estimate": false,
+   "note": "Install the newest firmware (Backup & firmware → Firmware)."
+  },
+  {
+   "entry": "sophos-sophos-firewall",
+   "cycle": "18.5",
+   "name": "Sophos Firewall 18.5",
+   "eol": "2025-04-30",
+   "source": "https://docs.sophos.com/nsg/product-retirement-calendar/",
+   "estimate": false,
+   "note": "Install the newest firmware (Backup & firmware → Firmware)."
+  },
+  {
+   "entry": "sophos-sophos-firewall",
+   "cycle": "19.0",
+   "name": "Sophos Firewall 19.0",
+   "eol": "2024-04-30",
+   "source": "https://docs.sophos.com/nsg/product-retirement-calendar/",
+   "estimate": false,
+   "note": "Install the newest firmware (Backup & firmware → Firmware).",
+   "except": [
+    "19.0.2"
+   ]
+  },
+  {
+   "entry": "sophos-sophos-firewall",
+   "cycle": "19.0.0",
+   "name": "Sophos Firewall 19.0.0",
+   "eol": "2023-06-30",
+   "source": "https://docs.sophos.com/nsg/product-retirement-calendar/",
+   "estimate": false,
+   "note": "Install the newest firmware (Backup & firmware → Firmware)."
+  },
+  {
+   "entry": "sophos-sophos-firewall",
+   "cycle": "19.0.1",
+   "name": "Sophos Firewall 19.0.1",
+   "eol": "2023-06-30",
+   "source": "https://docs.sophos.com/nsg/product-retirement-calendar/",
+   "estimate": false,
+   "note": "Install the newest firmware (Backup & firmware → Firmware)."
+  },
+  {
+   "entry": "sophos-sophos-firewall",
+   "cycle": "19.5",
+   "name": "Sophos Firewall 19.5",
+   "eol": "2025-04-30",
+   "source": "https://docs.sophos.com/nsg/product-retirement-calendar/",
+   "estimate": false,
+   "note": "Install the newest firmware (Backup & firmware → Firmware)."
+  },
+  {
+   "entry": "sophos-sophos-firewall",
+   "cycle": "20.0",
+   "name": "Sophos Firewall 20.0",
+   "eol": "2026-09-30",
+   "source": "https://docs.sophos.com/nsg/product-retirement-calendar/",
+   "estimate": false,
+   "note": "Install the newest firmware (Backup & firmware → Firmware)."
+  },
+  {
+   "entry": "sophos-sophos-firewall",
+   "cycle": "20.0.0",
+   "name": "Sophos Firewall 20.0.0",
+   "eol": "2024-08-31",
+   "source": "https://docs.sophos.com/nsg/product-retirement-calendar/",
+   "estimate": false,
+   "note": "Install the newest firmware (Backup & firmware → Firmware)."
+  },
+  {
+   "entry": "sophos-sophos-firewall",
+   "cycle": "20.0.1",
+   "name": "Sophos Firewall 20.0.1",
+   "eol": "2025-01-31",
+   "source": "https://docs.sophos.com/nsg/product-retirement-calendar/",
+   "estimate": false,
+   "note": "Install the newest firmware (Backup & firmware → Firmware)."
+  },
+  {
+   "entry": "sophos-sophos-firewall",
+   "cycle": "21.0",
+   "name": "Sophos Firewall 21.0",
+   "eol": "2026-03-31",
+   "source": "https://docs.sophos.com/nsg/product-retirement-calendar/",
+   "estimate": false,
+   "note": "Install the newest firmware (Backup & firmware → Firmware)."
+  },
+  {
+   "entry": "sophos-sophos-firewall",
+   "cycle": "21.0.0",
+   "name": "Sophos Firewall 21.0.0",
+   "eol": "2025-10-30",
+   "source": "https://docs.sophos.com/nsg/product-retirement-calendar/",
+   "estimate": false,
+   "note": "Install the newest firmware (Backup & firmware → Firmware)."
+  },
+  {
+   "entry": "sophos-sophos-firewall",
+   "cycle": "21.5.0",
+   "name": "Sophos Firewall 21.5.0",
+   "eol": "2026-03-31",
+   "source": "https://docs.sophos.com/nsg/product-retirement-calendar/",
+   "estimate": false,
+   "note": "Install the newest firmware (Backup & firmware → Firmware)."
+  },
+  {
+   "entry": "sophos-sophos-firewall",
+   "cycle": "21.5.1",
+   "name": "Sophos Firewall 21.5.1",
+   "eol": "2027-05-31",
+   "source": "https://docs.sophos.com/nsg/product-retirement-calendar/",
+   "estimate": false,
+   "note": "Install the newest firmware (Backup & firmware → Firmware)."
+  },
+  {
+   "entry": "sophos-sophos-firewall",
+   "cycle": "21.5.2",
+   "name": "Sophos Firewall 21.5.2",
+   "eol": "2027-05-31",
+   "source": "https://docs.sophos.com/nsg/product-retirement-calendar/",
+   "estimate": false,
+   "note": "Install the newest firmware (Backup & firmware → Firmware)."
+  },
+  {
+   "entry": "sophos-sophos-firewall",
+   "cycle": "22.0.0",
+   "name": "Sophos Firewall 22.0.0",
+   "eol": "2026-10-30",
+   "source": "https://docs.sophos.com/nsg/product-retirement-calendar/",
+   "estimate": false,
+   "note": "Install the newest firmware (Backup & firmware → Firmware)."
+  },
+  {
+   "entry": "sophos-sophos-firewall",
+   "cycle": "22.0.1",
+   "name": "Sophos Firewall 22.0.1",
+   "eol": "2027-03-31",
+   "source": "https://docs.sophos.com/nsg/product-retirement-calendar/",
+   "estimate": false,
+   "note": "Install the newest firmware (Backup & firmware → Firmware)."
+  },
+  {
+   "entry": "sonicwall-sonicos",
+   "cycle": "5",
+   "name": "SonicOS 5",
+   "eol": "2024-08-22",
+   "source": "https://www.sonicwall.com/support/product-lifecycle-tables/TZ-Series/Firmware",
+   "estimate": false,
+   "note": "Install the newest SonicOS your model can run.",
+   "except": [
+    "5.9.2.14",
+    "5.9.2.15"
+   ]
+  },
+  {
+   "entry": "sonicwall-sonicos",
+   "cycle": "6",
+   "name": "SonicOS 6",
+   "eol": "2025-02-04",
+   "source": "https://www.sonicwall.com/support/product-lifecycle-tables/TZ-Series/Firmware",
+   "estimate": false,
+   "note": "Install the newest SonicOS your model can run.",
+   "except": [
+    "6.5.5"
+   ]
+  },
+  {
+   "entry": "sonicwall-sonicos",
+   "cycle": "7.0",
+   "name": "SonicOS 7.0",
+   "eol": "2025-09-30",
+   "source": "https://www.sonicwall.com/support/product-lifecycle-tables/TZ-Series/Firmware",
+   "estimate": false,
+   "note": "Install the newest SonicOS your model can run.",
+   "except": [
+    "7.0.1-5169"
+   ]
+  },
+  {
+   "entry": "sonicwall-sonicos",
+   "cycle": "7.1",
+   "name": "SonicOS 7.1",
+   "eol": "2025-09-30",
+   "source": "https://www.sonicwall.com/support/product-lifecycle-tables/TZ-Series/Firmware",
+   "estimate": false,
+   "note": "Install the newest SonicOS your model can run."
   }
  ]
 }

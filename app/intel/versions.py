@@ -33,6 +33,9 @@ END = (1,)   # what a shorter version is padded with: after pre-releases, before
 
 CLEAN = re.compile(r"^\d+(\.\d+)*[a-z]{0,2}([.\-_+]?(dev|snapshot|alpha|a|beta|b|m|milestone|pre|preview|rc|cr)[.\-_]?\d*)?$")
 
+# Java 5 to 8: "1.8.0_202" is update 202, an exact version (app.intel.editions writes every Java version like this)
+JAVA_UPDATE = re.compile(r"^1\.[5-8]\.0_\d+$")
+
 # Synology writes DSM as release-build-update ("7.1-42661-4"). Only for Synology: in every other product a dash starts a package
 # revision or words, and "2.4.49-5" says nothing more exact than 2.4.49.
 SYNOLOGY_BUILD = re.compile(r"^\d+\.\d+(?:\.\d+)?-\d{4,6}(?:-\d+)?$")
@@ -86,6 +89,8 @@ def compare(a, b):
 def is_rough(text):
     """A version too vague to place exactly: one number only ("5"), or extra words ("2019 CU8", "23H2")."""
     text = (text or "").strip().lower()
+    if JAVA_UPDATE.match(text):
+        return False
     return not CLEAN.match(text) or "." not in text.split("-")[0]
 
 

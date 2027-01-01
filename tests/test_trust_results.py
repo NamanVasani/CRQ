@@ -30,6 +30,7 @@ from app.inventory.csv_import import read_lines
 from app.inventory.upload import plan_columns
 from app.services import alerts as alert_service, assessment
 from tests.fake_request import OWNER, VIEWER
+from tests.other_names import load_other_names
 
 WORDPRESS, FORTIOS = "cpe:2.3:a:wordpress:wordpress", "cpe:2.3:o:fortinet:fortios"
 READER, READER_DC = "cpe:2.3:a:adobe:acrobat_reader", "cpe:2.3:a:adobe:acrobat_reader_dc"
@@ -148,7 +149,7 @@ def test_c1_free_nginx_is_not_compared_with_nginx_plus_numbers(empty_db):
         load(db, NGINX_OS, cve("CVE-2026-42945", (NGINX_OS, {"start": "0.6.27", "before": "1.30.1"})))
         assert status(db, add(db, "New", "nginx", "1.31.0", "F5"))["unknown"] == 1   # only the one that has Plus numbers alone
         old = status(db, add(db, "Old", "nginx", "1.28.0", "F5"))
-        assert old["status"] == "problems" and old["cve_ids"] == ["CVE-2026-42945"]   # listed under nginx's second NVD name
+        assert old["status"] == "out_of_support" and old["cve_ids"] == ["CVE-2026-42945"]   # listed under nginx's second NVD name
 
 
 # ---------- C2: ready = the product's own full list ----------
@@ -164,6 +165,7 @@ def test_c2_stray_rows_from_another_download_do_not_count_as_checked(empty_db):
         lookup.state[FORTIOS] = "queued"
         assert status(db, asset_id)["status"] == "checking"
         load(db, FORTIOS, cve("CVE-2026-1003", (FORTIOS, {"before": "1.0"})))
+        load_other_names(db, FORTIOS)
         assessment.recalculate_risk(db, org_id=1)
         assert status(db, asset_id)["status"] == "checked_ok"
 
@@ -479,6 +481,7 @@ def test_h2_an_unreadable_release_in_an_old_entry_does_not_block_a_new_version(e
     listed = (cve("CVE-2006-3017", (php, {"until": "4.4.2"}), (php, {"exact": "pl1"})), cve("CVE-2024-1", (php, {"before": "8.3.1"})))
     with Session(empty_db) as db:
         load(db, php, *listed)
+        load_other_names(db, php)
         new = status(db, add(db, "New", "PHP", "8.4.29"))
         assert (new["status"], new["unknown"], new["old_entries"]) == ("partly_checked", 0, ["CVE-2006-3017"])
         assert status(db, add(db, "Old", "PHP", "5.6.1"))["unknown"] == 1   # not proven to be younger: said, not hidden
@@ -670,6 +673,7 @@ def test_mark_done_gives_the_same_answer_as_the_matcher(empty_db):
     with Session(empty_db) as db:
         load(db, HTTPD, cve("CVE-2026-49", (HTTPD, {"exact": "2.4.49"})), cve("CVE-2026-50", (HTTPD, {"before": "2.4.40"})))
         load(db, DSM, cve("CVE-2026-62", (DSM, {"exact": "6.2"})), cve("CVE-2026-63", (DSM, {"before": "7.1.1-42962-2"})))
+        load_other_names(db, DSM)
         for name, product, vendor, old, still, safe in (("Web", "Apache HTTP Server", "Apache", "2.4.39", "2.4.49-5", "2.4.50"),
                                                         ("NAS", "DiskStation Manager", "Synology", "6.1", "6.2-23739", "7.1.1-42962-2")):
             asset = db.get(Asset, add(db, name, product, old, vendor))

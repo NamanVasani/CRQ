@@ -105,7 +105,7 @@ def test_uploading_the_same_names_again_can_update_them(stored_db):
 
 
 def test_windows_builds_and_new_end_of_life_rules():
-    from app.intel import eol
+    from app.intel import eol   # Tomcat 9 ends on 31 March 2027
     def name(product, version):
         found = eol.software_eol("", product, version)
         return found and (found["name"], found["state"])
@@ -114,7 +114,7 @@ def test_windows_builds_and_new_end_of_life_rules():
     assert name("Windows 11", "10.0.22631")[0].startswith("Windows 11 23H2")
     assert name("nginx", "1.24.0") == ("nginx 1.24", "ended") and name("Apache HTTP Server", "2.2.34")[1] == "ended"
     assert name("Apache HTTP Server", "2.4.66") is None and name("Tomcat", "8.5.99")[1] == "ended"
-    assert name("Tomcat", "9.0.98") is None and name("PHP", "8.3.1")[1] in ("supported", "ends_soon")
+    assert name("Tomcat", "9.0.98") in (("Apache Tomcat 9.0", "ends_soon"), ("Apache Tomcat 9.0", "ended")) and name("PHP", "8.3.1")[1] in ("supported", "ends_soon")
     rules = {(r["entry"], r.get("cycle")): r for r in eol.rules()}
     assert rules[("fortinet-fortios", "6.4")]["eol"] == "2024-09-30" and rules[("fortinet-fortios", "7.0")]["eol"] == "2025-09-30"
     assert all(r["source"].startswith("https://") and not r.get("estimate") for k, r in rules.items()

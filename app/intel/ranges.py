@@ -21,6 +21,7 @@ from sqlalchemy import delete, func, insert, select
 
 from app.clock import utcnow
 from app.db.models import ProductDownload, VulnRange
+from app.intel.editions import old_edge
 
 RANGE_FIELDS = ("version_exact", "version_start", "start_including", "version_end", "end_including", "all_versions", "condition")
 
@@ -178,7 +179,7 @@ def _without_version(cve, cpe):
     """True when NVD lists this CVE for the product but names no version at all ("-"), as for Microsoft 365 Apps."""
     named = any(match.get("vulnerable") and cpe_prefix(match["criteria"]) == cpe for config in cve.get("configurations") or []
                 for node in config.get("nodes") or [] if not node.get("negate") for match in node.get("cpeMatch") or [])
-    return named and not any(row["product"] == cpe for row in parse_nvd(cve))
+    return named and not old_edge(cpe, cve.get("id")) and not any(row["product"] == cpe for row in parse_nvd(cve))
 
 
 def mark_complete(db, cpe, answer=None):
